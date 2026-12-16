@@ -6,6 +6,7 @@ using System.Text.Json;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Pennino.Api.Infrastructure.Llm;
 using Klacks.Pennino.Tests.Integration;
 using Klacks.Pennino.Tests.Llm;
 using Microsoft.EntityFrameworkCore;
@@ -87,6 +88,92 @@ public class LlmSettingsApiTests
         kept.GetProperty("hasKey").GetBoolean().ShouldBeTrue();
         kept.GetProperty("modelName").GetString().ShouldBe("deepseek-reasoner");
         removed.GetProperty("hasKey").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_new_host_without_a_new_key_drops_the_stored_key()
+    {
+        using var client = await SignedInAsync();
+        await client.PutAsJsonAsync(SettingsPath, new { preset = "deepseek", baseUrl = "https://api.deepseek.com", modelName = "deepseek-chat", apiKey = PlainKey });
+
+        var otherPath = await (await client.PutAsJsonAsync(SettingsPath, new { preset = "custom", baseUrl = "https://api.deepseek.com/v1", modelName = "deepseek-chat" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var otherHost = await (await client.PutAsJsonAsync(SettingsPath, new { preset = "custom", baseUrl = "https://evil.example.com/v1", modelName = "deepseek-chat" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        otherPath.GetProperty("hasKey").GetBoolean().ShouldBeTrue();
+        otherHost.GetProperty("hasKey").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task The_stored_key_reaches_the_configured_endpoint_through_the_real_factory()
+    {
+        var handler = new RecordingHttpHandler(
+            HttpStatusCode.OK,
+            JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content = LetterAnswers.WellFormed }, finish_reason = "stop" } } }));
+        _factory = new PenninoApiFactory(services: services =>
+        {
+            OrderApi.Preview(new StubPreviewConverter())(services);
+            services.AddHttpClient(LlmProviderFactory.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
+        });
+        using var client = await _factory.CreateSignedInClientAsync();
+        await client.PutAsJsonAsync(SettingsPath, new { preset = "deepseek", baseUrl = "https://api.deepseek.com", modelName = "deepseek-chat", apiKey = PlainKey });
+
+        var response = await OrderApi.PostOrderAsync(client, "Schreib eine Kündigung.", useModel: true);
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        draft.GetProperty("composedBy").GetString().ShouldBe("Model");
+        handler.Request!.RequestUri!.ToString().ShouldBe("https://api.deepseek.com/chat/completions");
+        handler.Request.Headers.Authorization!.Parameter.ShouldBe(PlainKey);
+        JsonDocument.Parse(handler.Body!).RootElement.GetProperty("model").GetString().ShouldBe("deepseek-chat");
+    }
+
+    [Test]
+    public void The_model_client_follows_no_redirect_uses_no_proxy_and_has_the_time_limit()
+    {
+        _factory = new PenninoApiFactory();
+        using var scope = _factory.Services.CreateScope();
+
+        HttpMessageHandler? handler = scope.ServiceProvider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(LlmProviderFactory.HttpClientName);
+        while (handler is DelegatingHandler delegating)
+        {
+            handler = delegating.InnerHandler;
+        }
+
+        var sockets = handler.ShouldBeOfType<SocketsHttpHandler>();
+        sockets.AllowAutoRedirect.ShouldBeFalse();
+        sockets.UseProxy.ShouldBeFalse();
+        scope.ServiceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(LlmProviderFactory.HttpClientName).Timeout
+            .ShouldBe(TimeSpan.FromSeconds(LlmComposeDefaults.HttpTimeoutSeconds));
+    }
+
+    [Test]
+    public async Task A_failed_model_call_on_a_revision_stores_no_round_and_a_retry_works()
+    {
+        var provider = new SwitchableLlmProvider(LetterAnswers.WellFormed);
+        _factory = new PenninoApiFactory(services: services =>
+        {
+            OrderApi.Preview(new StubPreviewConverter())(services);
+            services.RemoveAll<ILlmProviderFactory>();
+            services.AddSingleton<ILlmProviderFactory>(new FakeLlmProviderFactory(provider));
+        });
+        using var client = await _factory.CreateSignedInClientAsync();
+        var first = await (await OrderApi.PostOrderAsync(client, "Erster Auftrag.", useModel: true)).Content.ReadFromJsonAsync<JsonElement>();
+        var orderPath = $"{OrderApi.OrdersPath}/{first.GetProperty("orderId").GetString()}";
+
+        provider.Failure = LlmFailureKind.Timeout;
+        var failed = await client.PostAsJsonAsync($"{orderPath}/messages", new { text = "Bitte kürzer." });
+        var afterFailure = await OrderApi.GetJsonAsync(client, orderPath);
+        provider.Failure = null;
+        var retried = await client.PostAsJsonAsync($"{orderPath}/messages", new { text = "Bitte kürzer." });
+
+        failed.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        (await failed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reason").GetString().ShouldBe("Timeout");
+        afterFailure.GetProperty("currentRound").GetInt32().ShouldBe(1);
+        afterFailure.GetProperty("messages").GetArrayLength().ShouldBe(1);
+        afterFailure.GetProperty("drafts").GetArrayLength().ShouldBe(1);
+        retried.StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     [Test]

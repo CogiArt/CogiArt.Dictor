@@ -197,7 +197,8 @@ never part of any answer.
   preset; the UI fills them in.
 - `baseUrl`: absolute `http` or `https`; local and private addresses are allowed (for example `http://127.0.0.1:11434/v1`). It is
   stored with a trailing slash; the call goes to `<baseUrl>chat/completions`.
-- `apiKey`: **missing or `null` keeps** the stored key, **`""` removes** it, any other value replaces it. Stored encrypted (Data
+- `apiKey`: **missing or `null` keeps** the stored key (only while scheme, host and port of `baseUrl` stay the same; a new host
+  without a new key drops the stored key, `hasKey` becomes `false`), **`""` removes** it, any other value replaces it. Stored encrypted (Data
   Protection, key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`). Max 1000 characters.
 - Errors: `unknownPreset`, `invalidBaseUrl`, `invalidModelName` (400). The body is limited to 16 KB.
 

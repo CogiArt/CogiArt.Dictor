@@ -13,7 +13,8 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
 /// Stores the model setting: checks preset, base URL (absolute http or https; local addresses allowed) and model name, and keeps,
-/// removes or replaces the key, which is stored only encrypted.
+/// removes or replaces the key, which is stored only encrypted. A missing key keeps the stored one only while scheme, host and port
+/// stay the same; a new host without a new key drops it, so a key is never sent to a host it was not entered for.
 /// </summary>
 /// <param name="settings">Reads and writes the setting</param>
 /// <param name="protector">Encrypts the key</param>
@@ -53,7 +54,8 @@ public sealed class SaveLlmSettingsCommandHandler(
             ModelName = modelName,
             ProtectedApiKey = request.ApiKey switch
             {
-                null => stored?.ProtectedApiKey,
+                null when SameHost(stored, baseUrl) => stored!.ProtectedApiKey,
+                null => null,
                 _ when string.IsNullOrWhiteSpace(request.ApiKey) => null,
                 _ => protector.Protect(request.ApiKey.Trim()),
             },
@@ -63,4 +65,10 @@ public sealed class SaveLlmSettingsCommandHandler(
         logger.LogInformation("Model setting saved (preset {Preset}, key stored: {HasKey})", preset, setting.ProtectedApiKey is not null);
         return Outcome<LlmSettingsResponse>.Ok(LlmSettingsResponses.From(setting));
     }
+
+    private static bool SameHost(LlmSetting? stored, string baseUrl) =>
+        stored is not null
+        && Uri.TryCreate(stored.BaseUrl, UriKind.Absolute, out var storedUri)
+        && Uri.TryCreate(baseUrl, UriKind.Absolute, out var newUri)
+        && Uri.Compare(storedUri, newUri, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
 }
