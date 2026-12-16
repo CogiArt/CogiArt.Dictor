@@ -1,0 +1,25 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Pennino.Api.Domain.Enums;
+using Klacks.Pennino.Api.Domain.Models.Orders;
+
+namespace Klacks.Pennino.Api.Application.Interfaces;
+
+/// <summary>
+/// Self-committing access to drafts and their files. A draft is released only through the filing writer.
+/// </summary>
+public interface IDraftRepository
+{
+    Task<Draft?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<List<Draft>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>The latest draft of every given order.</summary>
+    Task<Dictionary<Guid, Draft>> LatestByOrderAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken);
+
+    Task<DraftFile?> FindFileAsync(Guid draftId, DraftFileKind kind, CancellationToken cancellationToken);
+
+    /// <summary>Marks the draft discarded, but only while it awaits release.</summary>
+    /// <returns>False when the draft does not exist or does not await release</returns>
+    Task<bool> TryDiscardAsync(Guid id, CancellationToken cancellationToken);
+}

@@ -34,6 +34,7 @@ builder.Services.AddSingleton<IOwnerPasswordHasher, AspNetOwnerPasswordHasher>()
 builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
 builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddPenninoDocuments(builder.Configuration);
+builder.Services.AddPenninoOrders(builder.Configuration);
 
 var app = builder.Build();
 

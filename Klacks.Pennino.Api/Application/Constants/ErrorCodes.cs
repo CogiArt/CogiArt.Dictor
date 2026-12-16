@@ -1,0 +1,20 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+namespace Klacks.Pennino.Api.Application.Constants;
+
+/// <summary>
+/// The codes in the body <c>{"code": "..."}</c> of a refused order, draft or settings request. The UI maps each to a text.
+/// </summary>
+public static class ErrorCodes
+{
+    public const string NotFound = "notFound";
+    public const string HashMismatch = "hashMismatch";
+    public const string NotReleasable = "notReleasable";
+    public const string NotDiscardable = "notDiscardable";
+    public const string OrderReleased = "orderReleased";
+    public const string RoundConflict = "roundConflict";
+    public const string UnknownTemplate = "unknownTemplate";
+    public const string EmptyText = "emptyText";
+    public const string NoModel = "noModel";
+    public const string ModelFailed = "modelFailed";
+}

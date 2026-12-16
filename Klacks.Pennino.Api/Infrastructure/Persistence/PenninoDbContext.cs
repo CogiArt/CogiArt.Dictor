@@ -1,12 +1,14 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Pennino.Api.Domain.Models;
+using Klacks.Pennino.Api.Domain.Models.Orders;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core context of Klacks.Pennino (PostgreSQL, snake case names).
+/// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
+/// drafts, draft files and filings. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -14,6 +16,16 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<OwnerAccount> OwnerAccounts => Set<OwnerAccount>();
 
     public DbSet<OwnerSession> OwnerSessions => Set<OwnerSession>();
+
+    public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<OrderMessage> OrderMessages => Set<OrderMessage>();
+
+    public DbSet<Draft> Drafts => Set<Draft>();
+
+    public DbSet<DraftFile> DraftFiles => Set<DraftFile>();
+
+    public DbSet<Filing> Filings => Set<Filing>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,6 +52,52 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
                 .WithMany()
                 .HasForeignKey(session => session.OwnerId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        ConfigureOrders(modelBuilder);
+    }
+
+    private static void ConfigureOrders(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.ToTable(OrderTables.Order);
+            entity.Property(order => order.Id).ValueGeneratedNever();
+            entity.HasIndex(order => order.CreatedUtc);
+        });
+
+        modelBuilder.Entity<OrderMessage>(entity =>
+        {
+            entity.ToTable(OrderTables.Message);
+            entity.Property(message => message.Id).ValueGeneratedNever();
+            entity.HasIndex(message => new { message.OrderId, message.Round }).IsUnique().HasDatabaseName(OrderTables.MessageRoundIndex);
+            entity.HasOne<Order>().WithMany().HasForeignKey(message => message.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Draft>(entity =>
+        {
+            entity.ToTable(OrderTables.Draft);
+            entity.Property(draft => draft.Id).ValueGeneratedNever();
+            entity.HasIndex(draft => new { draft.OrderId, draft.Round }).IsUnique().HasDatabaseName(OrderTables.DraftRoundIndex);
+            entity.HasOne<Order>().WithMany().HasForeignKey(draft => draft.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DraftFile>(entity =>
+        {
+            entity.ToTable(OrderTables.DraftFile);
+            entity.Property(file => file.Id).ValueGeneratedNever();
+            entity.Property(file => file.Sha256).IsFixedLength();
+            entity.HasIndex(file => new { file.DraftId, file.Kind }).IsUnique().HasDatabaseName(OrderTables.DraftFileKindIndex);
+            entity.HasOne<Draft>().WithMany().HasForeignKey(file => file.DraftId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Filing>(entity =>
+        {
+            entity.ToTable(OrderTables.Filing);
+            entity.Property(filing => filing.Id).ValueGeneratedNever();
+            entity.Property(filing => filing.Sha256).IsFixedLength();
+            entity.HasIndex(filing => filing.DraftId).IsUnique().HasDatabaseName(OrderTables.FilingDraftIndex);
+            entity.HasOne<Draft>().WithMany().HasForeignKey(filing => filing.DraftId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

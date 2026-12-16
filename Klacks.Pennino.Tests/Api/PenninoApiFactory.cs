@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Pennino.Api.Infrastructure.Files;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Api.Infrastructure.Security;
 using Klacks.Pennino.Api.Presentation.Constants;
@@ -20,13 +21,16 @@ namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
 /// Starts the real application in memory against the test database, with a temporary key ring and a binding URL on a dynamic
-/// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>).
+/// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>), and a temporary file store
+/// folder that is deleted with the factory (unless the settings name another one).
 /// </summary>
 /// <param name="uiRootPath">Optional folder with a built UI; without it the UI root is a folder that does not exist</param>
 /// <param name="settings">Further configuration values, applied after the defaults</param>
+/// <param name="services">Optional replacements of registered services, applied last</param>
 internal sealed class PenninoApiFactory(
     string? uiRootPath = null,
-    IReadOnlyDictionary<string, string?>? settings = null)
+    IReadOnlyDictionary<string, string?>? settings = null,
+    Action<IServiceCollection>? services = null)
     : WebApplicationFactory<Program>
 {
     internal const string TestOwnerPassword = "integration-owner-password-7e3d";
@@ -40,6 +44,7 @@ internal sealed class PenninoApiFactory(
     private const string SignedInProperty = "signedIn";
 
     private readonly string _keyRingPath = Path.Combine(Path.GetTempPath(), $"pennino-api-tests-{Guid.NewGuid():N}");
+    private readonly string _filesRoot = Path.Combine(Path.GetTempPath(), $"pennino-api-files-{Guid.NewGuid():N}");
 
     internal HttpClient CreateGuardedClient(bool allowAutoRedirect = true)
     {
@@ -74,25 +79,32 @@ internal sealed class PenninoApiFactory(
         builder.UseSetting(LocalBindingCheck.UrlsKey, LoopbackAnyPortUrl);
         builder.UseSetting(DataProtectionSetup.KeyRingPathKey, _keyRingPath);
         builder.UseSetting(UiHosting.RootPathKey, uiRootPath ?? Path.Combine(Path.GetTempPath(), $"pennino-no-ui-{Guid.NewGuid():N}"));
+        builder.UseSetting(FileStoreSettings.RootKey, _filesRoot);
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
         }
 
-        builder.ConfigureTestServices(services =>
+        builder.ConfigureTestServices(collection =>
         {
-            services.RemoveAll<DbContextOptions<PenninoDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<PenninoDbContext>>();
-            services.AddDbContext<PenninoDbContext>(options => TestDatabase.Configure(options));
+            collection.RemoveAll<DbContextOptions<PenninoDbContext>>();
+            collection.RemoveAll<IDbContextOptionsConfiguration<PenninoDbContext>>();
+            collection.AddDbContext<PenninoDbContext>(options => TestDatabase.Configure(options));
+            services?.Invoke(collection);
         });
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && Directory.Exists(_keyRingPath))
+        if (!disposing)
         {
-            Directory.Delete(_keyRingPath, recursive: true);
+            return;
+        }
+
+        foreach (var folder in new[] { _keyRingPath, _filesRoot }.Where(Directory.Exists))
+        {
+            Directory.Delete(folder, recursive: true);
         }
     }
 }

@@ -1,0 +1,30 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Application.Queries;
+using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Application.Services;
+using Klacks.Pennino.Api.Infrastructure.Mediator;
+
+namespace Klacks.Pennino.Api.Application.Handlers;
+
+/// <summary>
+/// Reads one order with its texts and drafts.
+/// </summary>
+/// <param name="orders">Reads the order and its texts</param>
+/// <param name="drafts">Reads its drafts</param>
+public sealed class GetOrderQueryHandler(IOrderRepository orders, IDraftRepository drafts) : IRequestHandler<GetOrderQuery, OrderDetailResponse?>
+{
+    public async Task<OrderDetailResponse?> Handle(GetOrderQuery request, CancellationToken cancellationToken)
+    {
+        var order = await orders.FindAsync(request.OrderId, cancellationToken);
+        if (order is null)
+        {
+            return null;
+        }
+
+        var messages = await orders.ListMessagesAsync(order.Id, cancellationToken);
+        var orderDrafts = await drafts.ListByOrderAsync(order.Id, cancellationToken);
+        return OrderResponses.ToDetail(order, messages, orderDrafts);
+    }
+}

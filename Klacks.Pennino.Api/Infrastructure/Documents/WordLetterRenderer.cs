@@ -17,7 +17,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 /// passes <see cref="OpenXmlValidationGate"/>.
 /// </summary>
 /// <param name="time">Supplies the local date of the date line and the UTC time of the core properties</param>
-/// <param name="settings">The place and culture of the date line</param>
+/// <param name="settings">The default place and the culture of the date line</param>
 /// <param name="validationGate">Rejects a document with Open XML validation errors</param>
 public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSettings> settings, OpenXmlValidationGate validationGate)
     : IDocumentRenderer
@@ -62,7 +62,7 @@ public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSetting
         AppendField(body, LetterFieldTags.Recipient, LetterFieldTags.RecipientAlias, LetterFieldTags.RecipientId,
             AddressLines(letter.Recipient, JustificationValues.Left, WordLayout.RecipientBeforeTwips));
         AppendField(body, LetterFieldTags.Date, LetterFieldTags.DateAlias, LetterFieldTags.DateId,
-            [SingleLine(DateLine(), WordStyleIds.Normal, WordLayout.DateLineBeforeTwips)]);
+            [SingleLine(DateLine(letter.Place), WordStyleIds.Normal, WordLayout.DateLineBeforeTwips)]);
         AppendField(body, LetterFieldTags.Subject, LetterFieldTags.SubjectAlias, LetterFieldTags.SubjectId,
             TextLine(letter.Subject, WordStyleIds.Title, WordLayout.SubjectBeforeTwips));
         AppendField(body, LetterFieldTags.Salutation, LetterFieldTags.SalutationAlias, LetterFieldTags.SalutationId,
@@ -76,11 +76,11 @@ public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSetting
         return body;
     }
 
-    private string DateLine()
+    private string DateLine(string place)
     {
         var culture = CultureInfo.GetCultureInfo(settings.Value.CultureName);
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-        return LetterDateLine.Format(settings.Value.Place, today, culture);
+        return LetterDateLine.Format(string.IsNullOrWhiteSpace(place) ? settings.Value.Place : place, today, culture);
     }
 
     private static void AppendField(Body body, string tag, string alias, int id, IReadOnlyList<OpenXmlElement> content)
