@@ -1,0 +1,55 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Text.Json.Serialization;
+using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Infrastructure.Mediator;
+using Klacks.Pennino.Api.Infrastructure.Persistence;
+using Klacks.Pennino.Api.Infrastructure.Repositories;
+using Klacks.Pennino.Api.Infrastructure.Security;
+using Klacks.Pennino.Api.Presentation.Hosting;
+using Klacks.Pennino.Api.Presentation.Middleware;
+using Klacks.Pennino.Api.Presentation.Security;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.AllowInputFormatterExceptionMessages = false;
+    });
+builder.Services.AddProblemDetails();
+builder.Services.AddPenninoRequestErrorHandling();
+builder.Services.AddMediator(typeof(Program).Assembly);
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddPenninoDatabase(builder.Configuration);
+builder.Services.AddPenninoDataProtection(builder.Configuration);
+builder.Services.AddPenninoSession();
+builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+builder.Services.AddSingleton<IOwnerPasswordHasher, AspNetOwnerPasswordHasher>();
+builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
+builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
+
+var app = builder.Build();
+
+if (!EF.IsDesignTime)
+{
+    await using var startupScope = app.Services.CreateAsyncScope();
+    await startupScope.ServiceProvider.GetRequiredService<PenninoDbContext>().Database.MigrateAsync();
+}
+
+var uiFiles = app.FindUiFiles();
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseExceptionHandler();
+app.UseMiddleware<CanonicalLocalHostMiddleware>();
+app.UseMiddleware<RequestGuardMiddleware>();
+app.UsePenninoUiFiles(uiFiles);
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapPenninoFallbacks(uiFiles);
+app.Run();

@@ -1,0 +1,98 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Klacks.Pennino.Api.Infrastructure.Persistence;
+using Klacks.Pennino.Api.Infrastructure.Security;
+using Klacks.Pennino.Api.Presentation.Constants;
+using Klacks.Pennino.Api.Presentation.Hosting;
+using Klacks.Pennino.Tests.Integration;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Klacks.Pennino.Tests.Api;
+
+/// <summary>
+/// Starts the real application in memory against the test database, with a temporary key ring and a binding URL on a dynamic
+/// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>).
+/// </summary>
+/// <param name="uiRootPath">Optional folder with a built UI; without it the UI root is a folder that does not exist</param>
+/// <param name="settings">Further configuration values, applied after the defaults</param>
+internal sealed class PenninoApiFactory(
+    string? uiRootPath = null,
+    IReadOnlyDictionary<string, string?>? settings = null)
+    : WebApplicationFactory<Program>
+{
+    internal const string TestOwnerPassword = "integration-owner-password-7e3d";
+
+    private const string LoopbackAnyPortUrl = "http://127.0.0.1:0";
+    private const string ConnectionStringKey = "ConnectionStrings:" + PenninoDatabaseSetup.ConnectionStringName;
+    private const string SessionPath = "/api/session";
+    private const string SetupPath = "/api/session/setup";
+    private const string LoginPath = "/api/session/login";
+    private const string SetupDoneProperty = "setupDone";
+    private const string SignedInProperty = "signedIn";
+
+    private readonly string _keyRingPath = Path.Combine(Path.GetTempPath(), $"pennino-api-tests-{Guid.NewGuid():N}");
+
+    internal HttpClient CreateGuardedClient(bool allowAutoRedirect = true)
+    {
+        var client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = allowAutoRedirect });
+        client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+        return client;
+    }
+
+    internal async Task<HttpClient> CreateSignedInClientAsync()
+    {
+        var client = CreateGuardedClient();
+        var state = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
+        if (state.GetProperty(SignedInProperty).GetBoolean())
+        {
+            return client;
+        }
+
+        var path = state.GetProperty(SetupDoneProperty).GetBoolean() ? LoginPath : SetupPath;
+        var response = await client.PostAsJsonAsync(path, new { password = TestOwnerPassword });
+        if (response.StatusCode != HttpStatusCode.NoContent)
+        {
+            throw new InvalidOperationException(
+                $"Test sign-in answered {(int)response.StatusCode}. A test left an owner with another password; it must remove the owner.");
+        }
+
+        return client;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting(ConnectionStringKey, TestDatabase.ConnectionString);
+        builder.UseSetting(LocalBindingCheck.UrlsKey, LoopbackAnyPortUrl);
+        builder.UseSetting(DataProtectionSetup.KeyRingPathKey, _keyRingPath);
+        builder.UseSetting(UiHosting.RootPathKey, uiRootPath ?? Path.Combine(Path.GetTempPath(), $"pennino-no-ui-{Guid.NewGuid():N}"));
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<DbContextOptions<PenninoDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<PenninoDbContext>>();
+            services.AddDbContext<PenninoDbContext>(options => TestDatabase.Configure(options));
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_keyRingPath))
+        {
+            Directory.Delete(_keyRingPath, recursive: true);
+        }
+    }
+}

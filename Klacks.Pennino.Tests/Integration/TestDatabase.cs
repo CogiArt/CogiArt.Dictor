@@ -1,0 +1,57 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Pennino.Api.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Klacks.Pennino.Tests.Integration;
+
+/// <summary>
+/// The database of the integration tests (<c>pennino_test</c> only; the guard refuses any other name). The first use creates it when
+/// missing and migrates it once per run; a reset empties the tables.
+/// </summary>
+internal static class TestDatabase
+{
+    private const string ConnectionVariable = "PENNINO_TEST_DB";
+    private const string LocalDefault =
+        "Host=localhost;Port=5434;Database=pennino_test;Username=postgres;Password=admin";
+
+    private static bool _migrated;
+
+    internal static string ConnectionString =>
+        TestDatabaseGuard.Require(Environment.GetEnvironmentVariable(ConnectionVariable) ?? LocalDefault);
+
+    internal static DbContextOptionsBuilder<PenninoDbContext> CreateOptionsBuilder() =>
+        Configure(new DbContextOptionsBuilder<PenninoDbContext>());
+
+    internal static TBuilder Configure<TBuilder>(TBuilder builder) where TBuilder : DbContextOptionsBuilder
+    {
+        builder.UseNpgsql(ConnectionString).UseSnakeCaseNamingConvention();
+        return builder;
+    }
+
+    internal static PenninoDbContext CreateContext() => new(CreateOptionsBuilder().Options);
+
+    internal static async Task ResetAsync()
+    {
+        await using var context = CreateContext();
+        await EnsureMigratedAsync(context);
+        await context.Database.ExecuteSqlRawAsync("TRUNCATE owner_session, owner_account CASCADE");
+    }
+
+    /// <summary>Removes the owner and, by cascade, every session, so the next test starts at the first-start setup.</summary>
+    internal static async Task RemoveOwnerAsync()
+    {
+        await using var context = CreateContext();
+        await EnsureMigratedAsync(context);
+        await context.Database.ExecuteSqlRawAsync("DELETE FROM owner_account");
+    }
+
+    private static async Task EnsureMigratedAsync(PenninoDbContext context)
+    {
+        if (!_migrated)
+        {
+            await context.Database.MigrateAsync();
+            _migrated = true;
+        }
+    }
+}
