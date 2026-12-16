@@ -84,6 +84,32 @@ public class MarkdownBlockParserTests
     }
 
     [Test]
+    public void A_wrapped_date_inside_a_paragraph_stays_paragraph_text()
+    {
+        var paragraph = _parser.Parse("Die Frist läuft bis zum\n31. Dezember 2026.").ShouldHaveSingleItem().ShouldBeOfType<ParagraphBlock>();
+
+        Text(paragraph.Runs).ShouldBe("Die Frist läuft bis zum 31. Dezember 2026.");
+    }
+
+    [Test]
+    public void A_numbered_list_keeps_the_number_of_its_first_item()
+    {
+        var list = _parser.Parse("3. third\n4. fourth").ShouldHaveSingleItem().ShouldBeOfType<ListBlock>();
+
+        list.Start.ShouldBe(3);
+        _parser.Parse("- a").ShouldHaveSingleItem().ShouldBeOfType<ListBlock>().Start.ShouldBe(1);
+    }
+
+    [Test]
+    public void A_paragraph_that_starts_with_a_date_keeps_the_day_as_list_start_or_escapes_it()
+    {
+        _parser.Parse("16. Dezember 2026 war ein Mittwoch.").ShouldHaveSingleItem().ShouldBeOfType<ListBlock>().Start.ShouldBe(16);
+
+        var escaped = _parser.Parse("16\\. Dezember 2026 war ein Mittwoch.").ShouldHaveSingleItem().ShouldBeOfType<ParagraphBlock>();
+        Text(escaped.Runs).ShouldBe("16. Dezember 2026 war ein Mittwoch.");
+    }
+
+    [Test]
     public void A_line_right_after_a_list_item_continues_the_item()
     {
         var list = _parser.Parse("- first\n  continued\n- second").ShouldHaveSingleItem().ShouldBeOfType<ListBlock>();

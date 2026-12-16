@@ -20,7 +20,7 @@ internal static class MarkdownSyntax
     internal const string UnderlineMarker = "__";
     internal const string ItalicMarker = "*";
     internal const char EscapeMarker = '\\';
-    internal const string EscapableCharacters = "\\*_|#-";
+    internal const string EscapableCharacters = "\\*_|#-.";
     internal const string LineJoiner = " ";
     internal const string LineBreak = "\n";
 }

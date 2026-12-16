@@ -129,6 +129,17 @@ public class WordLetterRendererTests
     }
 
     [Test]
+    public void A_numbered_list_starts_at_its_first_number()
+    {
+        using var document = Open(Render(new ListBlock(ListKind.Numbered, [Item("third")], Start: 3)));
+        var id = BodyParagraphs(document.MainDocumentPart!.Document.Body!).Single().ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+
+        document.MainDocumentPart.NumberingDefinitionsPart!.Numbering.Elements<NumberingInstance>()
+            .Single(instance => instance.NumberID!.Value == id)
+            .GetFirstChild<LevelOverride>()!.StartOverrideNumberingValue!.Val!.Value.ShouldBe(3);
+    }
+
+    [Test]
     public void A_table_has_a_grid_a_bold_repeated_header_row_and_its_rows()
     {
         var body = RenderBody(new TableBlock(

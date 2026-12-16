@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.ComponentModel;
 using System.Diagnostics;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Exceptions;
@@ -18,6 +19,8 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
     : IPreviewConverter, IDisposable
 {
     public const int TimeoutSeconds = 60;
+
+    private const int KillWaitMilliseconds = 5000;
 
     private const string ApplicationFolderName = "Klacks.Pennino";
     private const string ProfileFolderName = "lo-profile";
@@ -120,11 +123,12 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
             if (!process.HasExited)
             {
                 process.Kill(entireProcessTree: true);
+                process.WaitForExit(KillWaitMilliseconds);
             }
         }
-        catch (InvalidOperationException exception)
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or AggregateException)
         {
-            logger.LogWarning(exception, "The LibreOffice process ended while it was being stopped.");
+            logger.LogWarning(exception, "The LibreOffice process could not be stopped cleanly.");
         }
     }
 

@@ -7,7 +7,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 
 /// <summary>
 /// Hands out numbering ids for the lists of one document and builds the numbering definitions: one bullet definition shared by all
-/// bullet lists, and for every numbered list its own instance that restarts at 1.
+/// bullet lists, and for every numbered list its own instance that restarts at the list's first number.
 /// </summary>
 internal sealed class WordNumbering
 {
@@ -18,11 +18,12 @@ internal sealed class WordNumbering
     private const int FirstLevel = 0;
     private const int FirstNumber = 1;
 
-    private readonly List<int> _numberedInstances = [];
+    private readonly List<(int Id, int Start)> _numberedInstances = [];
 
     /// <param name="kind">The kind of the list that needs an id</param>
+    /// <param name="start">The first number of a numbered list</param>
     /// <returns>The numbering instance id for all items of that list</returns>
-    internal int NextInstanceId(ListKind kind)
+    internal int NextInstanceId(ListKind kind, int start)
     {
         if (kind == ListKind.Bullet)
         {
@@ -30,7 +31,7 @@ internal sealed class WordNumbering
         }
 
         var id = FirstNumberedInstanceId + _numberedInstances.Count;
-        _numberedInstances.Add(id);
+        _numberedInstances.Add((id, start));
         return id;
     }
 
@@ -44,11 +45,11 @@ internal sealed class WordNumbering
             AbstractDefinition(NumberedAbstractId, NumberFormatValues.Decimal, WordLayout.NumberedLevelText),
             new NumberingInstance(new AbstractNumId { Val = BulletAbstractId }) { NumberID = BulletInstanceId });
 
-        foreach (var id in _numberedInstances)
+        foreach (var (id, start) in _numberedInstances)
         {
             numbering.Append(new NumberingInstance(
                 new AbstractNumId { Val = NumberedAbstractId },
-                new LevelOverride(new StartOverrideNumberingValue { Val = FirstNumber }) { LevelIndex = FirstLevel })
+                new LevelOverride(new StartOverrideNumberingValue { Val = start }) { LevelIndex = FirstLevel })
             {
                 NumberID = id,
             });

@@ -13,8 +13,11 @@ internal sealed class ParseState
     private readonly List<string> _paragraphLines = [];
     private readonly List<string> _listItems = [];
     private ListKind? _listKind;
+    private int _listStart;
 
     internal List<DocumentBlock> Blocks { get; } = [];
+
+    internal bool HasOpenParagraph => _paragraphLines.Count > 0;
 
     /// <param name="line">A trimmed line that is neither a heading, a list item, a table nor a page break</param>
     internal void AddText(string line)
@@ -29,14 +32,16 @@ internal sealed class ParseState
     }
 
     /// <param name="kind">Bullet or numbered; another kind than the open list starts a new list</param>
+    /// <param name="number">The number of a numbered item; the first item of a list sets its start</param>
     /// <param name="text">The item text with its inline markup</param>
-    internal void AddListItem(ListKind kind, string text)
+    internal void AddListItem(ListKind kind, int number, string text)
     {
         FlushParagraph();
         if (_listKind != kind)
         {
             FlushList();
             _listKind = kind;
+            _listStart = number;
         }
 
         _listItems.Add(text);
@@ -66,7 +71,7 @@ internal sealed class ParseState
             return;
         }
 
-        Blocks.Add(new ListBlock(kind, _listItems.Select(item => new ListItem(MarkdownInlineParser.Parse(item))).ToList()));
+        Blocks.Add(new ListBlock(kind, _listItems.Select(item => new ListItem(MarkdownInlineParser.Parse(item))).ToList(), _listStart));
         _listItems.Clear();
         _listKind = null;
     }

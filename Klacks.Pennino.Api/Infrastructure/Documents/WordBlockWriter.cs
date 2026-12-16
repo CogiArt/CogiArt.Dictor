@@ -34,7 +34,7 @@ internal sealed class WordBlockWriter(WordNumbering numbering)
 
     private IEnumerable<OpenXmlElement> WriteList(ListBlock list)
     {
-        var instanceId = numbering.NextInstanceId(list.Kind);
+        var instanceId = numbering.NextInstanceId(list.Kind, list.Start);
         var styleId = list.Kind == ListKind.Bullet ? WordStyleIds.ListBullet : WordStyleIds.ListNumber;
         return list.Items
             .Select(item => WithRuns(

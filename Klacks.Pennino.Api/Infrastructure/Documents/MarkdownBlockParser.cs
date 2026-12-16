@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Globalization;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
@@ -11,7 +12,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 /// Parses Pennino's Markdown dialect into document blocks: <c>#</c> to <c>###</c> headings, <c>- </c> and <c>1. </c> list items, GitHub
 /// pipe tables (header, rule line, rows; missing cells are added empty, extra cells dropped), a line <c>---pagebreak---</c> and
 /// paragraphs separated by blank lines. Lines of one paragraph are joined with a blank; a line right after a list item continues
-/// that item. Anything the dialect does not know stays text, so no input is lost.
+/// that item. A numbered list keeps the number of its first item, and a numbered line never interrupts an open paragraph (a
+/// wrapped "31. Dezember 2026" stays text). Anything the dialect does not know stays text, so no input is lost.
 /// </summary>
 public sealed class MarkdownBlockParser : IContentParser
 {
@@ -53,9 +55,10 @@ public sealed class MarkdownBlockParser : IContentParser
             return index + 1;
         }
 
-        if (TryListItem(line, out var kind, out var itemText))
+        if (TryListItem(line, out var kind, out var number, out var itemText)
+            && !(kind == ListKind.Numbered && state.HasOpenParagraph))
         {
-            state.AddListItem(kind, itemText);
+            state.AddListItem(kind, number, itemText);
             return index + 1;
         }
 
@@ -105,8 +108,9 @@ public sealed class MarkdownBlockParser : IContentParser
             && text.Length > 0;
     }
 
-    private static bool TryListItem(string line, out ListKind kind, out string text)
+    private static bool TryListItem(string line, out ListKind kind, out int number, out string text)
     {
+        number = DocumentBlockLimits.FirstListNumber;
         if (line.StartsWith(MarkdownSyntax.BulletMarker, StringComparison.Ordinal))
         {
             kind = ListKind.Bullet;
@@ -126,6 +130,12 @@ public sealed class MarkdownBlockParser : IContentParser
             && line[digits] == MarkdownSyntax.NumberedMarkerEnd
             && char.IsWhiteSpace(line[digits + 1]);
         text = hasMarker ? line[(digits + 1)..].Trim() : string.Empty;
-        return text.Length > 0;
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        number = int.Parse(line.AsSpan(0, digits), CultureInfo.InvariantCulture);
+        return true;
     }
 }
