@@ -8,7 +8,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// drafts, draft files and filings. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// drafts, draft files and filings, and the one model setting. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -26,6 +26,8 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<DraftFile> DraftFiles => Set<DraftFile>();
 
     public DbSet<Filing> Filings => Set<Filing>();
+
+    public DbSet<LlmSetting> LlmSettings => Set<LlmSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +57,14 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
         });
 
         ConfigureOrders(modelBuilder);
+
+        modelBuilder.Entity<LlmSetting>(entity =>
+        {
+            entity.ToTable(
+                OrderTables.LlmSetting,
+                table => table.HasCheckConstraint(OrderTables.LlmSettingSingleRowName, OrderTables.LlmSettingSingleRow));
+            entity.Property(setting => setting.Id).ValueGeneratedNever();
+        });
     }
 
     private static void ConfigureOrders(ModelBuilder modelBuilder)

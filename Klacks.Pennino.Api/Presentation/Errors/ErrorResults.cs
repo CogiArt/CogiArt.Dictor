@@ -7,19 +7,22 @@ using Microsoft.AspNetCore.Mvc;
 namespace Klacks.Pennino.Api.Presentation.Errors;
 
 /// <summary>
-/// Turns an error code into the answer <c>{"code": "..."}</c> with its status: notFound 404, unknownTemplate and emptyText 400,
+/// Turns an error code into the answer <c>{"code": "...", "reason": ...}</c> with its status: notFound 404, unknownTemplate,
+/// emptyText, invalidBaseUrl, invalidModelName and unknownPreset 400,
 /// modelFailed 502, every other code 409.
 /// </summary>
 public static class ErrorResults
 {
     /// <param name="code">One of the <see cref="ErrorCodes"/></param>
-    public static ObjectResult From(string code) =>
-        new(new ErrorResponse(code)) { StatusCode = StatusOf(code) };
+    /// <param name="reason">The fixed detail of a modelFailed; null otherwise</param>
+    public static ObjectResult From(string code, string? reason = null) =>
+        new(new ErrorResponse(code, reason)) { StatusCode = StatusOf(code) };
 
     private static int StatusOf(string code) => code switch
     {
         ErrorCodes.NotFound => StatusCodes.Status404NotFound,
-        ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText => StatusCodes.Status400BadRequest,
+        ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText or ErrorCodes.InvalidBaseUrl or ErrorCodes.InvalidModelName
+            or ErrorCodes.UnknownPreset => StatusCodes.Status400BadRequest,
         ErrorCodes.ModelFailed => StatusCodes.Status502BadGateway,
         _ => StatusCodes.Status409Conflict,
     };

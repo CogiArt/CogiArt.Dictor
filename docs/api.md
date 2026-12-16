@@ -22,7 +22,15 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `orderReleased` | 409 | The order is released; it takes no further round |
 | `roundConflict` | 409 | Another revision of the same order was stored first; reload and try again |
 | `noModel` | 409 | The order asks for the model (`useModel`) and no model is configured; nothing was stored |
-| `modelFailed` | 502 | The model call failed (see `reason`, Task 6); nothing was stored |
+| `modelFailed` | 502 | The model call failed; `reason` is the failure kind (below); nothing was stored |
+| `invalidBaseUrl` | 400 | Model settings: the base URL is not an absolute http/https URL (or has user info, query or fragment) |
+| `invalidModelName` | 400 | Model settings: the model name is empty or longer than 200 characters |
+| `unknownPreset` | 400 | Model settings: `preset` is not `deepseek`, `openai`, `local` or `custom` |
+
+The refusal body is `{"code": "...", "reason": null}`; `reason` is set only for `modelFailed`, to one of the failure kinds
+`Unauthorized` (401/402/403, also a missing key), `NotFound` (wrong model name or URL), `RateLimited`, `Unreachable`, `Timeout`,
+`ProviderError`, `EmptyAnswer`, `KeyUnreadable` (the stored key cannot be decrypted, for example after the key ring changed: enter
+the key again). The provider's own error text is never passed on.
 
 - **Validation**: a text over 20000 characters or a field over 2000 characters is `400` with an ASP.NET `ProblemDetails` body
   (`{"title": ..., "errors": {...}}`), not `{"code"}`. An order or revision body over 256 KB is `413`.
@@ -57,8 +65,10 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 - All fields except `templateKey` and `text` are optional (missing or null = empty). Multi-line fields use `\n`.
 - `place` empty: the configured place (`Letter:Place`), or the date alone.
 - `useModel: false`: `text` is the letter body as typed (Markdown dialect below); subject, salutation and closing come from the form.
-- `useModel: true`: `text` is the order for the model; the model writes subject, salutation, closing and body (Task 6). Errors:
-  `noModel` (409), `modelFailed` (502).
+- `useModel: true`: `text` is the order for the model; the model writes the body, and subject, salutation and closing where the
+  form left them empty (a non-empty form value always wins). The order text, the recipient and the form fields go to the configured
+  model in clear. Errors: `noModel` (409), `modelFailed` (502). A model answer cut at the token limit or without readable
+  `Subject:` header gives a verbatim draft with `composeWarning` `ModelTruncated` or `ModelFormat` (status 201).
 - The call is synchronous: it composes, renders, validates and converts the preview before it answers (about 2 s; the first
   preview after a start up to about 11 s).
 
@@ -157,3 +167,41 @@ File name: the subject with every character that is not a letter or digit replac
 `#`/`##`/`###` headings, `**bold**`, `*italic*`, `__underline__`, `- ` bullet lists, `1. ` numbered lists, pipe tables (header row,
 `|---|` separator), a line `---pagebreak---`, blank line = new paragraph. A paragraph that starts with a number and a dot becomes a
 numbered list; write `16\. Dezember` to keep it text.
+
+## Model settings
+
+`GET api/settings/llm` → `200`
+
+```json
+{
+  "configured": true, "providerKind": "openAiCompatible", "preset": "deepseek",
+  "baseUrl": "https://api.deepseek.com/", "modelName": "deepseek-chat", "hasKey": true,
+  "presets": [
+    { "key": "deepseek", "nameKey": "settings.llm.presets.deepseek", "baseUrl": "https://api.deepseek.com/", "modelName": "deepseek-chat", "requiresKey": true },
+    { "key": "openai", "nameKey": "settings.llm.presets.openai", "baseUrl": "https://api.openai.com/v1/", "modelName": "gpt-4.1-mini", "requiresKey": true },
+    { "key": "local", "nameKey": "settings.llm.presets.local", "baseUrl": "http://127.0.0.1:11434/v1/", "modelName": "llama3.1", "requiresKey": false }
+  ]
+}
+```
+
+Not configured: `configured: false`, `preset`, `baseUrl`, `modelName` are `null`, `hasKey: false`, `presets` as above. The key is
+never part of any answer.
+
+`PUT api/settings/llm` → `200`, body = the same shape as `GET`
+
+```json
+{ "preset": "deepseek", "baseUrl": "https://api.deepseek.com", "modelName": "deepseek-chat", "apiKey": "sk-..." }
+```
+
+- `preset`: `deepseek` | `openai` | `local` | `custom` (missing or null = `custom`). The server does not copy URL or model from the
+  preset; the UI fills them in.
+- `baseUrl`: absolute `http` or `https`; local and private addresses are allowed (for example `http://127.0.0.1:11434/v1`). It is
+  stored with a trailing slash; the call goes to `<baseUrl>chat/completions`.
+- `apiKey`: **missing or `null` keeps** the stored key, **`""` removes** it, any other value replaces it. Stored encrypted (Data
+  Protection, key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`). Max 1000 characters.
+- Errors: `unknownPreset`, `invalidBaseUrl`, `invalidModelName` (400). The body is limited to 16 KB.
+
+`DELETE api/settings/llm` → `200`, body = the not-configured shape. Orders with `useModel: true` then answer `noModel`.
+
+`POST api/settings/llm/test` (no body) → `200` `{ "ok": true, "error": null }` or `{ "ok": false, "error": "<failure kind>" }`
+(kinds as above), after at most 30 s. `409 noModel` when nothing is configured. One tiny call (16 output tokens).

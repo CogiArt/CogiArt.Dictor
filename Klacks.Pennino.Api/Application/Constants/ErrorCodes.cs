@@ -17,4 +17,7 @@ public static class ErrorCodes
     public const string EmptyText = "emptyText";
     public const string NoModel = "noModel";
     public const string ModelFailed = "modelFailed";
+    public const string InvalidBaseUrl = "invalidBaseUrl";
+    public const string InvalidModelName = "invalidModelName";
+    public const string UnknownPreset = "unknownPreset";
 }

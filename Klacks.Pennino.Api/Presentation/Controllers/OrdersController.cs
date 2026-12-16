@@ -68,5 +68,5 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     }
 
     private IActionResult ToCreated(Outcome<DraftResponse> outcome) =>
-        outcome.Succeeded ? Created(DraftPathPrefix + outcome.Value!.Id, outcome.Value) : ErrorResults.From(outcome.ErrorCode!);
+        outcome.Succeeded ? Created(DraftPathPrefix + outcome.Value!.Id, outcome.Value) : ErrorResults.From(outcome.ErrorCode!, outcome.Reason);
 }

@@ -11,8 +11,8 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
 | 2 Persistence + session | done | 12ca707 | Migration `Initial` (owner_account, owner_session). 96 tests green (`dotnet test`, 3 s). Smoke run: listens on `http://127.0.0.1:5090` only, `--urls http://0.0.0.0:5090` refused, `localhost` → 308 to `127.0.0.1:5090`, POST without header 403. |
 | 3 Document pipeline | done | 2e9f514, 35457df | Own Markdown parser (no Markdig), block model in `Domain/Models/Documents`, `WordLetterRenderer` builds the .docx in code (no template file): named styles, numbering (every numbered list restarts at 1), tables, page breaks, letter fields as tagged content controls (`sender`, `recipient`, `date`, `subject`, `salutation`, `body`, `closing`, `signature`). Every result passes `OpenXmlValidationGate` (Office 2019, 0 errors). Same letter + same clock = same bytes (fixed part ids, hand-written `docProps/core.xml`, zip entries rewritten with a fixed timestamp). Config section `Letter` (`Place`, default empty = date only; `CultureName`, default `de-CH`). |
 | 4 Preview converter | done | 2e9f514, 35457df | `LibreOfficePreviewConverter` (config `Preview:SofficePath`, optional `Preview:ProfilePath`; own profile `%LOCALAPPDATA%\Klacks.Pennino\lo-profile`), one conversion at a time, 60 s timeout kills only its own process tree, temp folder deleted. Measured on this PC: first conversion 10.8 s (profile is built), then 1.9 s. Samples: `docs/samples/sample-letter.docx` and `.pdf` (2 pages), written by the `[Explicit]` test `SampleOutputWriter`. 168 tests green; of the 4 `LibreOffice` tests 2 really start soffice (conversion and two parallel conversions), and they passed, not skipped. The timeout/kill path is implemented but was never exercised. The .docx is byte-identical across test runs (checked by re-running `SampleOutputWriter`); the PDF is not (LibreOffice stamps it). |
-| 5 Orders, drafts, release | done | (Task 5 commit) | Migration `Orders` (tables `writing_order`, `order_message`, `draft`, `draft_file`, `filing`). Synchronous pipeline compose → parse → render → validate → store .docx + SHA-256 → preview (a `PreviewConversionException` gives a draft with `previewAvailable=false`). Files in `LocalFileStore` (`Files:Root`, default `%LOCALAPPDATA%\Klacks.Pennino\files`; keys made by the store, written via temp file + move). Release only through `ReleaseDraftCommandHandler` → `DraftReleaseService` → `FilingWriter` (guarded by `ReleaseAccessGuardTests`): state check, hash check (any case), stored bytes re-hashed, a copy filed; order row locked first by release and revision alike. API contract: `docs/api.md`. 206 tests green; A2 ran with the real LibreOffice (2 s), the other order tests use a stub preview. |
-| 6 LLM | open | | |
+| 5 Orders, drafts, release | done | 3907019 | Migration `Orders` (tables `writing_order`, `order_message`, `draft`, `draft_file`, `filing`). Synchronous pipeline compose → parse → render → validate → store .docx + SHA-256 → preview (a `PreviewConversionException` gives a draft with `previewAvailable=false`). Files in `LocalFileStore` (`Files:Root`, default `%LOCALAPPDATA%\Klacks.Pennino\files`; keys made by the store, written via temp file + move). Release only through `ReleaseDraftCommandHandler` → `DraftReleaseService` → `FilingWriter` (guarded by `ReleaseAccessGuardTests`): state check, hash check (any case), stored bytes re-hashed, a copy filed; order row locked first by release and revision alike. API contract: `docs/api.md`. 206 tests green; A2 ran with the real LibreOffice (2 s), the other order tests use a stub preview. |
+| 6 LLM | done | (Task 6 commit) | Provider closure copied and cut to one non-streaming OpenAI-compatible call below `Infrastructure/Llm/` (list: `docs/distill-divergences.md`). One-row table `llm_setting` (migration `LlmSettings`), key encrypted with Data Protection, never returned. Routes `GET/PUT/DELETE api/settings/llm`, `POST api/settings/llm/test`; presets DeepSeek, OpenAI, local (`http://127.0.0.1:11434/v1/`). `LlmComposer`: prompt `Knowledge/compose-letter.md` (embedded), owner texts in `<order_text>` blocks (block tags stripped from values), lenient header parse, form values win over model values; unreadable or truncated answer → verbatim draft with `composeWarning`; failed call → 502 `modelFailed` + `reason`; no model → 409 `noModel`. 264 tests green (no network: fake provider, fake HTTP handler, a closed local port). The live test `LiveLlmComposerTests` (explicit, category `LiveLlm`, key from `PENNINO_TEST_LLM_KEY`) was **not run**: the variable is not set on this PC. |
 | 7 UI | open | | |
 | 8 E2E + scripts | open | | |
 | 9 Extras | open | | |
@@ -32,9 +32,9 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
 - **Numbered lines in text:** a line `<number>. ` never interrupts an open paragraph (a wrapped "31. Dezember 2026" stays
   text), and a numbered list keeps the number of its first item. A paragraph that *starts* with "16. Dezember …" still becomes
   a list starting at 16 (the number is kept, the indent changes); `16\. Dezember` escapes it. The model prompt of Task 6
-  should mention the escape.
-- **Preview failure handling:** `PreviewConversionException` (missing soffice, timeout, no PDF written). Task 5 must catch it
-  and fall back to "no preview, download only".
+  mentions the escape (`Knowledge/compose-letter.md`).
+- **Preview failure handling:** `PreviewConversionException` (missing soffice, timeout, no PDF written) is caught by the draft
+  pipeline (Task 5): the draft is made without preview (`previewAvailable: false`) and can still be released and downloaded.
 
 - **No sign-in brake.** Distill's persistent throttle (auth_throttle, sign-in log) was not copied. A wrong password is only
   answered 401. This is acceptable while the API binds to loopback only, but it needs a brake before any server deployment.
@@ -46,4 +46,19 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
   `ASPNETCORE_ENVIRONMENT=Development dotnet ef migrations add <Name> --no-build --output-dir Infrastructure/Persistence/Migrations`
   (after a `dotnet build`).
 - **`dotnet-ef` 10.0.5 is older than the runtime 10.0.15.** It only warns, and the migration was generated fine.
+- **No real model call was made.** The LLM path is tested only against fakes and a closed local port. The prompt, the answer
+  format and the Swiss spelling rule are unverified against DeepSeek or a local model. Run
+  `dotnet test --filter "Category=LiveLlm"` with `PENNINO_TEST_LLM_KEY` set (DeepSeek) before relying on it.
+- **A failed model call fails the request** (502 `modelFailed`, nothing stored) instead of falling back to a verbatim draft: for a
+  model order the owner's text is an instruction, so a verbatim letter of it would be wrong. Only an unreadable or truncated answer
+  falls back (with `composeWarning`). Decision of this task, not in the plan.
+- **Form values win over model values** for subject, salutation and closing; the model fills only empty ones. Decision of this task.
+- **The order text, the recipient and the form fields go to the model in clear** (no pseudonymisation, as decided for tonight). The UI
+  must say so next to the "let the model write" switch.
+- **No private-network guard on the LLM client.** Any http/https URL is accepted, local ones on purpose. Fine for the loopback-only
+  local mode; before a server deployment the Distill guard (approvals of private destinations) is needed.
+- **Discarded and superseded drafts keep their files on disk** (Word and PDF in `Files:Root`). Nothing deletes them yet.
+- **Order creation is synchronous**: the request waits for compose, render and preview (about 2 s; up to about 11 s for the first
+  preview after a start; plus the model call, up to 120 s). The UI needs a busy state.
+- **`Letter:Place` is now a default**: the order's `place` field wins when it is not blank (`LetterContent.Place`, new).
 - The smoke run created the local dev database `pennino` (empty owner, migrated). Tests use only `pennino_test`.

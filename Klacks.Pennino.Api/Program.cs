@@ -3,6 +3,7 @@
 using System.Text.Json.Serialization;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Infrastructure.Documents;
+using Klacks.Pennino.Api.Infrastructure.Llm;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Api.Infrastructure.Repositories;
@@ -35,6 +36,7 @@ builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
 builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
+builder.Services.AddPenninoLlm();
 
 var app = builder.Build();
 

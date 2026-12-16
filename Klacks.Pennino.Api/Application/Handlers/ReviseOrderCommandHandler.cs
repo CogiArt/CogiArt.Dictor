@@ -49,7 +49,7 @@ public sealed class ReviseOrderCommandHandler(IOrderRepository orders, IDraftRep
         var built = await pipeline.BuildAsync(new CompositionRequest(order, texts, previous), cancellationToken);
         if (!built.Succeeded)
         {
-            return Outcome<DraftResponse>.Fail(built.ErrorCode!);
+            return Outcome<DraftResponse>.Fail(built.ErrorCode!, built.Reason);
         }
 
         var draft = built.Value!;

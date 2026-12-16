@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Knowledge\compose-letter.md" LogicalName="Pennino.Knowledge.compose-letter.md" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Klacks.Pennino.Tests" />
   </ItemGroup>
 

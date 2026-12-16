@@ -7,11 +7,12 @@ namespace Klacks.Pennino.Api.Application.Resources;
 /// </summary>
 /// <param name="Value">The result when the command succeeded</param>
 /// <param name="ErrorCode">The refusal code; null on success</param>
-public sealed record Outcome<T>(T? Value, string? ErrorCode)
+/// <param name="Reason">A fixed detail of the refusal (the kind of a failed model call); null otherwise</param>
+public sealed record Outcome<T>(T? Value, string? ErrorCode, string? Reason = null)
 {
     public bool Succeeded => ErrorCode is null;
 
     public static Outcome<T> Ok(T value) => new(value, null);
 
-    public static Outcome<T> Fail(string errorCode) => new(default, errorCode);
+    public static Outcome<T> Fail(string errorCode, string? reason = null) => new(default, errorCode, reason);
 }

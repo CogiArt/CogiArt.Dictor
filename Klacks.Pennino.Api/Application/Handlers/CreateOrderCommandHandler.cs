@@ -57,7 +57,7 @@ public sealed class CreateOrderCommandHandler(IOrderRepository orders, DraftPipe
         var built = await pipeline.BuildAsync(new CompositionRequest(order, [request.Text], null), cancellationToken);
         if (!built.Succeeded)
         {
-            return Outcome<DraftResponse>.Fail(built.ErrorCode!);
+            return Outcome<DraftResponse>.Fail(built.ErrorCode!, built.Reason);
         }
 
         var draft = built.Value!;

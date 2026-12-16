@@ -21,7 +21,7 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// <param name="previewConverter">Makes the PDF preview</param>
 /// <param name="files">Keeps the bytes on disk</param>
 /// <param name="time">The creation time of the draft</param>
-/// <param name="logger">Records a failed preview</param>
+/// <param name="logger">Records a failed preview or model call (kind only)</param>
 public sealed class DraftPipeline(
     IEnumerable<IContentComposer> composers,
     IContentParser parser,
@@ -32,7 +32,8 @@ public sealed class DraftPipeline(
     ILogger<DraftPipeline> logger)
 {
     /// <param name="request">The order (with the letter fields of this round) and the texts of all rounds</param>
-    /// <returns>The draft with its stored files, or noModel when the order wants the model and none is configured</returns>
+    /// <returns>The draft with its stored files; noModel when the order wants the model and none is configured; modelFailed (with
+    /// the failure kind as reason) when the model call failed</returns>
     public async Task<Outcome<BuiltDraft>> BuildAsync(CompositionRequest request, CancellationToken cancellationToken)
     {
         var kind = request.Order.UseModel ? ComposerKind.Model : ComposerKind.Verbatim;
@@ -42,7 +43,21 @@ public sealed class DraftPipeline(
             return Outcome<BuiltDraft>.Fail(ErrorCodes.NoModel);
         }
 
-        var composed = await composer.ComposeAsync(request, cancellationToken);
+        ComposedLetter composed;
+        try
+        {
+            composed = await composer.ComposeAsync(request, cancellationToken);
+        }
+        catch (ModelNotConfiguredException)
+        {
+            return Outcome<BuiltDraft>.Fail(ErrorCodes.NoModel);
+        }
+        catch (ModelCallFailedException exception)
+        {
+            logger.LogWarning("The model call of a draft failed: {Kind}", exception.Kind);
+            return Outcome<BuiltDraft>.Fail(ErrorCodes.ModelFailed, exception.Kind.ToString());
+        }
+
         return Outcome<BuiltDraft>.Ok(await RenderAsync(request.Order, composed, cancellationToken));
     }
 

@@ -81,6 +81,56 @@ Not taken over: Distill's `UserSecretsId`, and every package except EF Core and 
 | Program.cs | Program.cs | loopback gate, database name gate, migration at start, the middleware order of Distill without MCP, health, forwarded headers or HSTS |
 | (none) | Presentation/Hosting/LocalBindingCheck.cs, Infrastructure/Persistence/PenninoDatabaseName.cs | the start gates |
 
+## API: LLM provider closure (Task 6)
+
+Pennino needs one non-streaming chat/completions call without tools. The closure was therefore cut hard. Distill's provider files
+lived below `Infrastructure/Services/Assistant/Providers/`; in Pennino they live below `Infrastructure/Llm/Providers/`, because
+`OutboundHttpGuardTests` allows HTTP clients only below `Infrastructure/Llm/`.
+
+| Source | Target | Change |
+|---|---|---|
+| Domain/Services/Assistant/Providers/ILLMProvider.cs | same | cut: `ProviderId`, `ProviderName`, `Configure`, `ProcessAsync`; streaming, tool choice, model test, model discovery and the token limit are gone |
+| Domain/Services/Assistant/Providers/LLMProviderRequest.cs | same | cut: message, system prompt, model, temperature, max tokens; history, functions, costs, images, thinking budget, stop sequences and the volatile prompt are gone |
+| Domain/Services/Assistant/Providers/LLMProviderResponse.cs | same | cut: the `Error` text is replaced by `Failure` (`LlmFailureKind`), so no provider text can reach a client; function calls and reasoning tokens are gone |
+| Domain/Services/Assistant/Providers/LLMUsage.cs | same | cut: input and output tokens only (no cost, no cache counters) |
+| Domain/Services/Assistant/Providers/ITransientProviderFailure.cs | same | as-is |
+| Domain/Models/Assistant/LLMProvider.cs | same | cut: no EF attributes, no API version, priority or settings; `ToString` never prints the key |
+| Domain/Models/ConfiguredLlm.cs | same | cut: no `LocalCandidateBaseUrl` |
+| Domain/Constants/LLMModelDefaults.cs | same | cut: temperature and request max tokens only |
+| Application/Interfaces/ILlmProviderFactory.cs | same | cut: `ResolveAsync` (was `ResolveDefaultAsync`); an unreadable key throws `ModelCallFailedException(KeyUnreadable)` |
+| Infrastructure/Services/Assistant/Providers/Base/BaseHttpProvider.cs | Infrastructure/Llm/Providers/Base/BaseHttpProvider.cs | cut: no streaming, model probe, discovery, parameter policy, cost or cache telemetry; a local `Bearer` constant instead of `JwtBearerDefaults` (no JwtBearer package); the base URL always gets a trailing slash, so `/v1` is kept; the error body is never parsed, only its length logged, and the status is mapped to `LlmFailureKind` |
+| Infrastructure/Services/Assistant/Providers/Base/LLMProviderHttpException.cs | Infrastructure/Llm/Providers/Base/LLMProviderHttpException.cs | cut: no model-incompatibility flag; the message carries the status code, never the provider text |
+| Infrastructure/Services/Assistant/Providers/Generic/GenericOpenAICompatibleProvider.cs | Infrastructure/Llm/Providers/Generic/GenericOpenAICompatibleProvider.cs | cut: one non-streaming call with system prompt and one user message; tools, images, the Kimi and Qwen rules, parameter normalisation, model discovery and key validation are gone; every failure is answered as a fixed kind (unauthorized, not found, rate limited, unreachable, timeout, provider error), only a caller cancellation is thrown |
+| Infrastructure/Services/Assistant/Providers/Shared/OpenAIToolsRequest.cs | Infrastructure/Llm/Providers/Shared/OpenAIChatRequest.cs | cut and renamed: model, messages, temperature, max_tokens |
+| Infrastructure/Services/Assistant/Providers/Shared/OpenAIMessage.cs | Infrastructure/Llm/Providers/Shared/OpenAIMessage.cs | cut: no function or tool calls; content may be null |
+| Infrastructure/Services/Assistant/Providers/Shared/OpenAIResponse.cs | Infrastructure/Llm/Providers/Shared/OpenAIResponse.cs | as-is |
+| Infrastructure/Services/Assistant/Providers/Shared/OpenAIChoice.cs | Infrastructure/Llm/Providers/Shared/OpenAIChoice.cs | as-is |
+| Infrastructure/Services/Assistant/Providers/Shared/OpenAIUsage.cs | Infrastructure/Llm/Providers/Shared/OpenAIUsage.cs | cut: the DeepSeek cache counters are gone |
+| Infrastructure/Services/Assistant/Providers/Shared/ReasoningContentResolver.cs | Infrastructure/Llm/Providers/Shared/ReasoningContentResolver.cs | cut: no tool-call parameter |
+| Infrastructure/Services/Assistant/Providers/Shared/ResolvedAnswer.cs | Infrastructure/Llm/Providers/Shared/ResolvedAnswer.cs | as-is |
+| Infrastructure/Services/Assistant/Providers/Shared/ReasoningChannelLog.cs | Infrastructure/Llm/Providers/Shared/ReasoningChannelLog.cs | as-is (wording without tool calls) |
+| Infrastructure/Services/Assistant/Providers/Shared/ProviderFinishReasons.cs | Infrastructure/Llm/Providers/Shared/ProviderFinishReasons.cs | cut: the OpenAI reason only |
+| Infrastructure/Llm/LlmProviderFactory.cs | same | cut: one stored setting, always the generic OpenAI-compatible client, no provider type map, no readiness rule |
+| Infrastructure/Llm/LlmHttpClientSetup.cs | Infrastructure/Llm/LlmServicesSetup.cs | slim replacement: one named client `pennino-llm`, no redirects, no proxy, 120 s; Distill's private-network guard, approvals and proxy handling are left out (local mode only; local and private addresses are allowed on purpose) |
+| Infrastructure/Repositories/LlmSettingsRepository.cs | same | slim replacement: one row `llm_setting` (preset, base URL, model name, encrypted key) instead of Distill's provider and model tables |
+| Application/Interfaces/ILlmSettingsRepository.cs | same | slim replacement: find, save, delete |
+
+`Infrastructure/Security/DataProtectionSecretProtector.cs` (Task 1) encrypts the stored key.
+
+Not taken from the listed closure, because the single non-streaming call does not need them: `ModelParameterSupport`,
+`LLMModelParameterPolicy`, `LLMModelParameterNames`, `ThinkingBudgetConstants` (only used for the Qwen switch, which is cut),
+`LLMProviderErrorMarkers`, `LLMRetryConstants`, `LLMStreamingTokens`, `LLMFunction`, `LLMFunctionCall`, `LLMMessage`,
+`LLMStopSequences`, `LLMModel`, `LLMModelDiscovery`, `LLMModelTestResult`, `BaseOpenAICompatibleProvider` (the generic provider
+does not derive from it), `IProviderRequest`, `IProviderResponse`, every streaming, tool and image DTO, the named providers
+(Anthropic, Gemini, Mistral, OpenAI, DeepSeek: DeepSeek and OpenAI are reached through the generic client), `CappedBody`,
+`LlmModelEndpointClient`, `ProviderConnectivityProbe`, the provider web search and response observer, and the `Domain/Logging`
+helpers (`LengthForLog`, `RedactUriForLog`).
+
+New in Pennino for Task 6 (not copied): `LlmSetting`, `LlmSettingLimits`, `LlmFailureKind`, `ModelNotConfiguredException`,
+`ModelCallFailedException`, `LlmComposer`, `ComposePrompt` with `Knowledge/compose-letter.md`, `LlmOrderMessage`,
+`LlmAnswerParser`, `ParsedLetterAnswer`, `LlmComposeDefaults`, `LlmPresets`, `LlmBaseUrl`, `LlmSettingsResponses`, the settings
+commands, query, handlers and `LlmSettingsController`.
+
 ## Tests
 
 | Source | Target | Change |
