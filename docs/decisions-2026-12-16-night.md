@@ -30,6 +30,21 @@ zusammen mit Fable alle Fragen, die noch auftauchen, in meinem Sinne. Und nach G
 - Distill copy: selective (mediator, security helpers, middleware, LLM provider closure), every file listed in
   `docs/distill-divergences.md` with Distill commit `ae4deec6` (Z6).
 
+## Libraries and document details (Tasks 3 and 4)
+
+- **DocumentFormat.OpenXml 3.1.1**: license MIT (nuspec `<license type="expression">MIT</license>`), depends on
+  DocumentFormat.OpenXml.Framework 3.1.1 (MIT, same check) and System.IO.Packaging (MIT, part of .NET). Added to the package
+  allow-list of `NoSendCodeGuardTests`.
+- **Markdig not used** (deviation from the plan's tech stack): the dialect is small and `__x__` is bold in CommonMark but
+  underline in Pennino, so Markdig would need remapping and fallbacks for every node it knows and we do not. An own parser
+  (`MarkdownBlockParser`, `MarkdownInlineParser`, `MarkdownTableRows`) with 40+ tests is simpler; no extra dependency.
+- **No embedded template file** tonight: the letter layout is built in code (`WordStyleSheet`, `WordLayout`). A checked-in
+  `letter-de.docx` can replace it later.
+- **Determinism**: fixed relationship ids for all parts, `docProps/core.xml` written by hand (no author, title = subject,
+  created/modified from the injected clock in UTC), zip entries rewritten with a fixed timestamp. The date line uses the local
+  date (`TimeProvider.GetLocalNow`), formatted `d. MMMM yyyy` in culture `de-CH`.
+- **LibreOffice** (MPL-2.0) is not shipped or linked, only started as an external program for the preview.
+
 ## Safety for the unattended build
 
 One build at a time; only databases `pennino` and `pennino_test`; the LLM key only through the settings route, stored

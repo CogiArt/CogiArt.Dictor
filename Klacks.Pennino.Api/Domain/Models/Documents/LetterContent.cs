@@ -1,0 +1,24 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+namespace Klacks.Pennino.Api.Domain.Models.Documents;
+
+/// <summary>
+/// The fields of a letter. Multi-line fields use line breaks between lines. The date line is not a field: the renderer writes the
+/// configured place and the date of the rendering.
+/// </summary>
+public sealed record LetterContent
+{
+    public string Sender { get; init; } = string.Empty;
+
+    public string Recipient { get; init; } = string.Empty;
+
+    public string Subject { get; init; } = string.Empty;
+
+    public string Salutation { get; init; } = string.Empty;
+
+    public IReadOnlyList<DocumentBlock> Body { get; init; } = [];
+
+    public string Closing { get; init; } = string.Empty;
+
+    public string SignatureName { get; init; } = string.Empty;
+}

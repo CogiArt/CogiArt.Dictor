@@ -1,0 +1,82 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Diagnostics;
+using System.Text;
+using Klacks.Pennino.Api.Domain.Exceptions;
+using Klacks.Pennino.Api.Infrastructure.Preview;
+using Klacks.Pennino.Tests.Documents;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Shouldly;
+
+namespace Klacks.Pennino.Tests.Preview;
+
+[TestFixture]
+[Category("LibreOffice")]
+public class LibreOfficePreviewConverterTests
+{
+    private const string PdfMagic = "%PDF";
+
+    [Test]
+    public async Task A_rendered_letter_converts_to_a_pdf_with_its_pages()
+    {
+        var converter = Converter(RequireSoffice());
+        var letter = SampleLetters.Renderer().Render(SampleLetters.FullParsed());
+
+        var watch = Stopwatch.StartNew();
+        var pdf = await converter.ConvertToPdfAsync(letter, CancellationToken.None);
+        var firstSeconds = watch.Elapsed.TotalSeconds;
+        watch.Restart();
+        var again = await converter.ConvertToPdfAsync(letter, CancellationToken.None);
+        TestContext.Out.WriteLine($"LibreOffice conversion: first {firstSeconds:F1} s, second {watch.Elapsed.TotalSeconds:F1} s");
+
+        Encoding.ASCII.GetString(pdf, 0, PdfMagic.Length).ShouldBe(PdfMagic);
+        PdfPages.Count(pdf).ShouldBe(2);
+        Encoding.ASCII.GetString(again, 0, PdfMagic.Length).ShouldBe(PdfMagic);
+    }
+
+    [Test]
+    public async Task Parallel_conversions_wait_for_each_other_and_both_succeed()
+    {
+        var converter = Converter(RequireSoffice());
+        var letter = SampleLetters.Renderer().Render(SampleLetters.FullParsed());
+
+        var results = await Task.WhenAll(
+            converter.ConvertToPdfAsync(letter, CancellationToken.None),
+            converter.ConvertToPdfAsync(letter, CancellationToken.None));
+
+        results.ShouldAllBe(pdf => pdf.Length > 0);
+    }
+
+    [Test]
+    public async Task A_missing_soffice_gives_a_preview_error()
+    {
+        var converter = Converter(Path.Combine(Path.GetTempPath(), "no-libreoffice-here", "soffice.exe"));
+
+        await Should.ThrowAsync<PreviewConversionException>(() => converter.ConvertToPdfAsync([1, 2, 3], CancellationToken.None));
+    }
+
+    [Test]
+    public void The_profile_is_passed_as_a_file_url_with_forward_slashes()
+    {
+        var url = LibreOfficePreviewConverter.ProfileUrl(null);
+
+        url.ShouldStartWith("file:///");
+        url.ShouldEndWith("/Klacks.Pennino/lo-profile");
+        url.ShouldNotContain("\\");
+    }
+
+    private static string RequireSoffice()
+    {
+        var path = PreviewSettings.DefaultSofficePath;
+        if (!File.Exists(path))
+        {
+            Assert.Ignore($"LibreOffice is not installed at {path}.");
+        }
+
+        return path;
+    }
+
+    private static LibreOfficePreviewConverter Converter(string sofficePath) =>
+        new(Options.Create(new PreviewSettings { SofficePath = sofficePath }), NullLogger<LibreOfficePreviewConverter>.Instance);
+}

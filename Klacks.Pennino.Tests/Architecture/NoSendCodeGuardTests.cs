@@ -29,6 +29,7 @@ public class NoSendCodeGuardTests
 
     private static readonly string[] AllowedPackages =
     [
+        "DocumentFormat.OpenXml",
         "EFCore.NamingConventions",
         "Microsoft.EntityFrameworkCore",
         "Microsoft.EntityFrameworkCore.Design",

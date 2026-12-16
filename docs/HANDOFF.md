@@ -9,8 +9,8 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
 |---|---|---|---|
 | 1 Skeleton + Distill copy | done | 12ca707 | One commit with Task 2: a Task-1-only state was never built or tested on its own, so it was not split. Copied files: `docs/distill-divergences.md`. Start gates: loopback binding, DB name `pennino*`. |
 | 2 Persistence + session | done | 12ca707 | Migration `Initial` (owner_account, owner_session). 96 tests green (`dotnet test`, 3 s). Smoke run: listens on `http://127.0.0.1:5090` only, `--urls http://0.0.0.0:5090` refused, `localhost` → 308 to `127.0.0.1:5090`, POST without header 403. |
-| 3 Document pipeline | open | | |
-| 4 Preview converter | open | | |
+| 3 Document pipeline | done | see below | Own Markdown parser (no Markdig), block model in `Domain/Models/Documents`, `WordLetterRenderer` builds the .docx in code (no template file): named styles, numbering (every numbered list restarts at 1), tables, page breaks, letter fields as tagged content controls (`sender`, `recipient`, `date`, `subject`, `salutation`, `body`, `closing`, `signature`). Every result passes `OpenXmlValidationGate` (Office 2019, 0 errors). Same letter + same clock = same bytes (fixed part ids, hand-written `docProps/core.xml`, zip entries rewritten with a fixed timestamp). Config section `Letter` (`Place`, default empty = date only; `CultureName`, default `de-CH`). |
+| 4 Preview converter | done | see below | `LibreOfficePreviewConverter` (config `Preview:SofficePath`, optional `Preview:ProfilePath`; own profile `%LOCALAPPDATA%\Klacks.Pennino\lo-profile`), one conversion at a time, 60 s timeout kills only its own process tree, temp folder deleted. Measured on this PC: first conversion 10.8 s (profile is built), then 1.9 s. Samples: `docs/samples/sample-letter.docx` and `.pdf` (2 pages), written by the `[Explicit]` test `SampleOutputWriter`. 164 tests green, the 4 `LibreOffice` tests ran (not skipped). |
 | 5 Orders, drafts, release | open | | |
 | 6 LLM | open | | |
 | 7 UI | open | | |
@@ -18,6 +18,18 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
 | 9 Extras | open | | |
 
 ## Open issues
+
+- **Tasks 3 and 4 are one commit**: the registration (`DocumentServicesSetup`) and the sample writer use both, so a Task-3-only
+  state was never built on its own.
+- **Window-envelope position is approximate.** Sender top right, recipient left with spacing (not a positioned frame). The
+  recipient starts about 5 cm from the top edge; this was not measured against a real C5/DL window envelope. Swiss envelopes
+  have the window left or right; the owner should say which one he uses.
+- **The `LibreOffice` tests run in every `dotnet test`** (about 15 s; skipped via `Assert.Ignore` when soffice is missing).
+  The first run after a fresh profile takes about 11 s.
+- **Fonts:** Calibri is set in the document; on a machine without Calibri LibreOffice substitutes (Carlito, metric-compatible),
+  so the preview can differ slightly from Word. The UI must say "preview is not Word" (Task 7).
+- **Preview failure handling:** `PreviewConversionException` (missing soffice, timeout, no PDF written). Task 5 must catch it
+  and fall back to "no preview, download only".
 
 - **No sign-in brake.** Distill's persistent throttle (auth_throttle, sign-in log) was not copied. A wrong password is only
   answered 401. This is acceptable while the API binds to loopback only, but it needs a brake before any server deployment.

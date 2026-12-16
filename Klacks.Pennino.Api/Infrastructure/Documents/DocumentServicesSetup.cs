@@ -1,0 +1,26 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Infrastructure.Preview;
+
+namespace Klacks.Pennino.Api.Infrastructure.Documents;
+
+/// <summary>
+/// Registers the document pipeline: Markdown parser, Word renderer with its validation gate and the LibreOffice preview converter
+/// (a singleton, so its one-at-a-time lock covers the whole process).
+/// </summary>
+public static class DocumentServicesSetup
+{
+    /// <param name="services">The service collection</param>
+    /// <param name="configuration">Supplies the sections <c>Letter</c> and <c>Preview</c></param>
+    public static IServiceCollection AddPenninoDocuments(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<LetterSettings>(configuration.GetSection(LetterSettings.SectionName));
+        services.Configure<PreviewSettings>(configuration.GetSection(PreviewSettings.SectionName));
+        services.AddSingleton<IContentParser, MarkdownBlockParser>();
+        services.AddSingleton<OpenXmlValidationGate>();
+        services.AddSingleton<IDocumentRenderer, WordLetterRenderer>();
+        services.AddSingleton<IPreviewConverter, LibreOfficePreviewConverter>();
+        return services;
+    }
+}

@@ -2,6 +2,7 @@
 
 using System.Text.Json.Serialization;
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Infrastructure.Documents;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Api.Infrastructure.Repositories;
@@ -32,6 +33,7 @@ builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>()
 builder.Services.AddSingleton<IOwnerPasswordHasher, AspNetOwnerPasswordHasher>();
 builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
 builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
+builder.Services.AddPenninoDocuments(builder.Configuration);
 
 var app = builder.Build();
 
