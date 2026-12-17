@@ -6,6 +6,7 @@ using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
 
@@ -86,7 +87,7 @@ public abstract class BaseHttpProvider : ILLMProvider
         string? modelId = null,
         CancellationToken cancellationToken = default)
     {
-        var loggedModelId = string.IsNullOrWhiteSpace(modelId) ? UnknownModelId : modelId;
+        var loggedModelId = string.IsNullOrWhiteSpace(modelId) ? UnknownModelId : SafeText.ForLog(modelId);
         var json = JsonSerializer.Serialize(request, SerializerOptions);
         using var content = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json);
 

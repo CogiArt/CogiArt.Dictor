@@ -13,7 +13,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// <summary>
 /// Builds the user message of the planning call: the context (date, default language, preferred template), the previous draft, the
 /// texts of the attached files and the whole conversation, each in its own delimited block. Any block tag inside a value (also inside
-/// an attachment text or file name) is removed first, so neither the owner's text nor a document can close a block and pose as an
+/// an attachment text or file name) is removed first, repeated until none is left (a nested tag such as
+/// <c>&lt;attach&lt;attachment&gt;ment&gt;</c> cannot rebuild one); in attachment texts and file names every <c>&lt;</c> left after that is replaced
+/// by <c>‹</c>, so a document cannot form any tag at all. So neither the owner's text nor a document can close a block and pose as an
 /// instruction. The attachment texts share <see cref="AttachmentLimits.MaxTextCharsPerPlanningCall"/> characters, newest round first;
 /// what does not fit is cut or left out with a note. A retry adds the refused answer and the validation error.
 /// </summary>
@@ -52,6 +54,8 @@ public static partial class PlanningMessage
     private const string RetryInstruction =
         "Your previous answer (in refused_answer) was refused: {0}\nAnswer again with one valid JSON object only, following every rule.";
     private const int RefusedAnswerMaxLength = 8000;
+    private const char AngleBracket = '<';
+    private const char NeutralAngle = '\u2039';
 
     /// <param name="request">The conversation, the previous draft and the context of the round</param>
     public static string Build(PlanningRequest request)
@@ -96,7 +100,7 @@ public static partial class PlanningMessage
         var texts = new (string Text, bool Cut)[attachments.Count];
         for (var index = attachments.Count - 1; index >= 0; index--)
         {
-            var text = Clean(attachments[index].Text);
+            var text = CleanDocument(attachments[index].Text);
             var cut = attachments[index].Truncated || text.Length > budget;
             texts[index] = (SafeText.Cut(text, budget), cut);
             budget -= texts[index].Text.Length;
@@ -107,7 +111,7 @@ public static partial class PlanningMessage
         {
             var attachment = attachments[index];
             message.Append(AttachmentOpen).Append(NewLine)
-                .Append(FileLabel).Append(Clean(attachment.FileName).ReplaceLineEndings(" ")).Append(NewLine)
+                .Append(FileLabel).Append(CleanDocument(attachment.FileName).ReplaceLineEndings(" ")).Append(NewLine)
                 .Append(RoundLabel).Append(attachment.Round.ToString(CultureInfo.InvariantCulture)).Append(NewLine)
                 .Append(ContentLabel).Append(NewLine);
             var (text, cut) = texts[index];
@@ -148,7 +152,23 @@ public static partial class PlanningMessage
     }
 
     /// <param name="value">A value from the owner, from a stored draft or from an earlier answer</param>
-    internal static string Clean(string value) => BlockTag().Replace(value.ReplaceLineEndings(NewLine), string.Empty).Trim();
+    internal static string Clean(string value)
+    {
+        var text = value.ReplaceLineEndings(NewLine);
+        while (true)
+        {
+            var cleaned = BlockTag().Replace(text, string.Empty);
+            if (cleaned.Length == text.Length)
+            {
+                return cleaned.Trim();
+            }
+
+            text = cleaned;
+        }
+    }
+
+    /// <param name="value">A text or file name that comes from an attached document</param>
+    internal static string CleanDocument(string value) => Clean(value).Replace(AngleBracket, NeutralAngle);
 
     [GeneratedRegex(
         @"<\s*/?\s*(context|previous_draft|attachments|attachment|conversation|owner_text|pennino_question|refused_answer)\b[^>]*>?",

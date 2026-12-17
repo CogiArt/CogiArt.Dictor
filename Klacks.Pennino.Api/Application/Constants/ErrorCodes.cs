@@ -27,4 +27,5 @@ public static class ErrorCodes
     public const string AttachmentUnreadable = "attachmentUnreadable";
     public const string AttachmentEmpty = "attachmentEmpty";
     public const string AttachmentsNeedModel = "attachmentsNeedModel";
+    public const string AttachmentBusy = "attachmentBusy";
 }

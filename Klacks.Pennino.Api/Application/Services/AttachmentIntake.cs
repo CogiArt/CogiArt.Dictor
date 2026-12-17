@@ -48,7 +48,7 @@ public sealed class AttachmentIntake(IAttachmentReader reader, IFileStore files,
                 return Outcome<IReadOnlyList<PendingAttachment>>.Fail(error, name);
             }
 
-            var text = SafeText.WithoutControlCharacters(read.Text);
+            var text = SafeText.Clean(read.Text);
             budget -= text.Length;
             pending.Add(new PendingAttachment(
                 new OrderAttachment

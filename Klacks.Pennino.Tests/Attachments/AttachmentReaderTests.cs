@@ -179,6 +179,83 @@ public class AttachmentReaderTests
         result.Truncated.ShouldBeTrue();
     }
 
+    [Test]
+    public async Task A_docx_nested_deeper_than_the_limit_is_refused_before_the_document_reader()
+    {
+        var deep = AttachmentFixtures.OfferDocxWithPart("word/document.xml", AttachmentFixtures.DeepDocumentXml(100000));
+
+        (await ReadAsync("tief.docx", deep)).ErrorCode.ShouldBe("attachmentUnreadable");
+    }
+
+    [Test]
+    public async Task A_docx_nested_within_the_limit_is_read()
+    {
+        var nested = AttachmentFixtures.OfferDocxWithPart(
+            "word/document.xml", AttachmentFixtures.DeepDocumentXml(AttachmentLimits.MaxDocxXmlDepth / 2 - 2));
+
+        (await ReadAsync("flach.docx", nested)).ErrorCode.ShouldBe("attachmentEmpty");
+    }
+
+    [Test]
+    public async Task A_docx_with_an_oversized_metadata_part_is_refused()
+    {
+        var bloated = AttachmentFixtures.OfferDocxWithPart(
+            "docProps/custom.xml", AttachmentFixtures.LargeXml(AttachmentLimits.MaxDocxPartBytes + 1));
+
+        (await ReadAsync("meta.docx", bloated)).ErrorCode.ShouldBe("attachmentTooLarge");
+    }
+
+    [Test]
+    public async Task A_docx_whose_zip_directory_under_declares_a_part_is_refused_by_the_real_bytes()
+    {
+        var large = AttachmentFixtures.OfferDocxWithPart("word/document.xml", AttachmentFixtures.LargeXml(AttachmentLimits.MaxDocxPartBytes + 1));
+        var lying = AttachmentFixtures.UnderDeclare(large, "word/document.xml", 100);
+
+        (await ReadAsync("luege.docx", lying)).ErrorCode.ShouldBeOneOf("attachmentTooLarge", "attachmentUnreadable");
+    }
+
+    [Test]
+    public async Task A_pdf_with_a_compression_bomb_in_its_content_stream_is_refused_as_too_large()
+    {
+        var bomb = AttachmentFixtures.PdfWithInflatingStream(AttachmentLimits.MaxPdfStreamBytes + 1024 * 1024);
+
+        bomb.Length.ShouldBeLessThan(AttachmentLimits.MaxFileBytes / 100);
+        (await ReadAsync("bombe.pdf", bomb)).ErrorCode.ShouldBe("attachmentTooLarge");
+    }
+
+    [Test]
+    public async Task A_pdf_with_a_normal_content_stream_passes_the_stream_check()
+    {
+        var normal = AttachmentFixtures.PdfWithInflatingStream(1024);
+
+        (await ReadAsync("normal.pdf", normal)).ErrorCode.ShouldNotBe("attachmentTooLarge");
+    }
+
+    [Test]
+    public async Task While_every_extraction_slot_is_taken_a_file_is_refused_as_busy_and_a_finished_read_gives_its_slot_back()
+    {
+        for (var slot = 0; slot < AttachmentLimits.MaxConcurrentExtractions; slot++)
+        {
+            AttachmentReader.Workers.Wait();
+        }
+
+        AttachmentReadResult busy;
+        try
+        {
+            busy = await ReadAsync("a.txt", AttachmentFixtures.Utf8("Hallo"));
+        }
+        finally
+        {
+            AttachmentReader.Workers.Release(AttachmentLimits.MaxConcurrentExtractions);
+        }
+
+        var read = await ReadAsync("a.txt", AttachmentFixtures.Utf8("Hallo"));
+
+        busy.ErrorCode.ShouldBe("attachmentBusy");
+        read.Text.ShouldBe("Hallo");
+        AttachmentReader.Workers.CurrentCount.ShouldBe(AttachmentLimits.MaxConcurrentExtractions);
+    }
+
     private Task<AttachmentReadResult> ReadAsync(string name, byte[] bytes) =>
         _reader.ReadAsync(new AttachmentUpload(name, bytes), Plenty, CancellationToken.None);
 }

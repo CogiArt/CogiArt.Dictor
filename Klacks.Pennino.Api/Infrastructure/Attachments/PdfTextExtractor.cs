@@ -11,7 +11,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Attachments;
 /// <summary>
 /// Extracts the text layer of a PDF with PdfPig (Apache-2.0, managed code, no OCR): page by page in content order, at most
 /// <see cref="AttachmentLimits.MaxPdfPages"/> pages (further pages are left out and the text is marked truncated), stopping early once
-/// the wanted characters are reached; the cancellation is checked before every page. A damaged or encrypted PDF is unreadable.
+/// the wanted characters are reached; the cancellation is checked before every page. Before PdfPig
+/// opens the file, <see cref="PdfStreamCheck"/> refuses a compression bomb in a non-image stream. A damaged or encrypted PDF is unreadable.
 /// </summary>
 public static class PdfTextExtractor
 {
@@ -22,6 +23,7 @@ public static class PdfTextExtractor
     /// <returns>The text and whether pages were left out</returns>
     public static (string Text, bool PagesCut) Extract(byte[] bytes, int maxChars, CancellationToken cancellationToken)
     {
+        PdfStreamCheck.Check(bytes);
         try
         {
             using var document = PdfDocument.Open(bytes);
@@ -45,7 +47,7 @@ public static class PdfTextExtractor
 
             return (text.ToString(), pageCount > readable);
         }
-        catch (OperationCanceledException)
+        catch (Exception exception) when (exception is OperationCanceledException or AttachmentUnreadableException)
         {
             throw;
         }

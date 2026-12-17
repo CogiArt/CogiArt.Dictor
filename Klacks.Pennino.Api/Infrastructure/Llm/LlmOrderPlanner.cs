@@ -59,7 +59,7 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
                 error = parsed.Error!;
             }
 
-            logger.LogWarning("Planning answer {Attempt} ({Length} chars) was refused: {Error}", attempt, answer.Length, error);
+            logger.LogWarning("Planning answer {Attempt} ({Length} chars) was refused: {Error}", attempt, answer.Length, SafeText.ForLog(error));
             message = PlanningMessage.Retry(firstMessage, answer, error);
         }
 

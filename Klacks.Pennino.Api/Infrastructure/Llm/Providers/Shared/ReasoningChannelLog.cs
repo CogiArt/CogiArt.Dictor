@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Pennino.Api.Application.Services;
+
 namespace Klacks.Pennino.Api.Infrastructure.Llm.Providers.Shared;
 
 /// <summary>
@@ -28,7 +30,7 @@ public static class ReasoningChannelLog
             logger.LogWarning(
                 "{Provider} model {Model} wrote {Length} chars of reasoning but no content "
                 + "(finish_reason={FinishReason}); the answer stays empty, reasoning is never shown",
-                providerName, modelId, reasoning?.Length ?? 0, finishReason);
+                providerName, SafeText.ForLog(modelId ?? string.Empty), reasoning?.Length ?? 0, SafeText.ForLog(finishReason ?? string.Empty));
         }
     }
 }

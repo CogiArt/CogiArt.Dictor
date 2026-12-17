@@ -13,7 +13,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Attachments;
 /// <summary>
 /// Reads an attachment in memory: kind by <see cref="AttachmentSniffer"/>, text by the extractor of the kind on a worker thread, which
 /// is given up after <see cref="AttachmentLimits.ExtractionTimeoutSeconds"/> (the extractors also check the cancellation between pages
-/// and paragraphs). Line ends become LF; control characters other than tab and LF are removed (<see cref="SafeText"/>). Refusals: attachmentType (kind not allowed or content does not match the extension),
+/// and paragraphs). At most <see cref="AttachmentLimits.MaxConcurrentExtractions"/> workers run in the whole process; the slot is
+/// given back by the worker itself when it really ends, so a worker given up after the timeout still counts; while all slots are
+/// taken a file is refused at once with attachmentBusy. Line ends become LF; control and invisible format characters other than tab and LF are removed (<see cref="SafeText"/>). Refusals: attachmentType (kind not allowed or content does not match the extension),
 /// attachmentTooLarge (over the file size or unpacked beyond the limits), attachmentUnreadable (damaged, encrypted, not text, too
 /// slow), attachmentEmpty (no text at all, for example a scanned PDF without text layer). Text over the wanted characters is cut and
 /// marked truncated. Nothing is written to disk and nothing is logged.
@@ -21,6 +23,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Attachments;
 public sealed class AttachmentReader : IAttachmentReader
 {
     private const string NewLine = "\n";
+
+    internal static readonly SemaphoreSlim Workers = new(AttachmentLimits.MaxConcurrentExtractions, AttachmentLimits.MaxConcurrentExtractions);
 
     private readonly TimeSpan _timeout = TimeSpan.FromSeconds(AttachmentLimits.ExtractionTimeoutSeconds);
 
@@ -36,13 +40,19 @@ public sealed class AttachmentReader : IAttachmentReader
             return AttachmentReadResult.Refused(ErrorCodes.AttachmentType);
         }
 
+        if (!Workers.Wait(0, CancellationToken.None))
+        {
+            return AttachmentReadResult.Refused(ErrorCodes.AttachmentBusy);
+        }
+
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(_timeout);
+        var token = limit.Token;
         string text;
         bool pagesCut;
         try
         {
-            (text, pagesCut) = await Task.Run(() => Extract(kind, upload.Bytes, maxChars, limit.Token), limit.Token)
+            (text, pagesCut) = await Task.Run(() => ExtractInSlot(kind, upload.Bytes, maxChars, token), CancellationToken.None)
                 .WaitAsync(_timeout, cancellationToken);
         }
         catch (AttachmentUnreadableException exception)
@@ -54,7 +64,7 @@ public sealed class AttachmentReader : IAttachmentReader
             return AttachmentReadResult.Refused(ErrorCodes.AttachmentUnreadable);
         }
 
-        text = SafeText.WithoutControlCharacters(text.ReplaceLineEndings(NewLine)).Trim();
+        text = SafeText.Clean(text.ReplaceLineEndings(NewLine)).Trim();
         if (text.Length == 0)
         {
             return AttachmentReadResult.Refused(ErrorCodes.AttachmentEmpty);
@@ -62,6 +72,18 @@ public sealed class AttachmentReader : IAttachmentReader
 
         var cut = text.Length > maxChars;
         return new AttachmentReadResult(kind, SafeText.Cut(text, maxChars), cut || pagesCut, null);
+    }
+
+    private static (string Text, bool PagesCut) ExtractInSlot(AttachmentKind kind, byte[] bytes, int maxChars, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Extract(kind, bytes, maxChars, cancellationToken);
+        }
+        finally
+        {
+            Workers.Release();
+        }
     }
 
     private static (string Text, bool PagesCut) Extract(AttachmentKind kind, byte[] bytes, int maxChars, CancellationToken cancellationToken) =>
