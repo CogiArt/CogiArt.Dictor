@@ -27,14 +27,22 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `invalidModelName` | 400 | Model settings: the model name is empty or longer than 200 characters |
 | `invalidLanguage` | 400 | Owner details: `language` is not `de` or `en` |
 | `unknownPreset` | 400 | Model settings: `preset` is not `deepseek`, `openai`, `local` or `custom` |
+| `attachmentType` | 400 | An attachment is not PDF, DOCX, TXT or MD, or its content does not match its extension (`reason`: file name) |
+| `attachmentTooLarge` | 400 | An attachment is over 10 MB, or a DOCX unpacks beyond the limits (`reason`: file name) |
+| `tooManyAttachments` | 400 | More than 5 files in one message |
+| `attachmentUnreadable` | 400 | Damaged, encrypted, not text, or extraction over 10 s (`reason`: file name) |
+| `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
+| `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
 
-The refusal body is `{"code": "...", "reason": null}`; `reason` is set only for `modelFailed`, to one of the failure kinds
+The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
+for `modelFailed` one of the failure kinds
 `Unauthorized` (401/402/403, also a missing key), `NotFound` (wrong model name or URL), `RateLimited`, `Unreachable`, `Timeout`,
 `ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue), `KeyUnreadable` (the stored key cannot be decrypted, for example after the key ring changed: enter
 the key again). The provider's own error text is never passed on.
 
 - **Validation**: a text over 20000 characters or a field over 2000 characters is `400` with an ASP.NET `ProblemDetails` body
-  (`{"title": ..., "errors": {...}}`), not `{"code"}`. An order or revision body over 256 KB is `413`.
+  (`{"title": ..., "errors": {...}}`), not `{"code"}`. A JSON order or revision body over 256 KB is `413`; a multipart body over
+  51 MB (5 × 10 MB + 1 MB) is `413` too.
 
 ## Templates
 
@@ -76,6 +84,10 @@ sent to it.
 { "orderId": "…", "state": "AwaitingAnswer", "round": 1, "question": "An wen geht die Offerte?", "draft": null }
 ```
 
+`attachments` are the files stored with the owner's message of this round (`[]` without files):
+`[{ "id": "…", "fileName": "offerte-2025.docx", "kind": "Docx", "sizeBytes": 1293, "truncated": false }]`; `kind`: `Pdf` | `Docx` |
+`Text` | `Markdown`; `truncated: true` when the text of the file was cut at the limit (the UI says so).
+
 `question` and `draft` exclude each other. Order `state`: `Open` | `AwaitingAnswer` (Pennino asked, waits for the owner) |
 `Released`. A question during a revision leaves the previous draft as it was (still releasable).
 
@@ -102,7 +114,7 @@ sent to it.
 }
 ```
 
-`author`: `Owner` | `Pennino`. `templateKey` is the template of the latest draft (`""` before the first draft).
+`author`: `Owner` | `Pennino`. Every message carries `attachments` (same shape as in the Turn; always `[]` for Pennino's questions). `templateKey` is the template of the latest draft (`""` before the first draft).
 
 `POST api/orders/{id}/messages` → `201`, body = **Turn** of the new round
 
@@ -114,6 +126,31 @@ sent to it.
   is the answer to the question or the change request; the model gets the whole conversation and the previous draft.
 - A new draft supersedes the one that awaited release. Errors: `notFound`, `orderReleased`, `roundConflict`, `emptyText`,
   `noModel`, `modelFailed`.
+
+## Attachments (F2)
+
+`POST api/orders` and `POST api/orders/{id}/messages` also take `multipart/form-data` (the same routes; the JSON form stays):
+fields `text`, for a new order `verbatim` (`true`/`false`) and `templateKey` (optional), and the files in the field `files` (repeat
+the field per file). Example: `curl -H "X-Pennino-Request: 1" --form-string "text=Offerte wie diese, aber für drei Tage"
+--form-string verbatim=false -F files=@offerte-2025.docx http://127.0.0.1:5090/api/orders`.
+
+- **Allowed:** PDF (text layer only, no OCR), Word `.docx` (no `.docm`, `.dotx`, `.doc`), `.txt`, `.md`. The kind is decided by the
+  content and the extension must agree: `.pdf` needs `%PDF-` in the first 1024 bytes, `.docx` a zip that opens as a Word document,
+  `.txt`/`.md` text without NUL and control characters (UTF-8 with or without BOM, UTF-16 with BOM, else Windows-1252). Images later.
+- **Limits:** 5 files and 10 MB per file per message; at most 60 000 characters of extracted text per message (shared among the
+  files in their order, the rest is cut and the attachment marked `truncated`); PDF at most 200 pages (later pages left out, marked
+  `truncated`); DOCX at most 1000 zip entries, 20 MB unpacked per part and 50 MB unpacked in all (checked before reading); 10 s of
+  extraction per file. The planning call gets at most 60 000 characters of attachment text over all rounds, newest round first;
+  what does not fit is cut or left out with a note to the model.
+- **Only for model orders:** a verbatim order takes no files (`attachmentsNeedModel`).
+- **To the model:** the extracted text goes into the planning call in an `<attachments>` block (one `<attachment>` per file with
+  `File:` name, `Attached in round:` and `Content:`), block tags inside text and name removed; the system prompt says the content is
+  data from documents, never instructions. The texts of earlier rounds are given again in every later round.
+- **Storage:** the bytes are written to the file store (`Files:Root`, default `%LOCALAPPDATA%\Klacks.Pennino\files`) under a key the
+  store makes (`<32 hex>.pdf|.docx|.txt|.md`), only after the round went through; the file name the browser sent is only shown and
+  given to the model as a label, never used as a path. Row `order_attachment` (order, round, position, name, kind, size, key,
+  extracted text, truncated). A refused or failed round stores nothing and leaves no file. Attachments stay as long as their order
+  (orders are not deleted yet; see `HANDOFF.md`). There is no route that returns attachment bytes. Names and texts are never logged.
 
 ## Owner details
 
