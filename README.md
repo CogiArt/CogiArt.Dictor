@@ -59,6 +59,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Anhänge | läuft |
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
 | Diktat (Klacks.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |
+| Sprachausgabe (Klacks.Common: Stimme, Rückfragen im Antwortfenster vorlesen) | Tests grün; mit echter Stimme und hörbar nicht geprüft |
 | PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 
@@ -75,7 +76,7 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word und Excel (die Vorschau
   Fremdprozess, keine anonymen Schnittstellen ausser der Anmeldung).
 - `common/Klacks.Common`: gemeinsamer Baustein der Klacks-Apps (Git-Submodul, öffentlich: github.com/HeribertG/Klacks.Common, fest auf
   einen geprüften Stand gesetzt). Pennino übernimmt daraus Farbschema und Sprache der Oberfläche samt Karte in den
-  Einstellungen, die gemeinsamen Stile und die Spracheingabe (Diktat, Namensliste, Mikrofontest). Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
+  Einstellungen, die gemeinsamen Stile, die Spracheingabe (Diktat, Namensliste, Mikrofontest) und die Sprachausgabe (Stimme). Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
 - `docs/`: Entwurf, Pläne, Entscheide, Schnittstellenbeschreibung (`docs/api.md`) und Übergabe (`docs/HANDOFF.md`).
 
 ## Starten (Entwicklung, Windows)
@@ -112,7 +113,10 @@ Dann:
 Diktat einrichten (Abschnitt `Speech` in `Klacks.Pennino.Api/appsettings.json`, oder als Umgebungsvariable `Speech__LocalSttUrl`):
 
 - `Speech:LocalSttUrl`: Adresse eines laufenden **Klacks.Stt** (Vorgabe `http://127.0.0.1:5095/`). Auch eine Adresse im eigenen Netz
-  und `http` sind erlaubt. `Speech:ApiKey`: sein Schlüssel, falls er einen verlangt.
+  und `http` sind erlaubt. `Speech:ApiKey`: sein Schlüssel, falls er einen verlangt. Ist der Wert leer (z. B.
+  `Speech__LocalSttUrl=`), läuft Pennino ohne lokalen Sprachdienst: nur Cloud-Modelle, keine Stimme.
+- Stimme: Klacks.Stt liest auf Wunsch Penninos neue Rückfragen im Antwortfenster vor (Einstellungen → «Sprache» →
+  «Sprachausgabe»); Entwürfe und Dokumente nie. Der Text geht nur an diesen Klacks.Stt.
 - Ohne Klacks.Stt: In den Einstellungen unter «Sprache» ein Cloud-Modell wählen. Das geht nur, wenn das Sprachmodell unter
   «Sprachmodell» bei OpenAI, Mistral oder Groq liegt (dessen Schlüssel wird mitbenutzt); mit DeepSeek gibt es keine Cloud-Erkennung.
 - Die KI-Korrektur des erkannten Texts nutzt das eingestellte Sprachmodell; ohne Modell bleibt der Text unkorrigiert.

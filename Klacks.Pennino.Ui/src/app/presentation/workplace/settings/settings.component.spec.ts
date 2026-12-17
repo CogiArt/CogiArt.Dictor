@@ -76,12 +76,18 @@ describe('SettingsComponent appearance', () => {
     expect(text('#settings-appearance-card')).not.toMatch(RAW_KEY);
   });
 
-  it('shows the speech tiles of Klacks.Common and Pennino\'s dictation tile in the section Sprache', async () => {
+  it('shows the speech tiles of Klacks.Common (with the voice) and Pennino\'s dictation tile in the section Sprache', async () => {
     await render('de');
 
     expect(text('#settings-speech-heading')).toBe('Sprache');
     const tiles = [...element().querySelectorAll('#settings-speech-row > .settings-tile')].map((tile) => tile.id);
-    expect(tiles).toEqual(['settings-speech-card', 'settings-dictation-card', 'settings-glossary-card', 'settings-microphone-card']);
+    expect(tiles).toEqual([
+      'settings-speech-card',
+      'settings-dictation-card',
+      'settings-glossary-card',
+      'settings-microphone-card',
+      'settings-voice-card',
+    ]);
     expect(text('#dictation-settings-title')).toBe('Diktieren in Pennino');
     expect(element().querySelector('#dictation-windows-privacy')).toBeNull();
   });
@@ -92,5 +98,6 @@ describe('SettingsComponent appearance', () => {
     expect(text('#settings-dictation-card')).not.toMatch(RAW_KEY);
     expect(text('#settings-glossary-card')).not.toMatch(/\bsettings\.speech\./);
     expect(text('#settings-microphone-card')).not.toMatch(/\bsettings\.speech\./);
+    expect(text('#settings-voice-card')).not.toMatch(/\b(?:settings\.speech|speech\.voice-error)\./);
   });
 });

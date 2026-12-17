@@ -198,16 +198,19 @@ need the request guard header like every write.
 A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `errors.Language` with an English text), not Pennino's
 `code` shape; nothing is stored.
 
-## Speech (Klacks.Common, F3)
+## Speech (Klacks.Common, F3 + voice S2)
 
-Routes and bodies of the shared library `common/Klacks.Common` at `c78036e` (same as Distill), all behind the owner session
+Routes and bodies of the shared library `common/Klacks.Common` at `024cf73` (same as Distill), all behind the owner session
 (`SpeechEndpointSetup`: every `KcEndpointKind`, Read, Write and Destructive, needs it); writes need the request guard header.
 
 `GET api/speech/settings` → `200` `{ "engine": "LocalStt", "spokenReplies": true, "replyVoice": "supertonic:F1", "aiCorrection": true,
 "cleanup": false, "cleanupService": "NotConfigured", "cleanupOftenSlow": false, "recognitionModel": "parakeet-tdt-0.6b-v3-int8",
 "usableCloudModels": [] }`. Enums are strings (Pennino adds `JsonStringEnumConverter` to the minimal API JSON options).
 `usableCloudModels` lists `cloud-openai`, `cloud-mistral` or `cloud-groq` only when the model setting's base URL is that provider's
-host and a key is stored (`PenninoCloudSpeechProviders`); spoken replies are not used by Pennino.
+host and a key is stored (`PenninoCloudSpeechProviders`, host mapping `CloudSpeechProviderHosts.ProviderIdFor` of the library).
+`localModelsAvailable` is `false` when `Speech:LocalSttUrl` is empty or missing (then only cloud models, the first usable one
+preselected, a local model refused with `400 RecognitionModel`, no voice). `spokenReplies` decides whether `/w` reads Pennino's new
+question aloud (nothing else is read).
 
 `PUT api/speech/settings` (same fields, a subset is fine) → `204`.
 
@@ -223,7 +226,15 @@ The recording is not stored and not logged.
 `POST api/speech/glossary` `{ "term", "mishearings" }` → `201` the entry; `PUT api/speech/glossary/{id}` → `204`;
 `DELETE api/speech/glossary/{id}` → `204`, unknown id `404`.
 
-Configuration: section `Speech` (`LocalSttUrl`, `ApiKey`, `CleanupUrl`, `CleanupModel`), bound into `KcSpeechOptions`.
+`POST api/speech/synthesize` `{ "text", "language" }` (JSON, at most 4096 bytes) → `200` `audio/wav`, `204` when nothing speakable is
+left; errors `409`/`429`/`502` with `{ "kind" }` (`NoLocalService` without a local speech service). The text goes only to the configured
+Klacks.Stt.
+
+`GET api/speech/voice` → `200` `{ "ready", "reason", "spokenReplies", "replyVoice", "models" }`.
+
+Configuration: section `Speech` (`LocalSttUrl`, `ApiKey`, `CleanupUrl`, `CleanupModel`), bound into `KcSpeechOptions`
+(`PenninoSpeechSettings`); `LocalSttAvailable` follows `LocalSttUrl` (empty or missing → `false`). The shipped `appsettings.json`
+names `http://127.0.0.1:5095/`, so the local service counts as there unless the value is emptied (e.g. `Speech__LocalSttUrl=`).
 
 ## Drafts
 

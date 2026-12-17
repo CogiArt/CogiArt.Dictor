@@ -52,6 +52,16 @@
       </p>
     }
 
+    @if (voice.speaking()) {
+      <div class="window-voice" id="window-voice">
+        <button type="button" appIconCommand id="window-voice-stop" [label]="'speech.output.stop' | translate" (click)="voice.stop()">
+          <fa-icon [icon]="stopIcon" aria-hidden="true" />
+        </button>
+      </div>
+    } @else if (voice.failureKey(); as key) {
+      <p class="window-note" id="window-voice-failure" role="status">{{ key | translate }}</p>
+    }
+
     <div class="field-error" id="window-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
         {{ key | translate }}@if (errorName(); as name) { – {{ name }}}

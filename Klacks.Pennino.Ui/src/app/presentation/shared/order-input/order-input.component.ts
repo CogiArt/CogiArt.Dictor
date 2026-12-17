@@ -8,7 +8,7 @@
  * answer window each have their own): a click records, a second click (or a speech pause, or 30 s) ends the recording and sends it to
  * the speech recognition; the recognised text is appended to the field, editable, and is never sent by itself: the owner sends it like a
  * typed text. While the talk mode is on (settings), holding the space bar in the one-line bar field talks (kcHoldToTalk). A text that
- * came back without the AI correction it asked for is marked "uncorrected" until it is sent or the field is emptied. The microphone is offered while the recognition is ready
+ * came back without the AI correction it asked for is marked "uncorrected" until it is sent (resetCorrection of the library) or the field is emptied. The microphone is offered while the recognition is ready
  * (asked when the field appears, when the window gets the focus and after a change of the speech settings). The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
  * model order (Pennino reads their text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX,
  * TXT, MD; 10 MB each; 5 at most) and a refusal is shown inline with the file name. Turning on "take the text exactly as written"
@@ -120,10 +120,9 @@ export class OrderInputComponent {
   readonly micLabelKey = computed(() =>
     !this.speech.available() ? MIC_UNAVAILABLE_LABEL_KEY : MIC_PHASE_LABEL_KEYS[this.speech.phase()],
   );
-  readonly uncorrected = computed(() => this.dictated() && this.speech.uncorrected() && this.text().trim() !== '');
+  readonly uncorrected = computed(() => this.speech.uncorrected() && this.text().trim() !== '');
   readonly holdToTalk = computed(() => this.bar() && this.speech.talkMode() && this.speech.available() && !this.busy());
 
-  private readonly dictated = signal(false);
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement | HTMLInputElement>>('field');
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
 
@@ -177,7 +176,7 @@ export class OrderInputComponent {
     if (!this.canSend()) return;
     const verbatim = !this.revising() && this.verbatim();
     this.attachError.set(null);
-    this.dictated.set(false);
+    this.speech.resetCorrection();
     this.submitted.emit({
       text: this.text(),
       verbatim,
@@ -238,7 +237,6 @@ export class OrderInputComponent {
     const current = this.text().trimEnd();
     const joined = current === '' ? speech.text : `${current}${WORD_SEPARATOR}${speech.text}`;
     this.text.set(joined.slice(0, this.textMaxLength));
-    this.dictated.set(true);
     this.focus();
   }
 

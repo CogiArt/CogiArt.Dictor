@@ -2,7 +2,8 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { SpeechAnswerEvent, SpeechOutputController } from '@klacks/common/speech';
+import { of, Subject, throwError } from 'rxjs';
 import { DraftsService } from '../../application/drafts/drafts.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
@@ -13,6 +14,13 @@ import { LlmSettings } from '../../domain/models/settings/llm-settings.interface
 import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { WindowComponent } from './window.component';
+
+const ORDER: { text: string; verbatim: boolean; templateKey: null; files: File[] } = {
+  text: 'Mach mir eine Offerte',
+  verbatim: false,
+  templateKey: null,
+  files: [],
+};
 
 const settingsOf = (changes: Partial<LlmSettings> = {}): LlmSettings => ({
   configured: true,
@@ -207,5 +215,59 @@ describe('WindowComponent', () => {
     settings = settingsOf({ configured: false, preset: null, baseUrl: null, modelName: null, hasKey: false });
     await create();
     expect(query('#window-privacy')?.textContent).toContain('No model set up');
+  });
+
+  describe('voice', () => {
+    const spyOnVoice = () => {
+      const voice = TestBed.inject(SpeechOutputController);
+      return { prepare: vi.spyOn(voice, 'prepare'), answer: vi.spyOn(voice, 'answer') };
+    };
+    let spies: ReturnType<typeof spyOnVoice>;
+    const spoken = (): SpeechAnswerEvent[] => spies.answer.mock.calls.map(([event]) => event);
+
+    beforeEach(() => {
+      spies = spyOnVoice();
+    });
+
+    it('prepares the voice when the text is sent and reads only the question of Pennino', async () => {
+      posting.post.mockReturnValue(of(questionTurn));
+      await create();
+
+      fixture.componentInstance.submit(ORDER);
+      await settle();
+
+      expect(spies.prepare).toHaveBeenCalledTimes(1);
+      expect(spoken()).toEqual([{ kind: 'begin' }, { kind: 'text', text: 'An wen geht die Offerte?' }, { kind: 'end' }]);
+    });
+
+    it('reads nothing when Pennino answers with a draft', async () => {
+      posting.post.mockReturnValue(of({ ...questionTurn, state: 'Open', question: null }));
+      await create();
+
+      fixture.componentInstance.submit(ORDER);
+      await settle();
+
+      expect(spoken()).toEqual([{ kind: 'cancel' }]);
+    });
+
+    it('reads nothing when the order was refused', async () => {
+      posting.post.mockReturnValue(throwError(() => new Error('refused')));
+      await create();
+
+      fixture.componentInstance.submit(ORDER);
+      await settle();
+
+      expect(spoken()).toEqual([{ kind: 'cancel' }]);
+    });
+
+    it('never reads the conversation when an order is opened', async () => {
+      await create();
+      elsewhere.next('o1');
+      await settle();
+
+      expect(spies.prepare).not.toHaveBeenCalled();
+      expect(spies.answer).not.toHaveBeenCalled();
+      expect(query('#window-voice-stop')).toBeNull();
+    });
   });
 });

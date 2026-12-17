@@ -5,7 +5,8 @@
  * Authorization header, never names a token, never touches sessionStorage, IndexedDB or document.cookie, and never uses localStorage.
  * The one browser store is the preference store of Klacks.Common (compiled into Pennino from the submodule, scanned here too), under
  * Pennino's prefix: the theme and the language (copies of the server values), and since the speech area (F3, 2026-12-17) the speech
- * input preferences of this device (microphone id and name, speech pause, talk mode) and which explanations are open. None of them is
+ * input preferences of this device (microphone id and name, speech pause, talk mode; since the voice, S2, the speech interruption
+ * switch "barge-in", on or off) and which explanations are open. None of them is
  * a secret or a session; they are per device by design (the microphone differs per computer).
  */
 import { readFileSync } from 'fs';
@@ -28,6 +29,7 @@ const ALLOWED_STORAGE_KEYS: readonly string[] = [
   'pennino.audio-input-label',
   'pennino.speech-pause-ms',
   'pennino.talk-mode',
+  'pennino.barge-in',
   'pennino.expandedExplanations',
 ];
 const COMMON_FOLDERS_SKIPPED: readonly string[] = [...BUILD_OUTPUT_FOLDERS, 'test-host', 'testing', 'guards'];

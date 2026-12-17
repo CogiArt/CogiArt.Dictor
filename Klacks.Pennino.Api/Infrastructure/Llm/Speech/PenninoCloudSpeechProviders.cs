@@ -11,7 +11,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 
 /// <summary>
 /// The cloud speech providers of Klacks.Common, taken from Pennino's one model setting: usable is the provider whose host the stored
-/// base URL names (<see cref="CloudSpeechHosts"/>) when a key is stored. The client handed to the library is Pennino's own model client
+/// base URL names (<see cref="CloudSpeechProviderHosts.ProviderIdFor"/> of Klacks.Common) when a key is stored. The client handed to the library is Pennino's own model client
 /// (<see cref="LlmProviderFactory.HttpClientName"/>: no redirect, no proxy) with the stored base URL and the decrypted key as bearer
 /// header; the key never passes through the library. No address rule is added: local, LAN and plain http addresses stay allowed, as
 /// for the model itself. A key that cannot be decrypted gives no client (the library answers "no key").
@@ -62,5 +62,5 @@ public sealed class PenninoCloudSpeechProviders(
     }
 
     private static string? UsableProvider(LlmSetting? setting) =>
-        setting is null || string.IsNullOrEmpty(setting.ProtectedApiKey) ? null : CloudSpeechHosts.ProviderOf(setting.BaseUrl);
+        setting is null || string.IsNullOrEmpty(setting.ProtectedApiKey) ? null : CloudSpeechProviderHosts.ProviderIdFor(setting.BaseUrl);
 }

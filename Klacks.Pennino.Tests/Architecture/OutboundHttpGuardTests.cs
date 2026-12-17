@@ -6,16 +6,19 @@ namespace Klacks.Pennino.Tests.Architecture;
 
 /// <summary>
 /// Only the LLM code (<c>Infrastructure/Llm/</c>, including Pennino's speech ports there) and the speech code of Klacks.Common may open
-/// an outbound connection; no other API file names an HTTP client or a socket. Klacks.Common S1 (pinned 2026-12-17, c78036e) calls out
-/// from exactly three classes: <c>LocalSttClient</c> (the configured Klacks.Stt: health, model list, transcription),
-/// <c>CloudSttClient</c> (only through the client Pennino's <c>PenninoCloudSpeechProviders</c> hands over; it names no HTTP type, so the
-/// call check below covers it) and <c>LocalCleanupClient</c> (the configured local cleanup service). Speech and model HTTP is allowed:
-/// a recording goes to the configured recognition, a transcript to the configured model, never to a person; Pennino still never sends
-/// a message to third parties (<c>NoSendCodeGuardTests</c>). The other allow-listed library files only name the type: the two named
-/// client registrations (no redirect, no proxy), their name constants, the port interface and its empty default, and the registration
-/// that calls the two setups. <c>LocalSttApiKeyHandler</c> passes the Klacks.Stt calls on with the bearer key (<c>base.SendAsync</c>)
-/// and is allowed in the call check only. A new library file that names an HTTP type, or a call (<c>SendAsync</c>, <c>CreateClient</c>) outside the
-/// three callers, fails here and needs a decision.
+/// an outbound connection; no other API file names an HTTP client or a socket. Klacks.Common S1 + S2 (pinned 2026-12-17, 024cf73) calls
+/// out from exactly four classes, as its README lists them: <c>LocalSttClient</c> (the configured Klacks.Stt: health, model list,
+/// transcription), <c>CloudSttClient</c> (only through the client Pennino's <c>PenninoCloudSpeechProviders</c> hands over; it names no
+/// HTTP type, so the call check below covers it), <c>LocalCleanupClient</c> (the configured local cleanup service) and
+/// <c>LocalTtsClient</c> (the voice: synthesis and the voice check, on the same configured Klacks.Stt). Speech and model HTTP is
+/// allowed: a recording goes to the configured recognition, a transcript to the configured model, a text to be read to the configured
+/// Klacks.Stt, never to a person; Pennino still never sends a message to third parties (<c>NoSendCodeGuardTests</c>). The other
+/// allow-listed library files only name the type: the two named client registrations (no redirect, no proxy), their name constants,
+/// the port interface and its empty default, and the registration that calls the two setups. <c>LocalSttApiKeyHandler</c> passes the
+/// Klacks.Stt calls on with the bearer key (<c>base.SendAsync</c>) and is allowed in the call check only. The README's other files that
+/// only name HTTP types (<c>CappedContentReader</c>, <c>SpeechAnswerReader</c>) contain none of the tokens checked here and need no
+/// entry. A new library file that names an HTTP type, or a call (<c>SendAsync</c>, <c>CreateClient</c>) outside the four callers,
+/// fails here and needs a decision.
 /// </summary>
 [TestFixture]
 public class OutboundHttpGuardTests
@@ -25,6 +28,7 @@ public class OutboundHttpGuardTests
     private const string LocalSttClientFile = CommonSpeech + "Stt/LocalSttClient.cs";
     private const string CloudSttClientFile = CommonSpeech + "Cloud/CloudSttClient.cs";
     private const string LocalCleanupClientFile = CommonSpeech + "Cleanup/LocalCleanupClient.cs";
+    private const string LocalTtsClientFile = CommonSpeech + "Synthesis/LocalTtsClient.cs";
     private const string LocalSttKeyHandlerFile = CommonSpeech + "Stt/LocalSttApiKeyHandler.cs";
 
     private static readonly string[] ForbiddenTokens =
@@ -32,7 +36,7 @@ public class OutboundHttpGuardTests
 
     private static readonly string[] CallTokens = ["SendAsync(", "CreateClient("];
 
-    private static readonly string[] CommonSpeechCallers = [LocalSttClientFile, CloudSttClientFile, LocalCleanupClientFile];
+    private static readonly string[] CommonSpeechCallers = [LocalSttClientFile, CloudSttClientFile, LocalCleanupClientFile, LocalTtsClientFile];
 
     private static readonly string[] CommonSpeechWiring =
     [
@@ -52,7 +56,7 @@ public class OutboundHttpGuardTests
     }
 
     [Test]
-    public void Only_the_three_speech_clients_of_klacks_common_make_a_call()
+    public void Only_the_four_speech_clients_of_klacks_common_make_a_call()
     {
         var offenders = RepositoryPaths.ApiSourceFiles()
             .Select(path => (Path: RepositoryPaths.Relative(path), Source: File.ReadAllText(path)))

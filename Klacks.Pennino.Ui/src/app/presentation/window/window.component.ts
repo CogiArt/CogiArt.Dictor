@@ -10,14 +10,18 @@
  * order puts the current body into the input, because its next text replaces the body completely. An order created or continued in
  * another window of the same origin (the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the
  * query parameter "order"; opened without one, the window shows the newest order that is not released yet (the latest draft or
- * question), or the greeting when there is none.
+ * question), or the greeting when there is none. Pennino's voice (Klacks.Common) reads only Pennino's new question aloud, and only
+ * when the owner sent the text here and spoken replies are on (prepare in the send handler, then the question as one answer); a draft,
+ * a refusal, the history and orders sent from the bar are never read. A stop command shows while the voice speaks; a new recording
+ * stops it too.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPaperclip, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPaperclip, faPlus, faStop } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
+import { SpeechOutputController } from '@klacks/common/speech';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
@@ -53,6 +57,9 @@ function isLocalModel(settings: LlmSettings): boolean {
   templateUrl: './window.component.html',
   styleUrl: './window.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:focus)': 'voice.refresh()',
+  },
 })
 export class WindowComponent implements OnInit {
   private readonly orders = inject(OrdersService);
@@ -62,6 +69,8 @@ export class WindowComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly voice = inject(SpeechOutputController);
+
   readonly links = [
     { url: DRAFTS_URL, labelKey: 'nav.drafts', icon: faFileLines },
     { url: FILED_URL, labelKey: 'nav.filed', icon: faBoxArchive },
@@ -70,6 +79,7 @@ export class WindowComponent implements OnInit {
   ] as const;
   readonly newIcon = faPlus;
   readonly attachIcon = faPaperclip;
+  readonly stopIcon = faStop;
 
   readonly templates = signal<DocumentTemplate[]>([]);
   readonly settings = signal<LlmSettings | null>(null);
@@ -107,6 +117,7 @@ export class WindowComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.voice.refresh();
     this.orders.templates().subscribe({
       next: (templates) => this.templates.set(templates),
       error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
@@ -132,9 +143,11 @@ export class WindowComponent implements OnInit {
     const current = this.order();
     const turn: Observable<OrderTurn> =
       current !== null && this.revising() ? this.posting.revise(current.id, order.text, order.files) : this.posting.post(order);
+    this.voice.prepare();
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
       next: (result) => {
+        this.speakQuestion(result.question);
         this.text.set('');
         this.files.set([]);
         this.truncatedNote.set(result.attachments.some((attachment) => attachment.truncated));
@@ -142,6 +155,7 @@ export class WindowComponent implements OnInit {
         this.refresh();
       },
       error: (error: unknown) => {
+        this.voice.answer({ kind: 'cancel' });
         this.errorKey.set(apiErrorKey(error));
         this.errorName.set(refusedFileName(error));
         if (isRoundConflict(error) && current !== null) this.refresh();
@@ -167,6 +181,16 @@ export class WindowComponent implements OnInit {
     if (id === null) return;
     this.cardRevision.update((value) => value + 1);
     this.load(id);
+  }
+
+  private speakQuestion(question: string | null): void {
+    if (question === null || question.trim() === '') {
+      this.voice.answer({ kind: 'cancel' });
+      return;
+    }
+    this.voice.answer({ kind: 'begin' });
+    this.voice.answer({ kind: 'text', text: question });
+    this.voice.answer({ kind: 'end' });
   }
 
   private openLatest(): void {

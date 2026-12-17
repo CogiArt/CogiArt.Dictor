@@ -4,8 +4,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Settings;
 using Klacks.Common.Api.Speech.Stt;
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Tests.Api;
 using Klacks.Pennino.Tests.Integration;
@@ -27,6 +29,8 @@ public class SpeechApiTests
     private const string SettingsPath = "/api/speech/settings";
     private const string StatusPath = "/api/speech/status";
     private const string GlossaryPath = "/api/speech/glossary";
+    private const string VoicePath = "/api/speech/voice";
+    private const string SynthesizePath = "/api/speech/synthesize";
     private const string TranscribePath = "/api/speech/transcribe?language=de&correct=true";
     private const string TestTranscribePath = "/api/speech/transcribe?language=de";
     private const string LlmSettingsPath = "/api/settings/llm";
@@ -175,9 +179,42 @@ public class SpeechApiTests
         _stt.Recordings.ShouldBe(0);
     }
 
-    private PenninoApiFactory Start(FakeLlmProvider? model)
+    [Test]
+    public async Task With_a_local_speech_address_configured_the_local_models_are_offered()
     {
-        _factory = new PenninoApiFactory(services: collection =>
+        using var client = await Start(model: null).CreateSignedInClientAsync();
+
+        var settings = await client.GetFromJsonAsync<JsonElement>(SettingsPath);
+
+        settings.GetProperty("localModelsAvailable").GetBoolean().ShouldBeTrue();
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    public async Task Without_a_local_speech_address_pennino_starts_with_cloud_models_only_and_no_voice(string address)
+    {
+        using var client = await Start(model: null, new Dictionary<string, string?> { [PenninoSpeechSettings.LocalSttUrlKey] = address })
+            .CreateSignedInClientAsync();
+
+        var settings = await client.GetFromJsonAsync<JsonElement>(SettingsPath);
+        var refused = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = SpeechModelIds.Recognition });
+        var voice = await client.GetFromJsonAsync<JsonElement>(VoicePath);
+        var synthesis = await client.PostAsJsonAsync(SynthesizePath, new { text = "Guten Tag.", language = "de" });
+        var status = await client.GetFromJsonAsync<JsonElement>(StatusPath);
+
+        settings.GetProperty("localModelsAvailable").GetBoolean().ShouldBeFalse();
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        voice.GetProperty("ready").GetBoolean().ShouldBeFalse();
+        voice.GetProperty("reason").GetString().ShouldBe("NoLocalService");
+        voice.GetProperty("spokenReplies").GetBoolean().ShouldBeFalse();
+        synthesis.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        status.GetProperty("reason").GetString().ShouldBe("CloudKeyMissing");
+        _stt.Recordings.ShouldBe(0);
+    }
+
+    private PenninoApiFactory Start(FakeLlmProvider? model, IReadOnlyDictionary<string, string?>? settings = null)
+    {
+        _factory = new PenninoApiFactory(settings: settings, services: collection =>
         {
             collection.RemoveAll<ILocalSttClient>();
             collection.RemoveAll<ILocalSpeechModelsClient>();
