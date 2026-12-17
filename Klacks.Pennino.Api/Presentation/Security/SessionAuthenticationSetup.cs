@@ -4,7 +4,6 @@ using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Klacks.Pennino.Api.Presentation.Security;
 
@@ -13,7 +12,8 @@ namespace Klacks.Pennino.Api.Presentation.Security;
 /// https), protected by the application's Data Protection key ring, with <see cref="OwnerCookieEvents"/>. The cookie carries only the
 /// random session id; the server-side session row decides about idle time, absolute limit and revocation. The cookie itself is
 /// persistent for the absolute limit of <see cref="OwnerSessionDefaults.AbsoluteDays"/> days and never slides; its lifetime follows the
-/// real clock. Every endpoint without <c>[AllowAnonymous]</c> requires the owner session (fallback policy).
+/// real clock. Every endpoint without <c>[AllowAnonymous]</c> requires the owner session (fallback policy); endpoints mapped with an
+/// explicit authorization use the named policy <see cref="OwnerSessionPolicy.Name"/>, which pins the same scheme.
 /// </summary>
 public static class SessionAuthenticationSetup
 {
@@ -37,8 +37,10 @@ public static class SessionAuthenticationSetup
                 options.TimeProvider = TimeProvider.System;
             });
         services.AddAuthorization(options =>
-            options.FallbackPolicy =
-                new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
+        {
+            options.FallbackPolicy = OwnerSessionPolicy.Build();
+            options.AddPolicy(OwnerSessionPolicy.Name, OwnerSessionPolicy.Build());
+        });
         return services;
     }
 }
