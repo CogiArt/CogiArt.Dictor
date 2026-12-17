@@ -28,3 +28,28 @@ SHA-256 checked twice); secrets never returned or logged; exactly one outbound H
 
 ## Not checked
 Tauri ACL/WebView2 at runtime, LibreOffice with crafted documents, real Postgres config, package supply chain (`npm audit`, `dotnet list package --vulnerable`).
+
+# Focused review of slice F2 attachments (f0217e2..81bca1c, read-only)
+
+No high finding.
+
+## Medium
+- **F2-M1 Delimiter can be rebuilt (confirmed).** `Infrastructure/Llm/PlanningMessage.cs` `Clean` (~l.151) removes block tags in one regex
+  pass: `<attach<attachment>ment>` becomes `<attachment>`; a document can close the `<attachments>` block and inject instructions. Fix:
+  neutralise every `<` in attachment text and file names (or loop to a fixed point); test with nested patterns.
+- **F2-M2 Resource limits have gaps.** Confirmed: `DocxTextExtractor.cs:59-78` trusts `entry.Length` from the central directory; PDF
+  (`PdfTextExtractor.cs`) has no inflate limit per stream. Suspected: package metadata parts read by System.IO.Packaging are unbounded;
+  deep nesting in a 20 MB part can stack-overflow the process (uncatchable); 20 MB XML as DOM costs hundreds of MB. Fix: read
+  `document.xml` through a bounded stream, check depth (≤ 64) and real bytes with an XmlReader before the SDK; lower `MaxDocxPartBytes`
+  to ~4–5 MB; lower the PDF page cap and bound stream sizes defensively. Prove each suspected case with a crafted test file.
+- **F2-M3 Abandoned worker without a concurrency limit (confirmed).** `AttachmentReader.cs:45` `Task.Run(...).WaitAsync(timeout)` keeps
+  running after the timeout. Fix: static `SemaphoreSlim(1–2)` released in the worker's own `finally`; when busy answer at once
+  `attachmentUnreadable` with a busy reason.
+
+## Low
+- **F2-L1** Lone surrogates → 500: `AttachmentNames.cs:39` cuts with `[..200]`; `SafeText` keeps lone surrogates (PDF text). Fix: `SafeText.Cut`, replace lone surrogates with U+FFFD.
+- **F2-L2** Invisible Unicode (Cf, tag block U+E0000–E007F, bidi overrides) stays in attachment text → hidden instructions. Fix: strip them (keep ZWJ/ZWNJ).
+- **F2-L3** Form files > 64 KB are buffered to `%TEMP%` and survive a crash; stored attachments have no delete path. Fix: own temp dir emptied at start; delete with the order later.
+
+## Checked and fine
+Multipart limits (RequestSizeLimit effective, 413), CSRF on multipart routes, file names never used as paths or logged, sniffing + extension match, store only after extraction, cleanup on failure, DB column sizes, Tauri drag-drop disabled for bar and /w with file:// blocked (unit-tested; real WebView2 drop not verified).
