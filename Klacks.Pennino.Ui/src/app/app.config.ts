@@ -11,7 +11,6 @@ import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer }
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
-import { PreferenceSyncService } from '@klacks/common/appearance';
 import { kcTranslateLoader, provideKlacksCommon } from '@klacks/common/core';
 import { LanguageService } from '@klacks/common/language';
 import { ThemeService } from '@klacks/common/theme';
@@ -20,7 +19,7 @@ import { routes } from './app.routes';
 import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
 import { PENNINO_APP_NAME, PENNINO_STORAGE_PREFIX } from './domain/constants/klacks-common.constants';
-import { CORE_LANGUAGES } from './domain/constants/ui-languages.constants';
+import { CORE_LANGUAGES, DEFAULT_LANGUAGE } from './domain/constants/ui-languages.constants';
 import { penninoRequestInterceptor } from './infrastructure/http/pennino-request.interceptor';
 import { PenninoTranslateLoader } from './infrastructure/i18n/pennino-translate-loader';
 import { ToastKcNotifier } from './presentation/toast/toast-kc-notifier';
@@ -39,6 +38,7 @@ export const appConfig: ApplicationConfig = {
       storagePrefix: PENNINO_STORAGE_PREFIX,
       appName: PENNINO_APP_NAME,
       supportedLanguages: CORE_LANGUAGES,
+      fallbackLanguage: DEFAULT_LANGUAGE,
       notifier,
     }),
     importProvidersFrom(
@@ -48,7 +48,6 @@ export const appConfig: ApplicationConfig = {
     ),
     provideAppInitializer(() => {
       notifier.bind(inject(ToastService), inject(TranslateService));
-      inject(PreferenceSyncService).failures.subscribe((textKey) => notifier.error(textKey));
       loadPreferencesOnSignIn();
       inject(ThemeService).start();
       return inject(LanguageService).start();
