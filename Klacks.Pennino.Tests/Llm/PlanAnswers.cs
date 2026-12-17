@@ -13,6 +13,9 @@ internal static class PlanAnswers
     internal const string Ticket =
         """{"action":"draft","templateKey":"markdown","language":"de","fields":{"title":"Login-Seite lädt langsam"},"body":"# Login-Seite lädt langsam\r\n\r\n## Schritte\r\n\r\n1. Seite öffnen\r\n\r\n\r\n"}""";
 
+    internal const string Sheet =
+        """{"action":"draft","templateKey":"sheet","language":"de","fields":{"title":"Kostenaufstellung Sommerfest","sheets":[{"name":"Kosten","columns":[{"header":"Posten","type":"text"},{"header":"Anzahl","type":"integer"},{"header":"Betrag","type":"currency","currency":"chf","total":true},{"header":"Fällig","type":"date"},{"header":"Anteil","type":"percent"},{"header":"Bezahlt","type":"boolean"}],"rows":[["Miete",1,800,"2027-06-30",0.3,true],["Essen",40,1400,null,0.5,false],["=1+1",null,600.5,null,null,null]]}]},"body":"ignored"}""";
+
     internal const string Question = """{"action":"question","question":"An wen geht der Brief?"}""";
 
     internal const string UnknownTemplate = """{"action":"draft","templateKey":"invoice","fields":{},"body":"x"}""";

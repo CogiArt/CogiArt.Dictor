@@ -14,7 +14,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// "de|en","fields":{...},"body":"..."}</c>. An unknown template, a missing or empty required field, a field of the wrong type, a
 /// quantity or price that is not a JSON number or out of range, or malformed JSON is refused with an English error that is sent
 /// back to the model on the retry. Fields the template does not use are dropped; offer line totals and the grand total are always
-/// computed here, never taken from the answer.
+/// computed here, never taken from the answer. The sheets of an Excel answer are checked by <see cref="SheetAnswerReader"/>; an
+/// Excel draft has no body (a body in the answer is ignored).
 /// </summary>
 public static class PlanAnswerParser
 {
@@ -91,6 +92,7 @@ public static class PlanAnswerParser
 
         var positions = used.Contains(TemplateFieldNames.Positions) ? ReadPositions(fieldsElement) : null;
         var currency = used.Contains(TemplateFieldNames.Currency) ? ReadCurrency(Text(TemplateFieldNames.Currency)) : null;
+        var sheets = used.Contains(TemplateFieldNames.Sheets) ? SheetAnswerReader.Read(fieldsElement) : null;
         var fields = new DraftFields
         {
             Subject = Text(TemplateFieldNames.Subject),
@@ -103,6 +105,7 @@ public static class PlanAnswerParser
             Currency = currency,
             Positions = positions,
             Total = positions is null ? null : OfferCalculator.Total(positions),
+            Sheets = sheets,
             Language = language,
         };
 
@@ -112,6 +115,11 @@ public static class PlanAnswerParser
             {
                 throw new FormatException($"The template \"{template.Key}\" needs the field \"{required}\" in \"fields\", not empty.");
             }
+        }
+
+        if (template.Format == DraftFormat.Xlsx)
+        {
+            return new DraftPlan(template.Key, language, fields, string.Empty, ComposerKind.Model);
         }
 
         var body = OptionalString(root, PlanAnswerKeys.Body, PlanLimits.BodyMaxLength) ?? string.Empty;
@@ -131,10 +139,12 @@ public static class PlanAnswerParser
         TemplateFieldNames.Salutation => string.IsNullOrEmpty(fields.Salutation),
         TemplateFieldNames.Closing => string.IsNullOrEmpty(fields.Closing),
         TemplateFieldNames.Positions => fields.Positions is not { Count: > 0 },
+        TemplateFieldNames.Sheets => fields.Sheets is not { Count: > 0 },
         _ => throw new InvalidOperationException($"The catalogue names the unknown required field '{name}'."),
     };
 
-    private static string? ReadCurrency(string? currency)
+    /// <param name="currency">A currency from the answer; empty gives the default</param>
+    internal static string ReadCurrency(string? currency)
     {
         if (string.IsNullOrEmpty(currency))
         {
@@ -202,12 +212,12 @@ public static class PlanAnswerParser
         return number;
     }
 
-    private static string RequiredString(JsonElement element, string name, int maxLength) =>
+    internal static string RequiredString(JsonElement element, string name, int maxLength) =>
         OptionalString(element, name, maxLength) is { Length: > 0 } value
             ? value
             : throw new FormatException($"\"{name}\" must be a non-empty string.");
 
-    private static string? OptionalString(JsonElement element, string name, int maxLength)
+    internal static string? OptionalString(JsonElement element, string name, int maxLength)
     {
         if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
         {

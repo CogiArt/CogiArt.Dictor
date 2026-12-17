@@ -9,7 +9,8 @@ using System.Globalization;
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// The templates Pennino offers (in code, no template files): a letter, an offer and a note as Word files, and a Markdown file. The
+/// The templates Pennino offers (in code, no template files): a letter, an offer and a note as Word files, a Markdown file and a
+/// sheet as an Excel workbook. The
 /// model may only answer with one of these keys and must fill the required fields of the one it picks.
 /// </summary>
 public static class TemplateCatalog
@@ -57,6 +58,22 @@ public static class TemplateCatalog
             [],
             true,
             "Text"),
+        new(
+            TemplateKeys.Sheet,
+            DraftFormat.Xlsx,
+            "A table as an Excel workbook (.xlsx), for example a cost list, a budget or days per person and month. Fields: title "
+            + "(short, used for the file name), sheets (array of 1 to 10 objects with name (tab name, at most 31 characters, none of "
+            + "[ ] : * ? / \\), columns (array of objects with header (text), type (one of text, number, integer, currency, percent, "
+            + "date, boolean), currency (optional ISO code for a currency column, default CHF), total (optional true: Pennino adds "
+            + "a total row with the sum of this column; only number, integer and currency columns)), rows (array of rows; every "
+            + "row is an array with exactly one value per column, in column order: a string for text, a JSON number for number, "
+            + "integer and currency (no currency sign, no thousands separator), a fraction for percent (0.25 = 25 %), a string "
+            + "\"yyyy-MM-dd\" for date, true or false for boolean, null for an empty cell)). Never write formulas and never write "
+            + "a total row yourself: Pennino computes totals. A sheet has no body; leave body empty.",
+            [TemplateFieldNames.Title, TemplateFieldNames.Sheets],
+            [],
+            false,
+            "Tabelle"),
     ];
 
     public static IReadOnlyList<TemplateResponse> Responses { get; } =
