@@ -53,6 +53,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
 | Anhänge | läuft |
+| Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
 | Diktat | geplant |
 | PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
@@ -68,6 +69,9 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word und Excel (die Vorschau
   Die Seite des Servers bekommt keinen Zugriff auf Funktionen der Hülle.
 - `Klacks.Pennino.Tests`: die Tests, darunter die Wächter-Tests (kein Sende-Code, keine fremden Netzaufrufe, nur LibreOffice als
   Fremdprozess, keine anonymen Schnittstellen ausser der Anmeldung).
+- `common/Klacks.Common`: gemeinsamer Baustein der Klacks-Apps (Git-Submodul, öffentlich: github.com/HeribertG/Klacks.Common, fest auf
+  einen geprüften Stand gesetzt). Pennino übernimmt daraus bisher Farbschema und Sprache der Oberfläche samt Karte in den
+  Einstellungen und die gemeinsamen Stile. Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
 - `docs/`: Entwurf, Pläne, Entscheide, Schnittstellenbeschreibung (`docs/api.md`) und Übergabe (`docs/HANDOFF.md`).
 
 ## Starten (Entwicklung, Windows)
@@ -80,6 +84,17 @@ Du brauchst:
   Rechner; eine echte Installation braucht ein eigenes Datenbank-Konto mit eigenem Passwort.
 - **LibreOffice** unter `C:\Program Files\LibreOffice` für die Vorschau.
 - Für die Desktop-Hülle zusätzlich **Rust** (stable) und die C++-Werkzeuge von Visual Studio.
+
+Holen mit dem Submodul:
+
+```
+git clone --recurse-submodules https://github.com/HeribertG/Klacks.Pennino.git
+```
+
+Bei einem schon vorhandenen Klon ohne Submodul: `git submodule update --init`. Im Ordner `common/Klacks.Common/Klacks.Common.Ui`
+**nie** `npm ci` oder `npm install` ausführen: die Bibliothek nutzt die Pakete der Oberfläche (`Klacks.Pennino.Ui/node_modules`); mit
+eigenen Paketen hätte die Oberfläche Angular zweimal. Neuen Stand des Bausteins übernehmen:
+`git -C common/Klacks.Common fetch` und `git -C common/Klacks.Common checkout <commit>`, dann den Submodul-Stand committen.
 
 Dann:
 
@@ -95,6 +110,7 @@ Ordner `Klacks.Pennino.Shell/src-tauri`.
 
 ## Herkunft
 
-Der Unterbau stammt aus Klacks.Distill (Mediator, Anmeldung, Anbindung der Sprachmodelle, Stile). Was kopiert und angepasst wurde,
+Der Unterbau stammt aus Klacks.Distill (Mediator, Anmeldung, Anbindung der Sprachmodelle). Stile, Farbschema und Sprache der
+Oberfläche kommen seit dem 17.12.2026 aus Klacks.Common (dem gemeinsamen Baustein, ebenfalls aus Distill hervorgegangen). Was kopiert und angepasst wurde,
 steht in [`docs/distill-divergences.md`](docs/distill-divergences.md). Fremde Bibliotheken behalten ihre eigenen Lizenzen
 (DocumentFormat.OpenXml: MIT; pdf.js: Apache-2.0; Tauri: MIT/Apache-2.0).

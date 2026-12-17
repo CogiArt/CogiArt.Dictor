@@ -231,3 +231,7 @@ orders, drafts, filings and model settings.
 
 New specs: `session.service.spec.ts`, `session-expired.interceptor.spec.ts` (rewritten for Pennino's session answer, including
 the request header), `api-error.helper.spec.ts`, `draft-card.component.spec.ts`.
+
+## Replaced by Klacks.Common (2026-12-17)
+
+These copies are gone; the code comes from the submodule `common/Klacks.Common` (pinned `b3e42c9`), the shared library made from the same Distill code: `src/assets/standard-styles/*.scss` except `standard-page.scss` (now `core/styles` of the library, loaded through `kc-global.scss`), `preference-storage.service.ts`, `language.service.ts`, `theme.service.ts` and their specs, `storage-keys.constants.ts`, `theme-options.constants.ts`, `primary-language-subtag.helper.ts` and the models in `domain/models/preferences`. `ui-languages.constants.ts` stays with the de/en list only. Unlike the old copies, theme and UI language are stored on the server (`api/preferences`) and all eight themes are offered.
