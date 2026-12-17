@@ -22,7 +22,10 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
   Text, der wie eine Formel aussieht, bleibt Text. Andere Rechnungen (etwa 40 × 35) macht das Modell, Pennino prüft sie nicht.
 - **Rückfragen**, wenn etwas Wesentliches fehlt, und **Überarbeiten** im gleichen Gespräch.
 - **Anhänge** (PDF, Word, Text) als Material für den Entwurf.
-- **Noch nicht:** PowerPoint, Diktat, Mail-Entwürfe.
+- **Diktat:** Das Mikrofon in der Eingabeleiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern
+  und schickst ihn selbst ab; Pennino schreibt nie einfach mit. Die Erkennung macht Klacks.Stt auf deinem PC oder in deinem Netz,
+  oder ein Cloud-Modell (OpenAI, Mistral oder Groq), wenn dein Sprachmodell bei einem dieser Anbieter liegt.
+- **Noch nicht:** PowerPoint, Mail-Entwürfe.
 
 ## Was Pennino nie tut
 
@@ -30,7 +33,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
   Ein Test (`NoSendCodeGuardTests`) bricht den Build, sobald Sende-Code oder ein Sende-Paket ins Projekt kommt.
 - **Pennino gibt nichts ohne deine Freigabe heraus.** Eine Freigabe gilt genau für die Datei mit der angezeigten Prüfsumme (SHA-256).
   Heruntergeladen wird immer diese gespeicherte Datei, nie eine neu erzeugte.
-- **Pennino nimmt sich keine Rechte im Internet.** Es ruft nur das Sprachmodell auf, das du in den Einstellungen wählst.
+- **Pennino nimmt sich keine Rechte im Internet.** Es ruft nur das Sprachmodell auf, das du in den Einstellungen wählst, und beim
+  Diktieren den eingestellten Sprachdienst. Aufnahmen speichert Pennino nicht.
 
 ## Was an das Sprachmodell geht
 
@@ -54,7 +58,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
-| Diktat | geplant |
+| Diktat (Klacks.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |
 | PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 
@@ -70,8 +74,8 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word und Excel (die Vorschau
 - `Klacks.Pennino.Tests`: die Tests, darunter die Wächter-Tests (kein Sende-Code, keine fremden Netzaufrufe, nur LibreOffice als
   Fremdprozess, keine anonymen Schnittstellen ausser der Anmeldung).
 - `common/Klacks.Common`: gemeinsamer Baustein der Klacks-Apps (Git-Submodul, öffentlich: github.com/HeribertG/Klacks.Common, fest auf
-  einen geprüften Stand gesetzt). Pennino übernimmt daraus bisher Farbschema und Sprache der Oberfläche samt Karte in den
-  Einstellungen und die gemeinsamen Stile. Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
+  einen geprüften Stand gesetzt). Pennino übernimmt daraus Farbschema und Sprache der Oberfläche samt Karte in den
+  Einstellungen, die gemeinsamen Stile und die Spracheingabe (Diktat, Namensliste, Mikrofontest). Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
 - `docs/`: Entwurf, Pläne, Entscheide, Schnittstellenbeschreibung (`docs/api.md`) und Übergabe (`docs/HANDOFF.md`).
 
 ## Starten (Entwicklung, Windows)
@@ -104,6 +108,16 @@ Dann:
 3. Unter «Einstellungen» ein Sprachmodell eintragen (oder ohne Modell arbeiten: dann wird dein Text wörtlich übernommen).
 4. Für den schwebenden Kreis: `pwsh -File scripts\start-shell.ps1`. Beenden über das Symbol im Infobereich der Taskleiste.
 5. Anhalten mit `pwsh -File scripts\stop-pennino.ps1`.
+
+Diktat einrichten (Abschnitt `Speech` in `Klacks.Pennino.Api/appsettings.json`, oder als Umgebungsvariable `Speech__LocalSttUrl`):
+
+- `Speech:LocalSttUrl`: Adresse eines laufenden **Klacks.Stt** (Vorgabe `http://127.0.0.1:5095/`). Auch eine Adresse im eigenen Netz
+  und `http` sind erlaubt. `Speech:ApiKey`: sein Schlüssel, falls er einen verlangt.
+- Ohne Klacks.Stt: In den Einstellungen unter «Sprache» ein Cloud-Modell wählen. Das geht nur, wenn das Sprachmodell unter
+  «Sprachmodell» bei OpenAI, Mistral oder Groq liegt (dessen Schlüssel wird mitbenutzt); mit DeepSeek gibt es keine Cloud-Erkennung.
+- Die KI-Korrektur des erkannten Texts nutzt das eingestellte Sprachmodell; ohne Modell bleibt der Text unkorrigiert.
+- In der Hülle gibt Pennino nur das Mikrofon frei, keine anderen Rechte. Hat Windows Desktop-Apps das Mikrofon gesperrt, öffnet
+  «Einstellungen» → «Sprache» → «Diktieren in Pennino» die passende Windows-Seite.
 
 Tests: `dotnet test` im Projektordner; für die Oberfläche `npm test` im Ordner `Klacks.Pennino.Ui`; für die Hülle `cargo test` im
 Ordner `Klacks.Pennino.Shell/src-tauri`.

@@ -198,6 +198,33 @@ need the request guard header like every write.
 A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `errors.Language` with an English text), not Pennino's
 `code` shape; nothing is stored.
 
+## Speech (Klacks.Common, F3)
+
+Routes and bodies of the shared library `common/Klacks.Common` at `c78036e` (same as Distill), all behind the owner session
+(`SpeechEndpointSetup`: every `KcEndpointKind`, Read, Write and Destructive, needs it); writes need the request guard header.
+
+`GET api/speech/settings` → `200` `{ "engine": "LocalStt", "spokenReplies": true, "replyVoice": "supertonic:F1", "aiCorrection": true,
+"cleanup": false, "cleanupService": "NotConfigured", "cleanupOftenSlow": false, "recognitionModel": "parakeet-tdt-0.6b-v3-int8",
+"usableCloudModels": [] }`. Enums are strings (Pennino adds `JsonStringEnumConverter` to the minimal API JSON options).
+`usableCloudModels` lists `cloud-openai`, `cloud-mistral` or `cloud-groq` only when the model setting's base URL is that provider's
+host and a key is stored (`PenninoCloudSpeechProviders`); spoken replies are not used by Pennino.
+
+`PUT api/speech/settings` (same fields, a subset is fine) → `204`.
+
+`GET api/speech/status` → `200` `{ "engine": "LocalStt", "ready": true, "reason": null, "chosenModel": "Ready" }`; `reason` e.g.
+`Unreachable` while no Klacks.Stt answers at `Speech:LocalSttUrl`.
+
+`POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
+`{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.
+Without `correct=true` (microphone test) or with AI correction off: `skipped`, no model call. Errors `409`/`429`/`502` with `{ "kind" }`.
+The recording is not stored and not logged.
+
+`GET api/speech/glossary` → `200` `{ "builtIn": [], "own": [{ "id", "term", "mishearings": [] }] }`;
+`POST api/speech/glossary` `{ "term", "mishearings" }` → `201` the entry; `PUT api/speech/glossary/{id}` → `204`;
+`DELETE api/speech/glossary/{id}` → `204`, unknown id `404`.
+
+Configuration: section `Speech` (`LocalSttUrl`, `ApiKey`, `CleanupUrl`, `CleanupModel`), bound into `KcSpeechOptions`.
+
 ## Drafts
 
 **Draft** (answer of `GET api/drafts/{id}`, inside a Turn, and of a discard):
