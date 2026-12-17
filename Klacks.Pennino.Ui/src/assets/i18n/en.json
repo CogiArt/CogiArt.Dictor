@@ -190,6 +190,7 @@
   "window.new": "New order",
   "window.placeholder": "What do you need?",
   "window.placeholder-revise": "Answer or change request",
+  "window.placeholder-revise-verbatim": "New text (replaces the previous one completely)",
   "window.privacy-local": "Your order stays on your PC ({{model}}). Pennino sends nothing.",
   "window.privacy-model": "Your order goes to {{model}}. Pennino sends nothing.",
   "window.privacy-none": "No model set up: Pennino takes your text exactly as written. Pennino sends nothing.",

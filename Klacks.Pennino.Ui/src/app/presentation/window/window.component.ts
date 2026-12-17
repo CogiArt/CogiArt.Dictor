@@ -4,7 +4,8 @@
  * The answer window /w (about 420 px wide, outside the navigation chrome): the conversation of the current order (the owner's
  * messages and Pennino's questions), its draft card, the progress while Pennino works (up to 120 s with a model) and the shared
  * order input. A new text starts an order; while an order is open, the text answers Pennino's question or asks for a revision. A
- * line names where the text goes (the model, or nowhere without one). An order created in another window of the same origin
+ * line names where the text goes (the model, or nowhere without one; "on your PC" only for a loopback address). Revising a verbatim
+ * order puts the current body into the input, because its next text replaces the body completely. An order created in another window of the same origin
  * (later the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the query parameter "order".
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
@@ -19,7 +20,7 @@ import { OrdersService } from '../../application/orders/orders.service';
 import { LlmSettingsService } from '../../application/settings/llm-settings.service';
 import { apiErrorKey, isRoundConflict } from '../../application/shared/api-error.helper';
 import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
-import { LOCAL_PRESET_KEY, LOCAL_HOSTS } from '../../domain/constants/llm-presets.constants';
+import { LOCAL_HOSTS } from '../../domain/constants/llm-presets.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
@@ -32,7 +33,6 @@ import { DraftCardComponent } from '../workplace/draft-card/draft-card.component
 const SECOND_MS = 1000;
 
 function isLocalModel(settings: LlmSettings): boolean {
-  if (settings.preset === LOCAL_PRESET_KEY) return true;
   if (settings.baseUrl === null) return false;
   try {
     return LOCAL_HOSTS.includes(new URL(settings.baseUrl).hostname);
@@ -79,6 +79,7 @@ export class WindowComponent implements OnInit {
     const order = this.order();
     return order !== null && order.state !== 'Released';
   });
+  readonly revisingVerbatim = computed(() => this.revising() && (this.order()?.verbatim ?? false));
   readonly messages = computed(() => this.order()?.messages ?? []);
   readonly privacy = computed(() => {
     const settings = this.settings();
@@ -138,7 +139,8 @@ export class WindowComponent implements OnInit {
     this.input()?.focus();
   }
 
-  focusInput(): void {
+  reviseDraft(body: string): void {
+    if (this.revisingVerbatim() && this.text().trim() === '') this.text.set(body);
     this.input()?.focus();
   }
 

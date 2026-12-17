@@ -226,7 +226,7 @@ describe('DraftCardComponent', () => {
     query('#draft-revise')?.click();
     fixture.detectChanges();
 
-    expect(requested).toHaveBeenCalledTimes(1);
+    expect(requested).toHaveBeenCalledWith(draft.body);
     expect(query('#draft-revision')).toBeNull();
   });
 

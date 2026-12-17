@@ -10,6 +10,7 @@
  * @param modelConfigured - Whether a model is set up; without one every order is taken as written
  * @param busy - Disables the area while an order is on its way
  * @param revising - The text is the next message of an open order, so the switch and the format choice are hidden
+ * @param revisingVerbatim - The open order is verbatim: the text replaces the whole body (says so in the placeholder)
  * @param submitted - The order to post: text, verbatim and the chosen template (null when the model chooses)
  */
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
@@ -35,6 +36,10 @@ export class OrderInputComponent {
   readonly modelConfigured = input(false);
   readonly busy = input(false);
   readonly revising = input(false);
+  readonly revisingVerbatim = input(false);
+  readonly placeholderKey = computed(() =>
+    this.revisingVerbatim() ? 'window.placeholder-revise-verbatim' : this.revising() ? 'window.placeholder-revise' : 'window.placeholder',
+  );
   readonly submitted = output<OrderInput>();
 
   readonly sendIcon = faPaperPlane;

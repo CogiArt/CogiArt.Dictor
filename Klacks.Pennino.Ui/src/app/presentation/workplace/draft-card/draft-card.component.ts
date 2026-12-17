@@ -11,7 +11,7 @@
  * @param id - The order (route parameter on the page)
  * @param embedded - Shown inside the answer window: smaller title, revisions are typed into the window's input
  * @param revision - Changed by the window after each turn, so the card loads the order again
- * @param reviseRequested - Embedded only: the owner wants to revise; the window focuses its input
+ * @param reviseRequested - Embedded only: the owner wants to revise; carries the current body, the window focuses its input
  * @param changed - The draft was released or discarded
  */
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
@@ -59,7 +59,7 @@ export class DraftCardComponent {
   readonly id = input.required<string>();
   readonly embedded = input(false);
   readonly revision = input(0);
-  readonly reviseRequested = output<void>();
+  readonly reviseRequested = output<string>();
   readonly changed = output<void>();
   readonly formatKeys = FORMAT_LABEL_KEYS;
   readonly windowUrl = WINDOW_URL;
@@ -109,11 +109,11 @@ export class DraftCardComponent {
   }
 
   startRevision(): void {
+    const draft = this.draft();
     if (this.embedded()) {
-      this.reviseRequested.emit();
+      this.reviseRequested.emit(draft?.body ?? '');
       return;
     }
-    const draft = this.draft();
     this.revisionText.set(!this.modelOrder() && draft ? draft.body : '');
     this.errorKey.set(null);
     this.mode.set('revise');

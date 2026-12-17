@@ -1,7 +1,7 @@
 <form class="order-input" (submit)="send($event)" novalidate>
   <label class="visually-hidden" for="order-input-text">{{ 'window.input-label' | translate }}</label>
   <textarea #field id="order-input-text" class="form-control order-input-text" name="text" rows="3" [maxlength]="textMaxLength"
-            [disabled]="busy()" [placeholder]="(revising() ? 'window.placeholder-revise' : 'window.placeholder') | translate"
+            [disabled]="busy()" [placeholder]="placeholderKey() | translate"
             [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
 
   <div class="order-input-row">

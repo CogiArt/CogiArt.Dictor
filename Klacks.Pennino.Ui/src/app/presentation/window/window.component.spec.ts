@@ -138,6 +138,32 @@ describe('WindowComponent', () => {
     expect(query('#window-privacy')?.textContent).toContain('stays on your PC (qwen3)');
   });
 
+  it('does not call a remote address local, even with the local preset', async () => {
+    settings = settingsOf({ preset: 'local', baseUrl: 'http://192.168.1.20:11434/v1', modelName: 'qwen3' });
+    await create();
+    expect(query('#window-privacy')?.textContent).toContain('goes to qwen3');
+  });
+
+  it('puts the current body into the input when a verbatim order is revised', async () => {
+    orders.get.mockReturnValue(of({ ...questionOrder, verbatim: true, state: 'Open' }));
+    await create();
+    elsewhere.next('o1');
+    await settle();
+
+    fixture.componentInstance.reviseDraft('# Notiz\n\nAlter Text');
+    expect(fixture.componentInstance.text()).toBe('# Notiz\n\nAlter Text');
+  });
+
+  it('leaves the input empty when a model order is revised', async () => {
+    orders.get.mockReturnValue(of({ ...questionOrder, state: 'Open' }));
+    await create();
+    elsewhere.next('o1');
+    await settle();
+
+    fixture.componentInstance.reviseDraft('Body');
+    expect(fixture.componentInstance.text()).toBe('');
+  });
+
   it('says that without a model the text is taken as written', async () => {
     settings = settingsOf({ configured: false, preset: null, baseUrl: null, modelName: null, hasKey: false });
     await create();

@@ -190,6 +190,7 @@
   "window.new": "Neuer Auftrag",
   "window.placeholder": "Was brauchst du?",
   "window.placeholder-revise": "Antwort oder Änderungswunsch",
+  "window.placeholder-revise-verbatim": "Neuer Text (ersetzt den bisherigen ganz)",
   "window.privacy-local": "Dein Auftrag bleibt auf deinem PC ({{model}}). Pennino versendet nichts.",
   "window.privacy-model": "Dein Auftrag geht an {{model}}. Pennino versendet nichts.",
   "window.privacy-none": "Kein Modell eingerichtet: Pennino übernimmt deinen Text genau so. Pennino versendet nichts.",

@@ -46,13 +46,13 @@
     </div>
 
     @if (orderId(); as id) {
-      <app-draft-card [id]="id" [embedded]="true" [revision]="cardRevision()" (reviseRequested)="focusInput()" (changed)="refresh()" />
+      <app-draft-card [id]="id" [embedded]="true" [revision]="cardRevision()" (reviseRequested)="reviseDraft($event)" (changed)="refresh()" />
     }
   </main>
 
   <footer class="window-foot">
     <app-order-input [(text)]="text" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
-                     [revising]="revising()" (submitted)="submit($event)" />
+                     [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
     @if (privacy(); as line) {
       <p class="window-privacy" id="window-privacy">{{ line.key | translate: { model: line.model } }}</p>
     }
