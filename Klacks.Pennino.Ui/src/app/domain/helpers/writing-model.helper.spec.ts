@@ -30,6 +30,7 @@ const provider = (providerId: string, baseUrl: string): LlmProvider => ({
   priority: 50,
   requiresApiKey: false,
   hasApiKey: false,
+  keyUnreadable: false,
   isEnabled: true,
 });
 

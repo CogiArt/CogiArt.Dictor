@@ -6,11 +6,11 @@ namespace Klacks.Pennino.Tests.Architecture;
 
 /// <summary>
 /// No Pennino file opens an outbound connection: since the LLM area of Klacks.Common took over the model settings (submodule
-/// 4100ea4), Pennino builds no HTTP client of its own; its former model client (<c>Infrastructure/Llm/Providers/</c>,
+/// 4100ea4, list checked again at a8302b0), Pennino builds no HTTP client of its own; its former model client (<c>Infrastructure/Llm/Providers/</c>,
 /// <c>LlmProviderFactory</c>) and its own cloud speech source are gone, and so is the folder allowance <c>Infrastructure/Llm/</c>. Only
 /// the files of Klacks.Common that its README (section 7, "Outbound HTTP: exact files") lists may name an HTTP type, each by its exact
 /// path, never by a suffix or a folder: <see cref="LibraryCallers"/> build or send a request (the model clients of the LLM area, the
-/// provider discovery and model list, the model sync observer, the provider factory that creates the named clients, the cloud speech
+/// provider discovery and model list, the model sync observer, the answer size cap of the model client, the provider factory that creates the named clients, the cloud speech
 /// bridge over the stored keys, and the four speech clients with the Klacks.Stt key handler), <see cref="LibraryTypeNamers"/> only name
 /// HTTP types. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
 /// recognition, a text to be read to the configured Klacks.Stt, never to a person; Pennino still never sends a message to third
@@ -38,6 +38,7 @@ public class OutboundHttpGuardTests
         CommonApi + "Llm/Clients/OpenAiCompatibleLlmProviderClient.cs",
         CommonApi + "Llm/Clients/OpenAiLlmProviderClient.cs",
         CommonApi + "Llm/Clients/ResponseObservingHandler.cs",
+        CommonApi + "Llm/Clients/ResponseSizeCapHandler.cs",
         CommonApi + "Llm/Discovery/ConnectivityProbeLlmProviderClient.cs",
         CommonApi + "Llm/Providers/LlmProviderFactory.cs",
         CommonApi + "Llm/Sync/ModelEndpointLlmProviderClient.cs",
