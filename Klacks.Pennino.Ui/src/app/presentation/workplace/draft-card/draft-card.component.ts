@@ -1,22 +1,32 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The draft card of an order (route /orders/:id): the current draft with its page preview (or the banner "no preview"), the note
- * that the preview is not Word, the start of its SHA-256, the warning of a model answer that could not be used, and the commands as
- * icons: release (sends the shown SHA-256, then downloads the filed file), revise (a new text or a change request, which makes the
- * next round) and discard (after an in-page confirm). A released order offers the download of its filing; a discarded or replaced
- * draft of an open order offers a revision. A round conflict reloads the order.
- * @param id - Route parameter: the order
+ * The draft card of an order (route /orders/:id, and embedded in the answer window /w): the current draft with its format chip
+ * ("Letter · Word", "Ticket · Markdown"), the server total of an offer, its preview (pages of the PDF for Word, a safe block view
+ * for Markdown, or the banner "no preview"), the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
+ * then downloads the filed file), revise and discard (after an in-page confirm). On the page, revise opens a text field (a new text
+ * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
+ * offers the download of its filing. A round conflict reloads the order. An order without a draft yet (Pennino asked a question)
+ * shows no card.
+ * @param id - The order (route parameter on the page)
+ * @param embedded - Shown inside the answer window: smaller title, revisions are typed into the window's input
+ * @param revision - Changed by the window after each turn, so the card loads the order again
+ * @param reviseRequested - Embedded only: the owner wants to revise; the window focuses its input
+ * @param changed - The draft was released or discarded
  */
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { EMPTY, finalize, Observable, switchMap } from 'rxjs';
+import { finalize, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey, isRoundConflict } from '../../../application/shared/api-error.helper';
+import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
+import { ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
+import { formatMoney } from '../../../domain/helpers/money-format.helper';
 import { shortHash } from '../../../domain/helpers/short-hash.helper';
 import { Draft } from '../../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../../domain/models/orders/order-detail.interface';
@@ -24,9 +34,10 @@ import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { ToastService } from '../../toast/toast.service';
 import { DRAFT_STATE_KEYS } from '../drafts/draft-state-keys.constants';
-import { COMPOSE_WARNING_KEYS } from './compose-warning-keys.constants';
 import { DraftCardMode } from './draft-card-mode.type';
 import { DraftPreviewComponent } from './draft-preview.component';
+import { FORMAT_LABEL_KEYS } from './format-label-keys.constants';
+import { MarkdownPreviewComponent } from './markdown-preview.component';
 
 const RELEASED_KEY = 'draft.released';
 const DISCARDED_KEY = 'draft.discarded';
@@ -34,7 +45,7 @@ const REVISED_KEY = 'draft.revised';
 
 @Component({
   selector: 'app-draft-card',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, DraftPreviewComponent],
+  imports: [TranslateModule, FormsModule, RouterLink, FaIconComponent, IconCommandDirective, DraftPreviewComponent, MarkdownPreviewComponent],
   templateUrl: './draft-card.component.html',
   styleUrl: './draft-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +57,13 @@ export class DraftCardComponent {
   private readonly translate = inject(TranslateService);
 
   readonly id = input.required<string>();
+  readonly embedded = input(false);
+  readonly revision = input(0);
+  readonly reviseRequested = output<void>();
+  readonly changed = output<void>();
+  readonly formatKeys = FORMAT_LABEL_KEYS;
+  readonly windowUrl = WINDOW_URL;
+  readonly windowQuery = computed(() => ({ [ORDER_QUERY_PARAMETER]: this.id() }));
   readonly icons = COMMAND_ICONS;
   readonly stateKeys = DRAFT_STATE_KEYS;
   readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
@@ -56,23 +74,30 @@ export class DraftCardComponent {
   readonly busy = signal(false);
   readonly errorKey = signal<string | null>(null);
   readonly loadErrorKey = signal<string | null>(null);
+  readonly loaded = signal(false);
 
   readonly hash = computed(() => {
     const draft = this.draft();
     return draft ? shortHash(draft.sha256) : '';
   });
-  readonly warningKey = computed(() => {
-    const warning = this.draft()?.composeWarning;
-    return warning && warning !== 'None' ? COMPOSE_WARNING_KEYS[warning] : null;
+  readonly templateNameKey = computed(() => {
+    const key = this.draft()?.templateKey;
+    return key ? `templates.${key}.name` : null;
+  });
+  readonly total = computed(() => {
+    const fields = this.draft()?.fields;
+    if (fields?.total === undefined) return null;
+    return formatMoney(fields.total, fields.currency ?? '', fields.language ?? DEFAULT_DOCUMENT_LANGUAGE);
   });
   readonly awaitingRelease = computed(() => this.draft()?.state === 'AwaitingRelease');
-  readonly orderOpen = computed(() => this.order()?.state === 'Open');
+  readonly orderOpen = computed(() => this.order() !== null && this.order()?.state !== 'Released');
   readonly canRevise = computed(() => this.orderOpen() && this.draft() !== null);
-  readonly modelOrder = computed(() => this.order()?.useModel ?? false);
+  readonly modelOrder = computed(() => !(this.order()?.verbatim ?? true));
 
   constructor() {
     effect(() => {
       const id = this.id();
+      this.revision();
       untracked(() => this.reload(id));
     });
   }
@@ -80,10 +105,14 @@ export class DraftCardComponent {
   release(): void {
     const draft = this.draft();
     if (!draft || this.busy()) return;
-    this.run(this.drafts.releaseAndDownload(draft), RELEASED_KEY);
+    this.run(this.drafts.releaseAndDownload(draft), RELEASED_KEY, true);
   }
 
   startRevision(): void {
+    if (this.embedded()) {
+      this.reviseRequested.emit();
+      return;
+    }
     const draft = this.draft();
     this.revisionText.set(!this.modelOrder() && draft ? draft.body : '');
     this.errorKey.set(null);
@@ -98,7 +127,7 @@ export class DraftCardComponent {
       this.errorKey.set('errors.empty-text');
       return;
     }
-    this.run(this.orders.revise(order.id, this.revisionText()), REVISED_KEY);
+    this.run(this.orders.revise(order.id, this.revisionText()), REVISED_KEY, false);
   }
 
   askDiscard(): void {
@@ -109,7 +138,7 @@ export class DraftCardComponent {
   discard(): void {
     const draft = this.draft();
     if (!draft || this.busy()) return;
-    this.run(this.drafts.discard(draft.id), DISCARDED_KEY);
+    this.run(this.drafts.discard(draft.id), DISCARDED_KEY, true);
   }
 
   cancel(): void {
@@ -122,7 +151,7 @@ export class DraftCardComponent {
     if (filingId) this.drafts.downloadFiling(filingId);
   }
 
-  private run(action: Observable<unknown>, doneKey: string): void {
+  private run(action: Observable<unknown>, doneKey: string, notify: boolean): void {
     this.busy.set(true);
     this.errorKey.set(null);
     action.pipe(finalize(() => this.busy.set(false))).subscribe({
@@ -130,6 +159,7 @@ export class DraftCardComponent {
         this.toast.showSuccess(this.translate.instant(doneKey));
         this.mode.set('view');
         this.reload(this.id());
+        if (notify) this.changed.emit();
       },
       error: (error: unknown) => {
         this.errorKey.set(apiErrorKey(error));
@@ -146,11 +176,14 @@ export class DraftCardComponent {
         switchMap((order) => {
           this.order.set(order);
           const latest = [...order.drafts].sort((first, second) => second.round - first.round)[0];
-          return latest ? this.drafts.get(latest.id) : EMPTY;
+          return latest ? this.drafts.get(latest.id) : of(null);
         }),
       )
       .subscribe({
-        next: (draft) => this.draft.set(draft),
+        next: (draft) => {
+          this.draft.set(draft);
+          this.loaded.set(true);
+        },
         error: (error: unknown) => this.loadErrorKey.set(apiErrorKey(error)),
       });
   }

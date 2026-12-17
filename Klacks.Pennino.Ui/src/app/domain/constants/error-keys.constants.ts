@@ -28,6 +28,7 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   invalidBaseUrl: 'errors.invalid-base-url',
   invalidModelName: 'errors.invalid-model-name',
   unknownPreset: 'errors.unknown-preset',
+  invalidLanguage: 'errors.invalid-language',
 };
 
 export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {
@@ -39,6 +40,7 @@ export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {
   ProviderError: 'errors.model-provider-error',
   EmptyAnswer: 'errors.model-empty-answer',
   KeyUnreadable: 'errors.model-key-unreadable',
+  InvalidAnswer: 'errors.model-invalid-answer',
 };
 
 export const ROUND_CONFLICT_CODE = 'roundConflict';

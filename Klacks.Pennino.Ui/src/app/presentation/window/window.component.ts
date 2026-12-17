@@ -1,0 +1,188 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * The answer window /w (about 420 px wide, outside the navigation chrome): the conversation of the current order (the owner's
+ * messages and Pennino's questions), its draft card, the progress while Pennino works (up to 120 s with a model) and the shared
+ * order input. A new text starts an order; while an order is open, the text answers Pennino's question or asks for a revision. A
+ * line names where the text goes (the model, or nowhere without one). An order created in another window of the same origin
+ * (later the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the query parameter "order".
+ */
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { TranslateModule } from '@ngx-translate/core';
+import { finalize, interval, Observable, Subscription } from 'rxjs';
+import { OrderPostingService } from '../../application/orders/order-posting.service';
+import { OrdersService } from '../../application/orders/orders.service';
+import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { apiErrorKey, isRoundConflict } from '../../application/shared/api-error.helper';
+import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
+import { LOCAL_PRESET_KEY, LOCAL_HOSTS } from '../../domain/constants/llm-presets.constants';
+import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
+import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
+import { OrderInput } from '../../domain/models/orders/order-input.interface';
+import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
+import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
+import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
+import { OrderInputComponent } from '../shared/order-input/order-input.component';
+import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
+
+const SECOND_MS = 1000;
+
+function isLocalModel(settings: LlmSettings): boolean {
+  if (settings.preset === LOCAL_PRESET_KEY) return true;
+  if (settings.baseUrl === null) return false;
+  try {
+    return LOCAL_HOSTS.includes(new URL(settings.baseUrl).hostname);
+  } catch {
+    return false;
+  }
+}
+
+@Component({
+  selector: 'app-window',
+  imports: [TranslateModule, RouterLink, FaIconComponent, IconCommandDirective, OrderInputComponent, DraftCardComponent],
+  templateUrl: './window.component.html',
+  styleUrl: './window.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WindowComponent implements OnInit {
+  private readonly orders = inject(OrdersService);
+  private readonly posting = inject(OrderPostingService);
+  private readonly llmSettings = inject(LlmSettingsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly links = [
+    { url: DRAFTS_URL, labelKey: 'nav.drafts', icon: faFileLines },
+    { url: FILED_URL, labelKey: 'nav.filed', icon: faBoxArchive },
+    { url: SETTINGS_URL, labelKey: 'nav.settings', icon: faGear },
+    { url: HELP_URL, labelKey: 'nav.help', icon: faCircleQuestion },
+  ] as const;
+  readonly newIcon = faPlus;
+
+  readonly templates = signal<DocumentTemplate[]>([]);
+  readonly settings = signal<LlmSettings | null>(null);
+  readonly orderId = signal<string | null>(null);
+  readonly order = signal<OrderDetail | null>(null);
+  readonly text = signal('');
+  readonly busy = signal(false);
+  readonly elapsed = signal(0);
+  readonly errorKey = signal<string | null>(null);
+  readonly cardRevision = signal(0);
+
+  readonly modelConfigured = computed(() => this.settings()?.configured ?? false);
+  readonly revising = computed(() => {
+    const order = this.order();
+    return order !== null && order.state !== 'Released';
+  });
+  readonly messages = computed(() => this.order()?.messages ?? []);
+  readonly privacy = computed(() => {
+    const settings = this.settings();
+    if (settings === null) return null;
+    if (!settings.configured) return { key: 'window.privacy-none', model: '' };
+    const model = settings.modelName ?? '';
+    return { key: isLocalModel(settings) ? 'window.privacy-local' : 'window.privacy-model', model };
+  });
+
+  private readonly input = viewChild(OrderInputComponent);
+  private timer: Subscription | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.timer?.unsubscribe());
+  }
+
+  ngOnInit(): void {
+    this.orders.templates().subscribe({
+      next: (templates) => this.templates.set(templates),
+      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
+    });
+    this.llmSettings.get().subscribe({
+      next: (settings) => this.settings.set(settings),
+      error: () => this.settings.set(null),
+    });
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((parameters) => {
+      const id = parameters.get(ORDER_QUERY_PARAMETER);
+      if (id !== this.orderId()) this.open(id);
+    });
+    this.posting.createdElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
+      if (!this.busy()) this.show(orderId);
+    });
+  }
+
+  submit(order: OrderInput): void {
+    if (this.busy()) return;
+    const current = this.order();
+    const turn: Observable<OrderTurn> =
+      current !== null && this.revising() ? this.orders.revise(current.id, order.text) : this.posting.post(order);
+    this.start();
+    turn.pipe(finalize(() => this.stop())).subscribe({
+      next: (result) => {
+        this.text.set('');
+        this.show(result.orderId);
+        this.refresh();
+      },
+      error: (error: unknown) => {
+        this.errorKey.set(apiErrorKey(error));
+        if (isRoundConflict(error) && current !== null) this.refresh();
+      },
+    });
+  }
+
+  startNew(): void {
+    this.errorKey.set(null);
+    this.show(null);
+    this.input()?.focus();
+  }
+
+  focusInput(): void {
+    this.input()?.focus();
+  }
+
+  refresh(): void {
+    const id = this.orderId();
+    if (id === null) return;
+    this.cardRevision.update((value) => value + 1);
+    this.load(id);
+  }
+
+  private show(orderId: string | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [ORDER_QUERY_PARAMETER]: orderId },
+      replaceUrl: true,
+    });
+    if (orderId !== this.orderId()) this.open(orderId);
+  }
+
+  private open(orderId: string | null): void {
+    this.orderId.set(orderId);
+    this.order.set(null);
+    if (orderId !== null) this.load(orderId);
+  }
+
+  private load(orderId: string): void {
+    this.orders.get(orderId).subscribe({
+      next: (order) => {
+        if (this.orderId() === order.id) this.order.set(order);
+      },
+      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
+    });
+  }
+
+  private start(): void {
+    this.busy.set(true);
+    this.errorKey.set(null);
+    this.elapsed.set(0);
+    this.timer = interval(SECOND_MS).subscribe((seconds) => this.elapsed.set(seconds + 1));
+  }
+
+  private stop(): void {
+    this.busy.set(false);
+    this.timer?.unsubscribe();
+    this.timer = null;
+  }
+}

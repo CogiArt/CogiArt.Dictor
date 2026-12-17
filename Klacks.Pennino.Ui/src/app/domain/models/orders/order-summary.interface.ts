@@ -7,8 +7,7 @@ export interface OrderSummary {
   readonly id: string;
   readonly createdUtc: string;
   readonly subject: string;
-  readonly templateKey: string;
-  readonly useModel: boolean;
+  readonly verbatim: boolean;
   readonly state: OrderState;
   readonly currentRound: number;
   readonly latestDraft: DraftSummary | null;

@@ -3,7 +3,7 @@
 export const AppPaths = {
   SETUP: 'setup',
   LOGIN: 'login',
-  NEW_ORDER: 'new',
+  WINDOW: 'w',
   DRAFTS: 'drafts',
   ORDERS: 'orders',
   FILED: 'filed',
@@ -12,10 +12,14 @@ export const AppPaths = {
 } as const;
 
 export const ORDER_ID_PARAMETER = 'id';
-export const DEFAULT_SIGNED_IN_URL = '/new';
+export const DEFAULT_SIGNED_IN_URL = '/w';
+export const WINDOW_URL = '/w';
+export const ORDER_QUERY_PARAMETER = 'order';
+export const ORDERS_URL = '/orders';
+export const DRAFTS_URL = '/drafts';
+export const FILED_URL = '/filed';
 export const LOGIN_URL = '/login';
 export const SETUP_URL = '/setup';
 export const SETTINGS_URL = '/settings';
 export const HELP_URL = '/help';
-export const ORDERS_URL = '/orders';
 export const RETURN_URL_PARAMETER = 'returnUrl';

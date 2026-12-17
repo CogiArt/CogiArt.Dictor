@@ -20,11 +20,17 @@ const JSON_EXTENSION = '.json';
 const KNOWN_FILE = 'src/app/app.config.ts';
 const KEY_PREFIXES: readonly string[] = [
   'common', 'draft', 'drafts', 'errors', 'filed', 'header', 'help', 'language', 'login', 'nav', 'new-order', 'settings', 'setup',
-  'templates', 'theme',
+  'templates', 'theme', 'window',
 ];
 const API_KEYS: readonly string[] = [
-  'templates.letterDe.name',
-  'templates.letterDe.description',
+  'templates.letter.name',
+  'templates.letter.description',
+  'templates.offer.name',
+  'templates.offer.description',
+  'templates.note.name',
+  'templates.note.description',
+  'templates.markdown.name',
+  'templates.markdown.description',
   'settings.llm.presets.deepseek',
   'settings.llm.presets.openai',
   'settings.llm.presets.local',

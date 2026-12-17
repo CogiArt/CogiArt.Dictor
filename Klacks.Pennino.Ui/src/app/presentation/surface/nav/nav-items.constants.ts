@@ -5,7 +5,7 @@ import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { NavItem } from './nav-item.interface';
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { id: 'new', path: AppPaths.NEW_ORDER, labelKey: 'nav.new-order', icon: faPenNib },
+  { id: 'new', path: AppPaths.WINDOW, labelKey: 'nav.new-order', icon: faPenNib },
   { id: 'drafts', path: AppPaths.DRAFTS, labelKey: 'nav.drafts', icon: faFileLines },
   { id: 'filed', path: AppPaths.FILED, labelKey: 'nav.filed', icon: faBoxArchive },
 ];

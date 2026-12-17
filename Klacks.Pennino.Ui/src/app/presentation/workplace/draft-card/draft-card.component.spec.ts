@@ -22,10 +22,10 @@ const draftOf = (changes: Partial<Draft> = {}): Draft => ({
   state: 'AwaitingRelease',
   createdUtc: '2026-12-16T22:57:07.123Z',
   composedBy: 'Verbatim',
-  composeWarning: 'None',
+  templateKey: 'letter',
+  format: 'Docx',
   subject: 'Kündigung',
-  salutation: '',
-  closing: '',
+  fields: { subject: 'Kündigung' },
   body: '# Kündigung\n\nHiermit kündige ich.',
   sha256: SHA,
   sizeBytes: 6543,
@@ -37,19 +37,23 @@ const draftOf = (changes: Partial<Draft> = {}): Draft => ({
 const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
   id: 'o1',
   createdUtc: '2026-12-16T22:57:07.123Z',
-  templateKey: 'letter-de',
+  templateKey: 'letter',
   subject: 'Kündigung',
-  sender: '',
-  recipient: '',
-  place: '',
-  salutation: '',
-  closing: '',
-  signature: '',
-  useModel: false,
+  verbatim: true,
   state: 'Open',
   currentRound: 1,
   messages: [],
-  drafts: [{ id: 'd1', round: 1, state: 'AwaitingRelease', createdUtc: '2026-12-16T22:57:07.123Z', previewAvailable: true }],
+  drafts: [
+    {
+      id: 'd1',
+      round: 1,
+      state: 'AwaitingRelease',
+      createdUtc: '2026-12-16T22:57:07.123Z',
+      templateKey: 'letter',
+      format: 'Docx',
+      previewAvailable: true,
+    },
+  ],
   ...changes,
 });
 
@@ -145,7 +149,7 @@ describe('DraftCardComponent', () => {
   });
 
   it('prefills a revision of a verbatim order with the body and sends it as a new round', async () => {
-    orders.revise.mockReturnValue(of(draftOf({ id: 'd2', round: 2 })));
+    orders.revise.mockReturnValue(of({ orderId: 'o1', state: 'Open', round: 2, question: null, draft: draftOf({ id: 'd2', round: 2 }) }));
     await create();
 
     query('#draft-revise')?.click();
@@ -158,7 +162,7 @@ describe('DraftCardComponent', () => {
   });
 
   it('starts an empty change request for a model order', async () => {
-    order = orderOf({ useModel: true });
+    order = orderOf({ verbatim: false });
     await create();
 
     query('#draft-revise')?.click();
@@ -168,11 +172,62 @@ describe('DraftCardComponent', () => {
     expect(query('label[for="draft-revision"]')?.textContent).toContain('model');
   });
 
-  it('shows the warning of a model answer that could not be used', async () => {
-    draft = draftOf({ composedBy: 'Model', composeWarning: 'ModelTruncated' });
+  it('shows the format chip and the server total of an offer', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'offer',
+      fields: { subject: 'Offerte', currency: 'CHF', total: 3600, language: 'en' },
+    });
     await create();
 
-    expect(query('#draft-warning')?.textContent).toContain('cut');
+    expect(query('#draft-format')?.textContent).toContain('Offer');
+    expect(query('#draft-format')?.textContent).toContain('Word');
+    expect(query('#draft-total')?.textContent?.trim()).toBe('CHF 3,600.00');
+  });
+
+  it('shows a Markdown draft as safe text blocks without a PDF preview', async () => {
+    draft = draftOf({
+      templateKey: 'markdown',
+      format: 'Markdown',
+      previewAvailable: false,
+      body: '# Ticket\n\nSiehe [Link](https://example.com) <b>fett</b>',
+    });
+    await create();
+
+    expect(query('#draft-format')?.textContent).toContain('Ticket');
+    expect(query('#draft-format')?.textContent).toContain('Markdown');
+    expect(preview.open).not.toHaveBeenCalled();
+    expect(query('#draft-no-preview')).toBeNull();
+    expect(query('#markdown-view a')).toBeNull();
+    expect(query('#markdown-view b')).toBeNull();
+    expect(query('#markdown-view')?.textContent).toContain('<b>fett</b>');
+
+    query('#markdown-raw-toggle')?.click();
+    fixture.detectChanges();
+    expect(query('#markdown-raw')?.textContent).toBe(draft.body);
+  });
+
+  it('shows no card for an order that only has a question yet, and a link into the window on the page', async () => {
+    order = orderOf({ state: 'AwaitingAnswer', drafts: [] });
+    await create();
+
+    expect(drafts.get).not.toHaveBeenCalled();
+    expect(query('#draft-none')).not.toBeNull();
+    expect(query('#draft-open-window')?.getAttribute('href')).toBe('/w?order=o1');
+  });
+
+  it('asks the window to focus its input when embedded, instead of opening its own field', async () => {
+    await create();
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+    const requested = vi.fn();
+    fixture.componentInstance.reviseRequested.subscribe(requested);
+
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+
+    expect(requested).toHaveBeenCalledTimes(1);
+    expect(query('#draft-revision')).toBeNull();
   });
 
   it('offers only the download for a released draft', async () => {

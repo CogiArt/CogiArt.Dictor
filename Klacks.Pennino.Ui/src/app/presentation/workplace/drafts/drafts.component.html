@@ -24,7 +24,9 @@
             <td><a [routerLink]="[ordersUrl, order.id]">{{ order.subject || ('drafts.no-subject' | translate) }}</a></td>
             <td>{{ order.currentRound }}</td>
             <td>
-              @if (order.latestDraft; as draft) {
+              @if (order.state === 'AwaitingAnswer') {
+                {{ 'drafts.awaiting-answer' | translate }}
+              } @else if (order.latestDraft; as draft) {
                 {{ stateKeys[draft.state] | translate }}
               }
             </td>

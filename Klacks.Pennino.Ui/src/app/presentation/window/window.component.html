@@ -1,0 +1,60 @@
+<div class="window">
+  <header class="window-head">
+    <span class="window-name">{{ 'login.title' | translate }}</span>
+    <span class="filler"></span>
+    <button type="button" appIconCommand id="window-new" [label]="'window.new' | translate" [disabled]="busy()" (click)="startNew()">
+      <fa-icon [icon]="newIcon" aria-hidden="true" />
+    </button>
+    <nav class="window-links" [attr.aria-label]="'nav.label' | translate">
+      @for (link of links; track link.url) {
+        <a class="window-link" [routerLink]="link.url" [attr.aria-label]="link.labelKey | translate" [title]="link.labelKey | translate">
+          <fa-icon [icon]="link.icon" aria-hidden="true" />
+        </a>
+      }
+    </nav>
+  </header>
+
+  <main class="window-main" id="main-content">
+    @if (orderId() === null) {
+      <p class="window-hello" id="window-hello">{{ 'window.hello' | translate }}</p>
+    }
+
+    @if (messages().length > 0) {
+      <ol class="conversation" id="window-conversation" [attr.aria-label]="'window.conversation' | translate">
+        @for (message of messages(); track message.round + message.author) {
+          <li class="bubble" [class.bubble-owner]="message.author === 'Owner'" [class.bubble-pennino]="message.author === 'Pennino'">
+            <span class="visually-hidden">
+              {{ (message.author === 'Owner' ? 'window.author-owner' : 'window.author-pennino') | translate }}:
+            </span>
+            {{ message.text }}
+          </li>
+        }
+      </ol>
+    }
+
+    @if (busy()) {
+      <p class="window-progress" role="status" id="window-progress">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        {{ 'window.working' | translate: { seconds: elapsed() } }}
+      </p>
+    }
+
+    <div class="field-error" id="window-error" role="alert" aria-live="assertive">
+      @if (errorKey(); as key) {
+        {{ key | translate }}
+      }
+    </div>
+
+    @if (orderId(); as id) {
+      <app-draft-card [id]="id" [embedded]="true" [revision]="cardRevision()" (reviseRequested)="focusInput()" (changed)="refresh()" />
+    }
+  </main>
+
+  <footer class="window-foot">
+    <app-order-input [(text)]="text" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
+                     [revising]="revising()" (submitted)="submit($event)" />
+    @if (privacy(); as line) {
+      <p class="window-privacy" id="window-privacy">{{ line.key | translate: { model: line.model } }}</p>
+    }
+  </footer>
+</div>

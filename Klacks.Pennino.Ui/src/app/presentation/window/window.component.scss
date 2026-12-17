@@ -1,0 +1,93 @@
+:host {
+  display: block;
+  height: 100vh;
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 100%;
+  background-color: var(--backgroundColorWorkplace);
+}
+
+.window-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceSm);
+  padding: var(--spaceSm) var(--spaceMd);
+  background-color: var(--backgroundColorHeaderNav);
+}
+
+.window-name {
+  font-size: var(--fontSizeCardHeader);
+  font-weight: 600;
+}
+
+.window-links {
+  display: flex;
+  gap: var(--spaceXs);
+}
+
+.window-link {
+  padding: var(--spaceXs);
+  color: var(--colorLabel);
+}
+
+.window-main {
+  flex: 1;
+  overflow: auto;
+  padding: var(--spaceMd);
+}
+
+.window-hello {
+  color: var(--colorMuted);
+}
+
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spaceSm);
+  margin: 0 0 var(--spaceMd);
+  padding: 0;
+  list-style: none;
+}
+
+.bubble {
+  max-width: 85%;
+  padding: var(--spaceSm) var(--spaceMd);
+  border-radius: var(--radiusLg);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.bubble-owner {
+  align-self: flex-end;
+  background-color: var(--assistantOwnBubbleBackground);
+  color: var(--assistantOwnBubbleText);
+}
+
+.bubble-pennino {
+  align-self: flex-start;
+  background-color: var(--backgroundColorCard);
+  border: var(--borderWidthThin) solid var(--colorLine);
+}
+
+.window-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceSm);
+  color: var(--colorLabel);
+}
+
+.window-foot {
+  padding: var(--spaceSm) var(--spaceMd) var(--spaceMd);
+  border-top: var(--borderWidthThin) solid var(--colorLine);
+  background-color: var(--backgroundColorWindow);
+}
+
+.window-privacy {
+  margin: var(--spaceXs) 0 0;
+  font-size: var(--fontSizeXSmall);
+  color: var(--colorMuted);
+}

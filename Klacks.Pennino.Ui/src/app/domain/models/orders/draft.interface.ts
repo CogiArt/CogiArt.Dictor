@@ -1,7 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { ComposeWarning } from './compose-warning.type';
 import { ComposedBy } from './composed-by.type';
+import { DraftFields } from './draft-fields.interface';
+import { DraftFormat } from './draft-format.type';
 import { DraftState } from './draft-state.type';
 
 export interface Draft {
@@ -11,10 +12,10 @@ export interface Draft {
   readonly state: DraftState;
   readonly createdUtc: string;
   readonly composedBy: ComposedBy;
-  readonly composeWarning: ComposeWarning;
+  readonly templateKey: string;
+  readonly format: DraftFormat;
   readonly subject: string;
-  readonly salutation: string;
-  readonly closing: string;
+  readonly fields: DraftFields;
   readonly body: string;
   readonly sha256: string;
   readonly sizeBytes: number;

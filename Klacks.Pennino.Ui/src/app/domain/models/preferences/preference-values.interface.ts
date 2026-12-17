@@ -7,5 +7,4 @@ import { UiLanguage } from './ui-language.type';
 export interface PreferenceValues {
   readonly [StorageKeys.LANGUAGE]: UiLanguage;
   readonly [StorageKeys.THEME]: ThemeMode;
-  readonly [StorageKeys.SENDER]: string;
 }

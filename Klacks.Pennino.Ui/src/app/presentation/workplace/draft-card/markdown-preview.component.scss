@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.markdown-switch {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.markdown-raw,
+.markdown-code {
+  white-space: pre-wrap;
+  font-family: var(--fontFamilyMono);
+  font-size: var(--fontSizeSmall);
+}
+
+.markdown-heading {
+  margin: var(--spaceMd) 0 var(--spaceXs);
+  font-size: var(--fontSizeCardHeader);
+  font-weight: 600;
+}
+
+.markdown-heading-top {
+  font-size: var(--fontSizeTitle);
+}
+
+.markdown-paragraph,
+.markdown-quote {
+  white-space: pre-line;
+}
+
+.markdown-quote {
+  padding-inline-start: var(--spaceMd);
+  border-inline-start: var(--borderWidthThick) solid var(--colorLine);
+  color: var(--colorMuted);
+}

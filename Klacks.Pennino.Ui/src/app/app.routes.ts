@@ -19,16 +19,17 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: AppPaths.WINDOW,
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./presentation/window/window.component').then((m) => m.WindowComponent),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [signedInGuard],
     runGuardsAndResolvers: 'always',
     children: [
-      { path: '', pathMatch: 'full', redirectTo: AppPaths.NEW_ORDER },
-      {
-        path: AppPaths.NEW_ORDER,
-        loadComponent: () => import('./presentation/workplace/new-order/new-order.component').then((m) => m.NewOrderComponent),
-      },
+      { path: '', pathMatch: 'full', redirectTo: `/${AppPaths.WINDOW}` },
       {
         path: AppPaths.DRAFTS,
         loadComponent: () => import('./presentation/workplace/drafts/drafts.component').then((m) => m.DraftsComponent),

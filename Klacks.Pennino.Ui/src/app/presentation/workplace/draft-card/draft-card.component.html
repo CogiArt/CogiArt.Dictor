@@ -1,12 +1,30 @@
 @if (loadErrorKey(); as key) {
   <div class="field-error" role="alert">{{ key | translate }}</div>
-} @else if (order() === null || draft() === null) {
+} @else if (!loaded()) {
   <p class="load-state">{{ 'common.loading' | translate }}</p>
+} @else if (draft() === null) {
+  @if (!embedded()) {
+    <p id="draft-none">{{ 'draft.none' | translate }}</p>
+    <a [routerLink]="windowUrl" [queryParams]="windowQuery()" id="draft-open-window">{{ 'draft.open-window' | translate }}</a>
+  }
 } @else {
   @let current = draft()!;
-  <h1 class="page-title">{{ current.subject || ('drafts.no-subject' | translate) }}</h1>
+  @if (embedded()) {
+    <h2 class="draft-title">{{ current.subject || ('drafts.no-subject' | translate) }}</h2>
+  } @else {
+    <h1 class="page-title">{{ current.subject || ('drafts.no-subject' | translate) }}</h1>
+    @if (orderOpen()) {
+      <p><a [routerLink]="windowUrl" [queryParams]="windowQuery()" id="draft-open-window">{{ 'draft.open-window' | translate }}</a></p>
+    }
+  }
 
   <section class="page-card">
+    <p class="format-chip" id="draft-format">
+      @if (templateNameKey(); as nameKey) {
+        {{ nameKey | translate }} ·
+      }
+      {{ formatKeys[current.format] | translate }}
+    </p>
     <div class="draft-head">
       <dl class="draft-facts">
         <dt>{{ 'draft.round' | translate }}</dt>
@@ -17,6 +35,10 @@
         <dd>{{ (current.composedBy === 'Model' ? 'draft.composed-model' : 'draft.composed-verbatim') | translate }}</dd>
         <dt>{{ 'draft.hash' | translate }}</dt>
         <dd><span class="hash-text" id="draft-hash" [title]="current.sha256">{{ hash() }}</span></dd>
+        @if (total(); as amount) {
+          <dt>{{ 'draft.total' | translate }}</dt>
+          <dd id="draft-total">{{ amount }}</dd>
+        }
       </dl>
       <div class="command-row">
         @if (awaitingRelease() && mode() === 'view') {
@@ -96,15 +118,14 @@
       }
     </div>
 
-    @if (warningKey(); as key) {
-      <div class="alert alert-warning" role="alert" id="draft-warning">{{ key | translate }}</div>
-    }
   </section>
 
   <section class="page-card">
     <h2 class="page-card-title">{{ 'draft.preview' | translate }}</h2>
     @if (current.state === 'Discarded') {
       <p>{{ 'draft.discarded-no-preview' | translate }}</p>
+    } @else if (current.format === 'Markdown') {
+      <app-markdown-preview [text]="current.body" />
     } @else if (current.previewAvailable) {
       <p class="page-note preview-note" id="draft-preview-note">{{ 'draft.preview-not-word' | translate }}</p>
       <app-draft-preview [draftId]="current.id" />

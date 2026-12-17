@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Settings: the language model (preset DeepSeek, OpenAI, local or custom; base URL, model name and the API key, which is never shown
+ * Settings: the owner's own details (section "My details"), then the language model (preset DeepSeek, OpenAI, local or custom; base URL, model name and the API key, which is never shown
  * again: the field stays empty and "key saved" tells that one is stored), its test call and its deletion, then the UI language and
  * the colour theme. Saving with an empty key field keeps the stored key while scheme, host and port stay the same; the page warns
  * when the host changes without a new key (the API then drops the key). Removing the key sends an empty key.
@@ -27,6 +27,7 @@ import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { NoAutofillDirective } from '../../shared/no-autofill/no-autofill.directive';
 import { ToastService } from '../../toast/toast.service';
+import { ProfileSettingsComponent } from './profile-settings.component';
 
 const SAVED_KEY = 'settings.saved';
 const KEY_REMOVED_KEY = 'settings.key-removed';
@@ -35,7 +36,7 @@ const TEST_OK_KEY = 'settings.test-ok';
 
 @Component({
   selector: 'app-settings',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, NoAutofillDirective],
+  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, NoAutofillDirective, ProfileSettingsComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

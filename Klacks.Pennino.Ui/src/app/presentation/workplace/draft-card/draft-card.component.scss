@@ -44,3 +44,18 @@
 .preview-note {
   margin-bottom: var(--spaceLg);
 }
+
+.draft-title {
+  font-size: var(--fontSizeCardHeader);
+  margin-bottom: var(--spaceSm);
+}
+
+.format-chip {
+  display: inline-block;
+  margin-bottom: var(--spaceMd);
+  padding: var(--space2xs) var(--spaceMd);
+  border: var(--borderWidthThin) solid var(--colorLine);
+  border-radius: var(--radiusPill);
+  font-size: var(--fontSizeSmall);
+  color: var(--colorLabel);
+}

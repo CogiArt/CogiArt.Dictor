@@ -1,0 +1,17 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { OfferPosition } from './offer-position.interface';
+
+export interface DraftFields {
+  readonly subject?: string;
+  readonly title?: string;
+  readonly recipient?: string;
+  readonly salutation?: string;
+  readonly closing?: string;
+  readonly currency?: string;
+  readonly validUntil?: string;
+  readonly paymentTerms?: string;
+  readonly positions?: readonly OfferPosition[];
+  readonly total?: number;
+  readonly language?: string;
+}

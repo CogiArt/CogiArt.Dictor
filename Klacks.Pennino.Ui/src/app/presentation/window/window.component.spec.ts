@@ -1,0 +1,146 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of, Subject } from 'rxjs';
+import { DraftsService } from '../../application/drafts/drafts.service';
+import { OrderPostingService } from '../../application/orders/order-posting.service';
+import { OrdersService } from '../../application/orders/orders.service';
+import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
+import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
+import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
+import { englishTranslation, useEnglish } from '../../testing/translation.testing';
+import { WindowComponent } from './window.component';
+
+const settingsOf = (changes: Partial<LlmSettings> = {}): LlmSettings => ({
+  configured: true,
+  providerKind: 'OpenAiCompatible',
+  preset: 'deepseek',
+  baseUrl: 'https://api.deepseek.com',
+  modelName: 'deepseek-chat',
+  hasKey: true,
+  presets: [],
+  ...changes,
+});
+
+const questionOrder: OrderDetail = {
+  id: 'o1',
+  createdUtc: '2026-12-17T08:00:00Z',
+  subject: 'Offerte',
+  templateKey: '',
+  verbatim: false,
+  state: 'AwaitingAnswer',
+  currentRound: 1,
+  messages: [
+    { round: 1, author: 'Owner', text: 'Mach mir eine Offerte', createdUtc: '2026-12-17T08:00:00Z' },
+    { round: 1, author: 'Pennino', text: 'An wen geht die Offerte?', createdUtc: '2026-12-17T08:00:01Z' },
+  ],
+  drafts: [],
+};
+
+const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen geht die Offerte?', draft: null };
+
+describe('WindowComponent', () => {
+  let fixture: ComponentFixture<WindowComponent>;
+  let settings: LlmSettings;
+  let elsewhere: Subject<string>;
+  const orders = { templates: vi.fn(), get: vi.fn(), revise: vi.fn() };
+  const posting = { post: vi.fn(), createdElsewhere: of<string>() };
+  const llm = { get: vi.fn() };
+  const drafts = { get: vi.fn() };
+
+  const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const query = (selector: string): HTMLElement | null => element().querySelector(selector);
+
+  const create = async (): Promise<void> => {
+    llm.get.mockImplementation(() => of(settings));
+    fixture = TestBed.createComponent(WindowComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  const settle = async (): Promise<void> => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    settings = settingsOf();
+    elsewhere = new Subject<string>();
+    posting.createdElsewhere = elsewhere.asObservable();
+    orders.templates.mockReturnValue(of([]));
+    orders.get.mockReturnValue(of(questionOrder));
+    TestBed.configureTestingModule({
+      imports: [WindowComponent],
+      providers: [
+        provideRouter([]),
+        englishTranslation(),
+        { provide: OrdersService, useValue: orders },
+        { provide: OrderPostingService, useValue: posting },
+        { provide: LlmSettingsService, useValue: llm },
+        { provide: DraftsService, useValue: drafts },
+      ],
+    });
+    useEnglish();
+  });
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('posts a new order, shows the question of Pennino and keeps the order in the address', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    await settle();
+
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    expect(orders.get).toHaveBeenCalledWith('o1');
+    expect(query('#window-conversation')?.textContent).toContain('An wen geht die Offerte?');
+    expect(fixture.componentInstance.text()).toBe('');
+    expect(TestBed.inject(Router).url).toBe('/?order=o1');
+  });
+
+  it('sends the next text of an open order as its next message', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    orders.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
+    await create();
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    await settle();
+
+    fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null });
+    await settle();
+
+    expect(orders.revise).toHaveBeenCalledWith('o1', 'An die Muster AG');
+    expect(posting.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens an order created in another window', async () => {
+    await create();
+
+    elsewhere.next('o1');
+    await settle();
+
+    expect(orders.get).toHaveBeenCalledWith('o1');
+    expect(query('#window-conversation')?.textContent).toContain('Mach mir eine Offerte');
+  });
+
+  it('names the model the order goes to', async () => {
+    await create();
+    expect(query('#window-privacy')?.textContent).toContain('goes to deepseek-chat');
+  });
+
+  it('says that a local model keeps the order on the PC', async () => {
+    settings = settingsOf({ preset: 'custom', baseUrl: 'http://localhost:11434/v1', modelName: 'qwen3' });
+    await create();
+    expect(query('#window-privacy')?.textContent).toContain('stays on your PC (qwen3)');
+  });
+
+  it('says that without a model the text is taken as written', async () => {
+    settings = settingsOf({ configured: false, preset: null, baseUrl: null, modelName: null, hasKey: false });
+    await create();
+    expect(query('#window-privacy')?.textContent).toContain('No model set up');
+  });
+});

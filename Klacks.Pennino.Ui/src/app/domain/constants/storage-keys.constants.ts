@@ -3,5 +3,4 @@
 export const StorageKeys = {
   LANGUAGE: 'pennino.language',
   THEME: 'pennino.theme',
-  SENDER: 'pennino.sender',
 } as const;

@@ -3,7 +3,7 @@
 /**
  * Guard for the cookie-only session: the session lives in the HttpOnly cookie of the API. Production code never sets an
  * Authorization header, never names a token, never touches sessionStorage, IndexedDB or document.cookie, and uses localStorage
- * only in the preference store, whose three keys are the language, the theme and the remembered sender of the order form.
+ * only in the preference store, whose two keys are the language and the theme.
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -15,7 +15,7 @@ const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const KNOWN_FILE = 'src/app/app.config.ts';
 const PREFERENCE_STORE = 'src/app/infrastructure/storage/preference-storage.service.ts';
-const ALLOWED_STORAGE_KEYS: readonly string[] = ['pennino.language', 'pennino.theme', 'pennino.sender'];
+const ALLOWED_STORAGE_KEYS: readonly string[] = ['pennino.language', 'pennino.theme'];
 
 const FORBIDDEN: readonly { name: string; pattern: RegExp }[] = [
   { name: 'Authorization header', pattern: /['"`]Authorization['"`]\s*[:,)]|\bAuthorization\s*:/ },
@@ -78,7 +78,7 @@ describe('cookie-only session', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('stores only the language, the theme and the sender', () => {
+  it('stores only the language and the theme', () => {
     expect(Object.values(StorageKeys).sort()).toEqual([...ALLOWED_STORAGE_KEYS].sort());
   });
 });

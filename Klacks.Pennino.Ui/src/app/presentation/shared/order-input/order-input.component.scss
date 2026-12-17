@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.order-input-text {
+  resize: vertical;
+}
+
+.order-input-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spaceSm);
+  margin-top: var(--spaceSm);
+}
+
+.order-input-switch {
+  margin: 0;
+  font-size: var(--fontSizeSmall);
+}
+
+.order-input-format {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceSm);
+  margin-top: var(--spaceSm);
+
+  .form-label {
+    margin: 0;
+    font-size: var(--fontSizeSmall);
+  }
+}

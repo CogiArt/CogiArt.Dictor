@@ -7,15 +7,9 @@ import { OrderState } from './order-state.type';
 export interface OrderDetail {
   readonly id: string;
   readonly createdUtc: string;
-  readonly templateKey: string;
   readonly subject: string;
-  readonly sender: string;
-  readonly recipient: string;
-  readonly place: string;
-  readonly salutation: string;
-  readonly closing: string;
-  readonly signature: string;
-  readonly useModel: boolean;
+  readonly templateKey: string;
+  readonly verbatim: boolean;
   readonly state: OrderState;
   readonly currentRound: number;
   readonly messages: readonly OrderMessage[];

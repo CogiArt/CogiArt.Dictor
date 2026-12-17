@@ -12,6 +12,7 @@ export const ApiRoutes = {
   FILINGS: '/api/filings',
   SETTINGS_LLM: '/api/settings/llm',
   SETTINGS_LLM_TEST: '/api/settings/llm/test',
+  SETTINGS_PROFILE: '/api/settings/profile',
 } as const;
 
 export const ORDER_MESSAGES_SEGMENT = 'messages';

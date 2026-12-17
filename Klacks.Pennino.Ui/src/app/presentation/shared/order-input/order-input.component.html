@@ -1,0 +1,42 @@
+<form class="order-input" (submit)="send($event)" novalidate>
+  <label class="visually-hidden" for="order-input-text">{{ 'window.input-label' | translate }}</label>
+  <textarea #field id="order-input-text" class="form-control order-input-text" name="text" rows="3" [maxlength]="textMaxLength"
+            [disabled]="busy()" [placeholder]="(revising() ? 'window.placeholder-revise' : 'window.placeholder') | translate"
+            [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
+
+  <div class="order-input-row">
+    <button type="button" appIconCommand id="order-input-mic" disabled [label]="'window.mic-soon' | translate">
+      <fa-icon [icon]="micIcon" aria-hidden="true" />
+    </button>
+    <button type="button" appIconCommand id="order-input-attach" disabled [label]="'window.attach-soon' | translate">
+      <fa-icon [icon]="attachIcon" aria-hidden="true" />
+    </button>
+
+    @if (!revising()) {
+      <div class="form-check order-input-switch">
+        <input class="form-check-input" type="checkbox" id="order-input-verbatim" name="verbatim" [disabled]="busy() || !modelConfigured()"
+               [ngModel]="verbatim()" (ngModelChange)="verbatimChosen.set($event)" />
+        <label class="form-check-label" for="order-input-verbatim">{{ 'window.verbatim' | translate }}</label>
+      </div>
+    }
+
+    <span class="filler"></span>
+
+    <button type="submit" appIconCommand id="order-input-send" tone="attention" [disabled]="!canSend()"
+            [label]="'window.send' | translate">
+      <fa-icon [icon]="sendIcon" aria-hidden="true" />
+    </button>
+  </div>
+
+  @if (showFormat()) {
+    <div class="order-input-format">
+      <label class="form-label" for="order-input-format">{{ 'window.format' | translate }}</label>
+      <select id="order-input-format" class="form-select form-select-sm" name="format" [disabled]="busy()"
+              [ngModel]="templateKey()" (ngModelChange)="templateKey.set($event)">
+        @for (template of verbatimTemplates(); track template.key) {
+          <option [value]="template.key">{{ template.nameKey | translate }}</option>
+        }
+      </select>
+    </div>
+  }
+</form>
