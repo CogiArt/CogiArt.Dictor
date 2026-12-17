@@ -229,6 +229,39 @@ describe('DraftCardComponent', () => {
     expect(query('#markdown-raw')?.textContent).toBe(draft.body);
   });
 
+  it('shows an Excel draft as a table with its sheet and row count and the PDF preview, without a total', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'sheet',
+      format: 'Xlsx',
+      subject: 'Kostenaufstellung Sommerfest',
+      body: '',
+      fields: {
+        title: 'Kostenaufstellung Sommerfest',
+        total: 9,
+        sheets: [
+          { name: 'Kosten', columns: [{ header: 'Posten', type: 'text' }], rows: [['Miete'], ['Essen'], ['Getränke']] },
+          { name: 'Notizen', columns: [{ header: 'Text', type: 'text' }], rows: [['x']] },
+        ],
+      },
+    });
+    await create();
+
+    expect(query('#draft-format')?.textContent).toContain('Table');
+    expect(query('#draft-format')?.textContent).toContain('Excel');
+    expect(query('#draft-format svg')).not.toBeNull();
+    expect(query('#draft-sheet-size')?.textContent?.trim()).toBe('Sheets: 2, rows: 4');
+    expect(query('#draft-total')).toBeNull();
+    expect(query('#draft-preview-note')?.textContent).toContain('not Excel');
+    expect(preview.open).toHaveBeenCalled();
+  });
+
+  it('shows no sheet count for a Word draft', async () => {
+    await create();
+
+    expect(query('#draft-sheet-size')).toBeNull();
+  });
+
   it('shows no card for an order that only has a question yet, and a link into the window on the page', async () => {
     order = orderOf({ state: 'AwaitingAnswer', drafts: [] });
     await create();

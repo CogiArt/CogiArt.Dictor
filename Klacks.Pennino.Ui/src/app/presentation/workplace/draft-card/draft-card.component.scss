@@ -58,4 +58,8 @@
   border-radius: var(--radiusPill);
   font-size: var(--fontSizeSmall);
   color: var(--colorLabel);
+
+  fa-icon {
+    margin-right: var(--spaceXs);
+  }
 }

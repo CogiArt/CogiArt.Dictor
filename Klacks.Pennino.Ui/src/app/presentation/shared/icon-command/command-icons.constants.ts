@@ -5,7 +5,7 @@
  * - release: a check in a circle; files the draft bound to its hash and starts the download
  * - revise: a pen; sends a revision of the text
  * - discard: a bin; discards the draft (after an in-page confirm)
- * - download: an arrow into a tray; downloads the filed Word file
+ * - download: an arrow into a tray; downloads the filed file (Word, Excel or Markdown)
  * - confirm / cancel: a check and a cross; answer an in-page question
  * - test: a plug; makes the one test call to the model
  * - save: a floppy disk; stores the settings

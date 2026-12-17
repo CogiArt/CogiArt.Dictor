@@ -20,6 +20,7 @@
 
   <section class="page-card">
     <p class="format-chip" id="draft-format">
+      <fa-icon [icon]="formatIcons[current.format]" aria-hidden="true" />
       @if (templateNameKey(); as nameKey) {
         {{ nameKey | translate }} ·
       }
@@ -38,6 +39,10 @@
         @if (total(); as amount) {
           <dt>{{ 'draft.total' | translate }}</dt>
           <dd id="draft-total">{{ amount }}</dd>
+        }
+        @if (sheetSize(); as size) {
+          <dt>{{ 'draft.sheet-size' | translate }}</dt>
+          <dd id="draft-sheet-size">{{ 'draft.sheet-size-value' | translate: size }}</dd>
         }
       </dl>
       <div class="command-row">
@@ -127,7 +132,9 @@
     } @else if (current.format === 'Markdown') {
       <app-markdown-preview [text]="current.body" />
     } @else if (current.previewAvailable) {
-      <p class="page-note preview-note" id="draft-preview-note">{{ 'draft.preview-not-word' | translate }}</p>
+      <p class="page-note preview-note" id="draft-preview-note">
+        {{ (current.format === 'Xlsx' ? 'draft.preview-not-excel' : 'draft.preview-not-word') | translate }}
+      </p>
       <app-draft-preview [draftId]="current.id" />
     } @else {
       <div class="alert alert-warning" role="alert" id="draft-no-preview">{{ 'draft.no-preview' | translate }}</div>

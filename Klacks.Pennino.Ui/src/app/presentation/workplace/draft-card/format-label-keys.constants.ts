@@ -5,4 +5,5 @@ import { DraftFormat } from '../../../domain/models/orders/draft-format.type';
 export const FORMAT_LABEL_KEYS: Readonly<Record<DraftFormat, string>> = {
   Docx: 'draft.format-docx',
   Markdown: 'draft.format-markdown',
+  Xlsx: 'draft.format-xlsx',
 };
