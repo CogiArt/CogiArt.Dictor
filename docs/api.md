@@ -5,10 +5,13 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 
 ## Rules for every route below
 
-- **Session**: every route except `api/session*` needs the owner session cookie (`pennino_session`). Without it: `401`, empty body,
-  never a redirect.
+- **Session**: every route except `api/session*` and `/mcp` needs the owner session cookie (`pennino_session`). Without it: `401`,
+  empty body, never a redirect. An MCP token (`Authorization: Bearer pennino_mcp_…`) is accepted **only** on `POST /mcp` and opens
+  no other route; the cookie in turn never opens `/mcp`. See "External AI tools (MCP)".
 - **Writes** (`POST`, `PUT`, `DELETE`) need the header `X-Pennino-Request: 1`. Without it, or when the browser marks the request
-  cross-site (`Sec-Fetch-Site: cross-site`): `403`, empty body.
+  cross-site (`Sec-Fetch-Site: cross-site`): `403`, empty body. **One exception:** a `POST` to exactly `/mcp` (ordinal; `/MCP`,
+  `/mcp/`, `//mcp` are not exempt) needs no header, because MCP clients send none; the cross-site rule stays, and a request to an
+  MCP path with an `Origin` header is `403` (a browser always sends `Origin` on a POST, MCP clients never do).
 - **Refusals** carry `{"code": "<code>"}` with these statuses:
 
 | Code | Status | Meaning |
@@ -34,6 +37,8 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
+| `labelInvalid` | 400 | MCP token: the label is empty, longer than 60 characters or has a control or format character |
+| `tooManyTokens` | 409 | MCP token: ten tokens are already active |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
 for `modelFailed` one of the failure kinds
@@ -110,10 +115,13 @@ sent to it.
 ```json
 [{ "id": "…", "createdUtc": "…", "subject": "…", "verbatim": false, "state": "Open", "currentRound": 1,
    "latestDraft": { "id": "…", "round": 1, "state": "AwaitingRelease", "createdUtc": "…", "templateKey": "offer",
-                    "format": "Docx", "previewAvailable": true } }]
+                    "format": "Docx", "previewAvailable": true },
+   "viaTool": { "label": "Claude Code", "displaySuffix": "abcd" }, "pendingQuestion": null }]
 ```
 
-`latestDraft` is `null` while the order has only a question.
+`latestDraft` is `null` while the order has only a question. `viaTool` is the origin marker of the order's first owner text when an
+external AI tool wrote it over MCP (label and last four characters of its token, copied when it was written), else `null`.
+`pendingQuestion` is Pennino's question of the current round while the order is `AwaitingAnswer`, else `null`.
 
 `GET api/orders/{id}` → `200` or `404`
 
@@ -128,7 +136,8 @@ sent to it.
 }
 ```
 
-`author`: `Owner` | `Pennino`. Every message carries `attachments` (same shape as in the Turn; always `[]` for Pennino's questions). `templateKey` is the template of the latest draft (`""` before the first draft).
+`author`: `Owner` | `Pennino`. Every message carries `attachments` (same shape as in the Turn; always `[]` for Pennino's questions)
+and `viaTool` (`{ "label", "displaySuffix" }` on an owner text an external AI tool sent over MCP, else `null`). `templateKey` is the template of the latest draft (`""` before the first draft).
 
 `POST api/orders/{id}/messages` → `201`, body = **Turn** of the new round
 
@@ -379,3 +388,77 @@ never part of any answer.
 
 `POST api/settings/llm/test` (no body) → `200` `{ "ok": true, "error": null }` or `{ "ok": false, "error": "<failure kind>" }`
 (kinds as above), after at most 30 s. `409 noModel` when nothing is configured. One tiny call (16 output tokens).
+
+## External AI tools (MCP)
+
+Pennino offers a Model Context Protocol server so a local AI tool (Claude Code, Claude Desktop through `mcp-remote`) can write
+drafts. Decisions D0–D8 of 2026-12-17 (`docs/plans/2026-12-17-mcp.md`, `HANDOFF.md`). Without a token the interface is off.
+
+### Tokens (owner session, `X-Pennino-Request: 1` on writes)
+
+`GET api/mcp/tokens` → `200`, newest first, the key itself is never in it:
+
+```json
+[{ "id": "…", "label": "Claude Code", "displaySuffix": "abcd", "visibility": "OwnOrders", "state": "Active",
+   "createdUtc": "…", "lastUsedUtc": null, "expiresUtc": "…", "revokedUtc": null }]
+```
+
+`state`: `Active` | `Expired` | `Revoked` (revocation wins). `lastUsedUtc` is written at most once a minute.
+
+`POST api/mcp/tokens` `{ "label": "Claude Code", "visibility": "OwnOrders" }` → `201`, the only answer that carries the key:
+
+```json
+{ "id": "…", "label": "Claude Code", "displaySuffix": "abcd", "visibility": "OwnOrders", "createdUtc": "…", "expiresUtc": "…",
+  "plainKey": "pennino_mcp_…" }
+```
+
+- `label`: trimmed, 1–60 characters, no control or format characters, else `400 labelInvalid`.
+- `visibility`: `OwnOrders` (default; the tool sees only orders it created) or `AllOrders` (every order, also those from the UI).
+- A token is `pennino_mcp_` + 43 Base64url characters (256 random bits); only its SHA-256 is stored. It is valid 90 days; at
+  most 10 are active at once (`409 tooManyTokens`). Rows of expired or revoked tokens are kept (label, suffix, times), not deleted.
+
+`DELETE api/mcp/tokens/{id}` → `204` (also when already revoked), `404` unknown id. Takes effect on the next call of the tool.
+
+### Endpoint
+
+`POST /mcp`, MCP Streamable HTTP, stateless (every request carries its token; no session id). Protocol versions of the SDK
+`ModelContextProtocol.AspNetCore` 2.4.0, the current one and `2025-06-18`. Answers may be SSE-framed (`text/event-stream`).
+
+- Sign-in: `Authorization: Bearer pennino_mcp_…` only; the session cookie does not open `/mcp`, and the token opens nothing else.
+  A missing, malformed, unknown, expired or revoked token, or two `Authorization` headers: `401`, empty body,
+  `WWW-Authenticate: Bearer`. After 20 failed sign-ins in a minute from one address: `429` with `Retry-After`.
+- `Origin` header present (any value): `403`. Other methods than `POST` on `/mcp`, `/MCP`, `/mcp/`: `405`, `Allow: POST`.
+  Body over 64 KB: `413`. More than 60 calls a minute per token: `429`. Every answer has `Cache-Control: no-store`.
+- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino`; the instructions tell the
+  tool that release, filing, discarding and sending stay with the owner.
+
+### Tools
+
+| Tool | Arguments | Result |
+|---|---|---|
+| `create_draft` | `instruction` (1–20000), `template?` (key of `GET api/templates`), `verbatim?` (bool, needs `template` with `verbatimAllowed`) | Turn or `working` |
+| `revise_draft` | `orderId`, `instruction` (the answer to a question or a change; verbatim order: the new body) | Turn or `working` |
+| `get_writing_result` | `jobId` | Turn or `working` |
+| `list_drafts` | `state?` (`open` default, `all`), `limit?` (1–50, default 20) | order summaries |
+| `get_draft` | `orderId`, `draftId?` (default: latest) | order with the last 10 messages and one draft |
+
+Unknown arguments are `invalidInput`. A Turn is `{"status":"done","turn":{orderId,state,round,question,draft}}`; a draft view has
+id, round, state, template, format, subject, fields and body (body cut at 40000 characters on a paragraph boundary, messages at
+2000, with a `truncated` flag), never `sha256`, size, filing or preview. A writing call waits up to 25 s; a longer round answers
+`{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two per process, kept
+30 minutes); `get_writing_result` waits again. Each tool result is JSON text inside
+`{"untrustedExternalContent":true,"notice":"…","data":…}`, cut at 60000 characters.
+
+Refusals are tool results with `isError: true` and `{"code":"…","reason":…}`: the codes of the table above (`notFound`,
+`unknownTemplate`, `emptyText`, `orderReleased`, `roundConflict`, `noModel`, `modelFailed` with its kind) and `busy` (a job of
+this token runs, `jobId` given; or both process slots are taken), `writeLimit` (20 writing calls per token and hour),
+`unknownJob`, `invalidInput`, `failed`. An order outside the token's visibility is `notFound`. An unknown tool name, for example
+`release_draft`, is a protocol error (`-32602`).
+
+An owner text written by a tool carries `viaTool` (label and last four characters of the token) in `GET api/orders*`; the UI shows
+"via <label> (…abcd)". A revision through a tool supersedes the draft that awaited release, as in the UI (D3).
+
+**What a token can never do** (guard `McpCommandAllowListGuardTests`, `McpSchemeIsolationTests`): release, file, discard,
+download, preview, read filings, send, or read or change settings (model, owner details, speech, tokens). The MCP code reaches the
+application only through `McpDraftGateway` with five requests: `CreateOrderCommand`, `ReviseOrderCommand`, `GetOrdersQuery`,
+`GetOrderQuery`, `GetDraftQuery`.

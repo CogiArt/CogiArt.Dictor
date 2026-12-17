@@ -18,6 +18,10 @@ privacy,licence,third-party-licences}` and the links under the login form (read-
 
 ## Privacy text for Pennino (draft; the implementer must check every sentence against the code and correct it)
 
+> **Update 2026-12-17 (MCP):** the privacy page has a new section 6 "Externe KI-Werkzeuge (MCP)" (keys `privacy.mcp-*`); the
+> sections after it are now 7 to 11, and `privacy.never-text`, `privacy.outside-text`, `privacy.intro` and the retention list name
+> the connected tool and the kept key rows. Contract: `docs/api.md`, section "External AI tools (MCP)".
+
 1. **Verantwortlich:** wer diese Pennino-Instanz betreibt; Pennino läuft auf dem eigenen Computer, Daten gehen nicht an den
    Herausgeber der Software.
 2. **Wo die Daten liegen:** eigene PostgreSQL-Datenbank auf dem Rechner des Betreibers (Aufträge, Gesprächsrunden, Entwürfe,

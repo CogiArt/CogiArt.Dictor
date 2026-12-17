@@ -235,3 +235,35 @@ the request header), `api-error.helper.spec.ts`, `draft-card.component.spec.ts`.
 ## Replaced by Klacks.Common (2026-12-17)
 
 These copies are gone; the code comes from the submodule `common/Klacks.Common` (pinned `b3e42c9`), the shared library made from the same Distill code: `src/assets/standard-styles/*.scss` except `standard-page.scss` (now `core/styles` of the library, loaded through `kc-global.scss`), `preference-storage.service.ts`, `language.service.ts`, `theme.service.ts` and their specs, `storage-keys.constants.ts`, `theme-options.constants.ts`, `primary-language-subtag.helper.ts` and the models in `domain/models/preferences`. `ui-languages.constants.ts` stays with the de/en list only. Unlike the old copies, theme and UI language are stored on the server (`api/preferences`) and all eight themes are offered.
+
+## MCP interface (2026-12-17, owner decision D1)
+
+Own implementation, adapted from Klacks.Distill at commit `d2dc3b69` (`Klacks.Distill.Api/`). Klacks.Common, Distill and Klacks
+were not changed. Package: `ModelContextProtocol.AspNetCore` 2.4.0, the same version as Distill.
+
+| Source | Target | Change |
+|---|---|---|
+| Application/Mcp/McpTokenGenerator.cs, McpGeneratedToken.cs | same | prefix `pennino_mcp_`; one token kind |
+| Infrastructure/Security/McpUnauthorizedThrottle.cs, Application/Interfaces/IMcpUnauthorizedThrottle.cs | same | as-is |
+| Presentation/Hosting/BoundedBodyReader.cs | same | as-is |
+| Presentation/Mcp/McpRoutes.cs | same | as-is |
+| Presentation/Mcp/DistillMcpEndpointMetadata.cs, DistillMcpTokenSchemeOptions.cs | PenninoMcp… | renamed |
+| Presentation/Mcp/DistillMcpTokenAuthenticationHandler.cs | PenninoMcpTokenAuthenticationHandler.cs | cut: no token kinds, no masking, no account binding; claims token id, visibility, label, suffix |
+| Presentation/Mcp/McpGateMiddleware.cs, McpOriginRule.cs | same | cut: any `Origin` is refused (no allow-list setting); no master switch (D5) |
+| Presentation/Mcp/McpClaimTypes.cs, McpPolicies.cs, McpPrincipalReader.cs, McpRateLimitSetup.cs | same | cut to Pennino's claims; 60 calls a minute per token |
+| Presentation/Mcp/McpEndpointSetup.cs, McpEndpointHandlers.cs | same | tools only (no resources, no prompts); stateless; SDK log category off |
+| Domain/Models/McpAccessToken.cs, Domain/Enums/McpTokenState.cs, Infrastructure/Repositories/McpTokenRepository.cs, IMcpTokenRepository.cs | same | cut: one kind, `Visibility` added (D2); table lock as SQL text in `McpTokenTables` |
+| Commands, handlers and query of the token list, McpTokensController.cs, McpTokenInput.cs, McpTokenSummary.cs, McpTokenCreated.cs | same | label + visibility only; no settings routes |
+| Application/Mcp/McpUntrustedFrame.cs, McpServerTexts.cs, McpErrorCodes.cs, McpToolDescriptor.cs, McpToolCatalog.cs | same | Pennino's five tools and texts |
+
+Not taken over: the MCP settings (master switch, exposure, masking; D5), the call log and its sweeper (D6), resources and
+knowledge texts, pseudonym maps, protocol-era reader, skill dispatch. New in Pennino: `McpDraftGateway` (the only MCP type with the
+mediator, five requests), `McpWritingJobs` and `McpWriteBudget` (bounded wait, `working` + `get_writing_result`), `McpViews`
+(an MCP-only view of turns and drafts without hash, size, filing or preview), `McpResultCap` (body cut on a paragraph boundary).
+
+Deviations from the plan `docs/plans/2026-12-17-mcp.md`:
+- The origin marker stores the token's last four characters too (`order_message.via_token_suffix`), not only id and label, so the
+  marker reads "via <label> (…abcd)" even after the token row is gone from view.
+- Rows of expired and revoked tokens are kept, not deleted after 30 days (simplest; the privacy text says so).
+- Tool results are JSON text only, no `structuredContent`.
+- The MCP views give only the label of the origin (`viaTool: "<label>"`), never the token suffix; the owner's API gives label and suffix.
