@@ -9,6 +9,8 @@
  * A local custom property that holds a literal length or colour counts too, so a token cannot be bypassed through it.
  * Known limits: a Sass variable is counted where a guarded property uses it, not where it is defined; literals passed as mixin
  * arguments, static host style attributes and SVG presentation attributes are not seen.
+ * The tokens, themes and shared global styles come from Klacks.Common (COMMON_STYLES_FOLDER, the submodule); its own guards check its
+ * stylesheets, this scanner checks Pennino's files under src against its tokens.
  * It also lists every var(--name) in a stylesheet whose custom property is defined nowhere the browser could find it (a typo or a
  * missing token makes the declaration fall back or drop silently, whatever fallback is written).
  */
@@ -23,17 +25,21 @@ const STYLESHEET_EXTENSION = '.scss';
 const TEMPLATE_EXTENSION = '.html';
 const SCRIPT_EXTENSION = '.ts';
 const EXCLUDED_SCRIPT_SUFFIXES: readonly string[] = ['.spec.ts', '.d.ts'];
+export const COMMON_STYLES_FOLDER = '../common/Klacks.Common/Klacks.Common.Ui/src/core/styles';
+const COMMON_STANDARD_STYLES = `${COMMON_STYLES_FOLDER}/standard-styles`;
+
 export const TOKEN_DEFINITION_FILES: readonly string[] = [
-  'src/assets/standard-styles/standard-tokens.scss',
-  'src/assets/standard-styles/typography.scss',
-  'src/assets/standard-styles/color-themes.scss',
-  'src/assets/standard-styles/colors.scss',
+  `${COMMON_STANDARD_STYLES}/standard-tokens.scss`,
+  `${COMMON_STANDARD_STYLES}/typography.scss`,
+  `${COMMON_STANDARD_STYLES}/color-themes.scss`,
+  `${COMMON_STANDARD_STYLES}/colors.scss`,
 ];
 
 export const GLOBAL_CUSTOM_PROPERTY_FILES: readonly string[] = [
   ...TOKEN_DEFINITION_FILES,
+  `${COMMON_STYLES_FOLDER}/kc-global.scss`,
+  `${COMMON_STANDARD_STYLES}/standard-bootstrap-accents.scss`,
   'src/styles.scss',
-  'src/assets/standard-styles/standard-bootstrap-accents.scss',
 ];
 
 export const FOREIGN_CUSTOM_PROPERTIES: readonly ForeignCustomProperty[] = [];
@@ -49,11 +55,6 @@ const SIGN_IN_PHOTO_REASON =
   'which the Sass importer rebases for each component stylesheet';
 
 export const NAMED_STYLE_EXCEPTIONS: readonly NamedStyleException[] = [
-  {
-    file: 'src/styles.scss',
-    declaration: 'margin: -1px',
-    reason: 'the visually hidden .sr-only pattern; it hides an element, it is not a look',
-  },
   {
     file: 'src/app/presentation/auth/_auth-card.scss',
     declaration: 'background-image: url("../../../assets/images/login-background.jpg")',

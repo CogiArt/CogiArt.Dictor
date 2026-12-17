@@ -30,8 +30,8 @@ const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const RULE =
   'Values of margin, padding, scroll-margin, scroll-padding, gap, border-spacing, border-radius, border width, outline, ' +
   'box-shadow, text-shadow, font-family, font-size, letter-spacing, stroke-width, background-image and colours come only from the ' +
-  'custom properties in src/assets/standard-styles (standard-tokens.scss, typography.scss, color-themes.scss); a look used by ' +
-  'several components is a global class there. No style attribute, [ngStyle] or [style.*] binding in templates and no inline ' +
+  'custom properties of Klacks.Common (common/Klacks.Common/Klacks.Common.Ui/src/core/styles/standard-styles: standard-tokens.scss, ' +
+  'typography.scss, color-themes.scss); a look used by several components is a global class in src/assets/standard-styles/standard-page.scss. No style attribute, [ngStyle] or [style.*] binding in templates and no inline ' +
   'styles in components. See docs/style-tokens.md of Klacks.Distill.';
 
 const count = (css: string): number => scssViolations(css).length;
@@ -143,7 +143,7 @@ describe('look values come only from the global style tokens', () => {
 
   it('scans the stylesheets, templates and components under src but not the token definitions', () => {
     expect(files).toContain('src/styles.scss');
-    expect(files).toContain('src/assets/standard-styles/standard-icon-command.scss');
+    expect(files).toContain('src/assets/standard-styles/standard-page.scss');
     expect(files).toContain('src/app/app.component.ts');
     for (const definition of TOKEN_DEFINITION_FILES) {
       expect(existsSync(join(UI_ROOT, definition)), definition).toBe(true);
