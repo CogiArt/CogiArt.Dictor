@@ -1,0 +1,51 @@
+<div class="background">
+  <main class="container first">
+    <h1 class="auth-title">{{ 'licence.title' | translate }}</h1>
+
+    <p>{{ 'licence.text' | translate: { licence: licence } }}</p>
+    <p id="licence-version">
+      {{ 'licence.version' | translate: { version: version } }}
+      @if (developmentBuild) {
+        {{ 'licence.development-build' | translate }}
+      }
+    </p>
+    <p>
+      {{ 'licence.source' | translate }}
+      <a id="licence-source-code-link" [href]="sourceCodeUrl" target="_blank" rel="noopener noreferrer">{{ sourceCodeUrl }}</a>
+    </p>
+    <ul class="legal-list">
+      <li>
+        <a id="licence-full-text-link" [href]="fullTextUrl" target="_blank" rel="noopener noreferrer">{{ 'licence.full-text' | translate }}</a>
+      </li>
+    </ul>
+
+    <h2>{{ 'licence.third-party' | translate }}</h2>
+    <p>{{ 'licence.third-party-intro' | translate }}</p>
+    @for (section of sections; track section.id) {
+      <h3 class="licence-section-title">{{ section.titleKey | translate }}</h3>
+      <table class="table table-sm" [id]="section.id">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'licence.column-component' | translate }}</th>
+            <th scope="col">{{ 'licence.column-version' | translate }}</th>
+            <th scope="col">{{ 'licence.column-licence' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (component of section.components; track component.name) {
+            <tr>
+              <td>{{ component.name }}</td>
+              <td>{{ component.version }}</td>
+              <td>{{ component.licence }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <p>{{ 'licence.libre-office' | translate }}</p>
+
+    <p class="legal-back">
+      <a id="licence-back-link" routerLink="/">{{ 'licence.back' | translate }}</a>
+    </p>
+  </main>
+</div>

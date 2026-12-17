@@ -19,8 +19,8 @@ const I18N_FOLDER = join(UI_ROOT, 'src', 'assets', 'i18n');
 const JSON_EXTENSION = '.json';
 const KNOWN_FILE = 'src/app/app.config.ts';
 const KEY_PREFIXES: readonly string[] = [
-  'bar', 'common', 'draft', 'drafts', 'errors', 'filed', 'header', 'help', 'language', 'login', 'nav', 'new-order', 'settings', 'setup',
-  'templates', 'theme', 'window',
+  'bar', 'common', 'draft', 'drafts', 'errors', 'filed', 'footer', 'header', 'help', 'imprint', 'language', 'licence', 'login', 'nav',
+  'new-order', 'privacy', 'settings', 'setup', 'templates', 'theme', 'window',
 ];
 const API_KEYS: readonly string[] = [
   'templates.letter.name',

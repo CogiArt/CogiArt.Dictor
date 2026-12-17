@@ -10,6 +10,9 @@ export const AppPaths = {
   FILED: 'filed',
   SETTINGS: 'settings',
   HELP: 'help',
+  IMPRINT: 'imprint',
+  PRIVACY: 'privacy',
+  LICENCE: 'licence',
 } as const;
 
 export const ORDER_ID_PARAMETER = 'id';

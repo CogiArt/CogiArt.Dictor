@@ -1,0 +1,24 @@
+.legal-links {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--colorLabel);
+}
+
+.legal-links a {
+  color: var(--colorLabel);
+  text-decoration: underline;
+}
+
+.legal-links a:hover {
+  color: var(--standartTextColor);
+}
+
+.legal-links a:focus-visible {
+  outline: var(--focusRingWidth) solid var(--colorFocus);
+  outline-offset: var(--focusRingOffset);
+}
+
+.separator {
+  margin: 0 var(--spaceMd);
+}

@@ -5,7 +5,7 @@
  * kind), a validation answer (400 with ProblemDetails), a body over the limit (413), an empty 404 of a plain GET, no answer at all,
  * or else the generic message.
  * Also tells whether a refusal is roundConflict, so a page can reload the order, and gives the file name of a refused attachment
- * (the reason of an attachment refusal).
+ * (the reason of an attachment refusal), and the seconds of a Retry-After answer (at least 1).
  * @param error - What the HTTP call failed with
  */
 import { HttpErrorResponse } from '@angular/common/http';
@@ -24,6 +24,8 @@ import { HttpStatus } from '../../domain/constants/http-status.constants';
 import { ApiRefusal } from '../../domain/models/orders/api-refusal.interface';
 
 const MODEL_FAILED_CODE = 'modelFailed';
+const RETRY_AFTER_HEADER = 'Retry-After';
+const DEFAULT_RETRY_SECONDS = 1;
 
 function refusalOf(error: unknown): ApiRefusal | null {
   if (!(error instanceof HttpErrorResponse)) return null;
@@ -58,4 +60,9 @@ export function refusedFileName(error: unknown): string | null {
 
 export function isRoundConflict(error: unknown): boolean {
   return refusalOf(error)?.code === ROUND_CONFLICT_CODE;
+}
+
+export function retryAfterSeconds(error: unknown): number {
+  const seconds = error instanceof HttpErrorResponse ? Number(error.headers.get(RETRY_AFTER_HEADER)) : Number.NaN;
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : DEFAULT_RETRY_SECONDS;
 }

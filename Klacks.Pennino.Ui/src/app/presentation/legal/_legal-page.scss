@@ -1,0 +1,19 @@
+// Shared look of the public legal pages (imprint, privacy, licence): the card of the sign-in pages with lists, lines kept as
+// written, links that may break anywhere and the way back at the end.
+@use "../auth/auth-card";
+
+.lines {
+  white-space: pre-line;
+}
+
+.legal-list {
+  padding-inline-start: var(--space2xl);
+}
+
+.legal-back {
+  margin: var(--spaceXl) 0 var(--space4xl);
+}
+
+a {
+  overflow-wrap: anywhere;
+}

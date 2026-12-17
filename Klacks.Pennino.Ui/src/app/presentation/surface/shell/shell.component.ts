@@ -2,17 +2,18 @@
 
 /**
  * Frame of every signed-in page: header on top, icon rail on the left (new order, drafts, filed letters; help and settings at its
- * foot) and the page in the main area.
+ * foot), the page in the main area and the footer with the legal links below it.
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { NAV_BOTTOM_ITEMS, NAV_ITEMS } from '../nav/nav-items.constants';
 import { NavComponent } from '../nav/nav.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [HeaderComponent, NavComponent, RouterOutlet],
+  imports: [FooterComponent, HeaderComponent, NavComponent, RouterOutlet],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

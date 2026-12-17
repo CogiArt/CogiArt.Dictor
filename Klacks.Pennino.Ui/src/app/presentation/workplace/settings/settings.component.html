@@ -22,6 +22,9 @@
         <label class="form-label" for="settings-base-url">{{ 'settings.base-url' | translate }}</label>
         <input id="settings-base-url" class="form-control" name="baseUrl" type="url" [maxlength]="urlMaxLength" [disabled]="busy()"
                [ngModel]="baseUrl()" (ngModelChange)="baseUrl.set($event)" />
+        @if (clearTextWarning()) {
+          <div class="alert alert-warning mt-2" role="alert" id="settings-clear-text-warning">{{ 'settings.clear-text-warning' | translate }}</div>
+        }
       </div>
       <div>
         <label class="form-label" for="settings-model">{{ 'settings.model' | translate }}</label>

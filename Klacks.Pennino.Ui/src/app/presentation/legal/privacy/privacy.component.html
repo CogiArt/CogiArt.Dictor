@@ -1,0 +1,54 @@
+<div class="background">
+  <main class="container first">
+    <h1 class="auth-title">{{ 'privacy.title' | translate }}</h1>
+    <p>{{ 'privacy.intro' | translate }}</p>
+
+    <h2>{{ 'privacy.responsible-title' | translate }}</h2>
+    <p>{{ 'privacy.responsible-text' | translate }}</p>
+    <p>
+      <a id="privacy-imprint-link" [routerLink]="imprintPath">{{ 'footer.imprint' | translate }}</a>
+    </p>
+
+    <h2>{{ 'privacy.storage-title' | translate }}</h2>
+    <p>{{ 'privacy.storage-database' | translate }}</p>
+    <p>{{ 'privacy.storage-files' | translate }}</p>
+    <p>{{ 'privacy.storage-key' | translate }}</p>
+
+    <h2>{{ 'privacy.never-title' | translate }}</h2>
+    <p>{{ 'privacy.never-text' | translate }}</p>
+
+    <h2>{{ 'privacy.model-title' | translate }}</h2>
+    <p>{{ 'privacy.model-sent' | translate }}</p>
+    <p>{{ 'privacy.model-not-sent' | translate }}</p>
+    <p>{{ 'privacy.model-choice' | translate }}</p>
+    <p>{{ 'privacy.model-without' | translate }}</p>
+
+    <h2>{{ 'privacy.outside-title' | translate }}</h2>
+    <p>{{ 'privacy.outside-text' | translate }}</p>
+
+    <h2>{{ 'privacy.browser-title' | translate }}</h2>
+    <p>{{ 'privacy.browser-cookie' | translate }}</p>
+    <p>{{ 'privacy.browser-storage' | translate }}</p>
+    <p>{{ 'privacy.browser-shell' | translate }}</p>
+
+    <h2>{{ 'privacy.retention-title' | translate }}</h2>
+    <ul class="legal-list">
+      <li>{{ 'privacy.retention-orders' | translate }}</li>
+      <li>{{ 'privacy.retention-dropped' | translate }}</li>
+      <li>{{ 'privacy.retention-attachments' | translate }}</li>
+      <li>{{ 'privacy.retention-sessions' | translate }}</li>
+      <li>{{ 'privacy.retention-key' | translate }}</li>
+      <li>{{ 'privacy.retention-temporary' | translate }}</li>
+    </ul>
+
+    <h2>{{ 'privacy.rights-title' | translate }}</h2>
+    <p>{{ 'privacy.rights-text' | translate }}</p>
+
+    <h2>{{ 'privacy.changes-title' | translate }}</h2>
+    <p>{{ 'privacy.changes-text' | translate }}</p>
+
+    <p class="legal-back">
+      <a id="privacy-back-link" routerLink="/">{{ 'licence.back' | translate }}</a>
+    </p>
+  </main>
+</div>

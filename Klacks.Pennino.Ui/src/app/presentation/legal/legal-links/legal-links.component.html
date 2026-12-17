@@ -1,0 +1,7 @@
+<span class="legal-links">
+  <a [id]="idPrefix() + '-imprint-link'" [routerLink]="imprintPath">{{ 'footer.imprint' | translate }}</a>
+  <span class="separator" aria-hidden="true">|</span>
+  <a [id]="idPrefix() + '-privacy-link'" [routerLink]="privacyPath">{{ 'footer.privacy' | translate }}</a>
+  <span class="separator" aria-hidden="true">|</span>
+  <a [id]="idPrefix() + '-source-code-link'" [href]="sourceCodeUrl" target="_blank" rel="noopener noreferrer">{{ 'footer.source-code' | translate }}</a>
+</span>

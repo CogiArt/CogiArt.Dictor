@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { HttpErrorResponse } from '@angular/common/http';
-import { apiErrorKey, isRoundConflict, modelFailureKey } from './api-error.helper';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { apiErrorKey, isRoundConflict, modelFailureKey, retryAfterSeconds } from './api-error.helper';
 
 const refusal = (status: number, code: string, reason: string | null = null): HttpErrorResponse =>
   new HttpErrorResponse({ status, error: { code, reason } });
@@ -10,6 +10,7 @@ describe('apiErrorKey', () => {
   it.each([
     [404, 'notFound', 'errors.not-found'],
     [400, 'emptyText', 'errors.empty-text'],
+    [503, 'attachmentBusy', 'errors.attachment-busy'],
     [409, 'hashMismatch', 'errors.hash-mismatch'],
     [409, 'notReleasable', 'errors.not-releasable'],
     [409, 'roundConflict', 'errors.round-conflict'],
@@ -40,5 +41,22 @@ describe('apiErrorKey', () => {
   it('recognises a round conflict', () => {
     expect(isRoundConflict(refusal(409, 'roundConflict'))).toBe(true);
     expect(isRoundConflict(refusal(409, 'hashMismatch'))).toBe(false);
+  });
+});
+
+describe('retryAfterSeconds', () => {
+  const braked = (value: string | null): HttpErrorResponse =>
+    new HttpErrorResponse({ status: 429, headers: value === null ? new HttpHeaders() : new HttpHeaders({ 'Retry-After': value }) });
+
+  it('reads the seconds of the sign-in brake', () => {
+    expect(retryAfterSeconds(braked('8'))).toBe(8);
+    expect(retryAfterSeconds(braked('2.5'))).toBe(3);
+  });
+
+  it('falls back to one second without a usable header', () => {
+    expect(retryAfterSeconds(braked(null))).toBe(1);
+    expect(retryAfterSeconds(braked('soon'))).toBe(1);
+    expect(retryAfterSeconds(braked('0'))).toBe(1);
+    expect(retryAfterSeconds(new Error('x'))).toBe(1);
   });
 });

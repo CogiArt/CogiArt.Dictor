@@ -13,6 +13,7 @@ export const SETUP_DONE_ERROR_KEY = 'errors.setup-done';
 export const WRONG_PASSWORD_ERROR_KEY = 'errors.wrong-password';
 export const SETUP_FIRST_ERROR_KEY = 'errors.setup-first';
 export const MODEL_FAILED_ERROR_KEY = 'errors.model-failed';
+export const LOGIN_BRAKED_ERROR_KEY = 'errors.login-braked';
 
 export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   notFound: NOT_FOUND_ERROR_KEY,
@@ -35,6 +36,7 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   attachmentUnreadable: 'errors.attachment-unreadable',
   attachmentEmpty: 'errors.attachment-empty',
   attachmentsNeedModel: 'errors.attachments-need-model',
+  attachmentBusy: 'errors.attachment-busy',
 };
 
 export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {

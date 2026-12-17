@@ -23,6 +23,18 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/bar/bar.component').then((m) => m.BarComponent),
   },
   {
+    path: AppPaths.IMPRINT,
+    loadComponent: () => import('./presentation/legal/imprint/imprint.component').then((m) => m.ImprintComponent),
+  },
+  {
+    path: AppPaths.PRIVACY,
+    loadComponent: () => import('./presentation/legal/privacy/privacy.component').then((m) => m.PrivacyComponent),
+  },
+  {
+    path: AppPaths.LICENCE,
+    loadComponent: () => import('./presentation/legal/licence/licence.component').then((m) => m.LicenceComponent),
+  },
+  {
     path: AppPaths.WINDOW,
     canActivate: [signedInGuard],
     loadComponent: () => import('./presentation/window/window.component').then((m) => m.WindowComponent),
