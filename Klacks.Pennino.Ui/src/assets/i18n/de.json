@@ -305,7 +305,7 @@
   "settings.mcp.provider": "Jede Anweisung eines Werkzeugs geht wie ein eigener Auftrag an den eingerichteten KI-Anbieter. Jeder Auftragstext und jeder Entwurf, den das Werkzeug liest, geht an den Anbieter des Werkzeugs (bei Claude an Anthropic).",
   "settings.mcp.revoke": "Schlüssel «{{label}}» widerrufen",
   "settings.mcp.revoke-confirm": "Ja, widerrufen",
-  "settings.mcp.revoke-question": "Schlüssel «{{label}}» widerrufen? Das Werkzeug, das ihn benutzt, kommt danach nicht mehr an Pennino. Das lässt sich nicht rückgängig machen.",
+  "settings.mcp.revoke-question": "Schlüssel «{{label}}» widerrufen? Das Werkzeug, das ihn benutzt, kommt danach nicht mehr an Pennino, und ein Entwurf, den es gerade schreibt, wird nicht gespeichert. Das lässt sich nicht rückgängig machen.",
   "settings.mcp.revoked": "Der Schlüssel ist widerrufen.",
   "settings.mcp.state-active": "Aktiv",
   "settings.mcp.state-expired": "Abgelaufen",

@@ -305,7 +305,7 @@
   "settings.mcp.provider": "Every instruction of a tool goes to the configured AI provider like an order of your own. Every order text and draft the tool reads goes to the tool's provider (for Claude: Anthropic).",
   "settings.mcp.revoke": "Revoke the key \"{{label}}\"",
   "settings.mcp.revoke-confirm": "Yes, revoke",
-  "settings.mcp.revoke-question": "Revoke the key \"{{label}}\"? The tool that uses it can no longer reach Pennino. This cannot be undone.",
+  "settings.mcp.revoke-question": "Revoke the key \"{{label}}\"? The tool that uses it can no longer reach Pennino, and a draft it is writing right now is not saved. This cannot be undone.",
   "settings.mcp.revoked": "The key is revoked.",
   "settings.mcp.state-active": "Active",
   "settings.mcp.state-expired": "Expired",

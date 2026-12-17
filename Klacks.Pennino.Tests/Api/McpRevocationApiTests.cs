@@ -16,8 +16,9 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// A revocation stops what its token started, layer by layer: the owner's revocation cancels the running job, the waiting call answers
 /// tokenRevoked without draft text, nothing is stored and the next call is 401; and a round that got past the cancellation (a revocation
-/// that reached the database only) is still refused by the token check right before the save, which leaves the draft awaiting release
-/// and every file on disk as they were.
+/// that reached the database only) is still refused by the token check right before the save, for a new order and for a revision,
+/// which leaves the draft awaiting release and every file on disk as they were; a revocation during the preview step deletes the
+/// document file the step had already stored.
 /// </summary>
 [TestFixture]
 public class McpRevocationApiTests
@@ -88,6 +89,48 @@ public class McpRevocationApiTests
         FileCount().ShouldBe(filesBefore);
     }
 
+    [Test]
+    public async Task A_create_past_the_cancellation_is_not_saved_after_a_revocation()
+    {
+        var provider = new GatedLlmProvider(PlanAnswers.Letter, honourCancellation: false);
+        provider.Hold();
+        var owner = await StartAsync(provider, LongWait);
+        var (id, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+
+        var call = McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(("instruction", "Schreib einen Brief.")));
+        await provider.Started.WaitAsync(TestTimeout);
+        await RevokeInDatabaseOnlyAsync(Guid.Parse(id));
+        provider.Release();
+        var (isError, answer) = await call.WaitAsync(TestTimeout);
+
+        isError.ShouldBeTrue();
+        answer.GetProperty("code").GetString().ShouldBe("tokenRevoked");
+        provider.Cancelled.ShouldBeFalse();
+        (await OrderApi.GetJsonAsync(owner, OrderApi.OrdersPath)).GetArrayLength().ShouldBe(0);
+        FileCount().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task A_revocation_during_the_preview_deletes_the_stored_document()
+    {
+        var preview = new HangingPreviewConverter();
+        var owner = await StartAsync(new GatedLlmProvider(PlanAnswers.Letter, honourCancellation: true), LongWait, preview);
+        var (id, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+
+        var call = McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(("instruction", "Schreib einen Brief.")));
+        await preview.Started.WaitAsync(TestTimeout);
+        FileCount().ShouldBe(1);
+        (await owner.DeleteAsync($"{McpApi.TokensPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var (isError, answer) = await call.WaitAsync(TestTimeout);
+
+        isError.ShouldBeTrue();
+        answer.GetProperty("code").GetString().ShouldBe("tokenRevoked");
+        (await OrderApi.GetJsonAsync(owner, OrderApi.OrdersPath)).GetArrayLength().ShouldBe(0);
+        FileCount().ShouldBe(0);
+    }
+
     private async Task RevokeInDatabaseOnlyAsync(Guid tokenId)
     {
         await using var scope = _factory!.Services.CreateAsyncScope();
@@ -101,11 +144,11 @@ public class McpRevocationApiTests
     private static Dictionary<string, object?> Args(params (string Name, object? Value)[] values) =>
         values.ToDictionary(value => value.Name, value => value.Value);
 
-    private async Task<HttpClient> StartAsync(ILLMProvider provider, TimeSpan wait)
+    private async Task<HttpClient> StartAsync(ILLMProvider provider, TimeSpan wait, IPreviewConverter? preview = null)
     {
         _factory = new PenninoApiFactory(services: services =>
         {
-            OrderApi.Preview(new StubPreviewConverter())(services);
+            OrderApi.Preview(preview ?? new StubPreviewConverter())(services);
             services.RemoveAll<McpWritingLimits>();
             services.AddSingleton(new McpWritingLimits(wait, TimeSpan.FromMinutes(30), 20, TimeSpan.FromHours(1), 1, 2));
             services.RemoveAll<ILlmProviderFactory>();
