@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-circle-open-bar"
+description = "Enables the circle_open_bar command without any pre-configured scope."
+commands.allow = ["circle_open_bar"]
+
+[[permission]]
+identifier = "deny-circle-open-bar"
+description = "Denies the circle_open_bar command without any pre-configured scope."
+commands.deny = ["circle_open_bar"]

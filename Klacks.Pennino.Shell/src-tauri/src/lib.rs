@@ -1,8 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Pennino desktop shell: a floating circle (local page, two commands) and a text window that loads the server URL
-//! without any Tauri commands. Start argument `--open` shows the text window right away.
+//! Pennino desktop shell: a floating circle (local page, three commands), a text window (the answer window) and an input
+//! bar, both loading the server URL without any Tauri commands. Start argument `--open` shows the text window right away.
 
+mod bar_signal;
+mod bar_window;
 mod circle;
 mod placement;
 mod server_url;
@@ -19,7 +21,11 @@ const OPEN_ARGUMENT: &str = "--open";
 /// Builds and runs the shell until "Beenden" in the tray.
 pub fn run() {
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![circle::circle_toggle, circle::circle_start_drag])
+        .invoke_handler(tauri::generate_handler![
+            circle::circle_toggle,
+            circle::circle_open_bar,
+            circle::circle_start_drag
+        ])
         .setup(|app| {
             let store = Arc::new(SettingsStore::load(app.path().app_config_dir()?));
             app.manage(Arc::clone(&store));

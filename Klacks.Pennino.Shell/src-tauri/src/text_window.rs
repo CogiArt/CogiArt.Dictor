@@ -1,15 +1,16 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 //! The text window: loads the configured server URL as remote content with no Tauri commands, stays on the server's
-//! origin (other web links go to the default browser), opens beside the circle and hides instead of closing.
+//! origin (other web links go to the default browser), opens beside the circle (or above the input bar) and hides instead
+//! of closing.
 
 use crate::circle::CIRCLE_LABEL;
-use crate::placement::{beside, Rect};
+use crate::placement::{above_or_below, beside, Rect};
 use crate::server_url::{is_allowed_navigation, is_external_web_link};
 use crate::settings::SettingsStore;
 use std::sync::Arc;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use url::Url;
 
 pub const TEXT_LABEL: &str = "text";
@@ -19,6 +20,9 @@ const TEXT_HEIGHT: f64 = 640.0;
 const TEXT_MIN_WIDTH: f64 = 320.0;
 const TEXT_MIN_HEIGHT: f64 = 400.0;
 const GAP_LOGICAL: f64 = 8.0;
+const WINDOW_PATH: &str = "/w";
+const ORDER_QUERY_PARAMETER: &str = "order";
+const LOGIN_PATH: &str = "login";
 
 /// Shows the text window when it is hidden or missing, hides it when it is visible.
 pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
@@ -26,7 +30,7 @@ pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
         Some(window) if window.is_visible()? => window.hide(),
         Some(window) => show_beside_circle(app, &window),
         None => {
-            let window = create(app)?;
+            let window = create(app, server(app))?;
             show_beside_circle(app, &window)
         }
     }
@@ -34,20 +38,78 @@ pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
 
 /// Shows the text window and, when given, loads the target (which must be on the server's origin).
 pub fn open(app: &AppHandle, target: Option<Url>) -> tauri::Result<()> {
-    let window = match app.get_webview_window(TEXT_LABEL) {
-        Some(window) => window,
-        None => create(app)?,
-    };
-    if let Some(target) = target {
-        window.navigate(target)?;
-    }
+    let window = load(app, target)?;
     show_beside_circle(app, &window)
 }
 
-fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    let server = app.state::<Arc<SettingsStore>>().server_url();
-    let navigation_server = server.clone();
-    let window = WebviewWindowBuilder::new(app, TEXT_LABEL, WebviewUrl::External(server))
+/// The answer page of one order: `/w?order=<id>` on the server.
+pub fn order_url(server: &Url, order_id: &str) -> Url {
+    let mut url = server.join(WINDOW_PATH).unwrap_or_else(|_| server.clone());
+    url.query_pairs_mut().clear().append_pair(ORDER_QUERY_PARAMETER, order_id);
+    url
+}
+
+/// The sign-in page on the server.
+pub fn login_url(server: &Url) -> Url {
+    server.join(LOGIN_PATH).unwrap_or_else(|_| server.clone())
+}
+
+/// Shows the answer window on the given order above (or below) the bar, without taking the focus from the bar. The page is
+/// only reloaded when the window is missing or not on that order already (an open /w follows the order through the
+/// BroadcastChannel 'pennino').
+pub fn show_order_above(app: &AppHandle, bar: &WebviewWindow, order_id: &str) -> tauri::Result<()> {
+    let target = order_url(&server(app), order_id);
+    let window = match app.get_webview_window(TEXT_LABEL) {
+        Some(window) => {
+            if window.url().ok().as_ref() != Some(&target) {
+                window.navigate(target)?;
+            }
+            window
+        }
+        None => create(app, target)?,
+    };
+    show_above(&window, bar, false)
+}
+
+/// Shows the answer window above (or below) the bar; when a target is given it is loaded first. `focus` moves the keyboard
+/// focus into the answer window (the sign-in page needs it).
+pub fn show_target_above(app: &AppHandle, bar: &WebviewWindow, target: Option<Url>, focus: bool) -> tauri::Result<()> {
+    let window = load(app, target)?;
+    show_above(&window, bar, focus)
+}
+
+/// Hides the answer window when it exists.
+pub fn hide(app: &AppHandle) -> tauri::Result<()> {
+    match app.get_webview_window(TEXT_LABEL) {
+        Some(window) => window.hide(),
+        None => Ok(()),
+    }
+}
+
+/// True when the answer window exists and is visible.
+pub fn is_visible(app: &AppHandle) -> bool {
+    app.get_webview_window(TEXT_LABEL).and_then(|window| window.is_visible().ok()).unwrap_or(false)
+}
+
+fn server(app: &AppHandle) -> Url {
+    app.state::<Arc<SettingsStore>>().server_url()
+}
+
+fn load(app: &AppHandle, target: Option<Url>) -> tauri::Result<WebviewWindow> {
+    match (app.get_webview_window(TEXT_LABEL), target) {
+        (Some(window), Some(target)) => {
+            window.navigate(target)?;
+            Ok(window)
+        }
+        (Some(window), None) => Ok(window),
+        (None, Some(target)) => create(app, target),
+        (None, None) => create(app, server(app)),
+    }
+}
+
+fn create(app: &AppHandle, initial: Url) -> tauri::Result<WebviewWindow> {
+    let navigation_server = server(app);
+    let window = WebviewWindowBuilder::new(app, TEXT_LABEL, WebviewUrl::External(initial))
         .title(TEXT_TITLE)
         .inner_size(TEXT_WIDTH, TEXT_HEIGHT)
         .min_inner_size(TEXT_MIN_WIDTH, TEXT_MIN_HEIGHT)
@@ -95,21 +157,48 @@ fn show_beside_circle(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<
     if let Some(circle) = app.get_webview_window(CIRCLE_LABEL) {
         if let Some(monitor) = circle.current_monitor()? {
             let scale = monitor.scale_factor();
-            let position = circle.outer_position()?;
-            let size = circle.outer_size()?;
-            let anchor = Rect { x: position.x, y: position.y, width: size.width as i32, height: size.height as i32 };
-            let work = monitor.work_area();
-            let area = Rect {
-                x: work.position.x,
-                y: work.position.y,
-                width: work.size.width as i32,
-                height: work.size.height as i32,
-            };
+            let anchor = window_rect(&circle)?;
             let own = window.outer_size()?;
-            let (x, y) = beside(anchor, own.width as i32, own.height as i32, area, (GAP_LOGICAL * scale).round() as i32);
-            window.set_position(tauri::PhysicalPosition::new(x, y))?;
+            let (x, y) =
+                beside(anchor, own.width as i32, own.height as i32, work_area(&monitor), (GAP_LOGICAL * scale).round() as i32);
+            window.set_position(PhysicalPosition::new(x, y))?;
         }
     }
     window.show()?;
     window.set_focus()
+}
+
+fn show_above(window: &WebviewWindow, bar_window: &WebviewWindow, focus: bool) -> tauri::Result<()> {
+    if let Some(monitor) = bar_window.current_monitor()? {
+        let bar = window_rect(bar_window)?;
+        let scale = monitor.scale_factor();
+        let inner = window.inner_size()?;
+        let outer = window.outer_size()?;
+        let frame_height = outer.height.saturating_sub(inner.height) as i32;
+        let height = (TEXT_HEIGHT * scale).round() as i32 + frame_height;
+        let min_height = (TEXT_MIN_HEIGHT * scale).round() as i32 + frame_height;
+        let gap = (GAP_LOGICAL * scale).round() as i32;
+        let placement = above_or_below(bar, outer.width as i32, height, min_height, work_area(&monitor), gap);
+        let inner_height = (placement.height - frame_height).max(0) as u32;
+        window.set_size(PhysicalSize::new(inner.width, inner_height))?;
+        window.set_position(PhysicalPosition::new(placement.x, placement.y))?;
+    }
+    window.show()?;
+    if focus {
+        window.set_focus()?;
+    }
+    Ok(())
+}
+
+/// The outer rectangle of a window in physical pixels.
+pub fn window_rect(window: &WebviewWindow) -> tauri::Result<Rect> {
+    let position = window.outer_position()?;
+    let size = window.outer_size()?;
+    Ok(Rect { x: position.x, y: position.y, width: size.width as i32, height: size.height as i32 })
+}
+
+/// The work area of a monitor (screen without the taskbar) in physical pixels.
+pub fn work_area(monitor: &Monitor) -> Rect {
+    let work = monitor.work_area();
+    Rect { x: work.position.x, y: work.position.y, width: work.size.width as i32, height: work.size.height as i32 }
 }

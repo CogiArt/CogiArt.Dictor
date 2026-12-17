@@ -1,14 +1,15 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 //! The floating circle window: forces its size (Windows widens small windows at creation), restores its saved
-//! position (or a corner of the primary work area), saves every move, and offers the only two app commands, which
+//! position (or a corner of the primary work area), saves every move, and offers the only three app commands, which
 //! accept calls from the local circle page alone.
 
-use crate::placement::{clamp_into, default_corner, Rect};
+use crate::bar_window;
+use crate::placement::{clamp_into, default_corner};
 use crate::settings::{SavedPosition, SettingsStore};
-use crate::text_window;
+use crate::text_window::{self, work_area};
 use std::sync::Arc;
-use tauri::{AppHandle, LogicalSize, Monitor, PhysicalPosition, Webview, WebviewWindow, Window, WindowEvent};
+use tauri::{AppHandle, LogicalSize, PhysicalPosition, Webview, WebviewWindow, Window, WindowEvent};
 
 pub const CIRCLE_LABEL: &str = "circle";
 const CIRCLE_SIZE_LOGICAL: f64 = 64.0;
@@ -51,11 +52,6 @@ pub fn init(circle: &WebviewWindow, store: Arc<SettingsStore>) -> tauri::Result<
     circle.show()
 }
 
-fn work_area(monitor: &Monitor) -> Rect {
-    let work = monitor.work_area();
-    Rect { x: work.position.x, y: work.position.y, width: work.size.width as i32, height: work.size.height as i32 }
-}
-
 fn ensure_local_circle(webview: &Webview) -> Result<(), String> {
     let url = webview.url().map_err(|error| error.to_string())?;
     let host = url.host_str().unwrap_or_default();
@@ -72,6 +68,13 @@ fn ensure_local_circle(webview: &Webview) -> Result<(), String> {
 pub async fn circle_toggle(app: AppHandle, webview: Webview) -> Result<(), String> {
     ensure_local_circle(&webview)?;
     text_window::toggle(&app).map_err(|error| error.to_string())
+}
+
+/// Turns the circle into the input bar (double click on the circle).
+#[tauri::command]
+pub async fn circle_open_bar(app: AppHandle, webview: Webview) -> Result<(), String> {
+    ensure_local_circle(&webview)?;
+    bar_window::open(&app).map_err(|error| error.to_string())
 }
 
 /// Starts a native drag of the circle window (mouse moved with the button held).

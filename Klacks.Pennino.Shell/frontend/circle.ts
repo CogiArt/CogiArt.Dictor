@@ -1,8 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Behaviour of the floating circle: a click toggles the text window, a mouse move beyond a small threshold with the
- * primary button held starts a native window drag instead. Talks only to the two shell commands granted to this window.
+ * Behaviour of the floating circle: a single click toggles the answer window, a double click turns the circle into the
+ * input bar, a mouse move beyond a small threshold with the primary button held starts a native window drag instead.
+ * Clicks are counted here (not with the dblclick event): a click waits CLICK_DELAY_MS for a second one, so a double click
+ * is never also taken as a single click. Talks only to the three shell commands granted to this window.
  */
 
 interface TauriInternals {
@@ -16,13 +18,16 @@ declare global {
 }
 
 const DRAG_THRESHOLD_PX = 4;
+const CLICK_DELAY_MS = 250;
 const PRIMARY_BUTTON = 0;
 const TOGGLE_COMMAND = 'circle_toggle';
+const OPEN_BAR_COMMAND = 'circle_open_bar';
 const START_DRAG_COMMAND = 'circle_start_drag';
 
 let pressX = 0;
 let pressY = 0;
 let pressed = false;
+let pendingClick: number | null = null;
 
 function invoke(command: string): void {
   window.__TAURI_INTERNALS__.invoke(command).catch((error: unknown) => console.error(command, error));
@@ -53,7 +58,16 @@ function onMouseUp(event: MouseEvent): void {
     return;
   }
   pressed = false;
-  invoke(TOGGLE_COMMAND);
+  if (pendingClick !== null) {
+    window.clearTimeout(pendingClick);
+    pendingClick = null;
+    invoke(OPEN_BAR_COMMAND);
+    return;
+  }
+  pendingClick = window.setTimeout(() => {
+    pendingClick = null;
+    invoke(TOGGLE_COMMAND);
+  }, CLICK_DELAY_MS);
 }
 
 window.addEventListener('mousedown', onMouseDown);

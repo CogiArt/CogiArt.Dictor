@@ -1,0 +1,129 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+//! How the remote input bar page (`/bar`, no Tauri IPC) talks to the shell: it navigates to a reserved same-origin path,
+//! the shell cancels that navigation in `on_navigation` and acts. The paths are mirrored in the UI constants
+//! `Klacks.Pennino.Ui/src/app/domain/constants/bar-signal.constants.ts` and must stay equal.
+//! - `/bar/__close`: fold the bar and the answer window back into the circle (Escape or the close button).
+//! - `/bar/__sent?orderId=<uuid>`: an order was created or answered; show the answer window on that order.
+//! - `/bar/__login`: the owner is not signed in; show the answer window on the sign-in page.
+
+use crate::server_url::is_allowed_navigation;
+use url::Url;
+
+pub const BAR_PATH: &str = "/bar";
+pub const BAR_CLOSE_PATH: &str = "/bar/__close";
+pub const BAR_SENT_PATH: &str = "/bar/__sent";
+pub const BAR_LOGIN_PATH: &str = "/bar/__login";
+pub const BAR_ORDER_PARAMETER: &str = "orderId";
+const UUID_LENGTH: usize = 36;
+const UUID_HYPHEN_POSITIONS: [usize; 4] = [8, 13, 18, 23];
+const HYPHEN: char = '-';
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum BarSignal {
+    Close,
+    Sent(String),
+    Login,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum BarNavigation {
+    /// The bar page itself may load.
+    Allow,
+    /// A reserved path: cancel the navigation and act.
+    Signal(BarSignal),
+    /// Anything else stays blocked; the bar never leaves `/bar`.
+    Deny,
+}
+
+/// Decides what a navigation of the bar window means. Only targets on the server's origin count.
+pub fn classify(server: &Url, target: &Url) -> BarNavigation {
+    if !is_allowed_navigation(server, target) || target.scheme() != server.scheme() {
+        return BarNavigation::Deny;
+    }
+    match target.path() {
+        BAR_PATH => BarNavigation::Allow,
+        BAR_CLOSE_PATH => BarNavigation::Signal(BarSignal::Close),
+        BAR_LOGIN_PATH => BarNavigation::Signal(BarSignal::Login),
+        BAR_SENT_PATH => match order_id(target) {
+            Some(id) => BarNavigation::Signal(BarSignal::Sent(id)),
+            None => BarNavigation::Deny,
+        },
+        _ => BarNavigation::Deny,
+    }
+}
+
+fn order_id(target: &Url) -> Option<String> {
+    let mut values = target.query_pairs().filter(|(key, _)| key == BAR_ORDER_PARAMETER).map(|(_, value)| value.into_owned());
+    let id = values.next()?;
+    if values.next().is_some() || !is_uuid(&id) {
+        return None;
+    }
+    Some(id.to_ascii_lowercase())
+}
+
+fn is_uuid(value: &str) -> bool {
+    value.len() == UUID_LENGTH
+        && value.chars().enumerate().all(|(index, character)| {
+            if UUID_HYPHEN_POSITIONS.contains(&index) {
+                character == HYPHEN
+            } else {
+                character.is_ascii_hexdigit()
+            }
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::server_url::default_server_url;
+
+    const ID: &str = "0b6e11aa-22bb-43cc-84dd-55ee66ff7788";
+
+    fn url(raw: &str) -> Url {
+        Url::parse(raw).unwrap()
+    }
+
+    #[test]
+    fn bar_page_is_allowed_with_or_without_query() {
+        let server = default_server_url();
+        assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar")), BarNavigation::Allow);
+        assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar?x=1")), BarNavigation::Allow);
+    }
+
+    #[test]
+    fn reserved_paths_become_signals() {
+        let server = default_server_url();
+        assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar/__close")), BarNavigation::Signal(BarSignal::Close));
+        assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar/__login")), BarNavigation::Signal(BarSignal::Login));
+        let sent = format!("http://127.0.0.1:5090/bar/__sent?orderId={}", ID.to_uppercase());
+        assert_eq!(classify(&server, &url(&sent)), BarNavigation::Signal(BarSignal::Sent(ID.to_string())));
+    }
+
+    #[test]
+    fn sent_without_valid_single_order_id_is_denied() {
+        let server = default_server_url();
+        for raw in [
+            "http://127.0.0.1:5090/bar/__sent",
+            "http://127.0.0.1:5090/bar/__sent?orderId=abc",
+            "http://127.0.0.1:5090/bar/__sent?orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff778z",
+            "http://127.0.0.1:5090/bar/__sent?orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff7788&orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff7788",
+        ] {
+            assert_eq!(classify(&server, &url(raw)), BarNavigation::Deny, "{raw}");
+        }
+    }
+
+    #[test]
+    fn other_paths_and_origins_are_denied() {
+        let server = default_server_url();
+        for raw in [
+            "http://127.0.0.1:5090/w",
+            "http://127.0.0.1:5090/bar/__close/x",
+            "http://127.0.0.1:5091/bar/__close",
+            "https://evil.example/bar/__close",
+            "about:blank",
+        ] {
+            assert_eq!(classify(&server, &url(raw)), BarNavigation::Deny, "{raw}");
+        }
+    }
+}
