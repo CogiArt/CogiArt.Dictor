@@ -49,3 +49,12 @@ zusammen mit Fable alle Fragen, die noch auftauchen, in meinem Sinne. Und nach G
 
 One build at a time; only databases `pennino` and `pennino_test`; the LLM key only through the settings route, stored
 encrypted, never in tests, logs or Git; LibreOffice with its own profile, only its own process tree is killed.
+
+## Desktop shell
+
+- 2026-12-17 owner: Tauri confirmed over .NET/WebView2 (Mac/Linux later); circle comes first.
+- Build choices of the first shell: tauri 2.13.1 (stable v2); no plugins registered (the opener crate is only called from
+  Rust, so the remote page sees no plugin command); own JSON settings file instead of `tauri-plugin-window-state` (that plugin
+  would also restore the text window, which must open beside the circle); circle page in plain TypeScript without a bundler,
+  calling the two shell commands through `__TAURI_INTERNALS__` (no `withGlobalTauri`); GUI subsystem also in debug builds (no
+  console window); `bundle.active: false` (no installer download).
