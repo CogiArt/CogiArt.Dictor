@@ -7,10 +7,10 @@ import { of, Subject, throwError } from 'rxjs';
 import { DraftsService } from '../../application/drafts/drafts.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
-import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { WritingModelService } from '../../application/settings/writing-model.service';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
-import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
+import { WritingModel } from '../../domain/models/settings/writing-model.interface';
 import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { WindowComponent } from './window.component';
@@ -22,14 +22,10 @@ const ORDER: { text: string; verbatim: boolean; templateKey: null; files: File[]
   files: [],
 };
 
-const settingsOf = (changes: Partial<LlmSettings> = {}): LlmSettings => ({
+const settingsOf = (changes: Partial<WritingModel> = {}): WritingModel => ({
   configured: true,
-  providerKind: 'OpenAiCompatible',
-  preset: 'deepseek',
-  baseUrl: 'https://api.deepseek.com',
   modelName: 'deepseek-chat',
-  hasKey: true,
-  presets: [],
+  local: false,
   ...changes,
 });
 
@@ -52,7 +48,7 @@ const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round:
 
 describe('WindowComponent', () => {
   let fixture: ComponentFixture<WindowComponent>;
-  let settings: LlmSettings;
+  let settings: WritingModel;
   let elsewhere: Subject<string>;
   const orders = { templates: vi.fn(), get: vi.fn(), list: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
@@ -91,7 +87,7 @@ describe('WindowComponent', () => {
         ...speechTesting(),
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
-        { provide: LlmSettingsService, useValue: llm },
+        { provide: WritingModelService, useValue: llm },
         { provide: DraftsService, useValue: drafts },
       ],
     });
@@ -180,13 +176,13 @@ describe('WindowComponent', () => {
   });
 
   it('says that a local model keeps the order on the PC', async () => {
-    settings = settingsOf({ preset: 'custom', baseUrl: 'http://localhost:11434/v1', modelName: 'qwen3' });
+    settings = settingsOf({ modelName: 'qwen3', local: true });
     await create();
     expect(query('#window-privacy')?.textContent).toContain('stay on your PC (qwen3)');
   });
 
-  it('does not call a remote address local, even with the local preset', async () => {
-    settings = settingsOf({ preset: 'local', baseUrl: 'http://192.168.1.20:11434/v1', modelName: 'qwen3' });
+  it('does not call a model in the own network local', async () => {
+    settings = settingsOf({ modelName: 'qwen3', local: false });
     await create();
     expect(query('#window-privacy')?.textContent).toContain('go to qwen3');
   });
@@ -212,7 +208,7 @@ describe('WindowComponent', () => {
   });
 
   it('says that without a model the text is taken as written', async () => {
-    settings = settingsOf({ configured: false, preset: null, baseUrl: null, modelName: null, hasKey: false });
+    settings = settingsOf({ configured: false, modelName: null });
     await create();
     expect(query('#window-privacy')?.textContent).toContain('No model set up');
   });

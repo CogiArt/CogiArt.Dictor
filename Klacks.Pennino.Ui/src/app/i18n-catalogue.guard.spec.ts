@@ -4,7 +4,7 @@
  * Guard for the language files of the two core languages (German, English) in src/assets/i18n: one file per core language and
  * no other, the keys of German in every file, sorted keys, no empty text, the placeholders of English in every language, German
  * in Swiss spelling (no "ß") and with du, every key written in the code exists, and every key the API sends (names of the letter
- * templates and of the model presets) exists. Keys are always written out in full in code (never built from pieces), so the scan
+ * templates and of the two LLM tasks Pennino declares) exists. Keys are always written out in full in code (never built from pieces), so the scan
  * sees all of them.
  */
 import { readdirSync, readFileSync } from 'fs';
@@ -31,9 +31,8 @@ const API_KEYS: readonly string[] = [
   'templates.note.description',
   'templates.markdown.name',
   'templates.markdown.description',
-  'settings.llm.presets.deepseek',
-  'settings.llm.presets.openai',
-  'settings.llm.presets.local',
+  'settings.ai.task.writing',
+  'settings.ai.task.speech-correction',
 ];
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 const QUOTED = /(['"`])([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\1/g;

@@ -10,8 +10,6 @@ export const ApiRoutes = {
   ORDERS: '/api/orders',
   DRAFTS: '/api/drafts',
   FILINGS: '/api/filings',
-  SETTINGS_LLM: '/api/settings/llm',
-  SETTINGS_LLM_TEST: '/api/settings/llm/test',
   SETTINGS_PROFILE: '/api/settings/profile',
   MCP_KEYS: '/api/mcp/tokens',
 } as const;

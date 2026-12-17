@@ -60,6 +60,18 @@ describe('SettingsComponent appearance', () => {
     expect(element().querySelector('#settings-theme')).toBeNull();
   });
 
+  it('shows the AI section of Klacks.Common under its heading, between the details and the external AI tools', async () => {
+    await render('de');
+
+    expect(text('#settings-ai-heading')).toBe('KI-Modelle');
+    expect(element().querySelector('section.settings-ai kc-llm-settings-section#settings-ai')).not.toBeNull();
+    expect(element().querySelector('#settings-model-title')).toBeNull();
+    const order = [...element().querySelectorAll('app-profile-settings, kc-llm-settings-section, app-mcp-settings')].map((node) =>
+      node.tagName.toLowerCase(),
+    );
+    expect(order).toEqual(['app-profile-settings', 'kc-llm-settings-section', 'app-mcp-settings']);
+  });
+
   it('offers the eight themes and only German and English', async () => {
     await render('en');
 

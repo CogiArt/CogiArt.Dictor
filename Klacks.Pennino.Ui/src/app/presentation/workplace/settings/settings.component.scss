@@ -2,17 +2,9 @@
   display: block;
 }
 
-.key-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceMd);
-}
-
-.confirm-box {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceMd);
-  margin-top: var(--spaceLg);
+.settings-ai {
+  display: block;
+  margin-bottom: var(--space3xl);
 }
 
 .settings-tile {

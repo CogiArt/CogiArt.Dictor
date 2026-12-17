@@ -6,7 +6,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { SessionService } from '../../application/session/session.service';
-import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { WritingModelService } from '../../application/settings/writing-model.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
@@ -77,7 +77,7 @@ describe('BarComponent', () => {
     posting.touchedElsewhere = elsewhere.asObservable();
     orders.templates.mockReturnValue(of([]));
     orders.get.mockReturnValue(of(orderOf()));
-    llm.get.mockReturnValue(of({ configured: true }));
+    llm.get.mockReturnValue(of({ configured: true, modelName: 'deepseek-chat', local: false }));
     TestBed.configureTestingModule({
       imports: [BarComponent],
       providers: [
@@ -87,7 +87,7 @@ describe('BarComponent', () => {
         { provide: SessionService, useValue: session },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
-        { provide: LlmSettingsService, useValue: llm },
+        { provide: WritingModelService, useValue: llm },
         { provide: ShellSignalService, useValue: shell },
       ],
     });

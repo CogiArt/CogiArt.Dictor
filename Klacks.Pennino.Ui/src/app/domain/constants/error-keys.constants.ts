@@ -26,9 +26,6 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   roundConflict: 'errors.round-conflict',
   noModel: 'errors.no-model',
   modelFailed: MODEL_FAILED_ERROR_KEY,
-  invalidBaseUrl: 'errors.invalid-base-url',
-  invalidModelName: 'errors.invalid-model-name',
-  unknownPreset: 'errors.unknown-preset',
   invalidLanguage: 'errors.invalid-language',
   attachmentType: 'errors.attachment-type',
   attachmentTooLarge: 'errors.attachment-too-large',
@@ -49,7 +46,6 @@ export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {
   Timeout: 'errors.model-timeout',
   ProviderError: 'errors.model-provider-error',
   EmptyAnswer: 'errors.model-empty-answer',
-  KeyUnreadable: 'errors.model-key-unreadable',
   InvalidAnswer: 'errors.model-invalid-answer',
 };
 

@@ -15,14 +15,14 @@ describe('apiErrorKey', () => {
     [409, 'notReleasable', 'errors.not-releasable'],
     [409, 'roundConflict', 'errors.round-conflict'],
     [409, 'noModel', 'errors.no-model'],
-    [400, 'invalidBaseUrl', 'errors.invalid-base-url'],
+    [400, 'invalidLanguage', 'errors.invalid-language'],
   ])('maps a %i refusal with code %s to %s', (status, code, key) => {
     expect(apiErrorKey(refusal(status, code))).toBe(key);
   });
 
   it('maps modelFailed by its failure kind, and an unknown kind to the general model message', () => {
     expect(apiErrorKey(refusal(502, 'modelFailed', 'Unauthorized'))).toBe('errors.model-unauthorized');
-    expect(apiErrorKey(refusal(502, 'modelFailed', 'KeyUnreadable'))).toBe('errors.model-key-unreadable');
+    expect(apiErrorKey(refusal(502, 'modelFailed', 'InvalidAnswer'))).toBe('errors.model-invalid-answer');
     expect(apiErrorKey(refusal(502, 'modelFailed', 'Martian'))).toBe('errors.model-failed');
     expect(modelFailureKey(null)).toBe('errors.model-failed');
     expect(modelFailureKey('Timeout')).toBe('errors.model-timeout');

@@ -4,8 +4,8 @@
  * The answer window /w (about 420 px wide, outside the navigation chrome): the conversation of the current order (the owner's
  * messages and Pennino's questions), its draft card, the progress while Pennino works (up to 120 s with a model) and the shared
  * order input. A new text starts an order; while an order is open, the text answers Pennino's question or asks for a revision. A
- * line names where the text and the text of attachments go (the model, or nowhere without one; "on your PC" only for a loopback
- * address). Files attached to an owner message are named under it (marked when their text
+ * line names where the text and the text of attachments go (the model of the task "writing" of the LLM area, or nowhere without
+ * one; "on your PC" only for a loopback address of a provider that calls its stored address). Files attached to an owner message are named under it (marked when their text
  * was cut at Pennino's limit); files can be attached with the paperclip or dropped onto the input. Revising a verbatim
  * order puts the current body into the input, because its next text replaces the body completely. An order created or continued in
  * another window of the same origin (the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the
@@ -26,16 +26,15 @@ import { SpeechOutputController } from '@klacks/common/speech';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
-import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, isRoundConflict, refusedFileName } from '../../application/shared/api-error.helper';
 import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
-import { LOCAL_HOSTS } from '../../domain/constants/llm-presets.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
 import { OrderState } from '../../domain/models/orders/order-state.type';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
-import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
+import { WritingModel } from '../../domain/models/settings/writing-model.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { OrderInputComponent } from '../shared/order-input/order-input.component';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
@@ -43,15 +42,6 @@ import { DraftCardComponent } from '../workplace/draft-card/draft-card.component
 
 const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
-
-function isLocalModel(settings: LlmSettings): boolean {
-  if (settings.baseUrl === null) return false;
-  try {
-    return LOCAL_HOSTS.includes(new URL(settings.baseUrl).hostname);
-  } catch {
-    return false;
-  }
-}
 
 @Component({
   selector: 'app-window',
@@ -66,7 +56,7 @@ function isLocalModel(settings: LlmSettings): boolean {
 export class WindowComponent implements OnInit {
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
-  private readonly llmSettings = inject(LlmSettingsService);
+  private readonly writingModel = inject(WritingModelService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -84,7 +74,7 @@ export class WindowComponent implements OnInit {
   readonly stopIcon = faStop;
 
   readonly templates = signal<DocumentTemplate[]>([]);
-  readonly settings = signal<LlmSettings | null>(null);
+  readonly settings = signal<WritingModel | null>(null);
   readonly orderId = signal<string | null>(null);
   readonly order = signal<OrderDetail | null>(null);
   readonly text = signal('');
@@ -108,7 +98,7 @@ export class WindowComponent implements OnInit {
     if (settings === null) return null;
     if (!settings.configured) return { key: 'window.privacy-none', model: '' };
     const model = settings.modelName ?? '';
-    return { key: isLocalModel(settings) ? 'window.privacy-local' : 'window.privacy-model', model };
+    return { key: settings.local ? 'window.privacy-local' : 'window.privacy-model', model };
   });
 
   private readonly input = viewChild(OrderInputComponent);
@@ -124,10 +114,7 @@ export class WindowComponent implements OnInit {
       next: (templates) => this.templates.set(templates),
       error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
     });
-    this.llmSettings.get().subscribe({
-      next: (settings) => this.settings.set(settings),
-      error: () => this.settings.set(null),
-    });
+    this.writingModel.get().subscribe((model) => this.settings.set(model));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((parameters) => {
       const id = parameters.get(ORDER_QUERY_PARAMETER);
       if (id !== this.orderId()) this.open(id);

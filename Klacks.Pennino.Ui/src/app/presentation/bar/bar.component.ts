@@ -35,7 +35,7 @@ import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { SessionService } from '../../application/session/session.service';
-import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, refusedFileName } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
@@ -68,7 +68,7 @@ export class BarComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
-  private readonly llmSettings = inject(LlmSettingsService);
+  private readonly writingModel = inject(WritingModelService);
   private readonly shell = inject(ShellSignalService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -214,10 +214,7 @@ export class BarComponent implements OnInit {
         this.errorKey.set(apiErrorKey(error));
       },
     });
-    this.llmSettings.get().subscribe({
-      next: (settings) => this.modelConfigured.set(settings.configured),
-      error: () => this.modelConfigured.set(false),
-    });
+    this.writingModel.get().subscribe((model) => this.modelConfigured.set(model.configured));
   }
 
   private follow(orderId: string): void {
