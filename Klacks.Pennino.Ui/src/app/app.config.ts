@@ -6,8 +6,8 @@
  * copies under the prefix pennino., errors as toasts), translations (the library texts merged with Pennino's static language file of
  * the chosen language, Pennino's texts win) and the start of theme and language. Inside a desktop shell window the microphone test of
  * the speech area gets the reset of the microphone permission (the shell does it); in a plain browser it has none. The hint that the
- * local speech service does not answer opens the speech settings (KC_SPEECH_SETTINGS_OPENER, SpeechSettingsOpenerService); it never
- * switches to a cloud model by itself. The first page waits until the language file is
+ * local speech service does not answer opens the speech settings (KC_SPEECH_SETTINGS_OPENER, SpeechSettingsOpenerService; the bar
+ * provides its own); it never switches to a cloud model by itself. The first page waits until the language file is
  * loaded; the server's values are loaded once the session is signed in.
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';

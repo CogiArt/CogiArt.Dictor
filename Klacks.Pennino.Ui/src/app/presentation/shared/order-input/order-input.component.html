@@ -11,7 +11,8 @@
            [kcHoldToTalk]="holdToTalk()" (talkStart)="speech.talk()" (talkEnd)="speech.endTalk()" (talkCancel)="speech.cancel()"
            (textRestored)="restoreText($event)" />
     @if (speech.localUnreachable()) {
-      <kc-speech-local-unreachable-hint class="order-input-unreachable order-input-unreachable-bar" id="order-input-local-unreachable" />
+      <kc-speech-local-unreachable-hint class="order-input-unreachable order-input-unreachable-bar" id="order-input-local-unreachable"
+                                        [title]="'speech.error.local-unreachable' | translate" />
     } @else if (speech.messageKey(); as key) {
       <span class="order-input-attach-error" id="order-input-speech-message" role="alert"
             [title]="key | translate: speech.messageParams()">{{ key | translate: speech.messageParams() }}</span>

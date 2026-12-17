@@ -146,9 +146,8 @@ input.order-input-line:disabled {
 .order-input-bar .order-input-unreachable-bar {
   flex: 0 1 45%;
   min-width: 0;
-  max-height: var(--controlHeight);
   margin: 0;
-  overflow-y: auto;
+  font-size: var(--fontSizeMicro);
   line-height: 1.2;
 }
 

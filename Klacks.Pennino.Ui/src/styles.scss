@@ -1,6 +1,7 @@
 // Pennino's own global styles. Bootstrap, the tokens, the eight colour themes and the shared controls come from Klacks.Common
 // (core/styles/kc-global.scss, listed before this file in angular.json); this file adds the fonts, the workplace page looks and the
-// transparent background of the bar window.
+// transparent background of the bar window, and the one-line layout of the library's local-unreachable hint inside the bar (its text
+// is clipped to the bar's height, the "choose model" button stays visible at the end; the whole text is the tooltip).
 
 @use "assets/standard-styles/standard-page.scss";
 
@@ -12,4 +13,20 @@
 html.pennino-bar-page,
 html.pennino-bar-page body {
   background: transparent;
+}
+
+.order-input-unreachable-bar .kc-speech-local-unreachable {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spaceXs);
+  max-height: var(--controlHeight);
+  margin: 0;
+  overflow: hidden;
+}
+
+.order-input-unreachable-bar .kc-speech-local-unreachable-choose {
+  flex: none;
+  align-self: center;
+  padding: 0;
+  font-size: var(--fontSizeMicro);
 }

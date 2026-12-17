@@ -225,7 +225,7 @@ question aloud (nothing else is read).
 `GET api/speech/status` → `200` `{ "engine": "LocalStt", "ready": true, "reason": null, "chosenModel": "Ready" }`; `reason` e.g.
 `Unreachable` while no Klacks.Stt answers at `Speech:LocalSttUrl`. Then the bar and the answer window show the library hint that the
 local speech service does not answer, with a "Modell wählen" button that opens the speech settings (`/settings#settings-speech`; from
-the bar in the shell the gear signal, settings at the top); nothing switches to a cloud model by itself.
+the bar in the shell what the gear does, settings at the top); nothing switches to a cloud model by itself.
 
 `POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
 `{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.

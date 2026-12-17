@@ -8,11 +8,13 @@ import { OrdersService } from '../../application/orders/orders.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
 import { fakeAudioCapture } from '../../testing/fake-audio-capture.testing';
+import { FakeSpeechApi, UNREADY_SPEECH } from '../../testing/fake-speech-api.testing';
 import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { BarComponent } from './bar.component';
@@ -50,7 +52,18 @@ describe('BarComponent', () => {
   const orders = { templates: vi.fn(), get: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
-  const shell = { close: vi.fn(), sent: vi.fn(), login: vi.fn(), toggleAnswer: vi.fn(), openSettings: vi.fn(), readyIfInShell: vi.fn(), dragIfInShell: vi.fn() };
+  const shell = {
+    close: vi.fn(),
+    sent: vi.fn(),
+    login: vi.fn(),
+    toggleAnswer: vi.fn(),
+    openSettings: vi.fn(),
+    readyIfInShell: vi.fn(),
+    dragIfInShell: vi.fn(),
+    inShellWindow: vi.fn(() => true),
+  };
+  const speechSettings = { open: vi.fn() };
+  let speechApi: FakeSpeechApi;
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = (selector: string): HTMLElement | null => element().querySelector(selector);
@@ -69,6 +82,7 @@ describe('BarComponent', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    shell.inShellWindow.mockReturnValue(true);
     localStorage.clear();
     state.set(null);
     checkFailed.set(false);
@@ -78,17 +92,19 @@ describe('BarComponent', () => {
     orders.templates.mockReturnValue(of([]));
     orders.get.mockReturnValue(of(orderOf()));
     llm.get.mockReturnValue(of({ configured: true, modelName: 'deepseek-chat', local: false }));
+    speechApi = new FakeSpeechApi();
     TestBed.configureTestingModule({
       imports: [BarComponent],
       providers: [
         englishTranslation(),
-        ...speechTesting(),
+        ...speechTesting(speechApi),
         { provide: AudioCaptureService, useValue: fakeAudioCapture() },
         { provide: SessionService, useValue: session },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
         { provide: WritingModelService, useValue: llm },
         { provide: ShellSignalService, useValue: shell },
+        { provide: SpeechSettingsOpenerService, useValue: speechSettings },
       ],
     });
     useEnglish();
@@ -225,6 +241,29 @@ describe('BarComponent', () => {
 
     expect(shell.openSettings).toHaveBeenCalledTimes(1);
     expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
+  });
+
+  it('opens the settings like the gear from the hint that the local speech service does not answer, inside the shell', async () => {
+    speechApi.statusValue = UNREADY_SPEECH;
+    await create();
+
+    query('#order-input-local-unreachable button')?.click();
+    fixture.detectChanges();
+
+    expect(shell.openSettings).toHaveBeenCalledTimes(1);
+    expect(speechSettings.open).not.toHaveBeenCalled();
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
+  });
+
+  it('opens the speech section of the settings from that hint in a plain browser, where the gear signal would end on the start page', async () => {
+    shell.inShellWindow.mockReturnValue(false);
+    speechApi.statusValue = UNREADY_SPEECH;
+    await create();
+
+    query('#order-input-local-unreachable button')?.click();
+
+    expect(speechSettings.open).toHaveBeenCalledTimes(1);
+    expect(shell.openSettings).not.toHaveBeenCalled();
   });
 
   it('toggles the answer window through the shell and flips its tooltip', async () => {

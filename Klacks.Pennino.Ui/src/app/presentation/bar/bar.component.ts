@@ -12,7 +12,9 @@
  * (it has its own close button); answerShown is what the bar last asked for or caused, so its tooltip can be one step behind. Without a session the bar shows a short sign-in
  * hint whose command opens the answer window on the sign-in page; the session is checked again when the bar gets the focus.
  * The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is transparent so that only the
- * rounded bar shows. When the shell loaded the page it reports ready at once (the shell shows the bar only then).
+ * rounded bar shows. When the shell loaded the page it reports ready at once (the shell shows the bar only then). The hint of
+ * Klacks.Common that the local speech service does not answer (KC_SPEECH_SETTINGS_OPENER, provided here) opens the settings like
+ * the gear inside a shell window (marking the answer window as shown) and the speech section of /settings in a plain browser.
  */
 import { DOCUMENT } from '@angular/common';
 import {
@@ -28,6 +30,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { KC_SPEECH_SETTINGS_OPENER } from '@klacks/common/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faAngleLeft, faComments, faGear, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -38,6 +41,7 @@ import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, refusedFileName } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
 import { OrderState } from '../../domain/models/orders/order-state.type';
@@ -51,9 +55,15 @@ const BAR_PAGE_CLASS = 'pennino-bar-page';
 const ESCAPE_KEY = 'Escape';
 const PRIMARY_BUTTON = 0;
 
+const barSpeechSettingsOpener = (): (() => void) => {
+  const bar = inject(BarComponent);
+  return () => bar.openSpeechSettings();
+};
+
 @Component({
   selector: 'app-bar',
   imports: [TranslateModule, FaIconComponent, IconCommandDirective, OrderInputComponent],
+  providers: [{ provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
   templateUrl: './bar.component.html',
   styleUrl: './bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +80,7 @@ export class BarComponent implements OnInit {
   private readonly posting = inject(OrderPostingService);
   private readonly writingModel = inject(WritingModelService);
   private readonly shell = inject(ShellSignalService);
+  private readonly speechSettings = inject(SpeechSettingsOpenerService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -161,6 +172,11 @@ export class BarComponent implements OnInit {
   openSettings(): void {
     this.answerShown.set(true);
     this.shell.openSettings();
+  }
+
+  openSpeechSettings(): void {
+    if (this.shell.inShellWindow()) this.openSettings();
+    else this.speechSettings.open();
   }
 
   signIn(): void {
