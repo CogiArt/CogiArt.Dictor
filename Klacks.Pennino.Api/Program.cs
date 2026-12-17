@@ -7,6 +7,7 @@ using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Infrastructure.Documents;
 using Klacks.Pennino.Api.Infrastructure.Llm;
+using Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Api.Infrastructure.Repositories;
@@ -26,6 +27,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.AllowInputFormatterExceptionMessages = false;
     });
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddPenninoRequestErrorHandling();
 builder.Services.AddMediator(typeof(Program).Assembly);
@@ -43,7 +45,12 @@ builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
 builder.Services.AddPenninoLlm();
-builder.Services.AddKlacksCommon<PenninoDbContext>(options => options.SupportedUiLanguages = PenninoUiLanguages.All);
+builder.Services.AddPenninoSpeechPorts();
+builder.Services.AddKlacksCommon<PenninoDbContext>(options =>
+{
+    options.SupportedUiLanguages = PenninoUiLanguages.All;
+    PenninoSpeechSettings.Bind(builder.Configuration, options.Speech);
+});
 
 var app = builder.Build();
 
@@ -69,5 +76,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapPenninoPreferences();
+app.MapPenninoSpeech();
 app.MapPenninoFallbacks(uiFiles);
 app.Run();
