@@ -3,6 +3,7 @@
 using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
@@ -12,7 +13,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Attachments;
 /// <summary>
 /// Reads an attachment in memory: kind by <see cref="AttachmentSniffer"/>, text by the extractor of the kind on a worker thread, which
 /// is given up after <see cref="AttachmentLimits.ExtractionTimeoutSeconds"/> (the extractors also check the cancellation between pages
-/// and paragraphs). Line ends become LF. Refusals: attachmentType (kind not allowed or content does not match the extension),
+/// and paragraphs). Line ends become LF; control characters other than tab and LF are removed (<see cref="SafeText"/>). Refusals: attachmentType (kind not allowed or content does not match the extension),
 /// attachmentTooLarge (over the file size or unpacked beyond the limits), attachmentUnreadable (damaged, encrypted, not text, too
 /// slow), attachmentEmpty (no text at all, for example a scanned PDF without text layer). Text over the wanted characters is cut and
 /// marked truncated. Nothing is written to disk and nothing is logged.
@@ -53,14 +54,14 @@ public sealed class AttachmentReader : IAttachmentReader
             return AttachmentReadResult.Refused(ErrorCodes.AttachmentUnreadable);
         }
 
-        text = text.ReplaceLineEndings(NewLine).Trim();
+        text = SafeText.WithoutControlCharacters(text.ReplaceLineEndings(NewLine)).Trim();
         if (text.Length == 0)
         {
             return AttachmentReadResult.Refused(ErrorCodes.AttachmentEmpty);
         }
 
         var cut = text.Length > maxChars;
-        return new AttachmentReadResult(kind, cut ? text[..maxChars] : text, cut || pagesCut, null);
+        return new AttachmentReadResult(kind, SafeText.Cut(text, maxChars), cut || pagesCut, null);
     }
 
     private static (string Text, bool PagesCut) Extract(AttachmentKind kind, byte[] bytes, int maxChars, CancellationToken cancellationToken) =>

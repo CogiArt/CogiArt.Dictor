@@ -11,7 +11,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
 /// Takes the attachments of one owner message: checks count and size, reads every file in memory (kind by content, text bounded),
-/// shares the character budget of the message among the files in their order (later text is cut and marked), and only after the
+/// shares the character budget of the message among the files in their order (later text is cut and marked), removes control
+/// characters from the text whatever reader made it (the database refuses NUL), and only after the
 /// round went through writes the bytes to the file store under keys the store makes. Files of a round that was not stored are deleted
 /// again. Names and texts of attachments are never logged.
 /// </summary>
@@ -47,7 +48,8 @@ public sealed class AttachmentIntake(IAttachmentReader reader, IFileStore files,
                 return Outcome<IReadOnlyList<PendingAttachment>>.Fail(error, name);
             }
 
-            budget -= read.Text.Length;
+            var text = SafeText.WithoutControlCharacters(read.Text);
+            budget -= text.Length;
             pending.Add(new PendingAttachment(
                 new OrderAttachment
                 {
@@ -56,7 +58,7 @@ public sealed class AttachmentIntake(IAttachmentReader reader, IFileStore files,
                     FileName = name,
                     Kind = read.Kind!.Value,
                     SizeBytes = upload.Bytes.Length,
-                    Text = read.Text,
+                    Text = text,
                     Truncated = read.Truncated,
                     CreatedUtc = nowUtc,
                 },

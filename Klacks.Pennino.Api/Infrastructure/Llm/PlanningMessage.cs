@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
 
@@ -97,7 +98,7 @@ public static partial class PlanningMessage
         {
             var text = Clean(attachments[index].Text);
             var cut = attachments[index].Truncated || text.Length > budget;
-            texts[index] = (text.Length > budget ? text[..Math.Max(budget, 0)] : text, cut);
+            texts[index] = (SafeText.Cut(text, budget), cut);
             budget -= texts[index].Text.Length;
         }
 

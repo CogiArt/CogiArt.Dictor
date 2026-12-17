@@ -21,7 +21,7 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// Orders and revisions with attachments through multipart/form-data against the test database and a fake model: the text goes to
 /// the model in its data block, the files lie in the file store under server names, refusals store nothing and leave no files. The
-/// in-memory test server does not apply the request size limit (Kestrel answers 413; checked live), here the form limit answers 400.
+/// in-memory test server does not apply the request size limit, so the 413 of a body over 51 MB is checked live only.
 /// </summary>
 [TestFixture]
 public class AttachmentApiTests
@@ -130,17 +130,15 @@ public class AttachmentApiTests
     }
 
     [Test]
-    public async Task A_body_over_the_multipart_limit_is_refused_and_stores_nothing()
+    public async Task Text_with_a_nul_character_from_an_extractor_is_stored_without_it()
     {
         var provider = new ScriptedLlmProvider(PlanAnswers.Offer);
-        using var client = await SignedInAsync(provider);
-        var big = new byte[AttachmentLimits.MaxFileBytes];
-        var files = Enumerable.Range(1, AttachmentLimits.MaxFilesPerMessage + 1).Select(number => ($"n{number}.txt", big)).ToArray();
+        using var client = await SignedInAsync(provider, new StubAttachmentReader("Beratung\0stag\u0001 1200"));
 
-        var response = await PostOrderAsync(client, OrderText, files);
+        var turn = await OrderApi.TurnAsync(await PostOrderAsync(client, OrderText, ("alt.pdf", AttachmentFixtures.Pdf("x"))));
 
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.RequestEntityTooLarge, HttpStatusCode.BadRequest);
-        await NothingStoredAsync(client, provider);
+        turn.GetProperty("attachments").GetArrayLength().ShouldBe(1);
+        provider.Requests.Single().Message.ShouldContain("Beratungstag 1200");
     }
 
     [Test]
@@ -221,13 +219,19 @@ public class AttachmentApiTests
         return form;
     }
 
-    private async Task<HttpClient> SignedInAsync(ILLMProvider provider)
+    private async Task<HttpClient> SignedInAsync(ILLMProvider provider, IAttachmentReader? reader = null)
     {
         _factory = new PenninoApiFactory(services: services =>
         {
             OrderApi.Preview(new StubPreviewConverter())(services);
             services.RemoveAll<ILlmProviderFactory>();
             services.AddSingleton<ILlmProviderFactory>(new FakeLlmProviderFactory(provider));
+            if (reader is not null)
+            {
+                services.RemoveAll<IAttachmentReader>();
+                services.AddSingleton(reader);
+            }
+
         });
         return await _factory.CreateSignedInClientAsync();
     }
