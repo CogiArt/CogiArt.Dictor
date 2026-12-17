@@ -5,8 +5,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
-using Klacks.Pennino.Api.Domain.Enums;
 
 namespace Klacks.Pennino.Api.Application.Mcp;
 
@@ -14,13 +14,16 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// Runs one call of the five MCP tools for a signed-in token. Arguments are read strictly (<see cref="McpArguments"/>). The token's
 /// visibility is checked here for every path before anything else runs: list and read get the filter, and a revision first reads the
 /// order with it, so an order the token may not see answers notFound like an unknown one. The writing tools start a job
-/// (<see cref="McpWritingJobs"/>) and wait a bounded time for it; get_writing_result finds only the token's own jobs. Every success is
+/// (<see cref="McpWritingJobs"/>) and wait a bounded time for it; an empty instruction is refused before the start, so it costs no
+/// writing budget. Before a finished round is answered, the token is checked again: after a revocation the call answers tokenRevoked
+/// instead of the draft. get_writing_result finds only the token's own jobs. Every success is
 /// put into the untrusted frame and cut to the result limit; a refusal is <c>{"code": ..., "reason": ...}</c> (plus the running
 /// <c>jobId</c> for busy). An unknown tool name answers null. Nothing is logged here.
 /// </summary>
 /// <param name="gateway">The only way into the application</param>
 /// <param name="jobs">The writing jobs</param>
-public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs jobs)
+/// <param name="origins">Checks that the token is still active before a finished round is answered</param>
+public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs jobs, ToolOriginCheck origins)
 {
     private const string CodeKey = "code";
     private const string ReasonKey = "reason";
@@ -57,6 +60,11 @@ public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs j
             return Refused(McpErrorCodes.InvalidInput);
         }
 
+        if (string.IsNullOrWhiteSpace(instruction))
+        {
+            return Refused(ErrorCodes.EmptyText);
+        }
+
         return await StartAsync(
             caller, (jobGateway, token) => jobGateway.CreateAsync(instruction!, verbatim, template, caller.Origin, token), cancellationToken);
     }
@@ -68,6 +76,11 @@ public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs j
             || !args.TryString(McpToolCatalog.InstructionArgument, true, OrderLimits.OwnerTextMaxLength, out var instruction))
         {
             return Refused(McpErrorCodes.InvalidInput);
+        }
+
+        if (string.IsNullOrWhiteSpace(instruction))
+        {
+            return Refused(ErrorCodes.EmptyText);
         }
 
         if (await gateway.GetOrderAsync(orderId!.Value, caller.CreatedViaFilter, cancellationToken) is null)
@@ -87,7 +100,7 @@ public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs j
         }
 
         var job = jobs.Find(caller.TokenId, jobId!.Value);
-        return job is null ? Refused(McpErrorCodes.UnknownJob) : await AnswerAsync(job, cancellationToken);
+        return job is null ? Refused(McpErrorCodes.UnknownJob) : await AnswerAsync(caller, job, cancellationToken);
     }
 
     private async Task<McpToolResult> ListAsync(McpCaller caller, McpArguments args, CancellationToken cancellationToken)
@@ -100,10 +113,7 @@ public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs j
             return Refused(McpErrorCodes.InvalidInput);
         }
 
-        var all = state == McpToolCatalog.StateAll;
-        var orders = (await gateway.ListAsync(caller.CreatedViaFilter, cancellationToken))
-            .Where(order => all || order.State != OrderState.Released)
-            .Take(limit)
+        var orders = (await gateway.ListAsync(caller.CreatedViaFilter, state == McpToolCatalog.StateAll, limit, cancellationToken))
             .Select(order => (JsonNode?)McpViews.Summary(order))
             .ToArray();
         return Ok(new JsonArray(orders));
@@ -143,10 +153,10 @@ public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs j
             return Refused(start.ErrorCode!, runningJobId: start.RunningJobId);
         }
 
-        return await AnswerAsync(job, cancellationToken);
+        return await AnswerAsync(caller, job, cancellationToken);
     }
 
-    private async Task<McpToolResult> AnswerAsync(McpWritingJob job, CancellationToken cancellationToken)
+    private async Task<McpToolResult> AnswerAsync(McpCaller caller, McpWritingJob job, CancellationToken cancellationToken)
     {
         if (!await jobs.WaitAsync(job, cancellationToken))
         {
@@ -154,6 +164,11 @@ public sealed class McpToolCallHandler(McpDraftGateway gateway, McpWritingJobs j
         }
 
         var outcome = await job.Completion;
+        if (!await origins.IsStillAllowedAsync(caller.Origin, cancellationToken))
+        {
+            return Refused(ErrorCodes.TokenRevoked);
+        }
+
         return outcome.Succeeded ? Ok(McpViews.Done(outcome.Value!)) : Refused(outcome.ErrorCode!, outcome.Reason);
     }
 

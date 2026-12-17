@@ -16,14 +16,22 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// files and stores order, messages, attachments and draft in one save; when the save fails all new files are deleted again. Nothing
 /// is stored when the round fails (noModel, modelFailed) or an attachment is refused. A verbatim order needs a template that allows
 /// verbatim text (else unknownTemplate) and takes no attachments (attachmentsNeedModel); a template key of a model order must be known.
+/// An order an external AI tool sent is stored only while the tool's token is still active, checked right before the save; a revoked
+/// token gives tokenRevoked and the new files are deleted.
 /// </summary>
 /// <param name="orders">Stores the order</param>
 /// <param name="rounds">Runs the round</param>
 /// <param name="attachments">Reads, stores and deletes the attachments</param>
 /// <param name="pipeline">Deletes the files of a draft that was not stored</param>
 /// <param name="time">The creation time</param>
+/// <param name="origins">Checks the token of an order a tool sent</param>
 public sealed class CreateOrderCommandHandler(
-    IOrderRepository orders, OrderRoundService rounds, AttachmentIntake attachments, DraftPipeline pipeline, TimeProvider time)
+    IOrderRepository orders,
+    OrderRoundService rounds,
+    AttachmentIntake attachments,
+    DraftPipeline pipeline,
+    TimeProvider time,
+    ToolOriginCheck origins)
     : IRequestHandler<CreateOrderCommand, Outcome<OrderTurnResponse>>
 {
     private const int FirstRound = 1;
@@ -81,20 +89,30 @@ public sealed class CreateOrderCommandHandler(
         var messages = OrderTurns.Apply(order, result, request.Text, request.Via, nowUtc);
         try
         {
+            if (!await origins.IsStillAllowedAsync(request.Via, cancellationToken))
+            {
+                DeleteFiles(result, pending);
+                return Outcome<OrderTurnResponse>.Fail(ErrorCodes.TokenRevoked);
+            }
+
             await attachments.StoreAsync(pending, cancellationToken);
             await orders.AddAsync(order, messages, pending.Select(item => item.Attachment).ToList(), result.Draft, cancellationToken);
         }
         catch
         {
-            attachments.Delete(pending);
-            if (result.Draft is { } built)
-            {
-                pipeline.DeleteFiles(built);
-            }
-
+            DeleteFiles(result, pending);
             throw;
         }
 
         return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, FirstRound, result, pending));
+    }
+
+    private void DeleteFiles(RoundResult result, IReadOnlyList<PendingAttachment> pending)
+    {
+        attachments.Delete(pending);
+        if (result.Draft is { } built)
+        {
+            pipeline.DeleteFiles(built);
+        }
     }
 }

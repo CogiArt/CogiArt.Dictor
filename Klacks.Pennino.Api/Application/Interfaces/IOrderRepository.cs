@@ -34,7 +34,9 @@ public interface IOrderRepository
 
     Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<List<Order>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>The orders the filter names, newest first; filter and limit run in the query.</summary>
+    /// <param name="filter">Token, state and limit of the list</param>
+    Task<List<Order>> ListAsync(OrderListFilter filter, CancellationToken cancellationToken);
 
     Task<List<OrderMessage>> ListMessagesAsync(Guid orderId, CancellationToken cancellationToken);
 

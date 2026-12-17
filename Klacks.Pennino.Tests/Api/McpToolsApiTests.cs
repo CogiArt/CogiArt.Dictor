@@ -17,8 +17,9 @@ namespace Klacks.Pennino.Tests.Api;
 /// The five MCP tools against the test database through the SDK client, with a fake model: both protocol eras list exactly the five
 /// tools; a verbatim and a model draft; a question answered by revise_draft; a slow round answers working and then done through
 /// get_writing_result; reading a draft gives text and fields but never its hash, size, filing or preview; the visibility of a token;
-/// the origin marker in the owner's API; the refusals busy, writeLimit, unknownJob, notFound, orderReleased and invalidInput; and an
-/// unknown tool name (release_draft, discard_draft, download) is a protocol error.
+/// the origin marker in the owner's API; the refusals busy, writeLimit, unknownJob, notFound, orderReleased and invalidInput; an
+/// unknown tool name (release_draft, discard_draft, download) is a protocol error; each tool carries its read-only, destructive and
+/// open-world hints; the list filters by token and state before its limit; and blank instructions cost no writing budget.
 /// </summary>
 [TestFixture]
 public class McpToolsApiTests
@@ -50,8 +51,71 @@ public class McpToolsApiTests
         client.ServerCapabilities.Tools.ShouldNotBeNull();
         client.ServerCapabilities.Resources.ShouldBeNull();
         client.ServerCapabilities.Prompts.ShouldBeNull();
-        tools.Single(tool => tool.Name == McpToolNames.ListDrafts).ProtocolTool.Annotations!.ReadOnlyHint.ShouldBe(true);
-        tools.Single(tool => tool.Name == McpToolNames.CreateDraft).ProtocolTool.Annotations!.DestructiveHint.ShouldBe(false);
+    }
+
+    [TestCase("create_draft", false, false, true)]
+    [TestCase("revise_draft", false, true, true)]
+    [TestCase("get_writing_result", true, false, false)]
+    [TestCase("list_drafts", true, false, false)]
+    [TestCase("get_draft", true, false, false)]
+    public async Task Each_tool_carries_its_annotations(string name, bool readOnly, bool destructive, bool openWorld)
+    {
+        var owner = await StartAsync();
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+
+        var annotations = (await client.ListToolsAsync()).Single(tool => tool.Name == name).ProtocolTool.Annotations!;
+
+        annotations.ReadOnlyHint.ShouldBe(readOnly);
+        annotations.DestructiveHint.ShouldBe(destructive);
+        annotations.OpenWorldHint.ShouldBe(openWorld);
+    }
+
+    [Test]
+    public async Task The_list_filters_by_token_and_state_before_the_limit()
+    {
+        var owner = await StartAsync();
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+        var older = await CreateVerbatimAsync(client, "Älter.");
+        var released = await CreateVerbatimAsync(client, "Freigegeben.");
+        var draft = await OrderApi.GetJsonAsync(owner, OrderApi.DraftsPath + released.GetProperty("draft").GetProperty("draftId").GetString());
+        (await OrderApi.ReleaseAsync(owner, draft.Id(), draft.Text("sha256"))).IsSuccessStatusCode.ShouldBeTrue();
+        await OrderApi.PostOrderAsync(owner, "Aus der Oberfläche, am neusten.");
+
+        var (_, open) = await McpApi.CallAsync(client, McpToolNames.ListDrafts, Args(("limit", 1)));
+        var (_, all) = await McpApi.CallAsync(client, McpToolNames.ListDrafts, Args(("state", "all"), ("limit", 1)));
+
+        open.GetArrayLength().ShouldBe(1);
+        open[0].GetProperty("orderId").GetString().ShouldBe(older.GetProperty("orderId").GetString());
+        all.GetArrayLength().ShouldBe(1);
+        all[0].GetProperty("orderId").GetString().ShouldBe(released.GetProperty("orderId").GetString());
+    }
+
+    [Test]
+    public async Task Empty_instructions_cost_no_writing_budget()
+    {
+        var owner = await StartAsync(limits: new McpWritingLimits(ShortWait, TimeSpan.FromMinutes(30), 1, TimeSpan.FromHours(1), 1, 2));
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+
+        for (var call = 0; call < 3; call++)
+        {
+            (await McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(("instruction", "  "), ("template", "note"), ("verbatim", true))))
+                .Json.GetProperty("code").GetString().ShouldBe("emptyText");
+            (await McpApi.CallAsync(client, McpToolNames.ReviseDraft, Args(("orderId", Guid.NewGuid().ToString()), ("instruction", " "))))
+                .Json.GetProperty("code").GetString().ShouldBe("emptyText");
+        }
+
+        (await CreateVerbatimAsync(client, "Jetzt mit Text.")).GetProperty("orderId").GetString().ShouldNotBeNull();
+    }
+
+    private static async Task<JsonElement> CreateVerbatimAsync(ModelContextProtocol.Client.McpClient client, string text)
+    {
+        var (isError, created) = await McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(
+            ("instruction", text), ("template", "note"), ("verbatim", true)));
+        isError.ShouldBeFalse(created.ToString());
+        return created.GetProperty("turn");
     }
 
     [TestCase("release_draft")]

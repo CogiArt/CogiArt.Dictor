@@ -30,8 +30,11 @@ public sealed class McpDraftGateway(IMediator mediator)
         mediator.Send(new ReviseOrderCommand(orderId, instruction, [], via), cancellationToken);
 
     /// <param name="createdVia">Only orders created with this token; null for all</param>
-    public Task<IReadOnlyList<OrderSummaryResponse>> ListAsync(Guid? createdVia, CancellationToken cancellationToken) =>
-        mediator.Send(new GetOrdersQuery(createdVia), cancellationToken);
+    /// <param name="includeReleased">False to leave out released orders</param>
+    /// <param name="limit">The most orders, newest first</param>
+    public Task<IReadOnlyList<OrderSummaryResponse>> ListAsync(
+        Guid? createdVia, bool includeReleased, int limit, CancellationToken cancellationToken) =>
+        mediator.Send(new GetOrdersQuery(createdVia, includeReleased, limit), cancellationToken);
 
     /// <param name="orderId">The order</param>
     /// <param name="createdVia">Only an order created with this token; null for any</param>

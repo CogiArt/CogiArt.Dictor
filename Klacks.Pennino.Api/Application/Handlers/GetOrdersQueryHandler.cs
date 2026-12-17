@@ -12,8 +12,9 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
 /// Lists the orders, newest first, each with its latest draft, the origin marker of its first owner text and, while it awaits an
-/// answer, Pennino's question of the current round. With <see cref="GetOrdersQuery.CreatedViaTokenId"/> only the orders whose first
-/// owner text came over MCP with that token are listed.
+/// answer, Pennino's question of the current round. The token filter (<see cref="GetOrdersQuery.CreatedViaTokenId"/>: only the orders
+/// whose first owner text came over MCP with that token), the state filter and the limit run in the database query, so a token never
+/// loads orders it may not see.
 /// </summary>
 /// <param name="orders">Reads the orders and their first texts and questions</param>
 /// <param name="drafts">Reads the latest drafts</param>
@@ -24,15 +25,11 @@ public sealed class GetOrdersQueryHandler(IOrderRepository orders, IDraftReposit
 
     public async Task<IReadOnlyList<OrderSummaryResponse>> Handle(GetOrdersQuery request, CancellationToken cancellationToken)
     {
-        var list = await orders.ListAsync(cancellationToken);
-        var messages = await orders.ListSummaryMessagesAsync(list.Select(order => order.Id).ToList(), cancellationToken);
+        var visible = await orders.ListAsync(new OrderListFilter(request.CreatedViaTokenId, request.IncludeReleased, request.Limit), cancellationToken);
+        var messages = await orders.ListSummaryMessagesAsync(visible.Select(order => order.Id).ToList(), cancellationToken);
         var openings = messages
             .Where(message => message.Round == FirstRound && message.Author == MessageAuthor.Owner)
             .ToDictionary(message => message.OrderId);
-        var visible = list
-            .Where(order => request.CreatedViaTokenId is not { } tokenId
-                || (openings.TryGetValue(order.Id, out var opening) && opening.ViaTokenId == tokenId))
-            .ToList();
         var latest = await drafts.LatestByOrderAsync(visible.Select(order => order.Id).ToList(), cancellationToken);
         return visible
             .Select(order => OrderResponses.ToSummary(

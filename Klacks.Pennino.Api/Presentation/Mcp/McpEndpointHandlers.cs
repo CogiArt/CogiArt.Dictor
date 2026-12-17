@@ -57,7 +57,7 @@ public sealed class McpEndpointHandlers(McpToolCallHandler calls, ILogger<McpEnd
         Annotations = new ToolAnnotations
         {
             ReadOnlyHint = descriptor.ReadOnly,
-            DestructiveHint = false,
+            DestructiveHint = descriptor.Destructive,
             OpenWorldHint = descriptor.OpenWorld,
         },
     };

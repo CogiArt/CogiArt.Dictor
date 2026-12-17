@@ -23,6 +23,11 @@ public interface IMcpTokenRepository
     /// <param name="nowUtc">The moment the expiry is checked against</param>
     Task<McpAccessToken?> FindActiveByHashAsync(string tokenHash, DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <summary>True when the token with this id is active at <paramref name="nowUtc"/> (<see cref="McpAccessToken.ActiveAt"/>).</summary>
+    /// <param name="id">The token id</param>
+    /// <param name="nowUtc">The moment the expiry is checked against</param>
+    Task<bool> IsActiveAsync(Guid id, DateTime nowUtc, CancellationToken cancellationToken);
+
     /// <summary>
     /// Writes <paramref name="usedUtc"/> as the last use of the token, but only when it was never used or last used before
     /// <paramref name="touchedBeforeUtc"/>, so a burst of calls writes the row at most once per interval.

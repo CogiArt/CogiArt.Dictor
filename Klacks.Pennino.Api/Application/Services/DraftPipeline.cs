@@ -15,6 +15,7 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// validated and converted into a PDF preview (a failed preview leaves a draft without preview; the Word file is still made). An
 /// Excel template is rendered from its checked sheets (the server computes the totals) and previewed the same way; it has no body. A
 /// Markdown template stores the normalised UTF-8 text itself (<see cref="MarkdownFile"/>), without LibreOffice and without preview.
+/// When the preview step ends in a cancellation or any failure other than a refused conversion, the files stored so far are deleted.
 /// Nothing is written to the database here.
 /// </summary>
 /// <param name="contentBuilder">Turns a Word plan into letter content</param>
@@ -95,6 +96,11 @@ public sealed class DraftPipeline(
         catch (PreviewConversionException exception)
         {
             logger.LogWarning("The preview of a draft could not be made: {Reason}", exception.Message);
+        }
+        catch
+        {
+            DeleteFiles(new BuiltDraft(draft, stored));
+            throw;
         }
 
         return new BuiltDraft(draft, stored);

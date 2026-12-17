@@ -114,8 +114,23 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
     public Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Orders.AsNoTracking().FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
 
-    public Task<List<Order>> ListAsync(CancellationToken cancellationToken) =>
-        context.Orders.AsNoTracking().OrderByDescending(order => order.CreatedUtc).ThenBy(order => order.Id).ToListAsync(cancellationToken);
+    public Task<List<Order>> ListAsync(OrderListFilter filter, CancellationToken cancellationToken)
+    {
+        var query = context.Orders.AsNoTracking();
+        if (filter.CreatedViaTokenId is { } tokenId)
+        {
+            query = query.Where(order => context.OrderMessages.Any(message => message.OrderId == order.Id
+                && message.Round == FirstRound && message.Author == MessageAuthor.Owner && message.ViaTokenId == tokenId));
+        }
+
+        if (!filter.IncludeReleased)
+        {
+            query = query.Where(order => order.State != OrderState.Released);
+        }
+
+        query = query.OrderByDescending(order => order.CreatedUtc).ThenBy(order => order.Id);
+        return (filter.Limit is { } limit ? query.Take(limit) : query).ToListAsync(cancellationToken);
+    }
 
     public Task<List<OrderMessage>> ListMessagesAsync(Guid orderId, CancellationToken cancellationToken) =>
         context.OrderMessages.AsNoTracking()

@@ -19,6 +19,7 @@ internal static class McpApi
     internal const string McpPath = "/mcp";
     internal const string ModernProtocolVersion = "2026-07-28";
     internal const string LegacyProtocolVersion = "2025-06-18";
+    internal const string ListBody = """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}""";
 
     private const string EndpointUrl = "http://localhost/mcp";
     private const string AuthorizationHeader = "Authorization";

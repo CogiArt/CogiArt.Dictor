@@ -14,8 +14,9 @@ namespace Klacks.Pennino.Tests.Mcp;
 /// <summary>
 /// The writing jobs of the MCP tools without a server: the bounded wait answers working while a job runs and done after it, a second
 /// job of a token is busy with the running job's id, the process limit holds across tokens, the budget gives writeLimit, a job is
-/// found only by its own token and only for the retention time, an exception ends a job with the code failed, and the application's
-/// shutdown cancels a running job.
+/// found only by its own token and only for the retention time, an exception ends a job with the code failed, the application's
+/// shutdown cancels a running job, and cancelling a token's jobs (after a revocation) stops only that token's running job and leaves a
+/// finished job untouched.
 /// </summary>
 [TestFixture]
 public class McpWritingJobsTests
@@ -135,6 +136,29 @@ public class McpWritingJobsTests
         _lifetime.StopApplication();
 
         (await job.Completion).ErrorCode.ShouldBe(McpErrorCodes.Failed);
+    }
+
+    [Test]
+    public async Task Cancelling_a_tokens_jobs_stops_its_running_job_only()
+    {
+        var jobs = Jobs();
+        var finished = jobs.TryStart(SecondToken, (_, _) => Task.FromResult(Outcome<OrderTurnResponse>.Ok(Turn()))).Job!;
+        await finished.Completion;
+        var other = new TaskCompletionSource<Outcome<OrderTurnResponse>>();
+        var running = jobs.TryStart(FirstToken, async (_, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return Outcome<OrderTurnResponse>.Ok(Turn());
+        }).Job!;
+        var untouched = jobs.TryStart(SecondToken, (_, token) => other.Task.WaitAsync(token)).Job!;
+
+        jobs.CancelFor(FirstToken);
+        finished.Cancel();
+
+        (await running.Completion).ErrorCode.ShouldBe(McpErrorCodes.Failed);
+        (await finished.Completion).Succeeded.ShouldBeTrue();
+        other.SetResult(Outcome<OrderTurnResponse>.Ok(Turn()));
+        (await untouched.Completion).Succeeded.ShouldBeTrue();
     }
 
     private McpWritingJobs Jobs(TimeSpan? wait = null, McpWritingLimits? limits = null)

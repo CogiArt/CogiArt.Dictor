@@ -16,6 +16,8 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// files and stores the round as the next one while the order is not released and still at the round that was read (else
 /// orderReleased or roundConflict; new files are deleted then). A new draft supersedes the draft awaiting release so far in the same
 /// transaction, and its files are deleted from disk after the commit (<see cref="DroppedDraftFiles"/>); a question leaves it releasable.
+/// A round an external AI tool sent is stored only while the tool's token is still active, checked right before the save; a revoked
+/// token gives tokenRevoked, the new files are deleted and the draft awaiting release stays as it is, files included.
 /// </summary>
 /// <param name="orders">Reads the order and its messages, stores the round</param>
 /// <param name="drafts">Reads the latest draft</param>
@@ -24,6 +26,7 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// <param name="pipeline">Deletes the files of a draft that was not stored</param>
 /// <param name="time">The time of the messages</param>
 /// <param name="dropped">Deletes the files of superseded drafts</param>
+/// <param name="origins">Checks the token of a round a tool sent</param>
 public sealed class ReviseOrderCommandHandler(
     IOrderRepository orders,
     IDraftRepository drafts,
@@ -31,7 +34,8 @@ public sealed class ReviseOrderCommandHandler(
     AttachmentIntake attachments,
     DraftPipeline pipeline,
     TimeProvider time,
-    DroppedDraftFiles dropped)
+    DroppedDraftFiles dropped,
+    ToolOriginCheck origins)
     : IRequestHandler<ReviseOrderCommand, Outcome<OrderTurnResponse>>
 {
     public async Task<Outcome<OrderTurnResponse>> Handle(ReviseOrderCommand request, CancellationToken cancellationToken)
@@ -80,6 +84,12 @@ public sealed class ReviseOrderCommandHandler(
         RoundAddResult added;
         try
         {
+            if (!await origins.IsStillAllowedAsync(request.Via, cancellationToken))
+            {
+                DeleteFiles(result, pending);
+                return Outcome<OrderTurnResponse>.Fail(ErrorCodes.TokenRevoked);
+            }
+
             await attachments.StoreAsync(pending, cancellationToken);
             added = await orders.TryAddRoundAsync(
                 order, readRound, messages, pending.Select(item => item.Attachment).ToList(), result.Draft, cancellationToken);

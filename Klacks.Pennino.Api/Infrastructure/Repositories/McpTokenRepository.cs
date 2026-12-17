@@ -38,6 +38,9 @@ public sealed class McpTokenRepository(PenninoDbContext context) : IMcpTokenRepo
             .Where(McpAccessToken.ActiveAt(nowUtc))
             .FirstOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);
 
+    public Task<bool> IsActiveAsync(Guid id, DateTime nowUtc, CancellationToken cancellationToken) =>
+        context.McpAccessTokens.AsNoTracking().Where(McpAccessToken.ActiveAt(nowUtc)).AnyAsync(token => token.Id == id, cancellationToken);
+
     public async Task TouchLastUsedAsync(Guid id, DateTime usedUtc, DateTime touchedBeforeUtc, CancellationToken cancellationToken) =>
         await context.McpAccessTokens
             .Where(token => token.Id == id && (token.LastUsedUtc == null || token.LastUsedUtc < touchedBeforeUtc))

@@ -11,5 +11,7 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// <param name="Description">What the tool does</param>
 /// <param name="InputSchema">The JSON schema of its arguments</param>
 /// <param name="ReadOnly">True when the tool changes nothing</param>
+/// <param name="Destructive">True when the tool may replace or delete something that exists (a draft and its files)</param>
 /// <param name="OpenWorld">True when the tool calls the configured model</param>
-public sealed record McpToolDescriptor(string Name, string Description, JsonElement InputSchema, bool ReadOnly, bool OpenWorld);
+public sealed record McpToolDescriptor(
+    string Name, string Description, JsonElement InputSchema, bool ReadOnly, bool Destructive, bool OpenWorld);

@@ -6,7 +6,8 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 
 /// <summary>
 /// The five MCP tools with their descriptions and argument schemas (no other property is accepted). Every token sees the same tools.
-/// The writing tools are not read-only and call the configured model (open world), but never destroy anything; the reading tools are
+/// The writing tools are not read-only and call the configured model (open world); create_draft only adds an order, revise_draft is
+/// destructive because its new draft replaces the draft awaiting release and deletes that draft's files. The reading tools are
 /// read-only.
 /// </summary>
 public static class McpToolCatalog
@@ -53,11 +54,11 @@ public static class McpToolCatalog
 
     public static IReadOnlyList<McpToolDescriptor> All { get; } =
     [
-        new(McpToolNames.CreateDraft, McpServerTexts.CreateDraftDescription, Schema(CreateDraftSchema), ReadOnly: false, OpenWorld: true),
-        new(McpToolNames.ReviseDraft, McpServerTexts.ReviseDraftDescription, Schema(ReviseDraftSchema), ReadOnly: false, OpenWorld: true),
-        new(McpToolNames.GetWritingResult, McpServerTexts.GetWritingResultDescription, Schema(GetWritingResultSchema), ReadOnly: true, OpenWorld: false),
-        new(McpToolNames.ListDrafts, McpServerTexts.ListDraftsDescription, Schema(ListDraftsSchema), ReadOnly: true, OpenWorld: false),
-        new(McpToolNames.GetDraft, McpServerTexts.GetDraftDescription, Schema(GetDraftSchema), ReadOnly: true, OpenWorld: false),
+        new(McpToolNames.CreateDraft, McpServerTexts.CreateDraftDescription, Schema(CreateDraftSchema), ReadOnly: false, Destructive: false, OpenWorld: true),
+        new(McpToolNames.ReviseDraft, McpServerTexts.ReviseDraftDescription, Schema(ReviseDraftSchema), ReadOnly: false, Destructive: true, OpenWorld: true),
+        new(McpToolNames.GetWritingResult, McpServerTexts.GetWritingResultDescription, Schema(GetWritingResultSchema), ReadOnly: true, Destructive: false, OpenWorld: false),
+        new(McpToolNames.ListDrafts, McpServerTexts.ListDraftsDescription, Schema(ListDraftsSchema), ReadOnly: true, Destructive: false, OpenWorld: false),
+        new(McpToolNames.GetDraft, McpServerTexts.GetDraftDescription, Schema(GetDraftSchema), ReadOnly: true, Destructive: false, OpenWorld: false),
     ];
 
     private static JsonElement Schema(string json) => JsonDocument.Parse(json).RootElement.Clone();

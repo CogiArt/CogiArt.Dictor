@@ -28,4 +28,5 @@ public static class ErrorCodes
     public const string AttachmentBusy = "attachmentBusy";
     public const string LabelInvalid = "labelInvalid";
     public const string TooManyTokens = "tooManyTokens";
+    public const string TokenRevoked = "tokenRevoked";
 }
