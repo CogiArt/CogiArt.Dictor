@@ -113,6 +113,29 @@ impl SettingsStore {
         }
     }
 
+    /// The window at the saved circle position now sits on a monitor with this scale (Windows reports a scale change after
+    /// the move that crossed monitors); a position elsewhere is left alone.
+    pub fn correct_circle_scale(self: &Arc<Self>, x: i32, y: i32, scale: f64) {
+        let changed = {
+            let mut settings = self.lock();
+            correct_scale(&mut settings.circle_position, x, y, scale)
+        };
+        if changed {
+            self.save_later();
+        }
+    }
+
+    /// Like `correct_circle_scale`, for the bar.
+    pub fn correct_bar_scale(self: &Arc<Self>, x: i32, y: i32, scale: f64) {
+        let changed = {
+            let mut settings = self.lock();
+            correct_scale(&mut settings.bar_position, x, y, scale)
+        };
+        if changed {
+            self.save_later();
+        }
+    }
+
     fn save_later(self: &Arc<Self>) {
         let generation = self.save_generation.fetch_add(1, Ordering::SeqCst) + 1;
         let store = Arc::clone(self);
@@ -142,6 +165,16 @@ impl SettingsStore {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, ShellSettings> {
         self.settings.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+fn correct_scale(saved: &mut Option<SavedPosition>, x: i32, y: i32, scale: f64) -> bool {
+    match saved {
+        Some(position) if position.x == x && position.y == y && position.scale != Some(scale) => {
+            position.scale = Some(scale);
+            true
+        }
+        _ => false,
     }
 }
 
@@ -189,5 +222,14 @@ mod tests {
         assert_eq!(reloaded.circle_position(), Some(SavedPosition { x: 1, y: 2, scale: Some(2.0) }));
         assert_eq!(reloaded.bar_position(), Some(SavedPosition { x: -300, y: 400, scale: Some(1.0) }));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scale_is_corrected_only_for_the_saved_place() {
+        let mut saved = Some(SavedPosition { x: -2000, y: 600, scale: Some(2.0) });
+        assert!(!correct_scale(&mut saved, -1999, 600, 1.0));
+        assert!(correct_scale(&mut saved, -2000, 600, 1.0));
+        assert_eq!(saved, Some(SavedPosition { x: -2000, y: 600, scale: Some(1.0) }));
+        assert!(!correct_scale(&mut None, 0, 0, 1.0));
     }
 }

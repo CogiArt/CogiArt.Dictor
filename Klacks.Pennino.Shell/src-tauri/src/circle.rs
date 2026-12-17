@@ -77,6 +77,14 @@ pub fn init(circle: &WebviewWindow, store: Arc<SettingsStore>) -> tauri::Result<
                 store.remember_circle_position(SavedPosition { x: position.x, y: position.y, scale });
             });
         }
+        WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+            let (window, store, scale) = (moved.clone(), Arc::clone(&store), *scale_factor);
+            tauri::async_runtime::spawn(async move {
+                if let Ok(position) = window.outer_position() {
+                    store.correct_circle_scale(position.x, position.y, scale);
+                }
+            });
+        }
         WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
         _ => {}
     });

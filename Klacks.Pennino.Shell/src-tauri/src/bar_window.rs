@@ -265,6 +265,17 @@ fn on_moved(app: &AppHandle, position: PhysicalPosition<i32>) {
     });
 }
 
+/// After a move across monitors Windows reports the new scale; the remembered bar place takes it when the bar is there.
+fn on_scale_changed(app: &AppHandle, scale: f64) {
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(bar) = handle.get_webview_window(BAR_LABEL) else { return };
+        if let Ok(position) = bar.outer_position() {
+            handle.state::<Arc<SettingsStore>>().correct_bar_scale(position.x, position.y, scale);
+        }
+    });
+}
+
 /// A page load that starts on its own while the bar is visible (a reload) must also report ready, or the bar folds.
 fn on_load_started(app: &AppHandle) {
     app.state::<BarState>().ready.store(false, Ordering::SeqCst);
@@ -338,6 +349,7 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             }
         }
         WindowEvent::Moved(position) => on_moved(&events, *position),
+        WindowEvent::ScaleFactorChanged { scale_factor, .. } => on_scale_changed(&events, *scale_factor),
         _ => {}
     });
     Ok(window)

@@ -7,15 +7,9 @@
  * Talks only to the two shell commands granted to this window.
  */
 
-interface TauriInternals {
-  invoke(command: string, args?: Record<string, unknown>): Promise<unknown>;
-}
-
-type CircleState = 'idle' | 'opening' | 'unreachable';
-
-interface CircleApi {
-  setState(state: CircleState): void;
-}
+import type { CircleApi } from './circle-api.js';
+import type { CircleState } from './circle-state.js';
+import type { TauriInternals } from './tauri-internals.js';
 
 declare global {
   interface Window {
