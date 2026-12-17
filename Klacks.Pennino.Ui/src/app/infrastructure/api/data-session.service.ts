@@ -1,0 +1,32 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * HTTP calls of the owner session: state, first-start setup, sign-in and sign-out of this browser.
+ */
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiRoutes } from '../../domain/constants/api-routes.constants';
+import { PasswordRequest } from '../../domain/models/session/password-request.interface';
+import { SessionInfo } from '../../domain/models/session/session-info.interface';
+
+@Injectable({ providedIn: 'root' })
+export class DataSessionService {
+  private readonly http = inject(HttpClient);
+
+  getSession(): Observable<SessionInfo> {
+    return this.http.get<SessionInfo>(ApiRoutes.SESSION);
+  }
+
+  setup(body: PasswordRequest): Observable<void> {
+    return this.http.post<void>(ApiRoutes.SESSION_SETUP, body);
+  }
+
+  login(body: PasswordRequest): Observable<void> {
+    return this.http.post<void>(ApiRoutes.SESSION_LOGIN, body);
+  }
+
+  logout(): Observable<void> {
+    return this.http.post<void>(ApiRoutes.SESSION_LOGOUT, null);
+  }
+}

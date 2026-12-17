@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceMd);
+}
+
+.confirm-box {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceMd);
+  margin-top: var(--spaceLg);
+}

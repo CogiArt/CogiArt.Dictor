@@ -1,0 +1,36 @@
+<h1 class="page-title">{{ 'drafts.title' | translate }}</h1>
+
+<section class="page-card">
+  @if (errorKey(); as key) {
+    <div class="field-error" role="alert">{{ key | translate }}</div>
+  } @else if (list() === null) {
+    <p class="load-state">{{ 'common.loading' | translate }}</p>
+  } @else if (list()!.length === 0) {
+    <p>{{ 'drafts.empty' | translate }}</p>
+  } @else {
+    <table class="page-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'drafts.created' | translate }}</th>
+          <th scope="col">{{ 'drafts.subject' | translate }}</th>
+          <th scope="col">{{ 'drafts.round' | translate }}</th>
+          <th scope="col">{{ 'drafts.state' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (order of list(); track order.id) {
+          <tr>
+            <td>{{ order.createdUtc | date: dateFormat }}</td>
+            <td><a [routerLink]="[ordersUrl, order.id]">{{ order.subject || ('drafts.no-subject' | translate) }}</a></td>
+            <td>{{ order.currentRound }}</td>
+            <td>
+              @if (order.latestDraft; as draft) {
+                {{ stateKeys[draft.state] | translate }}
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

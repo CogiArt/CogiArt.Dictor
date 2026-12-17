@@ -1,0 +1,33 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * The one vocabulary of command symbols of Pennino: one meaning, one symbol, and a symbol never stands for two meanings.
+ * - release: a check in a circle; files the draft bound to its hash and starts the download
+ * - revise: a pen; sends a revision of the text
+ * - discard: a bin; discards the draft (after an in-page confirm)
+ * - download: an arrow into a tray; downloads the filed Word file
+ * - confirm / cancel: a check and a cross; answer an in-page question
+ * - test: a plug; makes the one test call to the model
+ * - save: a floppy disk; stores the settings
+ */
+import {
+  faCheck,
+  faCircleCheck,
+  faDownload,
+  faFloppyDisk,
+  faPen,
+  faPlug,
+  faTrash,
+  faXmark,
+} from '@fortawesome/free-solid-svg-icons';
+
+export const COMMAND_ICONS = {
+  release: faCircleCheck,
+  revise: faPen,
+  discard: faTrash,
+  download: faDownload,
+  confirm: faCheck,
+  cancel: faXmark,
+  test: faPlug,
+  save: faFloppyDisk,
+} as const;

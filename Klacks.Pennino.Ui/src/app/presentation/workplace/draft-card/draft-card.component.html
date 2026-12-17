@@ -1,0 +1,115 @@
+@if (loadErrorKey(); as key) {
+  <div class="field-error" role="alert">{{ key | translate }}</div>
+} @else if (order() === null || draft() === null) {
+  <p class="load-state">{{ 'common.loading' | translate }}</p>
+} @else {
+  @let current = draft()!;
+  <h1 class="page-title">{{ current.subject || ('drafts.no-subject' | translate) }}</h1>
+
+  <section class="page-card">
+    <div class="draft-head">
+      <dl class="draft-facts">
+        <dt>{{ 'draft.round' | translate }}</dt>
+        <dd>{{ current.round }}</dd>
+        <dt>{{ 'draft.state' | translate }}</dt>
+        <dd id="draft-state">{{ stateKeys[current.state] | translate }}</dd>
+        <dt>{{ 'draft.composed-by' | translate }}</dt>
+        <dd>{{ (current.composedBy === 'Model' ? 'draft.composed-model' : 'draft.composed-verbatim') | translate }}</dd>
+        <dt>{{ 'draft.hash' | translate }}</dt>
+        <dd><span class="hash-text" id="draft-hash" [title]="current.sha256">{{ hash() }}</span></dd>
+      </dl>
+      <div class="command-row">
+        @if (awaitingRelease() && mode() === 'view') {
+          <button type="button" appIconCommand id="draft-release" tone="attention" [disabled]="busy()"
+                  [label]="'draft.release' | translate: { hash: hash() }" (click)="release()">
+            <fa-icon [icon]="icons.release" aria-hidden="true" />
+          </button>
+        }
+        @if (canRevise() && mode() === 'view') {
+          <button type="button" appIconCommand id="draft-revise" [disabled]="busy()"
+                  [label]="'draft.revise' | translate" (click)="startRevision()">
+            <fa-icon [icon]="icons.revise" aria-hidden="true" />
+          </button>
+        }
+        @if (awaitingRelease() && mode() === 'view') {
+          <button type="button" appIconCommand id="draft-discard" tone="danger" [disabled]="busy()"
+                  [label]="'draft.discard' | translate" (click)="askDiscard()">
+            <fa-icon [icon]="icons.discard" aria-hidden="true" />
+          </button>
+        }
+        @if (current.filingId) {
+          <button type="button" appIconCommand id="draft-download" [label]="'draft.download' | translate"
+                  (click)="downloadFiling()">
+            <fa-icon [icon]="icons.download" aria-hidden="true" />
+          </button>
+        }
+        @if (busy()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          <span role="status">{{ 'draft.busy' | translate }}</span>
+        }
+      </div>
+    </div>
+
+    @if (awaitingRelease()) {
+      <p class="page-note">{{ 'draft.release-hint' | translate }}</p>
+    }
+
+    @if (mode() === 'confirm-discard') {
+      <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="draft-discard-question">
+        <span id="draft-discard-question">{{ 'draft.discard-question' | translate }}</span>
+        <span class="filler"></span>
+        <button type="button" appIconCommand id="draft-discard-confirm" tone="danger" [disabled]="busy()"
+                [label]="'draft.discard-confirm' | translate" (click)="discard()">
+          <fa-icon [icon]="icons.confirm" aria-hidden="true" />
+        </button>
+        <button type="button" appIconCommand id="draft-discard-cancel" [disabled]="busy()"
+                [label]="'common.cancel' | translate" (click)="cancel()">
+          <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+        </button>
+      </div>
+    }
+
+    @if (mode() === 'revise') {
+      <form class="revise-form" (submit)="sendRevision($event)" novalidate>
+        <label class="form-label" for="draft-revision">
+          {{ (modelOrder() ? 'draft.revision-model' : 'draft.revision-text') | translate }}
+        </label>
+        <textarea id="draft-revision" class="form-control revision-text" name="revision" rows="12" [maxlength]="textMaxLength"
+                  [disabled]="busy()" [ngModel]="revisionText()" (ngModelChange)="revisionText.set($event)"></textarea>
+        @if (modelOrder()) {
+          <p class="page-note">{{ 'draft.revision-model-note' | translate }}</p>
+        }
+        <div class="command-row mt-2">
+          <button type="submit" class="btn btn-primary" id="draft-revision-send" [disabled]="busy()">
+            {{ 'draft.revision-send' | translate }}
+          </button>
+          <button type="button" class="btn normal-btn" id="draft-revision-cancel" [disabled]="busy()" (click)="cancel()">
+            {{ 'common.cancel' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="field-error" id="draft-error" role="alert" aria-live="assertive">
+      @if (errorKey(); as key) {
+        {{ key | translate }}
+      }
+    </div>
+
+    @if (warningKey(); as key) {
+      <div class="alert alert-warning" role="alert" id="draft-warning">{{ key | translate }}</div>
+    }
+  </section>
+
+  <section class="page-card">
+    <h2 class="page-card-title">{{ 'draft.preview' | translate }}</h2>
+    @if (current.state === 'Discarded') {
+      <p>{{ 'draft.discarded-no-preview' | translate }}</p>
+    } @else if (current.previewAvailable) {
+      <p class="page-note preview-note" id="draft-preview-note">{{ 'draft.preview-not-word' | translate }}</p>
+      <app-draft-preview [draftId]="current.id" />
+    } @else {
+      <div class="alert alert-warning" role="alert" id="draft-no-preview">{{ 'draft.no-preview' | translate }}</div>
+    }
+  </section>
+}

@@ -1,0 +1,13 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { HelpTopic } from './help-topic.interface';
+
+export const HELP_TOPICS: readonly HelpTopic[] = [
+  { id: 'never-sends', titleKey: 'help.never-sends-title', textKeys: ['help.never-sends-1', 'help.never-sends-2'] },
+  { id: 'workflow', titleKey: 'help.workflow-title', textKeys: ['help.workflow-1', 'help.workflow-2', 'help.workflow-3'] },
+  { id: 'release', titleKey: 'help.release-title', textKeys: ['help.release-1', 'help.release-2', 'help.release-3'] },
+  { id: 'preview', titleKey: 'help.preview-title', textKeys: ['help.preview-1', 'help.preview-2'] },
+  { id: 'model', titleKey: 'help.model-title', textKeys: ['help.model-1', 'help.model-2', 'help.model-3', 'help.model-4'] },
+  { id: 'text', titleKey: 'help.text-title', textKeys: ['help.text-1', 'help.text-2'] },
+  { id: 'browser', titleKey: 'help.browser-title', textKeys: ['help.browser-1'] },
+];

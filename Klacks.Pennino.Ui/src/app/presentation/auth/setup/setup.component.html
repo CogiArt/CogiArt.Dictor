@@ -1,0 +1,42 @@
+<div class="background">
+  <main class="container first">
+    <h1 class="auth-title">{{ 'setup.title' | translate }}</h1>
+    <p>{{ 'setup.intro' | translate }}</p>
+
+    <form class="auth-form" (submit)="submit($event)" novalidate>
+      <label class="form-label" for="setup-password">{{ 'setup.password' | translate: { min: minLength() } }}</label>
+      <input
+        id="setup-password"
+        class="form-control"
+        type="password"
+        name="password"
+        autocomplete="new-password"
+        [maxlength]="maxLength()"
+        aria-describedby="setup-error"
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+      />
+      <label class="form-label mt-3" for="setup-confirmation">{{ 'setup.confirmation' | translate }}</label>
+      <input
+        id="setup-confirmation"
+        class="form-control"
+        type="password"
+        name="confirmation"
+        autocomplete="new-password"
+        [maxlength]="maxLength()"
+        aria-describedby="setup-error"
+        [ngModel]="confirmation()"
+        (ngModelChange)="confirmation.set($event)"
+      />
+      <div class="field-error" id="setup-error" role="alert" aria-live="assertive">
+        @if (errorKey(); as key) {
+          {{ key | translate: { min: minLength() } }}
+        }
+      </div>
+      <button type="submit" class="btn btn-primary save-btn mt-3" id="setup-submit" [disabled]="busy()">
+        {{ 'setup.submit' | translate }}
+      </button>
+    </form>
+    <p class="setup-hint">{{ 'setup.hint' | translate }}</p>
+  </main>
+</div>

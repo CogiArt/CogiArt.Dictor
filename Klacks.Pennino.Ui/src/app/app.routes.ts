@@ -1,0 +1,55 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { Routes } from '@angular/router';
+import { setupRequiredGuard } from './application/session/setup-required.guard';
+import { signedInGuard } from './application/session/signed-in.guard';
+import { signedOutGuard } from './application/session/signed-out.guard';
+import { AppPaths, ORDER_ID_PARAMETER } from './domain/constants/app-paths.constants';
+import { ShellComponent } from './presentation/surface/shell/shell.component';
+
+export const routes: Routes = [
+  {
+    path: AppPaths.SETUP,
+    canActivate: [setupRequiredGuard],
+    loadComponent: () => import('./presentation/auth/setup/setup.component').then((m) => m.SetupComponent),
+  },
+  {
+    path: AppPaths.LOGIN,
+    canActivate: [signedOutGuard],
+    loadComponent: () => import('./presentation/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    component: ShellComponent,
+    canActivate: [signedInGuard],
+    runGuardsAndResolvers: 'always',
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: AppPaths.NEW_ORDER },
+      {
+        path: AppPaths.NEW_ORDER,
+        loadComponent: () => import('./presentation/workplace/new-order/new-order.component').then((m) => m.NewOrderComponent),
+      },
+      {
+        path: AppPaths.DRAFTS,
+        loadComponent: () => import('./presentation/workplace/drafts/drafts.component').then((m) => m.DraftsComponent),
+      },
+      {
+        path: `${AppPaths.ORDERS}/:${ORDER_ID_PARAMETER}`,
+        loadComponent: () => import('./presentation/workplace/draft-card/draft-card.component').then((m) => m.DraftCardComponent),
+      },
+      {
+        path: AppPaths.FILED,
+        loadComponent: () => import('./presentation/workplace/filed/filed.component').then((m) => m.FiledComponent),
+      },
+      {
+        path: AppPaths.SETTINGS,
+        loadComponent: () => import('./presentation/workplace/settings/settings.component').then((m) => m.SettingsComponent),
+      },
+      {
+        path: AppPaths.HELP,
+        loadComponent: () => import('./presentation/workplace/help/help.component').then((m) => m.HelpComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

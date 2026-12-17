@@ -151,3 +151,81 @@ New in Pennino: `Architecture/DatabaseNameGuardTests.cs`, `ProcessStartGuardTest
 ## Repository files
 
 `.gitignore` and `LICENSE` (AGPL-3.0 text) were copied as-is from the Distill root.
+
+## UI (Task 7)
+
+Source paths below `Klacks.Distill.Ui/`, target paths below `Klacks.Pennino.Ui/`, all from commit `ae4deec6` (read with
+`git archive`, the Distill working tree was not touched). Angular 22, the same build, test (Vitest via `@angular/build:unit-test`,
+jsdom) and lint setup.
+
+### Configuration and assets
+
+| Source | Target | Change |
+|---|---|---|
+| package.json | same | cut: name `klacks-pennino-ui`; without `uqr`, the staging build and `ng serve`; the build script without the favicon generator; new `pdfjs-dist` 6.5.438 (Apache-2.0, pinned) |
+| package-lock.json | same | copied as the base, then `npm install` (adds pdfjs-dist, drops uqr) |
+| angular.json | same | cut: project `pennino-ui`, output `../Klacks.Pennino.Api/wwwroot`, no licence assets, no `verify`/`staging` configurations, no `serve` target; new `webWorkerTsConfig` |
+| tsconfig.json, tsconfig.spec.json | same | as-is |
+| tsconfig.app.json | same | the pdf.js worker file is excluded (it has its own config) |
+| — | tsconfig.worker.json | new: the pdf.js worker (lib `webworker`) |
+| eslint.config.js | same | as-is |
+| scripts/check-index-csp.mjs | same | default path points to the Pennino wwwroot |
+| src/styles.scss | same | without `guide-highlight.scss` (needs a runtime property of a Distill page); new `standard-page.scss` |
+| src/assets/standard-styles/*.scss | same | as-is, except: `guide-highlight.scss` not copied; `standard-page.scss` is new (page title, page card, command row, field grid, table) |
+| src/assets/images/login-background.jpg | same | as-is (background of the sign-in pages) |
+| src/index.html | same | cut: title Pennino, `lang="de"`, one SVG favicon (new, not Distill's logo) |
+| src/main.ts, src/build-info.ts | same | as-is apart from the product name |
+
+### Code
+
+| Source | Target | Change |
+|---|---|---|
+| src/app/app.component.ts | same | as-is |
+| src/app/app.config.ts | same | cut: two interceptors (request header, 401); no setup link, step-up, recovery way or playbook interceptors |
+| src/app/app.routes.ts | same | rewritten for the Pennino pages (setup, login, new, drafts, orders/:id, filed, settings, help) |
+| infrastructure/http/distill-request.interceptor.ts | infrastructure/http/pennino-request.interceptor.ts | renamed; header `X-Pennino-Request: 1` |
+| infrastructure/i18n/distill-translate-loader.ts | infrastructure/i18n/pennino-translate-loader.ts | renamed; fallback German |
+| infrastructure/storage/preference-storage.service.ts | same | as-is apart from the comment (three keys) |
+| application/preferences/language.service.ts | same | languages de and en, default German; no server sync |
+| application/preferences/theme.service.ts | same | as-is apart from the comment; `THEME_OPTIONS` offers light and dark |
+| application/session/session.service.ts | same | cut: Pennino's `GET api/session` answers `{setupDone, signedIn}`; password rules from constants (12 to 128); no setup code, second factor, passkey or profile picture |
+| application/session/session-expiry.service.ts | same | cut: no dialogs to close (no NgbModal) |
+| application/session/session-expired.interceptor.ts | same | as-is apart from the comment; `ANONYMOUS_SESSION_ROUTES` has the four Pennino session routes |
+| application/session/signed-in.guard.ts, signed-out.guard.ts, setup-required.guard.ts | same | as-is apart from the comments |
+| domain/constants/http-status.constants.ts | same | as-is |
+| domain/constants/api-routes.constants.ts, app-paths.constants.ts, request-header.constants.ts, storage-keys.constants.ts, ui-languages.constants.ts, theme-options.constants.ts, build-info.constants.ts | same | rewritten for Pennino's routes, paths, header, three storage keys (`pennino.language`, `pennino.theme`, `pennino.sender`), de/en and light/dark |
+| domain/helpers/api-url.helper.ts, return-url.helper.ts, primary-language-subtag.helper.ts | same | as-is apart from comments |
+| domain/models/preferences/storage-key.type.ts, theme-option.interface.ts | same | as-is |
+| domain/models/preferences/preference-values.interface.ts, theme-mode.type.ts, ui-language.type.ts, domain/models/session/session-state.type.ts, session-info.interface.ts, domain/models/build/build-info.interface.ts | same | cut to Pennino's values |
+| presentation/surface/shell/* | same | cut: header, rail and page only; no footer, assistant bar, briefing, banners or preference sync |
+| presentation/surface/nav/* | same | cut: FontAwesome icons instead of Distill's two-tone icon components; Pennino's five pages |
+| presentation/surface/header/* | same | cut: the name Pennino and the sign-out (without the confirm dialog, it ends only this browser's session); no search, slot or bell |
+| presentation/surface/_layout.scss | same | cut: no footer and assistant sizes |
+| presentation/shared/icon-command/icon-command.directive.ts, icon-command-tone.type.ts, icon-command.directive.spec.ts | same | as-is |
+| presentation/shared/icon-command/command-icons.constants.ts | same | rewritten: Pennino's command vocabulary (release, revise, discard, download, confirm, cancel, test, save) |
+| presentation/toast/** | same | as-is (comment: a toast can carry a letter subject) |
+| presentation/auth/_auth-card.scss | same | as-is apart from the comment |
+| presentation/auth/login/* | same | cut: one password field; no second factor, passkey, username hint or legal links |
+
+New in Pennino (not copied): setup page, the pages new order, drafts, draft card with the pdf.js preview, filed, settings and
+help, the page services in `application/` (orders, drafts, draft preview, filings, model settings, sender memory, file download,
+API error keys), the `infrastructure/api/data-*.service.ts` for Pennino's routes, `infrastructure/pdf/*` and the domain models of
+orders, drafts, filings and model settings.
+
+### Specs and test support
+
+| Source | Target | Change |
+|---|---|---|
+| copyright-header.guard.spec.ts, layer-dependencies.guard.spec.ts, one-class-interface-per-file.guard.spec.ts, icon-command-global-only.guard.spec.ts | same | as-is apart from the product name in texts |
+| style-tokens-only.guard.spec.ts | same | as-is apart from texts |
+| i18n-catalogue.guard.spec.ts | same | cut: de and en; no French rule; Pennino's key prefixes; new test for the keys the API sends (template and preset names) |
+| cookie-only-session.guard.spec.ts | same | cut: three storage keys; no Mastodon exception |
+| testing/source-files.testing.ts, one-class-interface-per-file.testing.ts, layer-dependencies.testing.ts, foreign-custom-property.interface.ts, translation.testing.ts | same | as-is |
+| testing/style-tokens.testing.ts | same | cut: no foreign custom properties and no permitted style bindings; named exceptions only `.sr-only` and the sign-in photo |
+| testing/bundled-translate-loader.testing.ts | same | de and en |
+| application/session/session-guards.spec.ts | same | cut: Pennino paths; no setup-link test |
+| application/preferences/language.service.spec.ts, theme.service.spec.ts | same | cut to de/en and light/dark |
+| presentation/toast/toast.service.spec.ts, toast-host/toast-host.component.spec.ts | same | as-is |
+
+New specs: `session.service.spec.ts`, `session-expired.interceptor.spec.ts` (rewritten for Pennino's session answer, including
+the request header), `api-error.helper.spec.ts`, `draft-card.component.spec.ts`.

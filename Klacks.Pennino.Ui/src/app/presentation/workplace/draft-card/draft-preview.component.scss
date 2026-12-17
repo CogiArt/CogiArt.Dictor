@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spaceXl);
+}
+
+.page-frame {
+  max-width: 794px;
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  box-shadow: var(--shadowRaised);
+}
+
+.page-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}

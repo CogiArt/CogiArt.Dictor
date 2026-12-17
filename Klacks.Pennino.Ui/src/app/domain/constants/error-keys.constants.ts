@@ -1,0 +1,43 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * The text of every refusal the API can give: the code of a {code, reason} body, the failure kind of a failed model call (reason of
+ * modelFailed and error of the model test), and the statuses without a code. Keys are written out in full, so the i18n guard sees them.
+ */
+export const GENERIC_ERROR_KEY = 'errors.generic';
+export const UNREACHABLE_ERROR_KEY = 'errors.unreachable';
+export const VALIDATION_ERROR_KEY = 'errors.validation';
+export const TOO_LARGE_ERROR_KEY = 'errors.too-large';
+export const SETUP_DONE_ERROR_KEY = 'errors.setup-done';
+export const WRONG_PASSWORD_ERROR_KEY = 'errors.wrong-password';
+export const SETUP_FIRST_ERROR_KEY = 'errors.setup-first';
+export const MODEL_FAILED_ERROR_KEY = 'errors.model-failed';
+
+export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
+  notFound: 'errors.not-found',
+  unknownTemplate: 'errors.unknown-template',
+  emptyText: 'errors.empty-text',
+  hashMismatch: 'errors.hash-mismatch',
+  notReleasable: 'errors.not-releasable',
+  notDiscardable: 'errors.not-discardable',
+  orderReleased: 'errors.order-released',
+  roundConflict: 'errors.round-conflict',
+  noModel: 'errors.no-model',
+  modelFailed: MODEL_FAILED_ERROR_KEY,
+  invalidBaseUrl: 'errors.invalid-base-url',
+  invalidModelName: 'errors.invalid-model-name',
+  unknownPreset: 'errors.unknown-preset',
+};
+
+export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {
+  Unauthorized: 'errors.model-unauthorized',
+  NotFound: 'errors.model-not-found',
+  RateLimited: 'errors.model-rate-limited',
+  Unreachable: 'errors.model-unreachable',
+  Timeout: 'errors.model-timeout',
+  ProviderError: 'errors.model-provider-error',
+  EmptyAnswer: 'errors.model-empty-answer',
+  KeyUnreadable: 'errors.model-key-unreadable',
+};
+
+export const ROUND_CONFLICT_CODE = 'roundConflict';

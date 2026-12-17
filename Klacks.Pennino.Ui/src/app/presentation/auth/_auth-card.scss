@@ -1,0 +1,49 @@
+// Shared look of the card pages shown before sign-in (login, first-start setup): a background photo over the themed window
+// colour, a centred card that fits narrow screens and scrolls when it is taller than the viewport, and the themed page title.
+// The url() is relative to this partial; the Angular Sass importer rebases it for each component stylesheet.
+
+.background {
+  display: flex;
+  height: 100vh;
+  overflow-y: auto;
+  padding-block: var(--spaceXl);
+  box-sizing: border-box;
+  background-color: var(--backgroundColorWindow);
+  background-image: url("../../../assets/images/login-background.jpg");
+  background-position: center;
+  background-size: cover;
+}
+
+.container {
+  background-color: var(--backgroundColorCard);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radiusMd);
+  width: min(600px, calc(100% - 2rem));
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.auth-title {
+  margin: var(--space5xl) 0 var(--spaceXl);
+  font-size: var(--fontSizeHeadline);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--colorHeadline);
+}
+
+.first {
+  padding-inline-start: var(--space6xl);
+  padding-inline-end: var(--space6xl);
+}
+
+@media (max-width: 640px) {
+  .first {
+    padding-inline-start: var(--space2xl);
+    padding-inline-end: var(--space2xl);
+  }
+}

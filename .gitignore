@@ -488,3 +488,9 @@ keyring/
 Klacks.Distill.Ui/dist/
 Klacks.Distill.Ui/.angular/
 Klacks.Distill.Ui/out-tsc/
+
+# Pennino UI (built by `npm run build` in Klacks.Pennino.Ui; the start script of Task 8 builds it when missing)
+Klacks.Pennino.Api/wwwroot/
+Klacks.Pennino.Ui/dist/
+Klacks.Pennino.Ui/.angular/
+Klacks.Pennino.Ui/out-tsc/

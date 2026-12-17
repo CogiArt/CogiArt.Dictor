@@ -1,0 +1,38 @@
+<div class="background">
+  <main class="container first">
+    <h1 class="auth-title">{{ 'login.title' | translate }}</h1>
+
+    @if (unreachable()) {
+      <div class="alert alert-warning" role="alert">
+        <p class="mb-2"><strong>{{ 'login.unreachable' | translate }}</strong></p>
+        <button type="button" class="btn btn-sm normal-btn" (click)="retryConnection()">{{ 'login.retry' | translate }}</button>
+      </div>
+    }
+
+    <form class="auth-form" (submit)="submit($event)" novalidate>
+      <label class="form-label" for="login-password">{{ 'login.password' | translate }}</label>
+      <input
+        id="login-password"
+        class="form-control"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        [maxlength]="maxLength()"
+        [attr.aria-invalid]="errorKey() !== null"
+        aria-describedby="login-error"
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+      />
+      <div class="field-error" id="login-error" role="alert" aria-live="assertive">
+        @if (errorKey(); as key) {
+          {{ key | translate }}
+        }
+      </div>
+      <button type="submit" class="btn btn-primary save-btn mt-3" id="login-submit" [disabled]="busy()">
+        {{ 'login.submit' | translate }}
+      </button>
+    </form>
+
+    <p class="forgot-hint">{{ 'login.forgot' | translate }}</p>
+  </main>
+</div>

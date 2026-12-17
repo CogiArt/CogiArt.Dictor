@@ -1,0 +1,116 @@
+<h1 class="page-title">{{ 'settings.title' | translate }}</h1>
+
+<section class="page-card" aria-labelledby="settings-model-title">
+  <h2 class="page-card-title" id="settings-model-title">{{ 'settings.model-title' | translate }}</h2>
+  <p class="page-note">{{ 'settings.model-intro' | translate }}</p>
+
+  @if (settings(); as current) {
+    <form class="field-grid mt-3" (submit)="save($event)" novalidate>
+      <div class="field-wide">
+        <label class="form-label" for="settings-preset">{{ 'settings.preset' | translate }}</label>
+        <select id="settings-preset" class="form-select" name="preset" [disabled]="busy()"
+                [ngModel]="preset()" (ngModelChange)="choosePreset($event)">
+          @for (option of current.presets; track option.key) {
+            <option [value]="option.key">{{ option.nameKey | translate }}</option>
+          }
+          <option [value]="customPresetKey">{{ customPresetLabelKey | translate }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="settings-base-url">{{ 'settings.base-url' | translate }}</label>
+        <input id="settings-base-url" class="form-control" name="baseUrl" type="url" [maxlength]="urlMaxLength" [disabled]="busy()"
+               [ngModel]="baseUrl()" (ngModelChange)="baseUrl.set($event)" />
+      </div>
+      <div>
+        <label class="form-label" for="settings-model">{{ 'settings.model' | translate }}</label>
+        <input id="settings-model" class="form-control" name="modelName" [maxlength]="modelMaxLength" [disabled]="busy()"
+               [ngModel]="modelName()" (ngModelChange)="modelName.set($event)" />
+      </div>
+      <div class="field-wide">
+        <label class="form-label" for="settings-key">{{ 'settings.key' | translate }}</label>
+        <div class="key-row">
+          <input id="settings-key" class="form-control" name="apiKey" type="password" autocomplete="off" [maxlength]="keyMaxLength"
+                 [disabled]="busy()" [placeholder]="(current.hasKey ? 'settings.key-keep' : 'settings.key-none') | translate"
+                 aria-describedby="settings-key-state" [ngModel]="apiKey()" (ngModelChange)="apiKey.set($event)" />
+          @if (current.hasKey) {
+            <button type="button" appIconCommand id="settings-key-remove" tone="danger" [disabled]="busy()"
+                    [label]="'settings.key-remove' | translate" (click)="removeKey()">
+              <fa-icon [icon]="icons.discard" aria-hidden="true" />
+            </button>
+          }
+        </div>
+        <p class="page-note" id="settings-key-state">
+          {{ (current.hasKey ? 'settings.key-saved' : 'settings.key-not-saved') | translate }}
+        </p>
+        @if (hostChangeDropsKey()) {
+          <div class="alert alert-warning mt-2" role="alert" id="settings-host-warning">{{ 'settings.host-change' | translate }}</div>
+        }
+      </div>
+      <div class="field-wide command-row">
+        <button type="submit" class="btn btn-primary" id="settings-save" [disabled]="busy()">{{ 'settings.save' | translate }}</button>
+        @if (current.configured) {
+          <button type="button" appIconCommand id="settings-test" [disabled]="busy()" [label]="'settings.test' | translate" (click)="test()">
+            <fa-icon [icon]="icons.test" aria-hidden="true" />
+          </button>
+          <button type="button" appIconCommand id="settings-delete" tone="danger" [disabled]="busy()"
+                  [label]="'settings.delete' | translate" (click)="confirmDelete.set(true)">
+            <fa-icon [icon]="icons.discard" aria-hidden="true" />
+          </button>
+        }
+        @if (busy()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        }
+      </div>
+    </form>
+
+    @if (confirmDelete()) {
+      <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="settings-delete-question">
+        <span id="settings-delete-question">{{ 'settings.delete-question' | translate }}</span>
+        <span class="filler"></span>
+        <button type="button" appIconCommand id="settings-delete-confirm" tone="danger" [disabled]="busy()"
+                [label]="'settings.delete' | translate" (click)="deleteSettings()">
+          <fa-icon [icon]="icons.confirm" aria-hidden="true" />
+        </button>
+        <button type="button" appIconCommand id="settings-delete-cancel" [disabled]="busy()"
+                [label]="'common.cancel' | translate" (click)="confirmDelete.set(false)">
+          <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+        </button>
+      </div>
+    }
+
+    <div role="status" id="settings-test-result">
+      @if (testResultKey(); as key) {
+        <p class="mt-2">{{ key | translate }}</p>
+      }
+    </div>
+  } @else if (errorKey() === null) {
+    <p class="load-state">{{ 'common.loading' | translate }}</p>
+  }
+  <div class="field-error" id="settings-error" role="alert" aria-live="assertive">
+    @if (errorKey(); as key) {
+      {{ key | translate }}
+    }
+  </div>
+</section>
+
+<section class="page-card" aria-labelledby="settings-look-title">
+  <h2 class="page-card-title" id="settings-look-title">{{ 'settings.look-title' | translate }}</h2>
+  <div class="field-grid">
+    <div>
+      <label class="form-label" for="settings-language">{{ 'language.label' | translate }}</label>
+      <select id="settings-language" class="form-select" [ngModel]="languageService.language()" (ngModelChange)="setLanguage($event)">
+        @for (language of languages; track language) {
+          <option [value]="language">{{ languageNames[language] }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="settings-theme">{{ 'theme.label' | translate }}</label>
+      <select id="settings-theme" class="form-select" [ngModel]="themeService.theme()" (ngModelChange)="setTheme($event)">
+        @for (option of themes; track option.value) {
+          <option [value]="option.value">{{ option.labelKey | translate }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.draft-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spaceXl);
+}
+
+.draft-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spaceXs) var(--spaceLg);
+  margin: 0;
+
+  dt {
+    font-weight: 400;
+    color: var(--colorLabel);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.confirm-box {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceMd);
+  margin-top: var(--spaceLg);
+}
+
+.revise-form {
+  margin-top: var(--spaceLg);
+}
+
+.revision-text {
+  font-family: var(--fontFamilyMono);
+}
+
+.preview-note {
+  margin-bottom: var(--spaceLg);
+}

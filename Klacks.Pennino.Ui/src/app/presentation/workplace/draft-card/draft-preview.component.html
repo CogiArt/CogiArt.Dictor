@@ -1,0 +1,15 @@
+<div class="preview" [attr.aria-busy]="phase() === 'loading'">
+  @switch (phase()) {
+    @case ('loading') {
+      <p class="load-state">{{ 'draft.preview-loading' | translate }}</p>
+    }
+    @case ('failed') {
+      <div class="alert alert-warning" role="alert">{{ 'draft.preview-failed' | translate }}</div>
+    }
+  }
+  @for (page of pages(); track page) {
+    <div class="page-frame">
+      <canvas #pageCanvas class="page-canvas" role="img" [attr.aria-label]="'draft.preview-page' | translate: { page: page, count: pages().length }"></canvas>
+    </div>
+  }
+</div>

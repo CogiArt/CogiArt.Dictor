@@ -1,0 +1,10 @@
+<h1 class="page-title">{{ 'help.title' | translate }}</h1>
+
+@for (topic of topics; track topic.id) {
+  <section class="page-card" [id]="'help-' + topic.id" [attr.aria-labelledby]="'help-' + topic.id + '-title'">
+    <h2 class="page-card-title" [id]="'help-' + topic.id + '-title'">{{ topic.titleKey | translate }}</h2>
+    @for (key of topic.textKeys; track key) {
+      <p>{{ key | translate }}</p>
+    }
+  </section>
+}

@@ -1,0 +1,43 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { HttpErrorResponse } from '@angular/common/http';
+import { apiErrorKey, isRoundConflict, modelFailureKey } from './api-error.helper';
+
+const refusal = (status: number, code: string, reason: string | null = null): HttpErrorResponse =>
+  new HttpErrorResponse({ status, error: { code, reason } });
+
+describe('apiErrorKey', () => {
+  it.each([
+    [404, 'notFound', 'errors.not-found'],
+    [400, 'emptyText', 'errors.empty-text'],
+    [409, 'hashMismatch', 'errors.hash-mismatch'],
+    [409, 'notReleasable', 'errors.not-releasable'],
+    [409, 'roundConflict', 'errors.round-conflict'],
+    [409, 'noModel', 'errors.no-model'],
+    [400, 'invalidBaseUrl', 'errors.invalid-base-url'],
+  ])('maps a %i refusal with code %s to %s', (status, code, key) => {
+    expect(apiErrorKey(refusal(status, code))).toBe(key);
+  });
+
+  it('maps modelFailed by its failure kind, and an unknown kind to the general model message', () => {
+    expect(apiErrorKey(refusal(502, 'modelFailed', 'Unauthorized'))).toBe('errors.model-unauthorized');
+    expect(apiErrorKey(refusal(502, 'modelFailed', 'KeyUnreadable'))).toBe('errors.model-key-unreadable');
+    expect(apiErrorKey(refusal(502, 'modelFailed', 'Martian'))).toBe('errors.model-failed');
+    expect(modelFailureKey(null)).toBe('errors.model-failed');
+    expect(modelFailureKey('Timeout')).toBe('errors.model-timeout');
+  });
+
+  it('maps a validation answer, a too large body, no answer and anything else', () => {
+    expect(apiErrorKey(new HttpErrorResponse({ status: 400, error: { title: 'x', errors: {} } }))).toBe('errors.validation');
+    expect(apiErrorKey(new HttpErrorResponse({ status: 413 }))).toBe('errors.too-large');
+    expect(apiErrorKey(new HttpErrorResponse({ status: 0 }))).toBe('errors.unreachable');
+    expect(apiErrorKey(new HttpErrorResponse({ status: 500 }))).toBe('errors.generic');
+    expect(apiErrorKey(refusal(409, 'somethingNew'))).toBe('errors.generic');
+    expect(apiErrorKey(new Error('x'))).toBe('errors.generic');
+  });
+
+  it('recognises a round conflict', () => {
+    expect(isRoundConflict(refusal(409, 'roundConflict'))).toBe(true);
+    expect(isRoundConflict(refusal(409, 'hashMismatch'))).toBe(false);
+  });
+});
