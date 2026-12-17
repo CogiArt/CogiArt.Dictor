@@ -1,7 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using Klacks.Pennino.Api.Domain.Models.Assistant;
-using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Common.Api.Llm.Providers;
 
 namespace Klacks.Pennino.Tests.Llm;
 
@@ -20,9 +19,13 @@ internal sealed class ScriptedLlmProvider(params string[] answers) : ILLMProvide
 
     public string ProviderName => "scripted";
 
+    public bool IsEnabled => true;
+
     public void Configure(LLMProvider providerConfig)
     {
     }
+
+    public Task<bool> ValidateApiKeyAsync(string apiKey) => Task.FromResult(true);
 
     public Task<LLMProviderResponse> ProcessAsync(LLMProviderRequest request, CancellationToken cancellationToken = default)
     {

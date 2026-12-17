@@ -5,11 +5,14 @@ using Microsoft.AspNetCore.DataProtection;
 namespace Klacks.Pennino.Api.Infrastructure.Security;
 
 /// <summary>
-/// Configures the Data Protection key ring that protects the session cookie and encrypts stored secrets.
+/// Configures the one Data Protection key ring of Pennino (application name <c>Klacks.Pennino</c>): it protects the session cookie
+/// and encrypts stored secrets. The provider keys of the LLM area of Klacks.Common are protected through this registration under
+/// <see cref="SecretPurpose"/>, the purpose Pennino used before the library took over its model settings.
 /// </summary>
 public static class DataProtectionSetup
 {
     public const string KeyRingPathKey = "Security:KeyRingPath";
+    public const string SecretPurpose = "Klacks.Pennino.Secrets.v1";
 
     private const string ApplicationName = "Klacks.Pennino";
     private const string KeyRingFolderName = "keyring";

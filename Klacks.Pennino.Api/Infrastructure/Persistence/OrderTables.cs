@@ -6,8 +6,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// The tables of orders, texts, attachments, drafts, draft files and filings, and their unique indexes: one text and one draft per round of an
-/// order, one file of each kind per draft, one filing per draft. Also the one-row tables of the model setting and of the owner's
-/// details.
+/// order, one file of each kind per draft, one filing per draft. Also the one-row table of the owner's details.
 /// </summary>
 public static class OrderTables
 {
@@ -23,11 +22,6 @@ public static class OrderTables
     public const string DraftRoundIndex = "ux_draft_order_round";
     public const string DraftFileKindIndex = "ux_draft_file_draft_kind";
     public const string FilingDraftIndex = "ux_filing_draft";
-
-    public const string LlmSetting = "llm_setting";
-    public const string LlmSettingSingleRowName = "ck_llm_setting_single_row";
-
-    public static string LlmSettingSingleRow { get; } = $"id = {SingleRowIds.LlmSetting}";
 
     public const string OwnerProfile = "owner_profile";
     public const string OwnerProfileSingleRowName = "ck_owner_profile_single_row";

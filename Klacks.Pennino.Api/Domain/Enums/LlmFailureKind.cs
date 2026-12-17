@@ -12,6 +12,5 @@ public enum LlmFailureKind
     Timeout = 5,
     ProviderError = 6,
     EmptyAnswer = 7,
-    KeyUnreadable = 8,
     InvalidAnswer = 9,
 }

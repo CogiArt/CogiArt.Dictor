@@ -7,7 +7,8 @@ using System.Text.Json;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
-using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Common.Api.Llm.Clients;
+using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Tests.Attachments;
 using Klacks.Pennino.Tests.Integration;
@@ -158,7 +159,7 @@ public class AttachmentApiTests
     [Test]
     public async Task A_failed_model_call_leaves_no_attachment_file()
     {
-        var provider = new FakeLlmProvider(new LLMProviderResponse { Success = false, Failure = LlmFailureKind.RateLimited });
+        var provider = new FakeLlmProvider(new LLMProviderResponse { Success = false, Error = LlmProviderErrorTexts.RateLimitExceeded });
         using var client = await SignedInAsync(provider);
 
         var response = await PostOrderAsync(client, OrderText, ("a.txt", AttachmentFixtures.Utf8("Notiz")));

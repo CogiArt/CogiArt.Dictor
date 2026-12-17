@@ -3,7 +3,7 @@
 using System.Text.Json;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Mcp;
-using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Tests.Integration;
 using Klacks.Pennino.Tests.Llm;
 using Microsoft.Extensions.DependencyInjection;

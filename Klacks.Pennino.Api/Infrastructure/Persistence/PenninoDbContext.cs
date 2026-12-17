@@ -10,7 +10,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// attachments, drafts, draft files and filings, the one model setting and the owner's details, the MCP access tokens of external AI tools, and the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// attachments, drafts, draft files and filings, the owner's details, the MCP access tokens of external AI tools, the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade), and the speech and LLM tables of Klacks.Common (providers, models, model sync log, model per task). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -30,8 +30,6 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<DraftFile> DraftFiles => Set<DraftFile>();
 
     public DbSet<Filing> Filings => Set<Filing>();
-
-    public DbSet<LlmSetting> LlmSettings => Set<LlmSetting>();
 
     public DbSet<OwnerProfile> OwnerProfiles => Set<OwnerProfile>();
 
@@ -64,7 +62,7 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.ApplyKlacksCommonConfigurations();
+        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()
@@ -72,14 +70,6 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
             .OnDelete(DeleteBehavior.Cascade);
 
         ConfigureOrders(modelBuilder);
-
-        modelBuilder.Entity<LlmSetting>(entity =>
-        {
-            entity.ToTable(
-                OrderTables.LlmSetting,
-                table => table.HasCheckConstraint(OrderTables.LlmSettingSingleRowName, OrderTables.LlmSettingSingleRow));
-            entity.Property(setting => setting.Id).ValueGeneratedNever();
-        });
 
         modelBuilder.Entity<OwnerProfile>(entity =>
         {

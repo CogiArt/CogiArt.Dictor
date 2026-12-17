@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Llm.Clients;
+using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
@@ -51,6 +53,42 @@ public class LlmOrderPlannerTests
 
         failure.Kind.ShouldBe(LlmFailureKind.InvalidAnswer);
         provider.Requests.Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task The_planner_asks_for_the_model_of_the_writing_task()
+    {
+        var factory = new FakeLlmProviderFactory(new ScriptedLlmProvider(PlanAnswers.Letter));
+
+        await new LlmOrderPlanner(factory, NullLogger<LlmOrderPlanner>.Instance).PlanAsync(Request("x"), CancellationToken.None);
+
+        factory.TaskKeys.ShouldBe([PenninoLlmTasks.Writing]);
+    }
+
+    [Test]
+    public async Task A_failed_call_fails_with_the_kind_of_the_library_error_and_no_retry()
+    {
+        var provider = new FakeLlmProvider(new LLMProviderResponse { Success = false, Error = "DeepSeek: " + LlmProviderErrorTexts.InvalidApiKey });
+
+        var failure = await Should.ThrowAsync<ModelCallFailedException>(
+            () => new LlmOrderPlanner(new FakeLlmProviderFactory(provider), NullLogger<LlmOrderPlanner>.Instance).PlanAsync(Request("x"), CancellationToken.None));
+
+        failure.Kind.ShouldBe(LlmFailureKind.Unauthorized);
+        provider.Requests.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_cancellation_by_the_caller_is_thrown_even_when_the_client_answers_a_failure()
+    {
+        var provider = new SwallowingLlmProvider();
+        using var cancellation = new CancellationTokenSource();
+        var planning = new LlmOrderPlanner(new FakeLlmProviderFactory(provider), NullLogger<LlmOrderPlanner>.Instance)
+            .PlanAsync(Request("x"), cancellation.Token);
+
+        await provider.Started;
+        await cancellation.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(() => planning);
     }
 
     [Test]

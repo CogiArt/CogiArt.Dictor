@@ -22,8 +22,8 @@ public static class ErrorResults
     private static int StatusOf(string code) => code switch
     {
         ErrorCodes.NotFound => StatusCodes.Status404NotFound,
-        ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText or ErrorCodes.InvalidBaseUrl or ErrorCodes.InvalidModelName
-            or ErrorCodes.UnknownPreset or ErrorCodes.InvalidLanguage or ErrorCodes.AttachmentType or ErrorCodes.AttachmentTooLarge
+        ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText or ErrorCodes.InvalidLanguage or ErrorCodes.AttachmentType
+            or ErrorCodes.AttachmentTooLarge
             or ErrorCodes.TooManyAttachments or ErrorCodes.AttachmentUnreadable or ErrorCodes.AttachmentEmpty
             or ErrorCodes.AttachmentsNeedModel or ErrorCodes.LabelInvalid => StatusCodes.Status400BadRequest,
         ErrorCodes.ModelFailed => StatusCodes.Status502BadGateway,

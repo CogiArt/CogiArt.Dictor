@@ -6,7 +6,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Klacks.Common.Api.Speech.Settings;
 using Klacks.Common.Api.Speech.Stt;
-using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Tests.Api;
@@ -19,9 +19,10 @@ using Shouldly;
 namespace Klacks.Pennino.Tests.Speech;
 
 /// <summary>
-/// The speech area of Klacks.Common inside Pennino (<c>api/speech</c>): settings with enums as strings and the cloud models of Pennino's
-/// one model setting, the name list, and the transcription with a stand-in Klacks.Stt and Pennino's own correction resolver over a fake
-/// model. Writes need the request guard header like every other write.
+/// The speech area of Klacks.Common inside Pennino (<c>api/speech</c>): settings with enums as strings and the cloud models of the
+/// providers stored in the LLM area, the name list, and the transcription with a stand-in Klacks.Stt and the library's correction
+/// resolver (the task <c>speech-correction</c>) over a fake model or the real factory. Writes need the request guard header like every
+/// other write.
 /// </summary>
 [TestFixture]
 public class SpeechApiTests
@@ -33,7 +34,9 @@ public class SpeechApiTests
     private const string SynthesizePath = "/api/speech/synthesize";
     private const string TranscribePath = "/api/speech/transcribe?language=de&correct=true";
     private const string TestTranscribePath = "/api/speech/transcribe?language=de";
-    private const string LlmSettingsPath = "/api/settings/llm";
+    private const string ProvidersPath = "/api/llm/providers";
+    private const string ModelsPath = "/api/llm/models";
+    private const string LocalModelId = "ollama-test";
     private const string WavMediaType = "audio/wav";
     private const string Recognised = "pinocchio schreibt eine offerte an beispiel gmbh";
     private const string Corrected = "Pennino schreibt eine Offerte an Beispiel GmbH";
@@ -68,17 +71,18 @@ public class SpeechApiTests
     }
 
     [Test]
-    public async Task An_openai_model_setting_with_a_key_offers_the_openai_recognition_and_deepseek_offers_none()
+    public async Task An_openai_provider_with_a_key_offers_the_openai_recognition_and_deepseek_offers_none()
     {
         using var client = await Start(model: null).CreateSignedInClientAsync();
 
-        await client.PutAsJsonAsync(LlmSettingsPath, new { preset = "deepseek", baseUrl = "https://api.deepseek.com", modelName = "deepseek-chat", apiKey = "sk-test-1" });
+        var deepSeekSaved = await client.PutAsJsonAsync($"{ProvidersPath}/deepseek", new { apiKey = "sk-test-1", isEnabled = true });
         var deepSeek = await client.GetFromJsonAsync<JsonElement>(SettingsPath);
         var refused = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = "cloud-openai" });
-        await client.PutAsJsonAsync(LlmSettingsPath, new { preset = "openai", baseUrl = "https://api.openai.com/v1/", modelName = "gpt-4.1-mini", apiKey = "sk-test-2" });
+        await client.PutAsJsonAsync($"{ProvidersPath}/openai", new { apiKey = "sk-test-2", isEnabled = true });
         var openAi = await client.GetFromJsonAsync<JsonElement>(SettingsPath);
         var chosen = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = "cloud-openai" });
 
+        deepSeekSaved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         deepSeek.GetProperty("usableCloudModels").GetArrayLength().ShouldBe(0);
         refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         openAi.GetProperty("usableCloudModels").EnumerateArray().Select(model => model.GetString()).ShouldBe(["cloud-openai"]);
@@ -133,9 +137,26 @@ public class SpeechApiTests
     }
 
     [Test]
+    public async Task A_default_model_alone_never_corrects_a_dictation_only_a_model_chosen_for_the_speech_correction_does()
+    {
+        using var client = await Start(model: null).CreateSignedInClientAsync();
+        (await client.PutAsJsonAsync($"{ProvidersPath}/ollama", new { isEnabled = true, baseUrl = "http://127.0.0.1:9/v1/" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.PostAsJsonAsync(ModelsPath, new { modelId = LocalModelId, modelName = "Test", apiModelId = "test", providerId = "ollama" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.PutAsync($"{ModelsPath}/{LocalModelId}/default", null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var tasks = await client.GetFromJsonAsync<JsonElement>("/api/llm/tasks");
+        var body = await (await Transcribe(client, TranscribePath)).Content.ReadFromJsonAsync<JsonElement>();
+
+        var speechTask = tasks.EnumerateArray().Single(task => task.GetProperty("taskKey").GetString() == "speech-correction");
+        speechTask.GetProperty("effectiveModelId").ValueKind.ShouldBe(JsonValueKind.Null);
+        body.GetProperty("text").GetString().ShouldBe(Recognised);
+        body.GetProperty("correction").GetString().ShouldBe("skipped");
+    }
+
+    [Test]
     public async Task A_model_that_fails_leaves_the_text_marked_uncorrected()
     {
-        var model = new FakeLlmProvider(new Klacks.Pennino.Api.Domain.Services.Assistant.Providers.LLMProviderResponse { Success = false });
+        var model = new FakeLlmProvider(new LLMProviderResponse { Success = false });
         using var client = await Start(model).CreateSignedInClientAsync();
 
         var body = await (await Transcribe(client, TranscribePath)).Content.ReadFromJsonAsync<JsonElement>();

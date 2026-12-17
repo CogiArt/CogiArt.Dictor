@@ -16,7 +16,7 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// The MCP token and the owner session never stand in for each other: a valid MCP token (no cookie, with the request header so the
 /// request guard lets writes through) gets 401 on every endpoint that needs the session, the same sweep as
-/// <c>AnonymousEndpointGuardTests</c>, release and settings routes included; and a signed-in owner session gets 401 on <c>/mcp</c>, with
+/// <c>AnonymousEndpointGuardTests</c>, release and settings routes included (the LLM routes of Klacks.Common among them); and a signed-in owner session gets 401 on <c>/mcp</c>, with
 /// or without a bearer header of another kind. One factory per test keeps the failure throttle of the shared test address apart.
 /// </summary>
 [TestFixture]
@@ -66,7 +66,9 @@ public partial class McpSchemeIsolationTests
         }
 
         checkedRoutes.ShouldContain($"POST /api/drafts/{RouteValue}/release");
-        checkedRoutes.ShouldContain("PUT /api/settings/llm");
+        checkedRoutes.ShouldContain($"PUT /api/llm/providers/{RouteValue}");
+        checkedRoutes.ShouldContain("GET /api/llm/providers");
+        checkedRoutes.ShouldContain($"PUT /api/llm/tasks/{RouteValue}");
         checkedRoutes.ShouldContain("GET /api/mcp/tokens");
     }
 

@@ -1,7 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using Klacks.Pennino.Api.Domain.Models.Assistant;
-using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Common.Api.Llm.Providers;
 
 namespace Klacks.Pennino.Tests.Llm;
 
@@ -18,6 +17,8 @@ internal sealed class BlockingLlmProvider(string answer) : ILLMProvider
 
     public string ProviderName => "blocking";
 
+    public bool IsEnabled => true;
+
     internal int Calls { get; private set; }
 
     internal void Release() => _release.TrySetResult();
@@ -25,6 +26,8 @@ internal sealed class BlockingLlmProvider(string answer) : ILLMProvider
     public void Configure(LLMProvider providerConfig)
     {
     }
+
+    public Task<bool> ValidateApiKeyAsync(string apiKey) => Task.FromResult(true);
 
     public async Task<LLMProviderResponse> ProcessAsync(LLMProviderRequest request, CancellationToken cancellationToken = default)
     {

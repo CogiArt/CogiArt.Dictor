@@ -92,7 +92,7 @@ public partial class McpCommandAllowListGuardTests
     public void The_scan_detects_a_release_command_and_a_repository_in_an_mcp_file()
     {
         ForbiddenRequestNames("var command = new ReleaseDraftCommand(id, hash);").ShouldBe(["ReleaseDraftCommand"]);
-        ForbiddenRequestNames("mediator.Send(new SaveLlmSettingsCommand(a, b, c, d));").ShouldBe(["SaveLlmSettingsCommand"]);
+        ForbiddenRequestNames("mediator.Send(new SaveProfileCommand(a, b, c, d));").ShouldBe(["SaveProfileCommand"]);
         ForbiddenRequestNames("mediator.Send(new GetDraftPreviewQuery(id));").ShouldBe(["GetDraftPreviewQuery"]);
         ForbiddenRequestNames("mediator.Send(new GetDraftQuery(id));").ShouldBeEmpty();
         Repositories("public X(IOrderRepository orders)").ShouldBe(["IOrderRepository"]);

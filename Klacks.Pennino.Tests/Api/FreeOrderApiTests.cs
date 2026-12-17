@@ -7,7 +7,8 @@ using System.Text;
 using System.Text.Json;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Enums;
-using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Common.Api.Llm.Clients;
+using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Tests.Integration;
 using Klacks.Pennino.Tests.Llm;
 using Microsoft.Extensions.DependencyInjection;
@@ -217,7 +218,7 @@ public class FreeOrderApiTests
     [Test]
     public async Task A_failed_model_call_is_502_with_its_kind_and_stores_nothing()
     {
-        using var client = await SignedInAsync(new FakeLlmProvider(new LLMProviderResponse { Success = false, Failure = LlmFailureKind.RateLimited }));
+        using var client = await SignedInAsync(new FakeLlmProvider(new LLMProviderResponse { Success = false, Error = LlmProviderErrorTexts.RateLimitExceeded }));
 
         var response = await OrderApi.PostOrderAsync(client, "Schreib etwas.", verbatim: false, templateKey: null);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();

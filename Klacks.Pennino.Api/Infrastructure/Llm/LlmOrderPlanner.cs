@@ -1,21 +1,24 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
-using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
 
 namespace Klacks.Pennino.Api.Infrastructure.Llm;
 
 /// <summary>
-/// Plans a round with the configured model: one non-streaming call with <see cref="PlanPrompt"/> and <see cref="PlanningMessage"/>,
+/// Plans a round with the model of the task <see cref="PenninoLlmTasks.Writing"/> (the owner's choice in the LLM area of
+/// Klacks.Common, else the default model): one non-streaming call with <see cref="PlanPrompt"/> and <see cref="PlanningMessage"/>,
 /// the answer checked by <see cref="PlanAnswerParser"/>. An invalid, empty or truncated answer gets one retry that tells the model the
-/// validation error; still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No model configured throws
-/// <see cref="ModelNotConfiguredException"/>, a failed call <see cref="ModelCallFailedException"/>.
+/// validation error; still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No usable model (none chosen, switched off, no
+/// key or a key that no longer opens) throws <see cref="ModelNotConfiguredException"/>, a failed call
+/// <see cref="ModelCallFailedException"/> with the kind of <see cref="LlmFailureKinds"/>. Each call has Pennino's own time limit of
+/// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure.
 /// </summary>
-/// <param name="providers">Builds the provider client of the configured model</param>
+/// <param name="providers">Resolves the model of the writing task and its provider client</param>
 /// <param name="logger">Records refused answers without their content</param>
 public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
@@ -24,25 +27,12 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
 
     public async Task<OrderPlan> PlanAsync(PlanningRequest request, CancellationToken cancellationToken)
     {
-        var llm = await providers.ResolveAsync(cancellationToken) ?? throw new ModelNotConfiguredException();
+        var llm = await providers.ResolveForTaskAsync(PenninoLlmTasks.Writing, cancellationToken) ?? throw new ModelNotConfiguredException();
         var firstMessage = PlanningMessage.Build(request);
         var message = firstMessage;
         for (var attempt = 1; attempt <= LlmPlanDefaults.MaxAttempts; attempt++)
         {
-            var response = await llm.Provider.ProcessAsync(
-                new LLMProviderRequest
-                {
-                    ModelId = llm.ApiModelId,
-                    SystemPrompt = PlanPrompt.Text,
-                    Message = message,
-                    MaxTokens = LlmPlanDefaults.MaxTokens,
-                    Temperature = LlmPlanDefaults.Temperature,
-                },
-                cancellationToken);
-            if (!response.Success)
-            {
-                throw new ModelCallFailedException(response.Failure);
-            }
+            var response = await CallAsync(llm, message, cancellationToken);
 
             var answer = response.Content ?? string.Empty;
             var error = response.OutputTruncated ? TruncatedError
@@ -64,5 +54,28 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
         }
 
         throw new ModelCallFailedException(LlmFailureKind.InvalidAnswer);
+    }
+
+    private static async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string message, CancellationToken cancellationToken)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(LlmPlanDefaults.CallTimeoutSeconds));
+        var response = await llm.Provider.ProcessAsync(
+            new LLMProviderRequest
+            {
+                ModelId = llm.ApiModelId,
+                SystemPrompt = PlanPrompt.Text,
+                Message = message,
+                MaxTokens = LlmPlanDefaults.MaxTokens,
+                Temperature = LlmPlanDefaults.Temperature,
+            },
+            deadline.Token);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (deadline.IsCancellationRequested && !response.Success)
+        {
+            throw new ModelCallFailedException(LlmFailureKind.Timeout);
+        }
+
+        return response.Success ? response : throw new ModelCallFailedException(LlmFailureKinds.Of(response.Error));
     }
 }

@@ -2,6 +2,7 @@
 
 using System.Text.Json.Serialization;
 using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Llm.Settings;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
@@ -39,18 +40,17 @@ builder.Services.AddSingleton<LoginBrake>();
 builder.Services.AddPenninoDatabase(builder.Configuration);
 builder.Services.AddPenninoDataProtection(builder.Configuration);
 builder.Services.AddPenninoSession();
-builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 builder.Services.AddSingleton<IOwnerPasswordHasher, AspNetOwnerPasswordHasher>();
 builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
 builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
 builder.Services.AddPenninoLlm();
-builder.Services.AddPenninoSpeechPorts();
 builder.Services.AddPenninoMcpServer();
 builder.Services.AddKlacksCommon<PenninoDbContext>(options =>
 {
     options.SupportedUiLanguages = PenninoUiLanguages.All;
+    PenninoLlmSettings.Apply(options.Llm);
     PenninoSpeechSettings.Bind(builder.Configuration, options.Speech);
 });
 
@@ -60,6 +60,7 @@ if (!EF.IsDesignTime)
 {
     await using var startupScope = app.Services.CreateAsyncScope();
     await startupScope.ServiceProvider.GetRequiredService<PenninoDbContext>().Database.MigrateAsync();
+    await startupScope.ServiceProvider.GetRequiredService<LlmProviderPresetSeeder>().SeedAsync(CancellationToken.None);
 }
 
 if (!EF.IsDesignTime)
@@ -82,5 +83,6 @@ app.MapPenninoMcp();
 app.MapControllers();
 app.MapPenninoPreferences();
 app.MapPenninoSpeech();
+app.MapPenninoLlm();
 app.MapPenninoFallbacks(uiFiles);
 app.Run();
