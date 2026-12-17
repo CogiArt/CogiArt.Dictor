@@ -22,6 +22,37 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Klacks.Common.Api.Preferences.OwnerPreference", b =>
+                {
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Theme")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("theme");
+
+                    b.Property<string>("UiLanguage")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("ui_language");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.HasKey("OwnerId")
+                        .HasName("pk_owner_preference");
+
+                    b.ToTable("owner_preference", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_owner_preference_theme", "theme IS NULL OR theme IN ('light', 'klacks', 'dark', 'high-contrast', 'blue', 'warm', 'oled', 'dimmed')");
+
+                            t.HasCheckConstraint("ck_owner_preference_ui_language", "ui_language IS NULL OR ui_language IN ('de', 'en', 'fr', 'it')");
+                        });
+                });
+
             modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.LlmSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -489,6 +520,16 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_owner_session_token_hash", "token_hash ~ '^[0-9a-f]{64}$'");
                         });
+                });
+
+            modelBuilder.Entity("Klacks.Common.Api.Preferences.OwnerPreference", b =>
+                {
+                    b.HasOne("Klacks.Pennino.Api.Domain.Models.OwnerAccount", null)
+                        .WithOne()
+                        .HasForeignKey("Klacks.Common.Api.Preferences.OwnerPreference", "OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_owner_preference_owner_account_owner_id");
                 });
 
             modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.Orders.Draft", b =>

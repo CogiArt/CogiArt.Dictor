@@ -2,10 +2,15 @@
 
 namespace Klacks.Pennino.Tests.Architecture;
 
+/// <summary>
+/// Paths of the repository for the guard tests. The API sources include the Klacks.Common API library (submodule), because it is
+/// compiled into the Pennino API and must keep the same rules (no send code, no outbound HTTP, no process start, loopback only).
+/// </summary>
 internal static class RepositoryPaths
 {
     internal const string ApiProjectFolder = "Klacks.Pennino.Api";
     internal const string TestsProjectFolder = "Klacks.Pennino.Tests";
+    internal static readonly string[] CommonApiProjectFolder = ["common", "Klacks.Common", "Klacks.Common.Api"];
     private static readonly string[] ExcludedSegments = ["bin", "obj", "Migrations"];
 
     internal static string RepositoryRoot()
@@ -28,7 +33,9 @@ internal static class RepositoryPaths
 
     internal static string TestsRoot() => Path.Combine(RepositoryRoot(), TestsProjectFolder);
 
-    internal static IEnumerable<string> ApiSourceFiles() => SourceFiles(ApiRoot());
+    internal static string CommonApiRoot() => Path.Combine([RepositoryRoot(), .. CommonApiProjectFolder]);
+
+    internal static IEnumerable<string> ApiSourceFiles() => SourceFiles(ApiRoot()).Concat(SourceFiles(CommonApiRoot()));
 
     internal static IEnumerable<string> TestSourceFiles() => SourceFiles(TestsRoot());
 

@@ -8,12 +8,14 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// <summary>
 /// Pennino never sends anything: no mail, chat or messenger code in the API source, and only allow-listed packages in the API project.
 /// PdfPig (Apache-2.0, text extraction of PDF attachments, F2) was added on 2026-12-17 after its 0.1.16 assemblies were checked: no
-/// reference to System.Net.Http, sockets, web requests or process start, no native runtime folder.
+/// reference to System.Net.Http, sockets, web requests or process start, no native runtime folder. The Klacks.Common API library
+/// (project reference, 2026-12-17) brings no package of its own beyond this list; its project file is checked against the same list.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
 {
     private const string ApiProjectFile = "Klacks.Pennino.Api.csproj";
+    private const string CommonApiProjectFile = "Klacks.Common.Api.csproj";
     private const string PackageReferenceElement = "PackageReference";
     private const string IncludeAttribute = "Include";
 
@@ -60,6 +62,19 @@ public class NoSendCodeGuardTests
             .ToList();
 
         packages.ShouldBe(AllowedPackages, ignoreOrder: true);
+    }
+
+    [Test]
+    public void The_klacks_common_api_library_brings_no_package_outside_the_allow_list()
+    {
+        var project = XDocument.Load(Path.Combine(RepositoryPaths.CommonApiRoot(), CommonApiProjectFile));
+
+        var packages = project.Descendants(PackageReferenceElement)
+            .Select(element => element.Attribute(IncludeAttribute)?.Value ?? string.Empty)
+            .ToList();
+
+        packages.ShouldNotBeEmpty();
+        packages.ShouldBeSubsetOf(AllowedPackages);
     }
 
     [TestCase("using var client = new SmtpClient();", "SmtpClient")]

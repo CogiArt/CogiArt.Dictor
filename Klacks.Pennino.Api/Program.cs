@@ -1,8 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Serialization;
+using Klacks.Common.Api.Core;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Services;
+using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Infrastructure.Documents;
 using Klacks.Pennino.Api.Infrastructure.Llm;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
@@ -41,6 +43,7 @@ builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
 builder.Services.AddPenninoLlm();
+builder.Services.AddKlacksCommon<PenninoDbContext>(options => options.SupportedUiLanguages = PenninoUiLanguages.All);
 
 var app = builder.Build();
 
@@ -65,5 +68,6 @@ app.UsePenninoUiFiles(uiFiles);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapPenninoPreferences();
 app.MapPenninoFallbacks(uiFiles);
 app.Run();

@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\common\Klacks.Common\Klacks.Common.Api\Klacks.Common.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Knowledge\plan-order.md" LogicalName="Pennino.Knowledge.plan-order.md" />
   </ItemGroup>
 

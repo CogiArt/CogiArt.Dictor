@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Preferences;
 using Klacks.Pennino.Api.Domain.Models;
 using Klacks.Pennino.Api.Domain.Models.Orders;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +10,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// attachments, drafts, draft files and filings, the one model setting and the owner's details. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// attachments, drafts, draft files and filings, the one model setting and the owner's details, and the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -59,6 +61,13 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
                 .HasForeignKey(session => session.OwnerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.ApplyKlacksCommonConfigurations();
+        modelBuilder.Entity<OwnerPreference>()
+            .HasOne<OwnerAccount>()
+            .WithOne()
+            .HasForeignKey<OwnerPreference>(preference => preference.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         ConfigureOrders(modelBuilder);
 
