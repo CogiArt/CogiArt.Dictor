@@ -494,3 +494,8 @@ Klacks.Pennino.Api/wwwroot/
 Klacks.Pennino.Ui/dist/
 Klacks.Pennino.Ui/.angular/
 Klacks.Pennino.Ui/out-tsc/
+
+# Pennino run script
+scripts/.pennino.pid
+pennino-api.log.err
+scripts/.e2e-owner-password
