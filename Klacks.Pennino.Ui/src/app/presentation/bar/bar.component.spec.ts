@@ -14,7 +14,7 @@ import { SessionState } from '../../domain/models/session/session-state.type';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { BarComponent } from './bar.component';
 
-const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen?', draft: null };
+const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen?', draft: null, attachments: [] };
 
 const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
   id: 'o1',
@@ -102,10 +102,10 @@ describe('BarComponent', () => {
     posting.post.mockReturnValue(of(questionTurn));
     await create();
 
-    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
     expect(shell.sent).toHaveBeenCalledWith('o1');
     expect(fixture.componentInstance.text()).toBe('');
     expect(fixture.componentInstance.revising()).toBe(true);
@@ -115,13 +115,13 @@ describe('BarComponent', () => {
     posting.post.mockReturnValue(of(questionTurn));
     posting.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
     await create();
-    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG');
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG', []);
     expect(posting.post).toHaveBeenCalledTimes(1);
     expect(shell.sent).toHaveBeenCalledTimes(2);
   });
@@ -129,7 +129,7 @@ describe('BarComponent', () => {
   it('starts a new order once the current one was released elsewhere (checked on focus)', async () => {
     posting.post.mockReturnValue(of(questionTurn));
     await create();
-    fixture.componentInstance.submit({ text: 'Offerte', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'Offerte', verbatim: false, templateKey: null, files: [] });
     await settle();
 
     orders.get.mockReturnValue(of(orderOf({ state: 'Released' })));
@@ -154,7 +154,7 @@ describe('BarComponent', () => {
     await create();
     fixture.componentInstance.text.set('Offerte');
 
-    fixture.componentInstance.submit({ text: 'Offerte', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'Offerte', verbatim: false, templateKey: null, files: [] });
     await settle();
 
     expect(query('#bar-error')).not.toBeNull();

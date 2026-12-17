@@ -4,7 +4,8 @@
  * Turns a failed API call into the i18n key of its message: the code of a {code, reason} refusal (and for modelFailed its failure
  * kind), a validation answer (400 with ProblemDetails), a body over the limit (413), an empty 404 of a plain GET, no answer at all,
  * or else the generic message.
- * Also tells whether a refusal is roundConflict, so a page can reload the order.
+ * Also tells whether a refusal is roundConflict, so a page can reload the order, and gives the file name of a refused attachment
+ * (the reason of an attachment refusal).
  * @param error - What the HTTP call failed with
  */
 import { HttpErrorResponse } from '@angular/common/http';
@@ -48,6 +49,11 @@ export function apiErrorKey(error: unknown): string {
   if (error.status === HttpStatus.NOT_FOUND) return NOT_FOUND_ERROR_KEY;
   if (error.status === HttpStatus.PAYLOAD_TOO_LARGE) return TOO_LARGE_ERROR_KEY;
   return GENERIC_ERROR_KEY;
+}
+
+export function refusedFileName(error: unknown): string | null {
+  const refusal = refusalOf(error);
+  return refusal !== null && refusal.code !== MODEL_FAILED_CODE ? refusal.reason : null;
 }
 
 export function isRoundConflict(error: unknown): boolean {

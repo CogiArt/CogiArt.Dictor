@@ -6,7 +6,7 @@ import { ORDER_BROADCAST_CHANNEL } from '../../domain/constants/order-broadcast.
 import { DataOrdersService } from '../../infrastructure/api/data-orders.service';
 import { OrderPostingService } from './order-posting.service';
 
-const turn = { orderId: 'o7', state: 'Open', round: 1, question: null, draft: null };
+const turn = { orderId: 'o7', state: 'Open', round: 1, question: null, draft: null, attachments: [] };
 
 describe('OrderPostingService', () => {
   const api = { createOrder: vi.fn(), revise: vi.fn() };
@@ -32,10 +32,10 @@ describe('OrderPostingService', () => {
     api.createOrder.mockReturnValue(of(turn));
     const service = TestBed.inject(OrderPostingService);
 
-    service.post({ text: 'Offerte', verbatim: false, templateKey: 'letter' }).subscribe();
+    service.post({ text: 'Offerte', verbatim: false, templateKey: 'letter', files: [] }).subscribe();
     await settle();
 
-    expect(api.createOrder).toHaveBeenCalledWith({ text: 'Offerte', verbatim: false, templateKey: null });
+    expect(api.createOrder).toHaveBeenCalledWith({ text: 'Offerte', verbatim: false, templateKey: null }, []);
     expect(heard).toEqual([{ type: 'order-created', orderId: 'o7' }]);
   });
 
@@ -43,7 +43,7 @@ describe('OrderPostingService', () => {
     api.createOrder.mockReturnValue(throwError(() => new Error('refused')));
     const service = TestBed.inject(OrderPostingService);
 
-    service.post({ text: 'x', verbatim: true, templateKey: 'note' }).subscribe({ error: () => undefined });
+    service.post({ text: 'x', verbatim: true, templateKey: 'note', files: [] }).subscribe({ error: () => undefined });
     await settle();
 
     expect(heard).toEqual([]);
@@ -56,7 +56,7 @@ describe('OrderPostingService', () => {
     service.revise('o7', 'An die Muster AG').subscribe();
     await settle();
 
-    expect(api.revise).toHaveBeenCalledWith('o7', { text: 'An die Muster AG' });
+    expect(api.revise).toHaveBeenCalledWith('o7', { text: 'An die Muster AG' }, []);
     expect(heard).toEqual([{ type: 'order-changed', orderId: 'o7' }]);
   });
 

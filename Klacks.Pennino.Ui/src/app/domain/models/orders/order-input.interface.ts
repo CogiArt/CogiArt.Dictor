@@ -4,4 +4,5 @@ export interface OrderInput {
   readonly text: string;
   readonly verbatim: boolean;
   readonly templateKey: string | null;
+  readonly files: readonly File[];
 }

@@ -27,6 +27,19 @@
               {{ (message.author === 'Owner' ? 'window.author-owner' : 'window.author-pennino') | translate }}:
             </span>
             {{ message.text }}
+            @if (message.attachments.length > 0) {
+              <ul class="bubble-attachments" [attr.aria-label]="'window.attach-list' | translate">
+                @for (attachment of message.attachments; track attachment.id) {
+                  <li class="bubble-attachment">
+                    <fa-icon [icon]="attachIcon" aria-hidden="true" />
+                    {{ attachment.fileName }}
+                    @if (attachment.truncated) {
+                      <span class="bubble-attachment-cut">({{ 'window.attach-truncated-short' | translate }})</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
           </li>
         }
       </ol>
@@ -41,9 +54,13 @@
 
     <div class="field-error" id="window-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        {{ key | translate }}
+        {{ key | translate }}@if (errorName(); as name) { – {{ name }}}
       }
     </div>
+
+    @if (truncatedNote()) {
+      <p class="window-note" id="window-truncated" role="status">{{ 'window.attach-truncated' | translate }}</p>
+    }
 
     @if (orderId(); as id) {
       <app-draft-card [id]="id" [embedded]="true" [revision]="cardRevision()" (reviseRequested)="reviseDraft($event)" (changed)="refresh()" />
@@ -51,7 +68,7 @@
   </main>
 
   <footer class="window-foot">
-    <app-order-input [(text)]="text" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
+    <app-order-input [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
                      [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
     @if (privacy(); as line) {
       <p class="window-privacy" id="window-privacy">{{ line.key | translate: { model: line.model } }}</p>

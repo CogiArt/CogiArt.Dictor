@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Posts a new order or the next message of an open order (shared by the answer window /w and the input bar /bar) and, after the
+ * Posts a new order or the next message of an open order (with its attached files, if any) (shared by the answer window /w and the input bar /bar) and, after the
  * API accepted it, tells every other window of the same origin about it on the channel 'pennino'. Also reports the orders that
  * other windows created or continued.
  */
@@ -21,11 +21,11 @@ export class OrderPostingService {
 
   post(order: OrderInput): Observable<OrderTurn> {
     return this.api
-      .createOrder({ text: order.text, verbatim: order.verbatim, templateKey: order.verbatim ? order.templateKey : null })
+      .createOrder({ text: order.text, verbatim: order.verbatim, templateKey: order.verbatim ? order.templateKey : null }, order.files)
       .pipe(tap((turn) => this.channel.postOrderCreated(turn.orderId)));
   }
 
-  revise(orderId: string, text: string): Observable<OrderTurn> {
-    return this.api.revise(orderId, { text }).pipe(tap((turn) => this.channel.postOrderChanged(turn.orderId)));
+  revise(orderId: string, text: string, files: readonly File[] = []): Observable<OrderTurn> {
+    return this.api.revise(orderId, { text }, files).pipe(tap((turn) => this.channel.postOrderChanged(turn.orderId)));
   }
 }

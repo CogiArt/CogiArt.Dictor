@@ -29,6 +29,12 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   invalidModelName: 'errors.invalid-model-name',
   unknownPreset: 'errors.unknown-preset',
   invalidLanguage: 'errors.invalid-language',
+  attachmentType: 'errors.attachment-type',
+  attachmentTooLarge: 'errors.attachment-too-large',
+  tooManyAttachments: 'errors.too-many-attachments',
+  attachmentUnreadable: 'errors.attachment-unreadable',
+  attachmentEmpty: 'errors.attachment-empty',
+  attachmentsNeedModel: 'errors.attachments-need-model',
 };
 
 export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {

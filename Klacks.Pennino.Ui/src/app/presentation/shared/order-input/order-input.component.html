@@ -1,15 +1,33 @@
 <form class="order-input" [class.order-input-bar]="bar()" (submit)="send($event)" novalidate>
+  <input #picker class="visually-hidden" type="file" id="order-input-picker" multiple tabindex="-1" aria-hidden="true" [accept]="accept"
+         (change)="onPicked($event)" />
   @if (bar()) {
     <label class="visually-hidden" for="order-input-line">{{ 'window.input-label' | translate }}</label>
     <input #field id="order-input-line" class="form-control order-input-line" type="text" name="text" autocomplete="off"
            [maxlength]="textMaxLength" [disabled]="busy()" [placeholder]="placeholderKey() | translate"
            [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)" />
+    @if (attachError(); as error) {
+      <span class="order-input-attach-error" id="order-input-attach-error" role="alert"
+            [title]="(error.key | translate) + (error.name ? ' – ' + error.name : '')">{{ error.key | translate }}</span>
+    }
     <button type="button" appIconCommand id="order-input-mic" disabled [label]="'window.mic-soon' | translate">
       <fa-icon [icon]="micIcon" aria-hidden="true" />
     </button>
-    <button type="button" appIconCommand id="order-input-attach" disabled [label]="'window.attach-soon' | translate">
+    <button type="button" appIconCommand id="order-input-attach" [disabled]="!canAttach()"
+            [tone]="files().length > 0 ? 'active' : 'default'"
+            [label]="files().length > 0 ? ('window.attach-count' | translate: { count: files().length }) + '\n' + fileNames() : (attachLabelKey() | translate)"
+            (click)="openPicker()">
       <fa-icon [icon]="attachIcon" aria-hidden="true" />
+      @if (files().length > 0) {
+        <span class="order-input-count" id="order-input-count">{{ files().length }}</span>
+      }
     </button>
+    @if (files().length > 0) {
+      <button type="button" appIconCommand id="order-input-detach-all" [disabled]="busy()" [label]="'window.attach-remove-all' | translate"
+              (click)="removeAll()">
+        <fa-icon [icon]="detachIcon" aria-hidden="true" />
+      </button>
+    }
     <button type="submit" appIconCommand id="order-input-send" [tone]="canSend() ? 'active' : 'default'" [disabled]="!canSend()"
             [label]="'bar.send' | translate">
       <fa-icon [icon]="sendIcon" aria-hidden="true" />
@@ -20,11 +38,33 @@
               [disabled]="busy()" [placeholder]="placeholderKey() | translate"
               [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
 
+    @if (files().length > 0) {
+      <ul class="order-input-chips" id="order-input-chips" [attr.aria-label]="'window.attach-list' | translate">
+        @for (file of files(); track file) {
+          <li class="order-input-chip">
+            <span class="order-input-chip-name" [title]="file.name">{{ file.name }}</span>
+            <span class="order-input-chip-size">{{ sizeLabel(file.size) }}</span>
+            <button type="button" appIconCommand class="order-input-chip-remove" [disabled]="busy()"
+                    [label]="'window.attach-remove' | translate: { name: file.name }" (click)="remove(file)">
+              <fa-icon [icon]="detachIcon" aria-hidden="true" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (attachError(); as error) {
+      <p class="order-input-attach-error" id="order-input-attach-error" role="alert">
+        {{ error.key | translate }}@if (error.name) { – {{ error.name }}}
+      </p>
+    }
+
     <div class="order-input-row">
       <button type="button" appIconCommand id="order-input-mic" disabled [label]="'window.mic-soon' | translate">
         <fa-icon [icon]="micIcon" aria-hidden="true" />
       </button>
-      <button type="button" appIconCommand id="order-input-attach" disabled [label]="'window.attach-soon' | translate">
+      <button type="button" appIconCommand id="order-input-attach" [disabled]="!canAttach()" [label]="attachLabelKey() | translate"
+              (click)="openPicker()">
         <fa-icon [icon]="attachIcon" aria-hidden="true" />
       </button>
 

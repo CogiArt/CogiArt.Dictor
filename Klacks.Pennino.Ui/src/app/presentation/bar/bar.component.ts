@@ -3,7 +3,8 @@
 /**
  * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
  * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the left chevron that folds the bar back into
- * the circle, the shared order input in its one-line layout (text, microphone and paperclip not ready yet, send), and the
+ * the circle, the shared order input in its one-line layout (text, microphone not ready yet, paperclip with the number of attached
+ * files, which can also be dropped onto the bar, send), and the
  * speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
@@ -35,7 +36,7 @@ import { OrderPostingService } from '../../application/orders/order-posting.serv
 import { OrdersService } from '../../application/orders/orders.service';
 import { SessionService } from '../../application/session/session.service';
 import { LlmSettingsService } from '../../application/settings/llm-settings.service';
-import { apiErrorKey } from '../../application/shared/api-error.helper';
+import { apiErrorKey, refusedFileName } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
@@ -82,9 +83,11 @@ export class BarComponent implements OnInit {
   readonly orderState = signal<OrderState | null>(null);
   readonly orderVerbatim = signal(false);
   readonly text = signal('');
+  readonly files = signal<readonly File[]>([]);
   readonly busy = signal(false);
   readonly elapsed = signal(0);
   readonly errorKey = signal<string | null>(null);
+  readonly errorName = signal<string | null>(null);
   readonly answerShown = signal(false);
 
   readonly signedIn = computed(() => this.session.state() === 'SignedIn');
@@ -118,18 +121,22 @@ export class BarComponent implements OnInit {
     if (this.busy()) return;
     const current = this.orderId();
     const turn: Observable<OrderTurn> =
-      current !== null && this.revising() ? this.posting.revise(current, order.text) : this.posting.post(order);
+      current !== null && this.revising() ? this.posting.revise(current, order.text, order.files) : this.posting.post(order);
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
       next: (result) => {
         this.text.set('');
+        this.files.set([]);
         this.orderId.set(result.orderId);
         this.orderState.set(result.state);
         if (current !== result.orderId) this.orderVerbatim.set(order.verbatim);
         this.answerShown.set(true);
         this.shell.sent(result.orderId);
       },
-      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
+      error: (error: unknown) => {
+        this.errorKey.set(apiErrorKey(error));
+        this.errorName.set(refusedFileName(error));
+      },
     });
   }
 
@@ -210,6 +217,7 @@ export class BarComponent implements OnInit {
   private start(): void {
     this.busy.set(true);
     this.errorKey.set(null);
+    this.errorName.set(null);
     this.elapsed.set(0);
     this.timer = interval(SECOND_MS).subscribe((seconds) => this.elapsed.set(seconds + 1));
   }

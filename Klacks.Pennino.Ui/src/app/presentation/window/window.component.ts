@@ -4,7 +4,9 @@
  * The answer window /w (about 420 px wide, outside the navigation chrome): the conversation of the current order (the owner's
  * messages and Pennino's questions), its draft card, the progress while Pennino works (up to 120 s with a model) and the shared
  * order input. A new text starts an order; while an order is open, the text answers Pennino's question or asks for a revision. A
- * line names where the text goes (the model, or nowhere without one; "on your PC" only for a loopback address). Revising a verbatim
+ * line names where the text and the text of attachments go (the model, or nowhere without one; "on your PC" only for a loopback
+ * address). Files attached to an owner message are named under it (marked when their text
+ * was cut at Pennino's limit); files can be attached with the paperclip or dropped onto the input. Revising a verbatim
  * order puts the current body into the input, because its next text replaces the body completely. An order created or continued in
  * another window of the same origin (the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the
  * query parameter "order"; opened without one, the window shows the newest order that is not released yet (the latest draft or
@@ -14,13 +16,13 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnIni
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPaperclip, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { LlmSettingsService } from '../../application/settings/llm-settings.service';
-import { apiErrorKey, isRoundConflict } from '../../application/shared/api-error.helper';
+import { apiErrorKey, isRoundConflict, refusedFileName } from '../../application/shared/api-error.helper';
 import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
 import { LOCAL_HOSTS } from '../../domain/constants/llm-presets.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
@@ -67,15 +69,19 @@ export class WindowComponent implements OnInit {
     { url: HELP_URL, labelKey: 'nav.help', icon: faCircleQuestion },
   ] as const;
   readonly newIcon = faPlus;
+  readonly attachIcon = faPaperclip;
 
   readonly templates = signal<DocumentTemplate[]>([]);
   readonly settings = signal<LlmSettings | null>(null);
   readonly orderId = signal<string | null>(null);
   readonly order = signal<OrderDetail | null>(null);
   readonly text = signal('');
+  readonly files = signal<readonly File[]>([]);
   readonly busy = signal(false);
   readonly elapsed = signal(0);
   readonly errorKey = signal<string | null>(null);
+  readonly errorName = signal<string | null>(null);
+  readonly truncatedNote = signal(false);
   readonly cardRevision = signal(0);
 
   readonly modelConfigured = computed(() => this.settings()?.configured ?? false);
@@ -125,16 +131,19 @@ export class WindowComponent implements OnInit {
     if (this.busy()) return;
     const current = this.order();
     const turn: Observable<OrderTurn> =
-      current !== null && this.revising() ? this.posting.revise(current.id, order.text) : this.posting.post(order);
+      current !== null && this.revising() ? this.posting.revise(current.id, order.text, order.files) : this.posting.post(order);
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
       next: (result) => {
         this.text.set('');
+        this.files.set([]);
+        this.truncatedNote.set(result.attachments.some((attachment) => attachment.truncated));
         this.show(result.orderId);
         this.refresh();
       },
       error: (error: unknown) => {
         this.errorKey.set(apiErrorKey(error));
+        this.errorName.set(refusedFileName(error));
         if (isRoundConflict(error) && current !== null) this.refresh();
       },
     });
@@ -142,6 +151,8 @@ export class WindowComponent implements OnInit {
 
   startNew(): void {
     this.errorKey.set(null);
+    this.errorName.set(null);
+    this.truncatedNote.set(false);
     this.show(null);
     this.input()?.focus();
   }
@@ -195,6 +206,8 @@ export class WindowComponent implements OnInit {
   private start(): void {
     this.busy.set(true);
     this.errorKey.set(null);
+    this.errorName.set(null);
+    this.truncatedNote.set(false);
     this.elapsed.set(0);
     this.timer = interval(SECOND_MS).subscribe((seconds) => this.elapsed.set(seconds + 1));
   }

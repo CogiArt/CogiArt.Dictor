@@ -48,3 +48,73 @@ input.order-input-line:disabled {
   background: transparent;
   box-shadow: none;
 }
+
+:host(.order-input-dragging) .order-input {
+  outline: var(--borderWidthThick) dashed var(--colorFocus);
+  background-color: var(--backgroundColorDropZoneHover);
+}
+
+.order-input-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spaceXs);
+  margin: var(--spaceSm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-input-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spaceXs);
+  max-width: 100%;
+  padding: 0 0 0 var(--spaceSm);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusPill);
+  background-color: var(--backgroundColorSubCards);
+  font-size: var(--fontSizeSmall);
+}
+
+.order-input-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.order-input-chip-size {
+  flex: none;
+  color: var(--colorMuted);
+}
+
+.order-input-attach-error {
+  margin: var(--spaceXs) 0 0;
+  color: var(--colorInvalid);
+  font-size: var(--fontSizeSmall);
+}
+
+.order-input-bar .order-input-attach-error {
+  flex: none;
+  max-width: 30%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#order-input-attach {
+  position: relative;
+}
+
+.order-input-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: var(--fontSizeSmall);
+  border-radius: var(--radiusPill);
+  background-color: var(--colorFocus);
+  color: var(--backgroundColorCard);
+  font-size: var(--fontSizeMicro);
+  line-height: 1.2;
+  text-align: center;
+}

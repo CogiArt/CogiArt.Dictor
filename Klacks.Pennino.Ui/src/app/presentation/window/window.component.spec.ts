@@ -33,13 +33,13 @@ const questionOrder: OrderDetail = {
   state: 'AwaitingAnswer',
   currentRound: 1,
   messages: [
-    { round: 1, author: 'Owner', text: 'Mach mir eine Offerte', createdUtc: '2026-12-17T08:00:00Z' },
-    { round: 1, author: 'Pennino', text: 'An wen geht die Offerte?', createdUtc: '2026-12-17T08:00:01Z' },
+    { round: 1, author: 'Owner', text: 'Mach mir eine Offerte', createdUtc: '2026-12-17T08:00:00Z', attachments: [] },
+    { round: 1, author: 'Pennino', text: 'An wen geht die Offerte?', createdUtc: '2026-12-17T08:00:01Z', attachments: [] },
   ],
   drafts: [],
 };
 
-const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen geht die Offerte?', draft: null };
+const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen geht die Offerte?', draft: null, attachments: [] };
 
 describe('WindowComponent', () => {
   let fixture: ComponentFixture<WindowComponent>;
@@ -94,10 +94,10 @@ describe('WindowComponent', () => {
     posting.post.mockReturnValue(of(questionTurn));
     await create();
 
-    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
     expect(orders.get).toHaveBeenCalledWith('o1');
     expect(query('#window-conversation')?.textContent).toContain('An wen geht die Offerte?');
     expect(fixture.componentInstance.text()).toBe('');
@@ -108,13 +108,13 @@ describe('WindowComponent', () => {
     posting.post.mockReturnValue(of(questionTurn));
     posting.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
     await create();
-    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null });
+    fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG');
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG', []);
     expect(posting.post).toHaveBeenCalledTimes(1);
   });
 
@@ -166,19 +166,19 @@ describe('WindowComponent', () => {
 
   it('names the model the order goes to', async () => {
     await create();
-    expect(query('#window-privacy')?.textContent).toContain('goes to deepseek-chat');
+    expect(query('#window-privacy')?.textContent).toContain('text of your attachments go to deepseek-chat');
   });
 
   it('says that a local model keeps the order on the PC', async () => {
     settings = settingsOf({ preset: 'custom', baseUrl: 'http://localhost:11434/v1', modelName: 'qwen3' });
     await create();
-    expect(query('#window-privacy')?.textContent).toContain('stays on your PC (qwen3)');
+    expect(query('#window-privacy')?.textContent).toContain('stay on your PC (qwen3)');
   });
 
   it('does not call a remote address local, even with the local preset', async () => {
     settings = settingsOf({ preset: 'local', baseUrl: 'http://192.168.1.20:11434/v1', modelName: 'qwen3' });
     await create();
-    expect(query('#window-privacy')?.textContent).toContain('goes to qwen3');
+    expect(query('#window-privacy')?.textContent).toContain('go to qwen3');
   });
 
   it('puts the current body into the input when a verbatim order is revised', async () => {

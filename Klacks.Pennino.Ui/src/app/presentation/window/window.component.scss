@@ -73,6 +73,24 @@
   border: var(--borderWidthThin) solid var(--colorLine);
 }
 
+.bubble-attachments {
+  margin: var(--spaceXs) 0 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+  font-size: var(--fontSizeSmall);
+}
+
+.bubble-attachment-cut {
+  font-style: italic;
+}
+
+.window-note {
+  margin: 0 0 var(--spaceSm);
+  color: var(--colorWarning);
+  font-size: var(--fontSizeSmall);
+}
+
 .window-progress {
   display: flex;
   align-items: center;

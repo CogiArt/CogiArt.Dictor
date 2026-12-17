@@ -9,10 +9,12 @@
  * - confirm / cancel: a check and a cross; answer an in-page question
  * - test: a plug; makes the one test call to the model
  * - save: a floppy disk; stores the settings
+ * - detach: a cross in a circle; removes an attachment from a message before it is sent
  */
 import {
   faCheck,
   faCircleCheck,
+  faCircleXmark,
   faDownload,
   faFloppyDisk,
   faPen,
@@ -30,4 +32,5 @@ export const COMMAND_ICONS = {
   cancel: faXmark,
   test: faPlug,
   save: faFloppyDisk,
+  detach: faCircleXmark,
 } as const;
