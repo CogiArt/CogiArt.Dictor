@@ -83,4 +83,20 @@ public class MarkdownInlineParserTests
     {
         MarkdownInlineParser.Parse(string.Empty).ShouldBeEmpty();
     }
+
+    [TestCase("** a ")]
+    [TestCase("**a ")]
+    [TestCase("*a ")]
+    [TestCase("__a ")]
+    [TestCase("*a **b ")]
+    public void A_long_line_of_unmatched_markers_is_parsed_fast(string piece)
+    {
+        var text = string.Concat(Enumerable.Repeat(piece, 40000 / piece.Length));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var runs = MarkdownInlineParser.Parse(text);
+
+        watch.ElapsedMilliseconds.ShouldBeLessThan(500);
+        string.Concat(runs.Select(run => run.Text)).Length.ShouldBeGreaterThan(0);
+    }
 }

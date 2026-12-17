@@ -9,7 +9,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 /// <summary>
 /// Turns one line of text with <c>**bold**</c>, <c>*italic*</c> and <c>__underline__</c> into formatted runs. A marker only opens
 /// before a non-blank character and only closes after one; a marker without its partner stays literal text. A backslash keeps the
-/// next marker character literal. Adjacent runs with the same formatting are merged, empty runs dropped.
+/// next marker character literal. Closers are looked up through <see cref="CloserSearch"/>, which remembers its
+/// answers, so unmatched markers keep the parse linear. Adjacent runs with the same formatting are merged, empty runs dropped.
 /// </summary>
 internal static class MarkdownInlineParser
 {
@@ -31,6 +32,7 @@ internal static class MarkdownInlineParser
     private static void ParseInto(string text, InlineStyle style, List<InlineRun> runs)
     {
         var literal = new StringBuilder();
+        var closers = new CloserSearch(text);
         var index = 0;
         while (index < text.Length)
         {
@@ -41,7 +43,7 @@ internal static class MarkdownInlineParser
                 continue;
             }
 
-            if (TryMatchSpan(text, index, out var marker, out var closeIndex, out var spanStyle))
+            if (TryMatchSpan(text, closers, index, out var marker, out var closeIndex, out var spanStyle))
             {
                 runs.Add(new InlineRun(literal.ToString(), style));
                 literal.Clear();
@@ -58,7 +60,7 @@ internal static class MarkdownInlineParser
         runs.Add(new InlineRun(literal.ToString(), style));
     }
 
-    private static bool TryMatchSpan(string text, int index, out string marker, out int closeIndex, out InlineStyle style)
+    private static bool TryMatchSpan(string text, CloserSearch closers, int index, out string marker, out int closeIndex, out InlineStyle style)
     {
         foreach (var span in Spans)
         {
@@ -75,7 +77,7 @@ internal static class MarkdownInlineParser
                 continue;
             }
 
-            var close = span.Marker.Length == 1 ? FindSingleClose(text, innerStart) : FindDoubleClose(text, innerStart, span.Marker);
+            var close = closers.Find(span.Marker, innerStart + 1);
             if (close > innerStart)
             {
                 marker = span.Marker;
@@ -89,73 +91,6 @@ internal static class MarkdownInlineParser
         closeIndex = -1;
         style = InlineStyle.None;
         return false;
-    }
-
-    private static int FindDoubleClose(string text, int innerStart, string marker)
-    {
-        var index = innerStart + 1;
-        while (index <= text.Length - marker.Length)
-        {
-            if (IsEscape(text, index))
-            {
-                index += 2;
-                continue;
-            }
-
-            var followedBySameCharacter = index + marker.Length < text.Length && text[index + marker.Length] == marker[0];
-            if (text.AsSpan(index).StartsWith(marker, StringComparison.Ordinal)
-                && !followedBySameCharacter
-                && !char.IsWhiteSpace(text[index - 1]))
-            {
-                return index;
-            }
-
-            index++;
-        }
-
-        return -1;
-    }
-
-    private static int FindSingleClose(string text, int innerStart)
-    {
-        var marker = MarkdownSyntax.ItalicMarker[0];
-        var index = innerStart + 1;
-        while (index < text.Length)
-        {
-            if (IsEscape(text, index))
-            {
-                index += 2;
-                continue;
-            }
-
-            if (text[index] != marker)
-            {
-                index++;
-                continue;
-            }
-
-            var runLength = 1;
-            while (index + runLength < text.Length && text[index + runLength] == marker)
-            {
-                runLength++;
-            }
-
-            if (runLength == MarkdownSyntax.BoldMarker.Length)
-            {
-                index += runLength;
-                continue;
-            }
-
-            var candidate = index + runLength - 1;
-            if (!char.IsWhiteSpace(text[index - 1]))
-            {
-                return candidate;
-            }
-
-            index += runLength;
-        }
-
-        return -1;
     }
 
     private static bool IsEscape(string text, int index) =>

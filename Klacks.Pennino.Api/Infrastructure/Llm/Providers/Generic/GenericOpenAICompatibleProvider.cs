@@ -84,6 +84,11 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
             _logger.LogWarning("{Provider} did not answer in time", ProviderName);
             return CreateErrorResponse(LlmFailureKind.Timeout);
         }
+        catch (HttpRequestException exception) when (exception.HttpRequestError == HttpRequestError.ConfigurationLimitExceeded)
+        {
+            _logger.LogWarning("{Provider} answered more than the response limit", ProviderName);
+            return CreateErrorResponse(LlmFailureKind.ProviderError);
+        }
         catch (HttpRequestException exception)
         {
             _logger.LogWarning("{Provider} could not be reached ({Error})", ProviderName, exception.HttpRequestError);

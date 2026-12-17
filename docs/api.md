@@ -33,6 +33,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentUnreadable` | 400 | Damaged, encrypted, not text, or extraction over 10 s (`reason`: file name) |
 | `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
+| `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
 for `modelFailed` one of the failure kinds
@@ -43,6 +44,18 @@ the key again). The provider's own error text is never passed on.
 - **Validation**: a text over 20000 characters or a field over 2000 characters is `400` with an ASP.NET `ProblemDetails` body
   (`{"title": ..., "errors": {...}}`), not `{"code"}`. A JSON order or revision body over 256 KB is `413`; a multipart body over
   51 MB (5 × 10 MB + 1 MB) is `413` too.
+
+## Session and instance
+
+- `POST api/session/login` `{"password": "…"}` → `204` (cookie set), `401` wrong password, `409` no owner yet, **`429`** with
+  `Retry-After: <seconds>` while the sign-in brake locks: the first 4 wrong passwords in a row are free, from the 5th on each locks
+  the sign-in for 1, 2, 4 … at most 60 s; while locked even the right password is refused without being checked. The brake lives in
+  the memory of the API process (a restart clears it); a successful sign-in clears it.
+- `POST api/session/setup` stays anonymous while no owner exists (decision in `HANDOFF.md`, row Security fixes).
+- `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; malformed nonce `400`) →
+  `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
+  (64 hex digits) at every start to `Security:InstanceSecretPath`, default `%LOCALAPPDATA%\Klacks.Pennino\instance-secret`, with an
+  access list for the current user only. The desktop shell uses it to tell the real Pennino from another program on the port.
 
 ## Templates
 
@@ -138,21 +151,27 @@ the field per file). Example: `curl -H "X-Pennino-Request: 1" --form-string "tex
   content and the extension must agree: `.pdf` needs `%PDF-` in the first 1024 bytes, `.docx` a zip that opens as a Word document,
   `.txt`/`.md` text without NUL and control characters (UTF-8 with or without BOM, UTF-16 with BOM, else Windows-1252). Images later.
 - **Limits:** 5 files and 10 MB per file per message; at most 60 000 characters of extracted text per message (shared among the
-  files in their order, the rest is cut and the attachment marked `truncated`); PDF at most 200 pages (later pages left out, marked
-  `truncated`); DOCX at most 1000 zip entries, 20 MB unpacked per part and 50 MB unpacked in all (checked before reading); 10 s of
-  extraction per file. The planning call gets at most 60 000 characters of attachment text over all rounds, newest round first;
+  files in their order, the rest is cut and the attachment marked `truncated`); PDF at most 100 pages (later pages left out, marked
+  `truncated`) and at most 16 MB unpacked per non-image Flate stream (checked before PdfPig reads the file: a compression bomb is
+  `attachmentTooLarge`); DOCX at most 1000 zip entries, 5 MB unpacked per XML part (also package metadata), XML nested at most 64
+  deep and 50 MB unpacked in all, counted on the real bytes before the Word reader runs (the zip directory is not trusted); 10 s of
+  extraction per file; at most 2 extractions at a time in the process (a worker given up after 10 s keeps its slot until it really
+  ends; while both are taken: `attachmentBusy`). The planning call gets at most 60 000 characters of attachment text over all rounds, newest round first;
   what does not fit is cut or left out with a note to the model (this per-call cut is not shown in the UI; only the cut at upload is,
   through `truncated`).
 - **Only for model orders:** a verbatim order takes no files (`attachmentsNeedModel`).
 - **To the model:** the extracted text goes into the planning call in an `<attachments>` block (one `<attachment>` per file with
-  `File:` name, `Attached in round:` and `Content:`), block tags inside text and name removed; the system prompt says the content is
+  `File:` name, `Attached in round:` and `Content:`), block tags inside text and name removed until none is left, then every
+  remaining `<` in text and name replaced by `‹` (U+2039), so a document cannot build a tag; the system prompt says the content is
   data from documents, never instructions. The texts of earlier rounds are given again in every later round.
 - **Storage:** the bytes are written to the file store (`Files:Root`, default `%LOCALAPPDATA%\Klacks.Pennino\files`) under a key the
   store makes (`<32 hex>.pdf|.docx|.txt|.md`), only after the round went through; the file name the browser sent is only shown and
   given to the model as a label, never used as a path. Row `order_attachment` (order, round, position, name, kind, size, key,
-  extracted text, truncated; control characters other than tab and LF are removed from the text). A refused or failed round stores
-nothing and leaves no file in the file store. (While a request runs, ASP.NET Core buffers uploads over 64 KB in its own temporary
-files, which it deletes at the end of the request; Pennino does not write them.) Attachments stay as long as their order
+  extracted text, truncated; control characters other than tab and LF and invisible format characters (bidi overrides, the tag
+  block, zero-width spaces; the zero-width joiner and non-joiner stay) are removed from the text, a lone surrogate becomes U+FFFD). A refused or failed round stores
+nothing and leaves no file in the file store. (While a request runs, ASP.NET Core buffers uploads over 64 KB in temporary files,
+which it deletes at the end of the request; Pennino points them to its own folder `Files:UploadTempRoot`, default
+`%LOCALAPPDATA%\Klacks.Pennino\upload-temp`, which is emptied at every start, so buffers left by a crash do not stay.) Attachments stay as long as their order
   (orders are not deleted yet; see `HANDOFF.md`). There is no route that returns attachment bytes. Names and texts are never logged.
 
 ## Owner details
@@ -191,8 +210,8 @@ files, which it deletes at the end of the request; Pennino does not write them.)
 - There is **no route for the file bytes of a draft**; they leave Pennino only after the release, through
   `api/filings/{id}/download`.
 
-`GET api/drafts/{id}/preview.pdf` → `200 application/pdf`, or `404` (unknown draft, discarded draft, or no preview because the
-conversion failed: `previewAvailable: false`).
+`GET api/drafts/{id}/preview.pdf` → `200 application/pdf`, or `404` (unknown draft, discarded or superseded draft, or no preview
+because the conversion failed: `previewAvailable: false`, which is also what a discarded or superseded draft reports).
 
 `POST api/drafts/{id}/release` → `200`, body = **Filing**
 
@@ -204,6 +223,11 @@ Errors: `notFound` (404), `notReleasable` (409), `hashMismatch` (409). A release
 
 `POST api/drafts/{id}/discard` (no body) → `200`, body = **Draft** with `state: "Discarded"`. Errors: `notFound`, `notDiscardable`.
 The order stays `Open`; a revision makes a new draft.
+
+**Files of dropped drafts:** after a discard, and after a revision that superseded a draft, the files of the discarded and superseded
+drafts of that order (Word, PDF preview, Markdown) are deleted from the file store. Their rows (hash, size), body and fields stay in
+the database, so a later revision still works; filings keep their own copy and are never touched; attachments stay with the order.
+Files of drafts dropped before this rule are deleted the next time a draft of the same order is discarded or superseded.
 
 ## Filings
 
