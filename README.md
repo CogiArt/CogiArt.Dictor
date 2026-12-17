@@ -60,7 +60,8 @@ Du brauchst:
 
 - **.NET 10 SDK**, **Node.js 24** und **PowerShell 7**.
 - **PostgreSQL** auf `localhost:5434` mit einer Datenbank `pennino`. Benutzer und Passwort stehen in
-  `Klacks.Pennino.Api/appsettings.Development.json`.
+  `Klacks.Pennino.Api/appsettings.Development.json`. Diese Zugangsdaten gelten nur für die Entwicklung auf dem eigenen
+  Rechner; eine echte Installation braucht ein eigenes Datenbank-Konto mit eigenem Passwort.
 - **LibreOffice** unter `C:\Program Files\LibreOffice` für die Vorschau.
 - Für die Desktop-Hülle zusätzlich **Rust** (stable) und die C++-Werkzeuge von Visual Studio.
 
