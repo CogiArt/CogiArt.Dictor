@@ -2,7 +2,8 @@
 
 /**
  * Turns a failed API call into the i18n key of its message: the code of a {code, reason} refusal (and for modelFailed its failure
- * kind), a validation answer (400 with ProblemDetails), a body over the limit (413), no answer at all, or else the generic message.
+ * kind), a validation answer (400 with ProblemDetails), a body over the limit (413), an empty 404 of a plain GET, no answer at all,
+ * or else the generic message.
  * Also tells whether a refusal is roundConflict, so a page can reload the order.
  * @param error - What the HTTP call failed with
  */
@@ -11,6 +12,7 @@ import {
   GENERIC_ERROR_KEY,
   MODEL_FAILED_ERROR_KEY,
   MODEL_FAILURE_KEYS,
+  NOT_FOUND_ERROR_KEY,
   REFUSAL_CODE_KEYS,
   ROUND_CONFLICT_CODE,
   TOO_LARGE_ERROR_KEY,
@@ -43,6 +45,7 @@ export function apiErrorKey(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return GENERIC_ERROR_KEY;
   if (error.status === HttpStatus.UNREACHABLE) return UNREACHABLE_ERROR_KEY;
   if (error.status === HttpStatus.BAD_REQUEST) return VALIDATION_ERROR_KEY;
+  if (error.status === HttpStatus.NOT_FOUND) return NOT_FOUND_ERROR_KEY;
   if (error.status === HttpStatus.PAYLOAD_TOO_LARGE) return TOO_LARGE_ERROR_KEY;
   return GENERIC_ERROR_KEY;
 }

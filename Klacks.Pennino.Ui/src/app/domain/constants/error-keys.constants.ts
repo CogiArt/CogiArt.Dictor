@@ -6,6 +6,7 @@
  */
 export const GENERIC_ERROR_KEY = 'errors.generic';
 export const UNREACHABLE_ERROR_KEY = 'errors.unreachable';
+export const NOT_FOUND_ERROR_KEY = 'errors.not-found';
 export const VALIDATION_ERROR_KEY = 'errors.validation';
 export const TOO_LARGE_ERROR_KEY = 'errors.too-large';
 export const SETUP_DONE_ERROR_KEY = 'errors.setup-done';
@@ -14,7 +15,7 @@ export const SETUP_FIRST_ERROR_KEY = 'errors.setup-first';
 export const MODEL_FAILED_ERROR_KEY = 'errors.model-failed';
 
 export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
-  notFound: 'errors.not-found',
+  notFound: NOT_FOUND_ERROR_KEY,
   unknownTemplate: 'errors.unknown-template',
   emptyText: 'errors.empty-text',
   hashMismatch: 'errors.hash-mismatch',

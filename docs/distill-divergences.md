@@ -172,7 +172,7 @@ jsdom) and lint setup.
 | scripts/check-index-csp.mjs | same | default path points to the Pennino wwwroot |
 | src/styles.scss | same | without `guide-highlight.scss` (needs a runtime property of a Distill page); new `standard-page.scss` |
 | src/assets/standard-styles/*.scss | same | as-is, except: `guide-highlight.scss` not copied; `standard-page.scss` is new (page title, page card, command row, field grid, table) |
-| src/assets/images/login-background.jpg | same | as-is (background of the sign-in pages) |
+| src/assets/images/login-background.jpg | same | as-is (background of the sign-in pages). Distill README: the owner's darkened JPEG of the sister product's sign-in photo; **source and licence of the photo not recorded: clarify before the repository goes public, otherwise replace it** |
 | src/index.html | same | cut: title Pennino, `lang="de"`, one SVG favicon (new, not Distill's logo) |
 | src/main.ts, src/build-info.ts | same | as-is apart from the product name |
 
@@ -206,6 +206,7 @@ jsdom) and lint setup.
 | presentation/toast/** | same | as-is (comment: a toast can carry a letter subject) |
 | presentation/auth/_auth-card.scss | same | as-is apart from the comment |
 | presentation/auth/login/* | same | cut: one password field; no second factor, passkey, username hint or legal links |
+| presentation/shared/no-autofill/no-autofill.directive.ts | same | as-is apart from the product name (on the model API key field) |
 
 New in Pennino (not copied): setup page, the pages new order, drafts, draft card with the pdf.js preview, filed, settings and
 help, the page services in `application/` (orders, drafts, draft preview, filings, model settings, sender memory, file download,
@@ -220,6 +221,7 @@ orders, drafts, filings and model settings.
 | style-tokens-only.guard.spec.ts | same | as-is apart from texts |
 | i18n-catalogue.guard.spec.ts | same | cut: de and en; no French rule; Pennino's key prefixes; new test for the keys the API sends (template and preset names) |
 | cookie-only-session.guard.spec.ts | same | cut: three storage keys; no Mastodon exception |
+| no-autofill-secret-fields.guard.spec.ts | same | cut: sign-in and setup are the only exempt forms; no password-input component |
 | testing/source-files.testing.ts, one-class-interface-per-file.testing.ts, layer-dependencies.testing.ts, foreign-custom-property.interface.ts, translation.testing.ts | same | as-is |
 | testing/style-tokens.testing.ts | same | cut: no foreign custom properties and no permitted style bindings; named exceptions only `.sr-only` and the sign-in photo |
 | testing/bundled-translate-loader.testing.ts | same | de and en |

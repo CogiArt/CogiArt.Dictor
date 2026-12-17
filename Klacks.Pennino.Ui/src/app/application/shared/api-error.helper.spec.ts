@@ -30,6 +30,7 @@ describe('apiErrorKey', () => {
   it('maps a validation answer, a too large body, no answer and anything else', () => {
     expect(apiErrorKey(new HttpErrorResponse({ status: 400, error: { title: 'x', errors: {} } }))).toBe('errors.validation');
     expect(apiErrorKey(new HttpErrorResponse({ status: 413 }))).toBe('errors.too-large');
+    expect(apiErrorKey(new HttpErrorResponse({ status: 404 }))).toBe('errors.not-found');
     expect(apiErrorKey(new HttpErrorResponse({ status: 0 }))).toBe('errors.unreachable');
     expect(apiErrorKey(new HttpErrorResponse({ status: 500 }))).toBe('errors.generic');
     expect(apiErrorKey(refusal(409, 'somethingNew'))).toBe('errors.generic');

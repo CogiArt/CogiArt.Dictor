@@ -29,7 +29,7 @@
       <div class="field-wide">
         <label class="form-label" for="settings-key">{{ 'settings.key' | translate }}</label>
         <div class="key-row">
-          <input id="settings-key" class="form-control" name="apiKey" type="password" autocomplete="off" [maxlength]="keyMaxLength"
+          <input id="settings-key" class="form-control" name="apiKey" type="password" appNoAutofill [maxlength]="keyMaxLength"
                  [disabled]="busy()" [placeholder]="(current.hasKey ? 'settings.key-keep' : 'settings.key-none') | translate"
                  aria-describedby="settings-key-state" [ngModel]="apiKey()" (ngModelChange)="apiKey.set($event)" />
           @if (current.hasKey) {

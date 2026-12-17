@@ -25,6 +25,7 @@ import { UiLanguage } from '../../../domain/models/preferences/ui-language.type'
 import { LlmSettings } from '../../../domain/models/settings/llm-settings.interface';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
+import { NoAutofillDirective } from '../../shared/no-autofill/no-autofill.directive';
 import { ToastService } from '../../toast/toast.service';
 
 const SAVED_KEY = 'settings.saved';
@@ -34,7 +35,7 @@ const TEST_OK_KEY = 'settings.test-ok';
 
 @Component({
   selector: 'app-settings',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective],
+  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, NoAutofillDirective],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
