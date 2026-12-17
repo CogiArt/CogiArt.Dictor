@@ -38,3 +38,14 @@ settings ("Meine Angaben"), not from a form. The verbatim mode stays as "Text ge
 
 ## Not in this step
 Mail drafts (P5), channel texts, the browser extension, pairing of the shell (Z16), Excel and PowerPoint.
+
+## Owner additions, 2026-12-17 (later the same morning)
+- **Circle:** ring style accepted. Double-click turns the circle into an **input bar** like Distill's assistant bar (type or speak,
+  send); while it is open Pennino is attentive. After sending, the answer window (question or draft) unfolds above the bar; Escape or
+  the close button folds both back into the circle. Single click opens only the answer window with the latest draft. The bar is a
+  server route (`/bar`) in its own frameless shell window, same origin as `/w`.
+- **Order of slices:** F1 Word+Markdown, input bar, **dictation (before attachments)**, attachments, Excel, PowerPoint.
+- **Settings look and work exactly like Distill:** model choice, speech settings, language, colour scheme, the tiles (Z6 copy,
+  listed in `docs/distill-divergences.md`).
+- **Footer like Distill:** Impressum, Datenschutz, Quellcode (AGPL-3.0). Pennino needs its own privacy text (orders and attachments
+  go to the chosen model). The source link needs a public repository: depends on Z4.
