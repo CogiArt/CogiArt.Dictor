@@ -23,8 +23,9 @@ describe('OrderInputComponent', () => {
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
 
-  const create = async (modelConfigured: boolean): Promise<void> => {
+  const create = async (modelConfigured: boolean, layout: 'full' | 'bar' = 'full'): Promise<void> => {
     fixture = TestBed.createComponent(OrderInputComponent);
+    fixture.componentRef.setInput('layout', layout);
     fixture.componentRef.setInput('templates', TEMPLATES);
     fixture.componentRef.setInput('modelConfigured', modelConfigured);
     sent = [];
@@ -109,5 +110,27 @@ describe('OrderInputComponent', () => {
     type('Make it shorter');
     query('#order-input-send')?.click();
     expect(sent).toEqual([{ text: 'Make it shorter', verbatim: false, templateKey: null }]);
+  });
+
+  it('in the bar layout shows one line without switch and format, and sends on Enter', async () => {
+    await create(true, 'bar');
+
+    expect(query('#order-input-text')).toBeNull();
+    expect(query('#order-input-verbatim')).toBeNull();
+    expect(query('#order-input-format')).toBeNull();
+    expect(query<HTMLButtonElement>('#order-input-mic')?.disabled).toBe(true);
+    expect(query<HTMLButtonElement>('#order-input-attach')?.disabled).toBe(true);
+
+    type('Offer to Muster AG');
+    query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(sent).toEqual([{ text: 'Offer to Muster AG', verbatim: false, templateKey: null }]);
+  });
+
+  it('in the bar layout without a model takes the text as written in the first verbatim format', async () => {
+    await create(false, 'bar');
+
+    type('Hallo');
+    query('#order-input-send')?.click();
+    expect(sent).toEqual([{ text: 'Hallo', verbatim: true, templateKey: 'letter' }]);
   });
 });

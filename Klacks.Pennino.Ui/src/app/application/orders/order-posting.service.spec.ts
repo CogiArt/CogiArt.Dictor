@@ -9,7 +9,7 @@ import { OrderPostingService } from './order-posting.service';
 const turn = { orderId: 'o7', state: 'Open', round: 1, question: null, draft: null };
 
 describe('OrderPostingService', () => {
-  const api = { createOrder: vi.fn() };
+  const api = { createOrder: vi.fn(), revise: vi.fn() };
   let listener: BroadcastChannel;
   let heard: unknown[];
 
@@ -49,16 +49,28 @@ describe('OrderPostingService', () => {
     expect(heard).toEqual([]);
   });
 
-  it('reports orders created in another window and ignores other messages', async () => {
+  it('sends the next message of an order and then tells the other windows that it changed', async () => {
+    api.revise.mockReturnValue(of({ ...turn, round: 2 }));
     const service = TestBed.inject(OrderPostingService);
-    const created: string[] = [];
-    service.createdElsewhere.subscribe((orderId) => created.push(orderId));
+
+    service.revise('o7', 'An die Muster AG').subscribe();
+    await settle();
+
+    expect(api.revise).toHaveBeenCalledWith('o7', { text: 'An die Muster AG' });
+    expect(heard).toEqual([{ type: 'order-changed', orderId: 'o7' }]);
+  });
+
+  it('reports orders created or changed in another window and ignores other messages', async () => {
+    const service = TestBed.inject(OrderPostingService);
+    const touched: string[] = [];
+    service.touchedElsewhere.subscribe((orderId) => touched.push(orderId));
 
     listener.postMessage({ type: 'something-else', orderId: 'o1' });
     listener.postMessage({ type: 'order-created', orderId: 42 });
     listener.postMessage({ type: 'order-created', orderId: 'o9' });
+    listener.postMessage({ type: 'order-changed', orderId: 'o3' });
     await settle();
 
-    expect(created).toEqual(['o9']);
+    expect(touched).toEqual(['o9', 'o3']);
   });
 });

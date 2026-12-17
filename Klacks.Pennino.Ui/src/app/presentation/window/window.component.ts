@@ -5,8 +5,10 @@
  * messages and Pennino's questions), its draft card, the progress while Pennino works (up to 120 s with a model) and the shared
  * order input. A new text starts an order; while an order is open, the text answers Pennino's question or asks for a revision. A
  * line names where the text goes (the model, or nowhere without one; "on your PC" only for a loopback address). Revising a verbatim
- * order puts the current body into the input, because its next text replaces the body completely. An order created in another window of the same origin
- * (later the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the query parameter "order".
+ * order puts the current body into the input, because its next text replaces the body completely. An order created or continued in
+ * another window of the same origin (the input bar /bar) is picked up through the channel 'pennino'. The current order lives in the
+ * query parameter "order"; opened without one, the window shows the newest order that is not released yet (the latest draft or
+ * question), or the greeting when there is none.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +26,7 @@ import { LOCAL_HOSTS } from '../../domain/constants/llm-presets.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
+import { OrderState } from '../../domain/models/orders/order-state.type';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
@@ -31,6 +34,7 @@ import { OrderInputComponent } from '../shared/order-input/order-input.component
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
 
 const SECOND_MS = 1000;
+const RELEASED: OrderState = 'Released';
 
 function isLocalModel(settings: LlmSettings): boolean {
   if (settings.baseUrl === null) return false;
@@ -77,7 +81,7 @@ export class WindowComponent implements OnInit {
   readonly modelConfigured = computed(() => this.settings()?.configured ?? false);
   readonly revising = computed(() => {
     const order = this.order();
-    return order !== null && order.state !== 'Released';
+    return order !== null && order.state !== RELEASED;
   });
   readonly revisingVerbatim = computed(() => this.revising() && (this.order()?.verbatim ?? false));
   readonly messages = computed(() => this.order()?.messages ?? []);
@@ -109,16 +113,19 @@ export class WindowComponent implements OnInit {
       const id = parameters.get(ORDER_QUERY_PARAMETER);
       if (id !== this.orderId()) this.open(id);
     });
-    this.posting.createdElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
-      if (!this.busy()) this.show(orderId);
+    this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
+      if (this.busy()) return;
+      if (orderId === this.orderId()) this.refresh();
+      else this.show(orderId);
     });
+    if (this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER) === null) this.openLatest();
   }
 
   submit(order: OrderInput): void {
     if (this.busy()) return;
     const current = this.order();
     const turn: Observable<OrderTurn> =
-      current !== null && this.revising() ? this.orders.revise(current.id, order.text) : this.posting.post(order);
+      current !== null && this.revising() ? this.posting.revise(current.id, order.text) : this.posting.post(order);
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
       next: (result) => {
@@ -149,6 +156,16 @@ export class WindowComponent implements OnInit {
     if (id === null) return;
     this.cardRevision.update((value) => value + 1);
     this.load(id);
+  }
+
+  private openLatest(): void {
+    this.orders.list().subscribe({
+      next: (list) => {
+        const latest = list.find((order) => order.state !== RELEASED);
+        if (latest && this.orderId() === null && !this.busy()) this.show(latest.id);
+      },
+      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
+    });
   }
 
   private show(orderId: string | null): void {

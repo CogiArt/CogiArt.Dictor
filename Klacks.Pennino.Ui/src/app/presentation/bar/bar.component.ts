@@ -1,0 +1,202 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window at the circle's place): the close command, the
+ * shared order input in its one-line layout, and a short status (Pennino works, or an error). The first text starts an order, every
+ * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
+ * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
+ * Escape and the close command fold bar and answer window back into the circle. Without a session the bar shows a short sign-in
+ * hint whose command opens the answer window on the sign-in page; the session is checked again when the bar gets the focus.
+ * The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is transparent so that only the
+ * rounded bar shows.
+ */
+import { DOCUMENT } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faRightToBracket, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TranslateModule } from '@ngx-translate/core';
+import { finalize, interval, Observable, Subscription } from 'rxjs';
+import { OrderPostingService } from '../../application/orders/order-posting.service';
+import { OrdersService } from '../../application/orders/orders.service';
+import { SessionService } from '../../application/session/session.service';
+import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { apiErrorKey } from '../../application/shared/api-error.helper';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
+import { OrderInput } from '../../domain/models/orders/order-input.interface';
+import { OrderState } from '../../domain/models/orders/order-state.type';
+import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
+import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
+import { OrderInputComponent } from '../shared/order-input/order-input.component';
+
+const SECOND_MS = 1000;
+const RELEASED: OrderState = 'Released';
+const BAR_PAGE_CLASS = 'pennino-bar-page';
+const ESCAPE_KEY = 'Escape';
+
+@Component({
+  selector: 'app-bar',
+  imports: [TranslateModule, FaIconComponent, IconCommandDirective, OrderInputComponent],
+  templateUrl: './bar.component.html',
+  styleUrl: './bar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown)': 'onKeydown($event)',
+    '(window:focus)': 'onFocus()',
+  },
+})
+export class BarComponent implements OnInit {
+  private readonly session = inject(SessionService);
+  private readonly orders = inject(OrdersService);
+  private readonly posting = inject(OrderPostingService);
+  private readonly llmSettings = inject(LlmSettingsService);
+  private readonly shell = inject(ShellSignalService);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+
+  readonly closeIcon = faXmark;
+  readonly signInIcon = faRightToBracket;
+
+  readonly templates = signal<DocumentTemplate[]>([]);
+  readonly modelConfigured = signal(false);
+  readonly orderId = signal<string | null>(null);
+  readonly orderState = signal<OrderState | null>(null);
+  readonly orderVerbatim = signal(false);
+  readonly text = signal('');
+  readonly busy = signal(false);
+  readonly elapsed = signal(0);
+  readonly errorKey = signal<string | null>(null);
+
+  readonly signedIn = computed(() => this.session.state() === 'SignedIn');
+  readonly sessionKnown = computed(() => this.session.state() !== null);
+  readonly unreachable = computed(() => this.session.state() === null && this.session.checkFailed());
+  readonly revising = computed(() => this.orderId() !== null && this.orderState() !== RELEASED);
+  readonly revisingVerbatim = computed(() => this.revising() && this.orderVerbatim());
+
+  private readonly input = viewChild(OrderInputComponent);
+  private loaded = false;
+  private timer: Subscription | null = null;
+
+  constructor() {
+    const root = this.document.documentElement;
+    root.classList.add(BAR_PAGE_CLASS);
+    this.destroyRef.onDestroy(() => {
+      root.classList.remove(BAR_PAGE_CLASS);
+      this.timer?.unsubscribe();
+    });
+  }
+
+  ngOnInit(): void {
+    this.checkSession();
+    this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
+      if (!this.busy()) this.follow(orderId);
+    });
+  }
+
+  submit(order: OrderInput): void {
+    if (this.busy()) return;
+    const current = this.orderId();
+    const turn: Observable<OrderTurn> =
+      current !== null && this.revising() ? this.posting.revise(current, order.text) : this.posting.post(order);
+    this.start();
+    turn.pipe(finalize(() => this.stop())).subscribe({
+      next: (result) => {
+        this.text.set('');
+        this.orderId.set(result.orderId);
+        this.orderState.set(result.state);
+        if (current !== result.orderId) this.orderVerbatim.set(order.verbatim);
+        this.shell.sent(result.orderId);
+      },
+      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
+    });
+  }
+
+  close(): void {
+    this.shell.close();
+  }
+
+  signIn(): void {
+    this.shell.login();
+  }
+
+  retry(): void {
+    this.checkSession();
+  }
+
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key !== ESCAPE_KEY) return;
+    event.preventDefault();
+    this.close();
+  }
+
+  onFocus(): void {
+    if (!this.signedIn()) {
+      this.checkSession();
+      return;
+    }
+    const id = this.orderId();
+    if (id !== null && !this.busy()) this.follow(id);
+    this.input()?.focus();
+  }
+
+  private checkSession(): void {
+    this.session.refresh().subscribe((state) => {
+      if (state === 'SignedIn') this.loadChoices();
+      this.input()?.focus();
+    });
+  }
+
+  private loadChoices(): void {
+    if (this.loaded) return;
+    this.loaded = true;
+    this.orders.templates().subscribe({
+      next: (templates) => this.templates.set(templates),
+      error: (error: unknown) => {
+        this.loaded = false;
+        this.errorKey.set(apiErrorKey(error));
+      },
+    });
+    this.llmSettings.get().subscribe({
+      next: (settings) => this.modelConfigured.set(settings.configured),
+      error: () => this.modelConfigured.set(false),
+    });
+  }
+
+  private follow(orderId: string): void {
+    this.orders.get(orderId).subscribe({
+      next: (order) => {
+        this.orderId.set(order.id);
+        this.orderState.set(order.state);
+        this.orderVerbatim.set(order.verbatim);
+      },
+      error: () => undefined,
+    });
+  }
+
+  private start(): void {
+    this.busy.set(true);
+    this.errorKey.set(null);
+    this.elapsed.set(0);
+    this.timer = interval(SECOND_MS).subscribe((seconds) => this.elapsed.set(seconds + 1));
+  }
+
+  private stop(): void {
+    this.busy.set(false);
+    this.timer?.unsubscribe();
+    this.timer = null;
+    afterNextRender(() => this.input()?.focus(), { injector: this.injector });
+  }
+}

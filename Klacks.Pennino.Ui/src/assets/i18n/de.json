@@ -1,4 +1,12 @@
 {
+  "bar.close": "Einklappen (Esc)",
+  "bar.label": "Eingabe für Pennino",
+  "bar.retry": "Erneut versuchen",
+  "bar.send": "Senden (Enter)",
+  "bar.sign-in": "Anmelden",
+  "bar.sign-in-needed": "Bitte anmelden",
+  "bar.unreachable": "Pennino ist nicht erreichbar.",
+  "bar.working": "Pennino arbeitet … {{seconds}} s",
   "common.cancel": "Abbrechen",
   "common.loading": "Wird geladen …",
   "draft.busy": "Pennino arbeitet …",

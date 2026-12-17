@@ -1,0 +1,54 @@
+:host {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: var(--spaceSm);
+  overflow: hidden;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
+  padding: var(--spaceXs) var(--spaceMd);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: calc(2 * var(--radiusXl));
+  background-color: var(--backgroundColorCard);
+  box-shadow: var(--shadowRaised);
+}
+
+.bar-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spaceXs);
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--colorLabel);
+  font-size: var(--fontSizeSmall);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bar-error {
+  display: inline-block;
+  color: var(--colorInvalid);
+}
+
+.bar-hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--colorLabel);
+}

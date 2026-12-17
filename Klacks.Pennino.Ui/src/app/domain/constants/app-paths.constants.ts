@@ -4,6 +4,7 @@ export const AppPaths = {
   SETUP: 'setup',
   LOGIN: 'login',
   WINDOW: 'w',
+  BAR: 'bar',
   DRAFTS: 'drafts',
   ORDERS: 'orders',
   FILED: 'filed',
@@ -14,6 +15,7 @@ export const AppPaths = {
 export const ORDER_ID_PARAMETER = 'id';
 export const DEFAULT_SIGNED_IN_URL = '/w';
 export const WINDOW_URL = '/w';
+export const BAR_URL = '/bar';
 export const ORDER_QUERY_PARAMETER = 'order';
 export const ORDERS_URL = '/orders';
 export const DRAFTS_URL = '/drafts';

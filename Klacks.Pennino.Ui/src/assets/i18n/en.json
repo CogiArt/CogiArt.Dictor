@@ -1,4 +1,12 @@
 {
+  "bar.close": "Fold away (Esc)",
+  "bar.label": "Input for Pennino",
+  "bar.retry": "Try again",
+  "bar.send": "Send (Enter)",
+  "bar.sign-in": "Sign in",
+  "bar.sign-in-needed": "Please sign in",
+  "bar.unreachable": "Pennino cannot be reached.",
+  "bar.working": "Pennino is working … {{seconds}} s",
   "common.cancel": "Cancel",
   "common.loading": "Loading …",
   "draft.busy": "Pennino is working …",

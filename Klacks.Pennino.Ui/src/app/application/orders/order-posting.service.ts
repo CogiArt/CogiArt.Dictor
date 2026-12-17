@@ -1,8 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Posts a new order (shared by the answer window /w and, later, the input bar /bar) and, after the API accepted it, tells every
- * other window of the same origin about it on the channel 'pennino'. Also reports orders that other windows created.
+ * Posts a new order or the next message of an open order (shared by the answer window /w and the input bar /bar) and, after the
+ * API accepted it, tells every other window of the same origin about it on the channel 'pennino'. Also reports the orders that
+ * other windows created or continued.
  */
 import { inject, Injectable } from '@angular/core';
 import { Observable, tap } from 'rxjs';
@@ -16,11 +17,15 @@ export class OrderPostingService {
   private readonly api = inject(DataOrdersService);
   private readonly channel = inject(OrderBroadcastChannel);
 
-  readonly createdElsewhere: Observable<string> = this.channel.orderCreated;
+  readonly touchedElsewhere: Observable<string> = this.channel.orderTouched;
 
   post(order: OrderInput): Observable<OrderTurn> {
     return this.api
       .createOrder({ text: order.text, verbatim: order.verbatim, templateKey: order.verbatim ? order.templateKey : null })
       .pipe(tap((turn) => this.channel.postOrderCreated(turn.orderId)));
+  }
+
+  revise(orderId: string, text: string): Observable<OrderTurn> {
+    return this.api.revise(orderId, { text }).pipe(tap((turn) => this.channel.postOrderChanged(turn.orderId)));
   }
 }

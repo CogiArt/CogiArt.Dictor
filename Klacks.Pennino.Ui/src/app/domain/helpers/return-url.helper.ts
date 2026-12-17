@@ -4,10 +4,10 @@
  * Accepts a return URL after sign-in only when it is a path inside the app; anything else (missing, protocol-relative,
  * absolute, with a backslash or a control character, undecodable, or the sign-in and setup pages themselves) leads to
  * the start page. The value is checked as given and once more after one round of percent-decoding, so an encoded "//" or
- * "\" does not slip through.
+ * "\" does not slip through. Also knows the input bar page, which never opens the sign-in page inside itself.
  * @param raw - The returnUrl query parameter
  */
-import { DEFAULT_SIGNED_IN_URL, LOGIN_URL, SETUP_URL } from '../constants/app-paths.constants';
+import { BAR_URL, DEFAULT_SIGNED_IN_URL, LOGIN_URL, SETUP_URL } from '../constants/app-paths.constants';
 
 const PATH_END = /[?#;]/;
 const TRAILING_SLASHES = /\/+$/;
@@ -37,6 +37,10 @@ const isSafeInAppPath = (value: string): boolean =>
 export function isAuthPageUrl(url: string): boolean {
   const path = url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase();
   return path === LOGIN_URL || path === SETUP_URL;
+}
+
+export function isBarPageUrl(url: string): boolean {
+  return url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase() === BAR_URL;
 }
 
 export function safeReturnUrl(raw: string | null | undefined): string {

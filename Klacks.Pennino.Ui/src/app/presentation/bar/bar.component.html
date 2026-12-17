@@ -1,0 +1,33 @@
+<div class="bar" role="group" [attr.aria-label]="'bar.label' | translate">
+  <div class="bar-row" id="bar-row">
+    <button type="button" appIconCommand id="bar-close" [label]="'bar.close' | translate" (click)="close()">
+      <fa-icon [icon]="closeIcon" aria-hidden="true" />
+    </button>
+
+    @if (signedIn()) {
+      @if (busy()) {
+        <span class="bar-status" id="bar-progress" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          {{ 'bar.working' | translate: { seconds: elapsed() } }}
+        </span>
+      }
+      @if (errorKey(); as key) {
+        <span class="bar-status bar-error" id="bar-error" role="alert" [title]="key | translate">{{ key | translate }}</span>
+      }
+      <app-order-input class="bar-input" layout="bar" [(text)]="text" [templates]="templates()" [modelConfigured]="modelConfigured()"
+                       [busy]="busy()" [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
+    } @else if (unreachable()) {
+      <span class="bar-hint" id="bar-unreachable" role="status">{{ 'bar.unreachable' | translate }}</span>
+      <button type="button" appIconCommand id="bar-retry" tone="attention" [label]="'bar.retry' | translate" (click)="retry()">
+        <fa-icon [icon]="signInIcon" aria-hidden="true" />
+      </button>
+    } @else if (sessionKnown()) {
+      <span class="bar-hint" id="bar-sign-in-hint">{{ 'bar.sign-in-needed' | translate }}</span>
+      <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
+        <fa-icon [icon]="signInIcon" aria-hidden="true" />
+      </button>
+    } @else {
+      <span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span>
+    }
+  </div>
+</div>

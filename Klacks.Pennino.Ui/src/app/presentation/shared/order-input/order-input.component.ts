@@ -1,10 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The input area of an order, shared by the answer window /w and later by the input bar /bar: one text field, the send command
- * (also Ctrl+Enter), the switch "take the text exactly as written" with the choice of the format (shown when it is on or no model
+ * The input area of an order, shared by the answer window /w and the input bar /bar: one text field, the send command
+ * (Ctrl+Enter in the text area; Enter in the one-line bar layout), the switch "take the text exactly as written" with the choice of the format (shown when it is on or no model
  * is set up, because then the text is always taken as written), and the microphone and paperclip, visible but not ready yet. It
  * only emits the order; posting it is the job of the page.
+ * @param layout - "full" (answer window) or "bar" (one line, no switch and no format choice, focused when it appears)
  * @param text - Two-way: the typed text (the page clears it after the order went through)
  * @param templates - The document templates; those that allow verbatim text form the format choice
  * @param modelConfigured - Whether a model is set up; without one every order is taken as written
@@ -13,7 +14,7 @@
  * @param revisingVerbatim - The open order is verbatim: the text replaces the whole body (says so in the placeholder)
  * @param submitted - The order to post: text, verbatim and the chosen template (null when the model chooses)
  */
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faMicrophone, faPaperclip, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
@@ -22,6 +23,7 @@ import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.co
 import { DocumentTemplate } from '../../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../../domain/models/orders/order-input.interface';
 import { IconCommandDirective } from '../icon-command/icon-command.directive';
+import { OrderInputLayout } from './order-input-layout.type';
 
 @Component({
   selector: 'app-order-input',
@@ -31,6 +33,7 @@ import { IconCommandDirective } from '../icon-command/icon-command.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderInputComponent {
+  readonly layout = input<OrderInputLayout>('full');
   readonly text = model('');
   readonly templates = input<readonly DocumentTemplate[]>([]);
   readonly modelConfigured = input(false);
@@ -51,12 +54,16 @@ export class OrderInputComponent {
 
   readonly verbatimTemplates = computed(() => this.templates().filter((template) => template.verbatimAllowed));
   readonly verbatim = computed(() => this.verbatimChosen() || !this.modelConfigured());
-  readonly showFormat = computed(() => !this.revising() && this.verbatim());
+  readonly bar = computed(() => this.layout() === 'bar');
+  readonly showFormat = computed(() => !this.bar() && !this.revising() && this.verbatim());
   readonly canSend = computed(() => !this.busy() && this.text().trim() !== '');
 
-  private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
+  private readonly field = viewChild<ElementRef<HTMLTextAreaElement | HTMLInputElement>>('field');
 
   constructor() {
+    afterNextRender(() => {
+      if (this.bar()) this.focus();
+    });
     effect(() => {
       const first = this.verbatimTemplates()[0];
       if (first && !this.verbatimTemplates().some((template) => template.key === this.templateKey())) this.templateKey.set(first.key);
@@ -68,7 +75,7 @@ export class OrderInputComponent {
   }
 
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) this.send(event);
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey || this.bar())) this.send(event);
   }
 
   send(event: Event): void {

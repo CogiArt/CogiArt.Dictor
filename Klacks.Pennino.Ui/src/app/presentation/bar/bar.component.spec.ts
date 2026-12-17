@@ -1,0 +1,203 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, Subject, throwError } from 'rxjs';
+import { OrderPostingService } from '../../application/orders/order-posting.service';
+import { OrdersService } from '../../application/orders/orders.service';
+import { SessionService } from '../../application/session/session.service';
+import { LlmSettingsService } from '../../application/settings/llm-settings.service';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
+import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
+import { SessionState } from '../../domain/models/session/session-state.type';
+import { englishTranslation, useEnglish } from '../../testing/translation.testing';
+import { BarComponent } from './bar.component';
+
+const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen?', draft: null };
+
+const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
+  id: 'o1',
+  createdUtc: '2026-12-17T08:00:00Z',
+  subject: 'Offerte',
+  templateKey: '',
+  verbatim: false,
+  state: 'AwaitingAnswer',
+  currentRound: 1,
+  messages: [],
+  drafts: [],
+  ...changes,
+});
+
+describe('BarComponent', () => {
+  let fixture: ComponentFixture<BarComponent>;
+  let elsewhere: Subject<string>;
+  let sessionAnswer: SessionState | null;
+  const state = signal<SessionState | null>(null);
+  const checkFailed = signal(false);
+  const session = {
+    state,
+    checkFailed,
+    refresh: vi.fn(() => {
+      state.set(sessionAnswer);
+      checkFailed.set(sessionAnswer === null);
+      return of(sessionAnswer);
+    }),
+  };
+  const orders = { templates: vi.fn(), get: vi.fn() };
+  const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
+  const llm = { get: vi.fn() };
+  const shell = { close: vi.fn(), sent: vi.fn(), login: vi.fn() };
+
+  const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const query = (selector: string): HTMLElement | null => element().querySelector(selector);
+
+  const create = async (): Promise<void> => {
+    fixture = TestBed.createComponent(BarComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  const settle = async (): Promise<void> => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.set(null);
+    checkFailed.set(false);
+    sessionAnswer = 'SignedIn';
+    elsewhere = new Subject<string>();
+    posting.touchedElsewhere = elsewhere.asObservable();
+    orders.templates.mockReturnValue(of([]));
+    orders.get.mockReturnValue(of(orderOf()));
+    llm.get.mockReturnValue(of({ configured: true }));
+    TestBed.configureTestingModule({
+      imports: [BarComponent],
+      providers: [
+        englishTranslation(),
+        { provide: SessionService, useValue: session },
+        { provide: OrdersService, useValue: orders },
+        { provide: OrderPostingService, useValue: posting },
+        { provide: LlmSettingsService, useValue: llm },
+        { provide: ShellSignalService, useValue: shell },
+      ],
+    });
+    useEnglish();
+  });
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('makes the page background transparent while it is open', async () => {
+    await create();
+    expect(document.documentElement.classList.contains('pennino-bar-page')).toBe(true);
+
+    fixture.destroy();
+    expect(document.documentElement.classList.contains('pennino-bar-page')).toBe(false);
+  });
+
+  it('posts the first text as a new order and tells the shell to show the answer window', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    await settle();
+
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    expect(shell.sent).toHaveBeenCalledWith('o1');
+    expect(fixture.componentInstance.text()).toBe('');
+    expect(fixture.componentInstance.revising()).toBe(true);
+  });
+
+  it('sends the next text as the next message of the same order', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    posting.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
+    await create();
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
+    await settle();
+
+    fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null });
+    await settle();
+
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG');
+    expect(posting.post).toHaveBeenCalledTimes(1);
+    expect(shell.sent).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts a new order once the current one was released elsewhere (checked on focus)', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+    fixture.componentInstance.submit({ text: 'Offerte', verbatim: false, templateKey: null });
+    await settle();
+
+    orders.get.mockReturnValue(of(orderOf({ state: 'Released' })));
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+
+    expect(fixture.componentInstance.revising()).toBe(false);
+  });
+
+  it('follows an order that another window created or continued', async () => {
+    await create();
+
+    elsewhere.next('o1');
+    await settle();
+
+    expect(orders.get).toHaveBeenCalledWith('o1');
+    expect(fixture.componentInstance.orderId()).toBe('o1');
+  });
+
+  it('shows the error and keeps the text when the API refuses', async () => {
+    posting.post.mockReturnValue(throwError(() => new Error('refused')));
+    await create();
+    fixture.componentInstance.text.set('Offerte');
+
+    fixture.componentInstance.submit({ text: 'Offerte', verbatim: false, templateKey: null });
+    await settle();
+
+    expect(query('#bar-error')).not.toBeNull();
+    expect(fixture.componentInstance.text()).toBe('Offerte');
+    expect(shell.sent).not.toHaveBeenCalled();
+  });
+
+  it('folds back on Escape and on the close command', async () => {
+    await create();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    query('#bar-close')?.click();
+
+    expect(shell.close).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks to sign in without a session and opens the sign-in page through the shell', async () => {
+    sessionAnswer = 'SignedOut';
+    await create();
+
+    expect(query('#bar-sign-in-hint')?.textContent).toContain('Please sign in');
+    expect(query('app-order-input')).toBeNull();
+    expect(orders.templates).not.toHaveBeenCalled();
+    query('#bar-sign-in')?.click();
+    expect(shell.login).toHaveBeenCalled();
+  });
+
+  it('checks the session again when the bar gets the focus back', async () => {
+    sessionAnswer = 'SignedOut';
+    await create();
+
+    sessionAnswer = 'SignedIn';
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+
+    expect(query('app-order-input')).not.toBeNull();
+    expect(orders.templates).toHaveBeenCalled();
+  });
+
+  it('says when Pennino cannot be reached', async () => {
+    sessionAnswer = null;
+    await create();
+
+    expect(query('#bar-unreachable')).not.toBeNull();
+  });
+});

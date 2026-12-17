@@ -45,8 +45,8 @@ describe('WindowComponent', () => {
   let fixture: ComponentFixture<WindowComponent>;
   let settings: LlmSettings;
   let elsewhere: Subject<string>;
-  const orders = { templates: vi.fn(), get: vi.fn(), revise: vi.fn() };
-  const posting = { post: vi.fn(), createdElsewhere: of<string>() };
+  const orders = { templates: vi.fn(), get: vi.fn(), list: vi.fn() };
+  const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
   const drafts = { get: vi.fn() };
 
@@ -70,7 +70,8 @@ describe('WindowComponent', () => {
     vi.clearAllMocks();
     settings = settingsOf();
     elsewhere = new Subject<string>();
-    posting.createdElsewhere = elsewhere.asObservable();
+    posting.touchedElsewhere = elsewhere.asObservable();
+    orders.list.mockReturnValue(of([]));
     orders.templates.mockReturnValue(of([]));
     orders.get.mockReturnValue(of(questionOrder));
     TestBed.configureTestingModule({
@@ -105,7 +106,7 @@ describe('WindowComponent', () => {
 
   it('sends the next text of an open order as its next message', async () => {
     posting.post.mockReturnValue(of(questionTurn));
-    orders.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
+    posting.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
     await create();
     fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null });
     await settle();
@@ -113,7 +114,7 @@ describe('WindowComponent', () => {
     fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null });
     await settle();
 
-    expect(orders.revise).toHaveBeenCalledWith('o1', 'An die Muster AG');
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG');
     expect(posting.post).toHaveBeenCalledTimes(1);
   });
 
@@ -125,6 +126,42 @@ describe('WindowComponent', () => {
 
     expect(orders.get).toHaveBeenCalledWith('o1');
     expect(query('#window-conversation')?.textContent).toContain('Mach mir eine Offerte');
+  });
+
+  it('reloads the shown order when another window continued it', async () => {
+    await create();
+    elsewhere.next('o1');
+    await settle();
+    orders.get.mockClear();
+
+    elsewhere.next('o1');
+    await settle();
+
+    expect(orders.get).toHaveBeenCalledWith('o1');
+  });
+
+  it('opens the newest order that is not released when it starts without an order', async () => {
+    orders.list.mockReturnValue(
+      of([
+        { id: 'o5', createdUtc: '', subject: '', verbatim: false, state: 'Released', currentRound: 1, latestDraft: null },
+        { id: 'o1', createdUtc: '', subject: '', verbatim: false, state: 'AwaitingAnswer', currentRound: 1, latestDraft: null },
+      ]),
+    );
+    await create();
+    await settle();
+
+    expect(orders.get).toHaveBeenCalledWith('o1');
+    expect(query('#window-conversation')?.textContent).toContain('An wen geht die Offerte?');
+  });
+
+  it('greets when every order is released', async () => {
+    orders.list.mockReturnValue(
+      of([{ id: 'o5', createdUtc: '', subject: '', verbatim: false, state: 'Released', currentRound: 1, latestDraft: null }]),
+    );
+    await create();
+
+    expect(orders.get).not.toHaveBeenCalled();
+    expect(query('#window-hello')).not.toBeNull();
   });
 
   it('names the model the order goes to', async () => {

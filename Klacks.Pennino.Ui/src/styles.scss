@@ -49,6 +49,11 @@ body {
   font-size: var(--fontSizeBase);
 }
 
+html.pennino-bar-page,
+html.pennino-bar-page body {
+  background: transparent;
+}
+
 .modal-content {
   background-color: var(--backgroundColorCard);
   color: var(--colorHeadline);

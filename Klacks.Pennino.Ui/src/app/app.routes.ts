@@ -19,6 +19,10 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: AppPaths.BAR,
+    loadComponent: () => import('./presentation/bar/bar.component').then((m) => m.BarComponent),
+  },
+  {
     path: AppPaths.WINDOW,
     canActivate: [signedInGuard],
     loadComponent: () => import('./presentation/window/window.component').then((m) => m.WindowComponent),

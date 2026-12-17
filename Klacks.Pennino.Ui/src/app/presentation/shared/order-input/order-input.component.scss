@@ -30,3 +30,21 @@
     font-size: var(--fontSizeSmall);
   }
 }
+
+.order-input-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
+  min-width: 0;
+}
+
+input.order-input-line,
+input.order-input-line:focus,
+input.order-input-line:disabled {
+  flex: 1;
+  height: var(--controlHeight);
+  min-width: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
