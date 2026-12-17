@@ -2,11 +2,22 @@
 
 /**
  * Page service of the input bar for its signals to the desktop shell: a real navigation of the page to a reserved same-origin path, which the shell
- * cancels and turns into an action (a router navigation would stay inside the page and never reach the shell).
+ * cancels and turns into an action (a router navigation would stay inside the page and never reach the shell). The ready and the drag
+ * signal are sent only when the page was loaded by the shell (query shell=1), so the bar still works on its own in a browser.
  */
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
-import { BAR_CLOSE_URL, BAR_LOGIN_URL, BAR_ORDER_PARAMETER, BAR_SENT_URL } from '../../domain/constants/bar-signal.constants';
+import {
+  BAR_CLOSE_URL,
+  BAR_DRAG_URL,
+  BAR_LOGIN_URL,
+  BAR_ORDER_PARAMETER,
+  BAR_READY_URL,
+  BAR_SENT_URL,
+  BAR_SHELL_PARAMETER,
+  BAR_SHELL_VALUE,
+  BAR_TOGGLE_ANSWER_URL,
+} from '../../domain/constants/bar-signal.constants';
 
 @Injectable({ providedIn: 'root' })
 export class ShellSignalService {
@@ -23,6 +34,23 @@ export class ShellSignalService {
 
   login(): void {
     this.navigate(BAR_LOGIN_URL);
+  }
+
+  toggleAnswer(): void {
+    this.navigate(BAR_TOGGLE_ANSWER_URL);
+  }
+
+  readyIfInShell(): void {
+    if (this.inShell()) this.navigate(BAR_READY_URL);
+  }
+
+  dragIfInShell(): void {
+    if (this.inShell()) this.navigate(BAR_DRAG_URL);
+  }
+
+  private inShell(): boolean {
+    const search = this.document.defaultView?.location.search ?? '';
+    return new URLSearchParams(search).get(BAR_SHELL_PARAMETER) === BAR_SHELL_VALUE;
   }
 
   private navigate(url: string): void {

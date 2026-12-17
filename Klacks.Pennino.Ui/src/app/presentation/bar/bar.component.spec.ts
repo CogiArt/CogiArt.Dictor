@@ -47,7 +47,7 @@ describe('BarComponent', () => {
   const orders = { templates: vi.fn(), get: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
-  const shell = { close: vi.fn(), sent: vi.fn(), login: vi.fn() };
+  const shell = { close: vi.fn(), sent: vi.fn(), login: vi.fn(), toggleAnswer: vi.fn(), readyIfInShell: vi.fn(), dragIfInShell: vi.fn() };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = (selector: string): HTMLElement | null => element().querySelector(selector);
@@ -160,6 +160,55 @@ describe('BarComponent', () => {
     expect(query('#bar-error')).not.toBeNull();
     expect(fixture.componentInstance.text()).toBe('Offerte');
     expect(shell.sent).not.toHaveBeenCalled();
+  });
+
+  it('reports ready to the shell when it starts', async () => {
+    await create();
+
+    expect(shell.readyIfInShell).toHaveBeenCalledTimes(1);
+  });
+
+  it('lays out grip, left chevron, input and speech bubbles like Distill', async () => {
+    await create();
+
+    const ids = Array.from(element().querySelectorAll('#bar-row > button, #bar-row > app-order-input')).map((node) =>
+      node.tagName === 'APP-ORDER-INPUT' ? 'input' : node.id,
+    );
+    expect(ids).toEqual(['bar-grip', 'bar-close', 'input', 'bar-answer']);
+    expect(query('#bar-grip')?.getAttribute('title')).toBe('Move the bar');
+    expect(query('#bar-close')?.getAttribute('title')).toBe('Close the bar');
+  });
+
+  it('asks the shell to drag on a primary press of the grip only', async () => {
+    await create();
+
+    query('#bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
+    query('#bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+
+    expect(shell.dragIfInShell).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps grip and chevron without a session', async () => {
+    sessionAnswer = 'SignedOut';
+    await create();
+
+    expect(query('#bar-grip')).not.toBeNull();
+    expect(query('#bar-close')).not.toBeNull();
+    expect(query('#bar-answer')).toBeNull();
+  });
+
+  it('toggles the answer window through the shell and flips its tooltip', async () => {
+    await create();
+
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
+    query('#bar-answer')?.click();
+    fixture.detectChanges();
+
+    expect(shell.toggleAnswer).toHaveBeenCalledTimes(1);
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
+    query('#bar-answer')?.click();
+    fixture.detectChanges();
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
   });
 
   it('folds back on Escape and on the close command', async () => {

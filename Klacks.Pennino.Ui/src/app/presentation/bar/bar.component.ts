@@ -1,14 +1,17 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window at the circle's place): the close command, the
- * shared order input in its one-line layout, and a short status (Pennino works, or an error). The first text starts an order, every
+ * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
+ * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the left chevron that folds the bar back into
+ * the circle, the shared order input in its one-line layout (text, microphone and paperclip not ready yet, send), and the
+ * speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
- * Escape and the close command fold bar and answer window back into the circle. Without a session the bar shows a short sign-in
+ * Escape and the chevron fold bar and answer window back into the circle. The bar does not know whether the answer window is visible
+ * (it has its own close button); answerShown is what the bar last asked for or caused, so its tooltip can be one step behind. Without a session the bar shows a short sign-in
  * hint whose command opens the answer window on the sign-in page; the session is checked again when the bar gets the focus.
  * The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is transparent so that only the
- * rounded bar shows.
+ * rounded bar shows. When the shell loaded the page it reports ready at once (the shell shows the bar only then).
  */
 import { DOCUMENT } from '@angular/common';
 import {
@@ -25,7 +28,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faRightToBracket, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faAngleLeft, faComments, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
@@ -45,6 +48,7 @@ const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
 const BAR_PAGE_CLASS = 'pennino-bar-page';
 const ESCAPE_KEY = 'Escape';
+const PRIMARY_BUTTON = 0;
 
 @Component({
   selector: 'app-bar',
@@ -67,7 +71,9 @@ export class BarComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  readonly closeIcon = faXmark;
+  readonly gripIcon = faGripVertical;
+  readonly foldIcon = faAngleLeft;
+  readonly answerIcon = faComments;
   readonly signInIcon = faRightToBracket;
 
   readonly templates = signal<DocumentTemplate[]>([]);
@@ -79,6 +85,7 @@ export class BarComponent implements OnInit {
   readonly busy = signal(false);
   readonly elapsed = signal(0);
   readonly errorKey = signal<string | null>(null);
+  readonly answerShown = signal(false);
 
   readonly signedIn = computed(() => this.session.state() === 'SignedIn');
   readonly sessionKnown = computed(() => this.session.state() !== null);
@@ -100,6 +107,7 @@ export class BarComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.shell.readyIfInShell();
     this.checkSession();
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
       if (!this.busy()) this.follow(orderId);
@@ -118,6 +126,7 @@ export class BarComponent implements OnInit {
         this.orderId.set(result.orderId);
         this.orderState.set(result.state);
         if (current !== result.orderId) this.orderVerbatim.set(order.verbatim);
+        this.answerShown.set(true);
         this.shell.sent(result.orderId);
       },
       error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
@@ -128,7 +137,19 @@ export class BarComponent implements OnInit {
     this.shell.close();
   }
 
+  onGripDown(event: MouseEvent): void {
+    if (event.button !== PRIMARY_BUTTON) return;
+    event.preventDefault();
+    this.shell.dragIfInShell();
+  }
+
+  toggleAnswer(): void {
+    this.answerShown.update((shown) => !shown);
+    this.shell.toggleAnswer();
+  }
+
   signIn(): void {
+    this.answerShown.set(true);
     this.shell.login();
   }
 

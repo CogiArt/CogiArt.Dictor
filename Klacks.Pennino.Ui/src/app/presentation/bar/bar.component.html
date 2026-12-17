@@ -1,7 +1,10 @@
 <div class="bar" role="group" [attr.aria-label]="'bar.label' | translate">
   <div class="bar-row" id="bar-row">
+    <button type="button" appIconCommand class="bar-grip" id="bar-grip" [label]="'bar.move' | translate" (mousedown)="onGripDown($event)">
+      <fa-icon [icon]="gripIcon" aria-hidden="true" />
+    </button>
     <button type="button" appIconCommand id="bar-close" [label]="'bar.close' | translate" (click)="close()">
-      <fa-icon [icon]="closeIcon" aria-hidden="true" />
+      <fa-icon class="bar-fold-icon" [icon]="foldIcon" aria-hidden="true" />
     </button>
 
     @if (signedIn()) {
@@ -16,6 +19,11 @@
       }
       <app-order-input class="bar-input" layout="bar" [(text)]="text" [templates]="templates()" [modelConfigured]="modelConfigured()"
                        [busy]="busy()" [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
+      <button type="button" appIconCommand id="bar-answer" [tone]="answerShown() ? 'active' : 'default'"
+              [label]="(answerShown() ? 'bar.answer-hide' : 'bar.answer-show') | translate" [attr.aria-pressed]="answerShown()"
+              (click)="toggleAnswer()">
+        <fa-icon [icon]="answerIcon" aria-hidden="true" />
+      </button>
     } @else if (unreachable()) {
       <span class="bar-hint" id="bar-unreachable" role="status">{{ 'bar.unreachable' | translate }}</span>
       <button type="button" appIconCommand id="bar-retry" tone="attention" [label]="'bar.retry' | translate" (click)="retry()">

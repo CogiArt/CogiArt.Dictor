@@ -52,3 +52,16 @@
   min-width: 0;
   color: var(--colorLabel);
 }
+
+.bar-grip {
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.bar-fold-icon:dir(rtl) {
+  transform: scaleX(-1);
+}

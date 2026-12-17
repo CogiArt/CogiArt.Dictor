@@ -1,6 +1,9 @@
 {
-  "bar.close": "Einklappen (Esc)",
+  "bar.answer-hide": "Gespräch ausblenden",
+  "bar.answer-show": "Gespräch anzeigen",
+  "bar.close": "Leiste schliessen",
   "bar.label": "Eingabe für Pennino",
+  "bar.move": "Leiste verschieben",
   "bar.retry": "Erneut versuchen",
   "bar.send": "Senden (Enter)",
   "bar.sign-in": "Anmelden",

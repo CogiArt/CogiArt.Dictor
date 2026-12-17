@@ -1,6 +1,9 @@
 {
-  "bar.close": "Fold away (Esc)",
+  "bar.answer-hide": "Hide conversation",
+  "bar.answer-show": "Show conversation",
+  "bar.close": "Close the bar",
   "bar.label": "Input for Pennino",
+  "bar.move": "Move the bar",
   "bar.retry": "Try again",
   "bar.send": "Send (Enter)",
   "bar.sign-in": "Sign in",
