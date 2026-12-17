@@ -16,20 +16,21 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `notFound` | 404 | Unknown order or draft (on commands; plain GETs answer an empty 404) |
 | `unknownTemplate` | 400 | `templateKey` is not one of `GET api/templates` |
 | `emptyText` | 400 | The owner's text is empty or blank |
-| `hashMismatch` | 409 | The `sha256` sent with a release is not the hash of the draft's Word bytes |
+| `hashMismatch` | 409 | The `sha256` sent with a release is not the hash of the draft's file bytes |
 | `notReleasable` | 409 | The draft is not `AwaitingRelease` (superseded, discarded, already released) |
 | `notDiscardable` | 409 | The draft is not `AwaitingRelease` |
 | `orderReleased` | 409 | The order is released; it takes no further round |
 | `roundConflict` | 409 | Another revision of the same order was stored first; reload and try again |
-| `noModel` | 409 | The order asks for the model (`useModel`) and no model is configured; nothing was stored |
+| `noModel` | 409 | A model order (`verbatim: false`) and no model is configured; nothing was stored |
 | `modelFailed` | 502 | The model call failed; `reason` is the failure kind (below); nothing was stored |
 | `invalidBaseUrl` | 400 | Model settings: the base URL is not an absolute http/https URL (or has user info, query or fragment) |
 | `invalidModelName` | 400 | Model settings: the model name is empty or longer than 200 characters |
+| `invalidLanguage` | 400 | Owner details: `language` is not `de` or `en` |
 | `unknownPreset` | 400 | Model settings: `preset` is not `deepseek`, `openai`, `local` or `custom` |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is set only for `modelFailed`, to one of the failure kinds
 `Unauthorized` (401/402/403, also a missing key), `NotFound` (wrong model name or URL), `RateLimited`, `Unreachable`, `Timeout`,
-`ProviderError`, `EmptyAnswer`, `KeyUnreadable` (the stored key cannot be decrypted, for example after the key ring changed: enter
+`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue), `KeyUnreadable` (the stored key cannot be decrypted, for example after the key ring changed: enter
 the key again). The provider's own error text is never passed on.
 
 - **Validation**: a text over 20000 characters or a field over 2000 characters is `400` with an ASP.NET `ProblemDetails` body
@@ -37,100 +38,118 @@ the key again). The provider's own error text is never passed on.
 
 ## Templates
 
-`GET api/templates` → `200`
+`GET api/templates` → `200`, the fixed catalogue (no user templates in F1)
 
 ```json
-[{ "key": "letter-de", "nameKey": "templates.letterDe.name", "descriptionKey": "templates.letterDe.description" }]
+[{ "key": "letter",   "format": "Docx",     "nameKey": "templates.letter.name",   "descriptionKey": "templates.letter.description",   "verbatimAllowed": true },
+ { "key": "offer",    "format": "Docx",     "nameKey": "templates.offer.name",    "descriptionKey": "templates.offer.description",    "verbatimAllowed": false },
+ { "key": "note",     "format": "Docx",     "nameKey": "templates.note.name",     "descriptionKey": "templates.note.description",     "verbatimAllowed": true },
+ { "key": "markdown", "format": "Markdown", "nameKey": "templates.markdown.name", "descriptionKey": "templates.markdown.description", "verbatimAllowed": true }]
 ```
 
-## Orders
+## Orders (free order, F1)
 
-`POST api/orders` → `201` (Location `/api/drafts/{id}`), body = **Draft** (below)
+An order is a conversation. Every owner message makes a **round**; Pennino answers the round with either a **question** (nothing
+is rendered) or a **draft**. The model plans the round in one JSON answer (`Knowledge/plan-order.md` + the catalogue above): it
+picks the template, fills the fields and writes the body, or asks one question. The answer is validated strictly against the
+catalogue; an invalid answer is retried once with the validation error, then the call fails with `modelFailed` / `InvalidAnswer`.
+Sender, place, signature and the date come from the owner's details (`api/settings/profile`), never from the model, and are not
+sent to it.
+
+`POST api/orders` → `201` (Location `/api/orders/{id}`), body = **Turn** (below)
 
 ```json
-{
-  "templateKey": "letter-de",
-  "subject": "Kündigung Mietvertrag",
-  "sender": "Hans Muster\nBahnhofstrasse 1\n8001 Zürich",
-  "recipient": "Vermietung AG\nSeestrasse 5\n8002 Zürich",
-  "place": "Zürich",
-  "salutation": "Sehr geehrte Damen und Herren",
-  "closing": "Freundliche Grüsse",
-  "signature": "Hans Muster",
-  "useModel": false,
-  "text": "# Kündigung\n\nHiermit kündige ich **fristgerecht** ..."
-}
+{ "text": "Offerte an die Muster AG für drei Beratungstage à CHF 1200", "verbatim": false, "templateKey": null }
 ```
 
-- All fields except `templateKey` and `text` are optional (missing or null = empty). Multi-line fields use `\n`.
-- `place` empty: the configured place (`Letter:Place`), or the date alone.
-- `useModel: false`: `text` is the letter body as typed (Markdown dialect below); subject, salutation and closing come from the form.
-- `useModel: true`: `text` is the order for the model; the model writes the body, and subject, salutation and closing where the
-  form left them empty (a non-empty form value always wins). The order text, the recipient and the form fields go to the configured
-  model in clear. Errors: `noModel` (409), `modelFailed` (502). A model answer cut at the token limit or without readable
-  `Subject:` header gives a verbatim draft with `composeWarning` `ModelTruncated` or `ModelFormat` (status 201).
-- The call is synchronous: it composes, renders, validates and converts the preview before it answers (about 2 s; the first
-  preview after a start up to about 11 s).
+- `verbatim: false` (model order): `text` is the instruction; `templateKey` is optional (a known key is passed to the model as
+  the preferred template; an unknown one is `unknownTemplate`). Needs a model: `noModel` (409), `modelFailed` (502).
+- `verbatim: true`: no model call; `text` is the body as typed, `templateKey` must be a template with `verbatimAllowed`
+  (`letter`, `note`, `markdown`), else `unknownTemplate`. A verbatim letter has no subject, salutation or closing; a note gets the
+  first line of the text as its title.
+- The order's list title (`subject`) is the draft subject/title, or the first line of the text (at most 80 characters).
+- The call is synchronous: planning (up to 120 s), render, validate, preview.
+
+**Turn** (answer of `POST api/orders` and of `POST api/orders/{id}/messages`):
+
+```json
+{ "orderId": "…", "state": "AwaitingAnswer", "round": 1, "question": "An wen geht die Offerte?", "draft": null }
+```
+
+`question` and `draft` exclude each other. Order `state`: `Open` | `AwaitingAnswer` (Pennino asked, waits for the owner) |
+`Released`. A question during a revision leaves the previous draft as it was (still releasable).
 
 `GET api/orders` → `200`, newest first
 
 ```json
-[{
-  "id": "…", "createdUtc": "…", "subject": "…", "templateKey": "letter-de", "useModel": false,
-  "state": "Open", "currentRound": 1,
-  "latestDraft": { "id": "…", "round": 1, "state": "AwaitingRelease", "createdUtc": "…", "previewAvailable": true }
-}]
+[{ "id": "…", "createdUtc": "…", "subject": "…", "verbatim": false, "state": "Open", "currentRound": 1,
+   "latestDraft": { "id": "…", "round": 1, "state": "AwaitingRelease", "createdUtc": "…", "templateKey": "offer",
+                    "format": "Docx", "previewAvailable": true } }]
 ```
 
-Order `state`: `Open` | `Released`.
+`latestDraft` is `null` while the order has only a question.
 
 `GET api/orders/{id}` → `200` or `404`
 
 ```json
 {
-  "id": "…", "createdUtc": "…", "templateKey": "letter-de",
-  "subject": "…", "sender": "…", "recipient": "…", "place": "…", "salutation": "…", "closing": "…", "signature": "…",
-  "useModel": false, "state": "Open", "currentRound": 2,
-  "messages": [{ "round": 1, "text": "…", "createdUtc": "…" }, { "round": 2, "text": "…", "createdUtc": "…" }],
-  "drafts": [{ "id": "…", "round": 1, "state": "Superseded", "createdUtc": "…", "previewAvailable": true },
-             { "id": "…", "round": 2, "state": "AwaitingRelease", "createdUtc": "…", "previewAvailable": true }]
+  "id": "…", "createdUtc": "…", "subject": "…", "templateKey": "offer", "verbatim": false, "state": "Open", "currentRound": 2,
+  "messages": [{ "round": 1, "author": "Owner",   "text": "Mach mir eine Offerte", "createdUtc": "…" },
+               { "round": 1, "author": "Pennino", "text": "An wen geht die Offerte?", "createdUtc": "…" },
+               { "round": 2, "author": "Owner",   "text": "An die Muster AG", "createdUtc": "…" }],
+  "drafts": [{ "id": "…", "round": 2, "state": "AwaitingRelease", "createdUtc": "…", "templateKey": "offer", "format": "Docx",
+               "previewAvailable": true }]
 }
 ```
 
-`POST api/orders/{id}/messages` (revise) → `201`, body = **Draft** of the new round
+`author`: `Owner` | `Pennino`. `templateKey` is the template of the latest draft (`""` before the first draft).
+
+`POST api/orders/{id}/messages` → `201`, body = **Turn** of the new round
 
 ```json
-{ "text": "…", "subject": null, "sender": null, "recipient": null, "place": null,
-  "salutation": null, "closing": null, "signature": null, "useModel": null }
+{ "text": "…" }
 ```
 
-- `text` is required (blank = `emptyText`). Verbatim order: `text` is the complete new body. Model order: `text` is the change
-  request; the model also gets all earlier texts and the previous draft.
-- Every other field is optional; `null` or missing keeps the stored value, a string (also `""`) replaces it.
-- The draft that awaited release so far becomes `Superseded`. Errors: `notFound`, `orderReleased`, `roundConflict`, `emptyText`,
+- `text` is required (blank = `emptyText`). Verbatim order: `text` is the complete new body (same template). Model order: `text`
+  is the answer to the question or the change request; the model gets the whole conversation and the previous draft.
+- A new draft supersedes the one that awaited release. Errors: `notFound`, `orderReleased`, `roundConflict`, `emptyText`,
   `noModel`, `modelFailed`.
+
+## Owner details
+
+`GET api/settings/profile` → `200` `{ "sender": "…", "place": "…", "signature": "…", "language": "de" }`
+
+`PUT api/settings/profile` (same body) → `200`, the stored details. `sender` and `signature` up to 2000 characters (lines with
+`\n`), `place` up to 200, `language` `de` or `en` (else `invalidLanguage`, 400). `language` is the default document language
+(date format, number format, offer labels); the model may choose another language per draft.
 
 ## Drafts
 
-**Draft** (answer of `GET api/drafts/{id}`, of `POST api/orders`, of a revision and of a discard):
+**Draft** (answer of `GET api/drafts/{id}`, inside a Turn, and of a discard):
 
 ```json
 {
   "id": "…", "orderId": "…", "round": 1, "state": "AwaitingRelease", "createdUtc": "…",
-  "composedBy": "Verbatim", "composeWarning": "None",
-  "subject": "…", "salutation": "…", "closing": "…", "body": "<Markdown>",
-  "sha256": "<64 lower-case hex>", "sizeBytes": 6543,
+  "composedBy": "Model", "templateKey": "offer", "format": "Docx", "subject": "Offerte: Beratungstage Januar 2027",
+  "fields": { "subject": "…", "title": null, "recipient": "Muster AG\nBahnhofstrasse 1\n8001 Zürich",
+              "salutation": "Sehr geehrte Damen und Herren", "closing": "Freundliche Grüsse", "currency": "CHF",
+              "validUntil": null, "paymentTerms": "Zahlbar innert 30 Tagen.",
+              "positions": [{ "description": "Beratungstag", "quantity": 3, "unit": "Tag", "unitPrice": 1200, "lineTotal": 3600 }],
+              "total": 3600, "language": "de" },
+  "body": "<Markdown>", "sha256": "<64 lower-case hex>", "sizeBytes": 3662,
   "previewAvailable": true, "filingId": null
 }
 ```
 
-- `state`: `AwaitingRelease` | `Released` | `Superseded` | `Discarded`.
-- `composedBy`: `Verbatim` | `Model`. `composeWarning`: `None` | `ModelFormat` (the model answer could not be read; the draft is the
-  owner's text verbatim) | `ModelTruncated` (the model answer was cut at its length limit; the draft is the owner's text verbatim).
-- `sha256` is the hash of exactly the Word bytes that a release files. Show it (or its start) to the owner and send it back with the
-  release.
-- `filingId` is set once the draft is released.
-- There is **no route for the Word bytes of a draft**; they leave Pennino only after the release, through `api/filings/{id}/download`.
+- `state`: `AwaitingRelease` | `Released` | `Superseded` | `Discarded`. `composedBy`: `Verbatim` | `Model`.
+- `format`: `Docx` (Word, with a PDF preview) | `Markdown` (a UTF-8 `.md` file, no PDF preview: `previewAvailable` is `false` and the
+  client shows `body`).
+- Offer totals are computed by the server (`lineTotal` = quantity × unit price, `total` = sum, rounded half away from zero to two
+  decimals); prices or totals of the model are never used. The Word offer prints them in a table (Swiss format `3'600.00`).
+- Markdown bytes are deterministic: LF line ends, exactly one final newline, UTF-8 without BOM.
+- `sha256` is the hash of exactly the primary file (Word or Markdown bytes) that a release files.
+- There is **no route for the file bytes of a draft**; they leave Pennino only after the release, through
+  `api/filings/{id}/download`.
 
 `GET api/drafts/{id}/preview.pdf` → `200 application/pdf`, or `404` (unknown draft, discarded draft, or no preview because the
 conversion failed: `previewAvailable: false`).
@@ -155,14 +174,16 @@ The order stays `Open`; a revision makes a new draft.
   "fileName": "Kündigung-Mietvertrag_2026-12-16.docx", "sha256": "…", "sizeBytes": 6543, "filedUtc": "…" }
 ```
 
-`GET api/filings/{id}/download` → `200 application/vnd.openxmlformats-officedocument.wordprocessingml.document`,
+`GET api/filings/{id}/download` → `200 application/vnd.openxmlformats-officedocument.wordprocessingml.document` (Markdown:
+`text/markdown; charset=utf-8`),
 `Content-Disposition: attachment; filename=…; filename*=UTF-8''…`; or `404`. The bytes are the stored released bytes; their SHA-256
 equals the filing's `sha256` (checked on every download).
 
 File name: the subject with every character that is not a letter or digit replaced by `-` (runs collapsed, at most 80 characters),
-`_`, the local date `yyyy-MM-dd`, `.docx`; without a usable subject `Brief_<date>.docx`.
+`_`, the local date `yyyy-MM-dd`, `.docx` or `.md`; without a usable subject the template's fallback (`Brief`, `Offerte`, `Notiz`,
+`Text`), e.g. `Notiz_<date>.docx`.
 
-## Markdown dialect (verbatim body and model answer)
+## Markdown dialect (body of Word drafts, verbatim and model)
 
 `#`/`##`/`###` headings, `**bold**`, `*italic*`, `__underline__`, `- ` bullet lists, `1. ` numbered lists, pipe tables (header row,
 `|---|` separator), a line `---pagebreak---`, blank line = new paragraph. A paragraph that starts with a number and a dot becomes a
@@ -202,7 +223,7 @@ never part of any answer.
   Protection, key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`). Max 1000 characters.
 - Errors: `unknownPreset`, `invalidBaseUrl`, `invalidModelName` (400). The body is limited to 16 KB.
 
-`DELETE api/settings/llm` → `200`, body = the not-configured shape. Orders with `useModel: true` then answer `noModel`.
+`DELETE api/settings/llm` → `200`, body = the not-configured shape. Model orders then answer `noModel`.
 
 `POST api/settings/llm/test` (no body) → `200` `{ "ok": true, "error": null }` or `{ "ok": false, "error": "<failure kind>" }`
 (kinds as above), after at most 30 s. `409 noModel` when nothing is configured. One tiny call (16 output tokens).
