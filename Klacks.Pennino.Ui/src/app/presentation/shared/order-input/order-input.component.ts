@@ -5,9 +5,14 @@
  * (Ctrl+Enter in the text area; Enter in the one-line bar layout), the switch "take the text exactly as written" with the choice of the
  * format (shown when it is on or no model is set up, because then the text is always taken as written), the microphone and the
  * paperclip. The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided here, so the bar and the
- * answer window each have their own): a click records, a second click (or a speech pause, or 30 s) ends the recording and sends it to
- * the speech recognition; the recognised text is appended to the field, editable, and is never sent by itself: the owner sends it like a
- * typed text. While the talk mode is on (settings), holding the space bar in the one-line bar field talks (kcHoldToTalk). A text that
+ * answer window each have their own). In the one-line bar it works as in Klacks.Distill: on a computer a click on the microphone
+ * switches the talk mode of this device on or off (switching it on asks for the microphone once; refused, the reason is shown and it
+ * stays off) and puts the focus back into the field; while it is on, holding the space bar talks and letting it go ends the recording
+ * (kcHoldToTalk: in an empty field at once, in a field with text only after holding the key a moment, so a typed space stays a space;
+ * with the talk mode off the space bar only types). A click during a recording ends it; on a phone or tablet a click records and a
+ * second click ends. The text area of the answer window cannot hold the key (the directive of the library takes a one-line input), so
+ * there a click records and a second click (or a speech pause, or 30 s) ends. The recognised text is appended to the field, editable,
+ * and is never sent by itself: the owner sends it like a typed text. A text that
  * came back without the AI correction it asked for is marked "uncorrected" until it is sent (resetCorrection of the library) or the field is emptied. The microphone is offered while the recognition is ready
  * (asked when the field appears, when the window gets the focus and after a change of the speech settings). The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
  * model order (Pennino reads their text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX,
@@ -42,9 +47,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { KcHoldToTalkDirective, RecognisedSpeech, SpeechInputController, SpeechSettingsRevisionService } from '@klacks/common/speech';
+import {
+  KcHoldToTalkDirective,
+  RecognisedSpeech,
+  SpeechInputController,
+  SpeechLimits,
+  SpeechSettingsRevisionService,
+} from '@klacks/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faMicrophone, faPaperclip, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
+import { faPaperclip, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { ATTACHMENT_ACCEPT } from '../../../domain/constants/attachment-limits.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
@@ -55,7 +66,13 @@ import { OrderInput } from '../../../domain/models/orders/order-input.interface'
 import { COMMAND_ICONS } from '../icon-command/command-icons.constants';
 import { IconCommandDirective } from '../icon-command/icon-command.directive';
 import { OrderInputLayout } from './order-input-layout.type';
-import { MIC_PHASE_LABEL_KEYS, MIC_UNAVAILABLE_LABEL_KEY } from './order-input-mic.constants';
+import {
+  MIC_PHASE_ICONS,
+  MIC_PHASE_LABEL_KEYS,
+  MIC_UNAVAILABLE_LABEL_KEY,
+  MicTalkModeLabelKeys,
+  TALK_PLACEHOLDER_KEY,
+} from './order-input-mic.constants';
 
 const FILES_TYPE = 'Files';
 const NAME_SEPARATOR = '\n';
@@ -86,19 +103,26 @@ export class OrderInputComponent {
   readonly revising = input(false);
   readonly revisingVerbatim = input(false);
   readonly placeholderKey = computed(() =>
-    this.revisingVerbatim() ? 'window.placeholder-revise-verbatim' : this.revising() ? 'window.placeholder-revise' : 'window.placeholder',
+    this.revisingVerbatim()
+      ? 'window.placeholder-revise-verbatim'
+      : this.revising()
+        ? 'window.placeholder-revise'
+        : this.talkModeShown()
+          ? TALK_PLACEHOLDER_KEY
+          : 'window.placeholder',
   );
   readonly submitted = output<OrderInput>();
 
   readonly speech = inject(SpeechInputController);
 
   readonly sendIcon = faPaperPlane;
-  readonly micIcon = faMicrophone;
   readonly attachIcon = faPaperclip;
   readonly detachIcon = COMMAND_ICONS.detach;
   readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
   readonly accept = ATTACHMENT_ACCEPT;
   readonly sizeLabel = fileSizeLabel;
+  readonly meterBars = Array.from({ length: SpeechLimits.LEVEL_BAR_COUNT }, (_, index) => index);
+  readonly meterMax = SpeechLimits.LEVEL_BAR_COUNT;
   readonly verbatimChosen = signal(false);
   readonly templateKey = signal('');
   readonly attachError = signal<{ readonly key: string; readonly name: string } | null>(null);
@@ -117,11 +141,22 @@ export class OrderInputComponent {
   readonly canRecord = computed(
     () => this.speech.available() && (this.recording() || this.speech.phase() === 'idle') && (!this.busy() || this.recording()),
   );
-  readonly micLabelKey = computed(() =>
-    !this.speech.available() ? MIC_UNAVAILABLE_LABEL_KEY : MIC_PHASE_LABEL_KEYS[this.speech.phase()],
+  readonly talkModeShown = computed(() => this.bar() && this.speech.available() && this.speech.talkMode());
+  readonly micIcon = computed(() => MIC_PHASE_ICONS[this.speech.phase()]);
+  readonly micWorking = computed(() => this.speech.phase() === 'starting' || this.speech.phase() === 'sending');
+  readonly micTone = computed(() =>
+    this.recording() ? 'attention' : this.bar() && (this.speech.listening() || this.speech.talkMode()) ? 'active' : 'default',
   );
+  readonly micLabelKey = computed(() => {
+    const phase = this.speech.phase();
+    if (!this.speech.available()) return MIC_UNAVAILABLE_LABEL_KEY;
+    if (phase !== 'idle' || !this.bar()) return MIC_PHASE_LABEL_KEYS[phase];
+    if (this.speech.listening()) return MicTalkModeLabelKeys.LISTENING;
+    if (!this.speech.talkModeOffered) return MIC_PHASE_LABEL_KEYS.idle;
+    return this.speech.talkMode() ? MicTalkModeLabelKeys.SWITCH_OFF : MicTalkModeLabelKeys.SWITCH_ON;
+  });
   readonly uncorrected = computed(() => this.speech.uncorrected() && this.text().trim() !== '');
-  readonly holdToTalk = computed(() => this.bar() && this.speech.talkMode() && this.speech.available() && !this.busy());
+  readonly holdToTalk = computed(() => this.talkModeShown() && this.speech.phase() === 'idle' && !this.busy());
 
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement | HTMLInputElement>>('field');
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
@@ -151,8 +186,14 @@ export class OrderInputComponent {
     this.speech.refresh();
   }
 
-  toggleRecording(): void {
-    if (this.canRecord()) this.speech.toggle();
+  pressMicrophone(): void {
+    if (!this.canRecord()) return;
+    if (!this.bar()) {
+      this.speech.toggle();
+      return;
+    }
+    this.speech.press();
+    if (this.speech.talkModeOffered) this.focus();
   }
 
   /** Drops a recording that is under way (Escape); returns false when there was none, so the page may fold. */

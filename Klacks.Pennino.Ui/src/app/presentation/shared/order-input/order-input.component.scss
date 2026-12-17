@@ -141,16 +141,21 @@ input.order-input-line:disabled {
   font-size: var(--fontSizeSmall);
 }
 
-.order-input-mic-live {
-  animation: order-input-pulse 1s ease-in-out infinite alternate;
+.order-input-meter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space2xs);
+  height: 20px;
 }
 
-@keyframes order-input-pulse {
-  from {
-    opacity: 1;
-  }
+.order-input-meter-bar {
+  width: 4px;
+  height: 100%;
+  border-radius: var(--radiusXs);
+  background-color: var(--cardBorderColor);
+}
 
-  to {
-    opacity: 0.4;
-  }
+.order-input-meter-bar.lit {
+  background-color: var(--accentColor);
 }

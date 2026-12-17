@@ -8,7 +8,7 @@
  * (the key and the texts would go unencrypted through the network; allowed, because a model in the own network is wanted). Removing the key sends an empty key.
  * Theme and UI language are the appearance card of Klacks.Common (the tile of Distill): eight themes, German and English, stored on the
  * server. The section "Sprache" holds the speech tiles of Klacks.Common like Distill's settings (speech recognition, name list,
- * microphone test, voice) and Pennino's own dictation tile (talk mode, Windows microphone settings in the shell).
+ * microphone test, voice) and Pennino's own dictation tile (how dictation works, Windows microphone settings in the shell).
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';

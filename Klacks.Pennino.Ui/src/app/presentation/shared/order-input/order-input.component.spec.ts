@@ -2,6 +2,8 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
+import { MicrophoneAccessService } from '@klacks/common/speech/media/microphone-access.service';
+import { MicrophoneProbe } from '@klacks/common/speech/shared/microphone-probe.type';
 import { DocumentTemplate } from '../../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../../domain/models/orders/order-input.interface';
 import { fakeAudioCapture } from '../../../testing/fake-audio-capture.testing';
@@ -22,12 +24,16 @@ const TEMPLATES = [templateOf('letter', true), templateOf('offer', false), templ
 
 const TALK_KEY = ' ';
 const HELD_LONG_ENOUGH_MS = 350;
+const TALK_MODE_STORAGE_KEY = 'pennino.talk-mode';
+const TALK_MODE_ON = 'on';
+const PHONE_USER_AGENT = 'Mozilla/5.0 (Linux; Android 15) Mobile';
 
 describe('OrderInputComponent', () => {
   let fixture: ComponentFixture<OrderInputComponent>;
   let sent: OrderInput[];
   let speechApi: FakeSpeechApi;
   let capture: ReturnType<typeof fakeAudioCapture>;
+  let access: { probe: ReturnType<typeof vi.fn>; microphoneGranted: ReturnType<typeof vi.fn> };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -69,18 +75,48 @@ describe('OrderInputComponent', () => {
     await answer(text, correction);
   };
 
+  const pressSpace = (): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: TALK_KEY, bubbles: true, cancelable: true });
+    query('#order-input-line')?.dispatchEvent(event);
+    return event;
+  };
+
+  const releaseSpace = async (): Promise<void> => {
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: TALK_KEY }));
+    await settle();
+  };
+
+  const holdLongEnough = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
+
+  const talkInBar = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
+    pressSpace();
+    await settle();
+    await holdLongEnough();
+    await releaseSpace();
+    await answer(text, correction);
+  };
+
   beforeEach(() => {
     localStorage.clear();
     capture = fakeAudioCapture();
+    access = { probe: vi.fn(async (): Promise<MicrophoneProbe> => 'ok'), microphoneGranted: vi.fn(async () => false) };
     speechApi = new FakeSpeechApi();
     TestBed.configureTestingModule({
       imports: [OrderInputComponent],
-      providers: [englishTranslation(), ...speechTesting(speechApi), { provide: AudioCaptureService, useValue: capture }],
+      providers: [
+        englishTranslation(),
+        ...speechTesting(speechApi),
+        { provide: AudioCaptureService, useValue: capture },
+        { provide: MicrophoneAccessService, useValue: access },
+      ],
     });
     useEnglish();
   });
 
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
 
   it('sends a model order without a template and hides the format while the switch is off', async () => {
     await create(true);
@@ -159,9 +195,10 @@ describe('OrderInputComponent', () => {
     });
 
     it('marks a text that came back without its correction as uncorrected', async () => {
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
       await create(true, 'bar');
 
-      await dictate('offerte an muster ag', 'uncorrected-timeout');
+      await talkInBar('offerte an muster ag', 'uncorrected-timeout');
 
       expect(fixture.componentInstance.text()).toBe('offerte an muster ag');
       expect(query('#order-input-line')?.classList).toContain('order-input-uncorrected');
@@ -169,7 +206,7 @@ describe('OrderInputComponent', () => {
     });
 
     it('drops a recording on cancel and sends nothing to the recognition', async () => {
-      await create(true, 'bar');
+      await create(true);
       query<HTMLButtonElement>('#order-input-mic')?.click();
       await settle();
 
@@ -179,8 +216,9 @@ describe('OrderInputComponent', () => {
     });
 
     it('drops the uncorrected mark once the text was sent or the field emptied', async () => {
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
       await create(true, 'bar');
-      await dictate('offerte an muster ag', 'uncorrected-timeout');
+      await talkInBar('offerte an muster ag', 'uncorrected-timeout');
 
       query<HTMLButtonElement>('#order-input-send')?.click();
       fixture.detectChanges();
@@ -192,31 +230,143 @@ describe('OrderInputComponent', () => {
       expect(query('#order-input-uncorrected')).toBeNull();
     });
 
-    it('does not talk on the space bar while the talk mode is off', async () => {
+    it('lets the space bar type a space while the talk mode is off', async () => {
       await create(true, 'bar');
+      type('Brief');
+      await settle();
 
       expect(fixture.componentInstance.holdToTalk()).toBe(false);
-      query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: TALK_KEY, bubbles: true }));
+      const event = pressSpace();
       await settle();
+      await holdLongEnough();
+      await releaseSpace();
+
+      expect(event.defaultPrevented).toBe(false);
       expect(capture.start).not.toHaveBeenCalled();
+      expect(query<HTMLInputElement>('#order-input-line')?.placeholder).toBe('What do you need?');
+    });
+
+    it('switches the talk mode on and off with a click on the microphone in the bar, without recording', async () => {
+      await create(true, 'bar');
+      const mic = (): HTMLButtonElement | null => query<HTMLButtonElement>('#order-input-mic');
+      expect(mic()?.getAttribute('title')).toContain('Switch the talk mode on');
+
+      mic()?.click();
+      await settle();
+
+      expect(access.probe).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.speech.talkMode()).toBe(true);
+      expect(localStorage.getItem(TALK_MODE_STORAGE_KEY)).toBe(TALK_MODE_ON);
+      expect(capture.start).not.toHaveBeenCalled();
+      expect(mic()?.getAttribute('title')).toContain('Switch the talk mode off');
+      expect(mic()?.getAttribute('aria-pressed')).toBe('true');
+      expect(query<HTMLInputElement>('#order-input-line')?.placeholder).toBe('Hold the space bar and speak, or type');
+      expect(document.activeElement).toBe(query('#order-input-line'));
+
+      mic()?.click();
+      await settle();
+
+      expect(fixture.componentInstance.speech.talkMode()).toBe(false);
+      expect(access.probe).toHaveBeenCalledTimes(1);
+      expect(capture.start).not.toHaveBeenCalled();
+      expect(mic()?.getAttribute('title')).toContain('Switch the talk mode on');
+    });
+
+    it('keeps the talk mode off and says why when the microphone is refused', async () => {
+      access.probe.mockResolvedValue('denied');
+      await create(true, 'bar');
+
+      query<HTMLButtonElement>('#order-input-mic')?.click();
+      await settle();
+
+      expect(fixture.componentInstance.speech.talkMode()).toBe(false);
+      expect(fixture.componentInstance.speech.messageKey()).toBe('settings.speech.microphone.record.denied');
+      expect(query('#order-input-speech-message')).not.toBeNull();
     });
 
     it('talks while the space bar is held in the empty bar field when the talk mode is on', async () => {
-      localStorage.setItem('pennino.talk-mode', 'on');
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
       await create(true, 'bar');
       expect(fixture.componentInstance.holdToTalk()).toBe(true);
 
-      query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: TALK_KEY, bubbles: true }));
+      const event = pressSpace();
       await settle();
+      expect(event.defaultPrevented).toBe(true);
       expect(fixture.componentInstance.recording()).toBe(true);
-      await new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
-      document.dispatchEvent(new KeyboardEvent('keyup', { key: TALK_KEY }));
-      await settle();
+      expect(query('#order-input-meter')).not.toBeNull();
+      await holdLongEnough();
+      await releaseSpace();
       await answer('Brief an die Gemeinde', 'corrected');
 
       expect(speechApi.transcriptions).toHaveLength(1);
       expect(fixture.componentInstance.text()).toBe('Brief an die Gemeinde');
+      expect(query('#order-input-meter')).toBeNull();
       expect(sent).toEqual([]);
+    });
+
+    it('types the first space in a field with text and talks only once the key is held a moment', async () => {
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
+      await create(true, 'bar');
+      type('Offerte an');
+      await settle();
+      expect(query<HTMLInputElement>('#order-input-line')?.value).toBe('Offerte an');
+
+      const event = pressSpace();
+      await settle();
+      expect(event.defaultPrevented).toBe(false);
+      expect(capture.start).not.toHaveBeenCalled();
+
+      await holdLongEnough();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.recording()).toBe(true);
+      expect(fixture.componentInstance.text()).toBe('Offerte an');
+      await holdLongEnough();
+      await releaseSpace();
+      await answer('Muster AG', 'corrected');
+
+      expect(fixture.componentInstance.text()).toBe('Offerte an Muster AG');
+      expect(sent).toEqual([]);
+    });
+
+    it('ends a running recording with a click on the microphone in the bar', async () => {
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
+      await create(true, 'bar');
+      pressSpace();
+      await settle();
+      await holdLongEnough();
+      expect(query('#order-input-mic')?.getAttribute('title')).toContain('End dictation');
+
+      query<HTMLButtonElement>('#order-input-mic')?.click();
+      await settle();
+      await releaseSpace();
+      await answer('Notiz', 'corrected');
+
+      expect(speechApi.transcriptions).toHaveLength(1);
+      expect(fixture.componentInstance.speech.talkMode()).toBe(true);
+      expect(fixture.componentInstance.text()).toBe('Notiz');
+    });
+
+    it('records on a click and ends on the second on a phone, which has no space bar to hold', async () => {
+      vi.spyOn(globalThis.navigator, 'userAgent', 'get').mockReturnValue(PHONE_USER_AGENT);
+      await create(true, 'bar');
+      expect(query('#order-input-mic')?.getAttribute('title')).toContain('Dictate');
+
+      await dictate('Brief an die Gemeinde', 'corrected');
+
+      expect(access.probe).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.speech.talkMode()).toBe(false);
+      expect(fixture.componentInstance.text()).toBe('Brief an die Gemeinde');
+      expect(sent).toEqual([]);
+    });
+
+    it('keeps the click-to-record microphone in the text area of the answer window', async () => {
+      await create(true);
+
+      query<HTMLButtonElement>('#order-input-mic')?.click();
+      await settle();
+
+      expect(access.probe).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.recording()).toBe(true);
     });
   });
 

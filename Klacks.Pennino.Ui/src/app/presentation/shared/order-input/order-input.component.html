@@ -21,10 +21,18 @@
       <span class="order-input-attach-error" id="order-input-attach-error" role="alert"
             [title]="(error.key | translate) + (error.name ? ' – ' + error.name : '')">{{ error.key | translate }}</span>
     }
-    <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="recording() ? 'attention' : 'default'"
-            [attr.aria-pressed]="recording()" [label]="micLabelKey() | translate" (click)="toggleRecording()">
-      <fa-icon [icon]="micIcon" [class.order-input-mic-live]="recording()" aria-hidden="true" />
+    <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="micTone()"
+            [attr.aria-pressed]="recording() || speech.talkMode()" [label]="micLabelKey() | translate" (click)="pressMicrophone()">
+      <fa-icon [icon]="micIcon()" [animation]="micWorking() ? 'spin' : undefined" aria-hidden="true" />
     </button>
+    @if (recording()) {
+      <div class="order-input-meter" id="order-input-meter" role="meter" aria-valuemin="0" [attr.aria-valuemax]="meterMax"
+           [attr.aria-valuenow]="speech.level()" [attr.aria-label]="'window.mic-level' | translate">
+        @for (meterBar of meterBars; track meterBar) {
+          <span class="order-input-meter-bar" [class.lit]="meterBar < speech.level()"></span>
+        }
+      </div>
+    }
     <button type="button" appIconCommand id="order-input-attach" [disabled]="!canAttach()"
             [tone]="files().length > 0 ? 'active' : 'default'"
             [label]="files().length > 0 ? ('window.attach-count' | translate: { count: files().length }) + '\n' + fileNames() : (attachLabelKey() | translate)"
@@ -83,9 +91,9 @@
     }
 
     <div class="order-input-row">
-      <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="recording() ? 'attention' : 'default'"
-              [attr.aria-pressed]="recording()" [label]="micLabelKey() | translate" (click)="toggleRecording()">
-        <fa-icon [icon]="micIcon" [class.order-input-mic-live]="recording()" aria-hidden="true" />
+      <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="micTone()"
+              [attr.aria-pressed]="recording()" [label]="micLabelKey() | translate" (click)="pressMicrophone()">
+        <fa-icon [icon]="micIcon()" [animation]="micWorking() ? 'spin' : undefined" aria-hidden="true" />
       </button>
       @if (recording()) {
         <span class="order-input-level" id="order-input-level" role="status">{{ 'window.mic-recording' | translate }}</span>

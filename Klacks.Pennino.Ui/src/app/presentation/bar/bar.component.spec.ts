@@ -69,6 +69,7 @@ describe('BarComponent', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     state.set(null);
     checkFailed.set(false);
     sessionAnswer = 'SignedIn';
@@ -238,10 +239,12 @@ describe('BarComponent', () => {
   });
 
   it('drops a recording on Escape and folds only on the next Escape', async () => {
+    localStorage.setItem('pennino.talk-mode', 'on');
     await create();
-    (query('#order-input-mic') as HTMLButtonElement | null)?.click();
+    query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
+    expect(query('#order-input-meter')).not.toBeNull();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(shell.close).not.toHaveBeenCalled();
