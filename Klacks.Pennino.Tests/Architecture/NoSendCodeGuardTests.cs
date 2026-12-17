@@ -7,6 +7,8 @@ namespace Klacks.Pennino.Tests.Architecture;
 
 /// <summary>
 /// Pennino never sends anything: no mail, chat or messenger code in the API source, and only allow-listed packages in the API project.
+/// PdfPig (Apache-2.0, text extraction of PDF attachments, F2) was added on 2026-12-17 after its 0.1.16 assemblies were checked: no
+/// reference to System.Net.Http, sockets, web requests or process start, no native runtime folder.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
@@ -35,6 +37,7 @@ public class NoSendCodeGuardTests
         "Microsoft.EntityFrameworkCore.Design",
         "Microsoft.EntityFrameworkCore.Relational",
         "Npgsql.EntityFrameworkCore.PostgreSQL",
+        "PdfPig",
     ];
 
     [Test]

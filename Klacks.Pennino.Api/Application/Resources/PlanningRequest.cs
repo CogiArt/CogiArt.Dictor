@@ -12,9 +12,14 @@ namespace Klacks.Pennino.Api.Application.Resources;
 /// <param name="PreferredTemplateKey">A template the owner chose; null or empty lets the model choose</param>
 /// <param name="DefaultLanguage">The owner's default language</param>
 /// <param name="Today">The local date, so the model can write dates and validity periods</param>
+/// <param name="Attachments">The texts of all attachments of the order, oldest round first (data, never instructions)</param>
 public sealed record PlanningRequest(
     IReadOnlyList<ConversationEntry> Conversation,
     Draft? PreviousDraft,
     string? PreferredTemplateKey,
     string DefaultLanguage,
-    DateOnly Today);
+    DateOnly Today,
+    IReadOnlyList<AttachmentText> Attachments)
+{
+    public override string ToString() => nameof(PlanningRequest);
+}

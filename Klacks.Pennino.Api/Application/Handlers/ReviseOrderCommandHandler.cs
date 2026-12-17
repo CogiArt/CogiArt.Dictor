@@ -11,17 +11,25 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
-/// Adds the owner's next text to an order: runs the round with the whole conversation and the latest draft, and stores it as the next
-/// round while the order is not released and still at the round that was read (else orderReleased or roundConflict; new files are
-/// deleted then). A new draft supersedes the draft awaiting release so far in the same transaction; a question leaves it releasable.
+/// Adds the owner's next text to an order: reads the attached files in memory (a verbatim order takes none: attachmentsNeedModel), runs
+/// the round with the whole conversation, the latest draft and the texts of all attachments of the order, writes the new attachment
+/// files and stores the round as the next one while the order is not released and still at the round that was read (else
+/// orderReleased or roundConflict; new files are deleted then). A new draft supersedes the draft awaiting release so far in the same
+/// transaction; a question leaves it releasable.
 /// </summary>
 /// <param name="orders">Reads the order and its messages, stores the round</param>
 /// <param name="drafts">Reads the latest draft</param>
 /// <param name="rounds">Runs the round</param>
+/// <param name="attachments">Reads, stores and deletes the attachments</param>
 /// <param name="pipeline">Deletes the files of a draft that was not stored</param>
 /// <param name="time">The time of the messages</param>
 public sealed class ReviseOrderCommandHandler(
-    IOrderRepository orders, IDraftRepository drafts, OrderRoundService rounds, DraftPipeline pipeline, TimeProvider time)
+    IOrderRepository orders,
+    IDraftRepository drafts,
+    OrderRoundService rounds,
+    AttachmentIntake attachments,
+    DraftPipeline pipeline,
+    TimeProvider time)
     : IRequestHandler<ReviseOrderCommand, Outcome<OrderTurnResponse>>
 {
     public async Task<Outcome<OrderTurnResponse>> Handle(ReviseOrderCommand request, CancellationToken cancellationToken)
@@ -42,10 +50,24 @@ public sealed class ReviseOrderCommandHandler(
             return Outcome<OrderTurnResponse>.Fail(ErrorCodes.EmptyText);
         }
 
+        if (order.Verbatim && request.Attachments.Count > 0)
+        {
+            return Outcome<OrderTurnResponse>.Fail(ErrorCodes.AttachmentsNeedModel);
+        }
+
+        var read = await attachments.ReadAsync(request.Attachments, cancellationToken);
+        if (!read.Succeeded)
+        {
+            return Outcome<OrderTurnResponse>.Fail(read.ErrorCode!, read.Reason);
+        }
+
+        var pending = read.Value!;
         var readRound = order.CurrentRound;
         var conversation = OrderRoundService.Conversation(await orders.ListMessagesAsync(order.Id, cancellationToken), request.Text);
+        var texts = OrderRoundService.AttachmentTexts(
+            await orders.ListAttachmentsAsync(order.Id, cancellationToken), readRound + 1, pending);
         var previous = (await drafts.ListByOrderAsync(order.Id, cancellationToken)).LastOrDefault();
-        var round = await rounds.RunAsync(order, conversation, previous, cancellationToken);
+        var round = await rounds.RunAsync(order, conversation, previous, texts, cancellationToken);
         if (!round.Succeeded)
         {
             return Outcome<OrderTurnResponse>.Fail(round.ErrorCode!, round.Reason);
@@ -56,17 +78,19 @@ public sealed class ReviseOrderCommandHandler(
         RoundAddResult added;
         try
         {
-            added = await orders.TryAddRoundAsync(order, readRound, messages, result.Draft, cancellationToken);
+            await attachments.StoreAsync(pending, cancellationToken);
+            added = await orders.TryAddRoundAsync(
+                order, readRound, messages, pending.Select(item => item.Attachment).ToList(), result.Draft, cancellationToken);
         }
         catch
         {
-            DeleteFiles(result);
+            DeleteFiles(result, pending);
             throw;
         }
 
         if (added != RoundAddResult.Added)
         {
-            DeleteFiles(result);
+            DeleteFiles(result, pending);
             return Outcome<OrderTurnResponse>.Fail(added switch
             {
                 RoundAddResult.UnknownOrder => ErrorCodes.NotFound,
@@ -75,11 +99,12 @@ public sealed class ReviseOrderCommandHandler(
             });
         }
 
-        return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, readRound + 1, result));
+        return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, readRound + 1, result, pending));
     }
 
-    private void DeleteFiles(RoundResult result)
+    private void DeleteFiles(RoundResult result, IReadOnlyList<PendingAttachment> pending)
     {
+        attachments.Delete(pending);
         if (result.Draft is { } built)
         {
             pipeline.DeleteFiles(built);

@@ -3,11 +3,12 @@
 namespace Klacks.Pennino.Api.Application.Constants;
 
 /// <summary>
-/// The extensions of the stored files.
+/// The extensions of the stored files (drafts, previews and attachments).
 /// </summary>
 public static class FileExtensions
 {
     public const string Docx = ".docx";
     public const string Pdf = ".pdf";
     public const string Markdown = ".md";
+    public const string Text = ".txt";
 }

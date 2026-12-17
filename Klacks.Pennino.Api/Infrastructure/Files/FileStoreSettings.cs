@@ -3,7 +3,7 @@
 namespace Klacks.Pennino.Api.Infrastructure.Files;
 
 /// <summary>
-/// Configuration of the file store (section <c>Files</c>): the folder of the stored drafts, previews and filings; empty means
+/// Configuration of the file store (section <c>Files</c>): the folder of the stored drafts, previews, filings and attachments; empty means
 /// <c>%LOCALAPPDATA%\Klacks.Pennino\files</c>.
 /// </summary>
 public sealed class FileStoreSettings

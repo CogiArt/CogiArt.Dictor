@@ -43,7 +43,8 @@ public class LiveLlmPlannerTests
                 null,
                 null,
                 "de",
-                DateOnly.FromDateTime(DateTime.Today)),
+                DateOnly.FromDateTime(DateTime.Today),
+                []),
             CancellationToken.None);
 
         plan.Draft!.TemplateKey.ShouldBe("offer");

@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Models.Orders;
 
 namespace Klacks.Pennino.Api.Application.Services;
@@ -44,7 +45,11 @@ public static class OrderResponses
             order.CurrentRound,
             latest is null ? null : ToSummary(latest));
 
-    public static OrderDetailResponse ToDetail(Order order, IEnumerable<OrderMessage> messages, IEnumerable<Draft> drafts) =>
+    public static AttachmentResponse ToAttachment(OrderAttachment attachment) =>
+        new(attachment.Id, attachment.FileName, attachment.Kind, attachment.SizeBytes, attachment.Truncated);
+
+    public static OrderDetailResponse ToDetail(
+        Order order, IEnumerable<OrderMessage> messages, IReadOnlyList<OrderAttachment> attachments, IEnumerable<Draft> drafts) =>
         new(
             order.Id,
             order.CreatedUtc,
@@ -53,7 +58,15 @@ public static class OrderResponses
             order.Verbatim,
             order.State,
             order.CurrentRound,
-            messages.Select(message => new OrderMessageResponse(message.Round, message.Author, message.Text, message.CreatedUtc)).ToList(),
+            messages.Select(message => new OrderMessageResponse(
+                    message.Round,
+                    message.Author,
+                    message.Text,
+                    message.CreatedUtc,
+                    message.Author == MessageAuthor.Owner
+                        ? attachments.Where(attachment => attachment.Round == message.Round).Select(ToAttachment).ToList()
+                        : []))
+                .ToList(),
             drafts.Select(ToSummary).ToList());
 
     public static FilingResponse ToFiling(FilingView view) =>

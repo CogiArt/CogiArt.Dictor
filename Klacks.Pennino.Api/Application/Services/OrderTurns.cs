@@ -38,7 +38,8 @@ public static class OrderTurns
     /// <param name="order">The stored order</param>
     /// <param name="round">The round that was stored</param>
     /// <param name="result">The outcome of the round</param>
-    public static OrderTurnResponse Response(Order order, int round, RoundResult result) =>
+    /// <param name="attachments">The attachments stored with the owner's message of the round</param>
+    public static OrderTurnResponse Response(Order order, int round, RoundResult result, IReadOnlyList<PendingAttachment> attachments) =>
         new(
             order.Id,
             order.State,
@@ -46,7 +47,8 @@ public static class OrderTurns
             result.Question,
             result.Draft is { } built
                 ? OrderResponses.ToDraft(built.Draft, built.Files.Single(file => file.Kind == DraftFiles.PrimaryKind(built.Draft.Format)), null)
-                : null);
+                : null,
+            attachments.Select(item => OrderResponses.ToAttachment(item.Attachment)).ToList());
 
     private static OrderMessage Message(Guid orderId, MessageAuthor author, string text, DateTime nowUtc) =>
         new() { Id = Guid.NewGuid(), OrderId = orderId, Author = author, Text = text, CreatedUtc = nowUtc };

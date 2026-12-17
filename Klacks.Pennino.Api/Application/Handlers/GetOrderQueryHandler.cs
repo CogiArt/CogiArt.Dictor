@@ -9,7 +9,7 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
-/// Reads one order with its texts and drafts.
+/// Reads one order with its texts, their attachments and its drafts.
 /// </summary>
 /// <param name="orders">Reads the order and its texts</param>
 /// <param name="drafts">Reads its drafts</param>
@@ -24,7 +24,8 @@ public sealed class GetOrderQueryHandler(IOrderRepository orders, IDraftReposito
         }
 
         var messages = await orders.ListMessagesAsync(order.Id, cancellationToken);
+        var attachments = await orders.ListAttachmentsAsync(order.Id, cancellationToken);
         var orderDrafts = await drafts.ListByOrderAsync(order.Id, cancellationToken);
-        return OrderResponses.ToDetail(order, messages, orderDrafts);
+        return OrderResponses.ToDetail(order, messages, attachments, orderDrafts);
     }
 }

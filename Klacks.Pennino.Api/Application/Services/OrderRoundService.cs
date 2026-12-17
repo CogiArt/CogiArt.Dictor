@@ -29,10 +29,15 @@ public sealed class OrderRoundService(
     /// <param name="order">The order (its verbatim flag and template)</param>
     /// <param name="conversation">The whole conversation, the owner's text of this round last</param>
     /// <param name="previousDraft">The latest draft of the order, null when none exists</param>
+    /// <param name="attachments">The texts of all attachments of the order including this round's (only a model order has any)</param>
     /// <returns>The question or the draft; noModel when the order needs the model and none is configured; modelFailed (with the
     /// failure kind as reason) when the call failed or its answer stayed invalid</returns>
     public async Task<Outcome<RoundResult>> RunAsync(
-        Order order, IReadOnlyList<ConversationEntry> conversation, Draft? previousDraft, CancellationToken cancellationToken)
+        Order order,
+        IReadOnlyList<ConversationEntry> conversation,
+        Draft? previousDraft,
+        IReadOnlyList<AttachmentText> attachments,
+        CancellationToken cancellationToken)
     {
         var profile = await profiles.GetAsync(cancellationToken);
         OrderPlan plan;
@@ -50,7 +55,8 @@ public sealed class OrderRoundService(
                         previousDraft,
                         string.IsNullOrEmpty(order.TemplateKey) ? null : order.TemplateKey,
                         profile.Language,
-                        DateOnly.FromDateTime(time.GetLocalNow().DateTime)),
+                        DateOnly.FromDateTime(time.GetLocalNow().DateTime),
+                        attachments),
                     cancellationToken);
             }
             catch (ModelNotConfiguredException)
@@ -80,5 +86,18 @@ public sealed class OrderRoundService(
             .ThenBy(message => message.Author)
             .Select(message => new ConversationEntry(message.Author, message.Text))
             .Append(new ConversationEntry(MessageAuthor.Owner, currentText))
+            .ToList();
+
+    /// <param name="stored">The stored attachments of the order</param>
+    /// <param name="round">The round of the new attachments</param>
+    /// <param name="pending">The attachments of this round, not stored yet</param>
+    public static IReadOnlyList<AttachmentText> AttachmentTexts(
+        IEnumerable<OrderAttachment> stored, int round, IEnumerable<PendingAttachment> pending) =>
+        stored
+            .OrderBy(attachment => attachment.Round)
+            .ThenBy(attachment => attachment.Position)
+            .Select(attachment => new AttachmentText(attachment.Round, attachment.FileName, attachment.Text, attachment.Truncated))
+            .Concat(pending.Select(item =>
+                new AttachmentText(round, item.Attachment.FileName, item.Attachment.Text, item.Attachment.Truncated)))
             .ToList();
 }

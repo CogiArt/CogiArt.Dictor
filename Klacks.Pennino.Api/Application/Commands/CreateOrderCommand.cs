@@ -11,7 +11,9 @@ namespace Klacks.Pennino.Api.Application.Commands;
 /// <param name="Text">The order in the owner's own words, or for a verbatim order the finished text</param>
 /// <param name="Verbatim">True to take the text as it is into <paramref name="TemplateKey"/>, without the model</param>
 /// <param name="TemplateKey">Required for a verbatim order; otherwise an optional preference for the model</param>
-public sealed record CreateOrderCommand(string Text, bool Verbatim, string? TemplateKey) : IRequest<Outcome<OrderTurnResponse>>
+/// <param name="Attachments">Files attached to the order (model orders only), in the order the owner added them</param>
+public sealed record CreateOrderCommand(string Text, bool Verbatim, string? TemplateKey, IReadOnlyList<AttachmentUpload> Attachments)
+    : IRequest<Outcome<OrderTurnResponse>>
 {
     public override string ToString() => nameof(CreateOrderCommand);
 }

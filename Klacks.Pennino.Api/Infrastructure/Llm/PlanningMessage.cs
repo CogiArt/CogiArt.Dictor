@@ -4,14 +4,17 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
 
 namespace Klacks.Pennino.Api.Infrastructure.Llm;
 
 /// <summary>
-/// Builds the user message of the planning call: the context (date, default language, preferred template), the previous draft and
-/// the whole conversation, each in its own delimited block. Any block tag inside a value is removed first, so the owner's text cannot
-/// close a block and pose as an instruction. A retry adds the refused answer and the validation error.
+/// Builds the user message of the planning call: the context (date, default language, preferred template), the previous draft, the
+/// texts of the attached files and the whole conversation, each in its own delimited block. Any block tag inside a value (also inside
+/// an attachment text or file name) is removed first, so neither the owner's text nor a document can close a block and pose as an
+/// instruction. The attachment texts share <see cref="AttachmentLimits.MaxTextCharsPerPlanningCall"/> characters, newest round first;
+/// what does not fit is cut or left out with a note. A retry adds the refused answer and the validation error.
 /// </summary>
 public static partial class PlanningMessage
 {
@@ -26,6 +29,15 @@ public static partial class PlanningMessage
     private const string OwnerTextClose = "</owner_text>";
     private const string QuestionOpen = "<pennino_question>";
     private const string QuestionClose = "</pennino_question>";
+    private const string AttachmentsOpen = "<attachments>";
+    private const string AttachmentsClose = "</attachments>";
+    private const string AttachmentOpen = "<attachment>";
+    private const string AttachmentClose = "</attachment>";
+    private const string FileLabel = "File: ";
+    private const string RoundLabel = "Attached in round: ";
+    private const string ContentLabel = "Content:";
+    private const string CutNote = "[The text of this file was cut at Pennino's limit.]";
+    private const string LeftOutNote = "[Left out: the text limit was reached.]";
     private const string RefusedOpen = "<refused_answer>";
     private const string RefusedClose = "</refused_answer>";
     private const string TodayLabel = "Today: ";
@@ -60,6 +72,8 @@ public static partial class PlanningMessage
                 .Append(PreviousDraftClose).Append(NewLine).Append(NewLine);
         }
 
+        AppendAttachments(message, request.Attachments);
+
         message.Append(ConversationOpen).Append(NewLine);
         foreach (var entry in request.Conversation)
         {
@@ -68,6 +82,51 @@ public static partial class PlanningMessage
         }
 
         return message.Append(ConversationClose).Append(NewLine).ToString();
+    }
+
+    private static void AppendAttachments(StringBuilder message, IReadOnlyList<AttachmentText> attachments)
+    {
+        if (attachments.Count == 0)
+        {
+            return;
+        }
+
+        var budget = AttachmentLimits.MaxTextCharsPerPlanningCall;
+        var texts = new (string Text, bool Cut)[attachments.Count];
+        for (var index = attachments.Count - 1; index >= 0; index--)
+        {
+            var text = Clean(attachments[index].Text);
+            var cut = attachments[index].Truncated || text.Length > budget;
+            texts[index] = (text.Length > budget ? text[..Math.Max(budget, 0)] : text, cut);
+            budget -= texts[index].Text.Length;
+        }
+
+        message.Append(AttachmentsOpen).Append(NewLine);
+        for (var index = 0; index < attachments.Count; index++)
+        {
+            var attachment = attachments[index];
+            message.Append(AttachmentOpen).Append(NewLine)
+                .Append(FileLabel).Append(Clean(attachment.FileName).ReplaceLineEndings(" ")).Append(NewLine)
+                .Append(RoundLabel).Append(attachment.Round.ToString(CultureInfo.InvariantCulture)).Append(NewLine)
+                .Append(ContentLabel).Append(NewLine);
+            var (text, cut) = texts[index];
+            if (text.Length == 0 && cut)
+            {
+                message.Append(LeftOutNote).Append(NewLine);
+            }
+            else
+            {
+                message.Append(text).Append(NewLine);
+                if (cut)
+                {
+                    message.Append(CutNote).Append(NewLine);
+                }
+            }
+
+            message.Append(AttachmentClose).Append(NewLine);
+        }
+
+        message.Append(AttachmentsClose).Append(NewLine).Append(NewLine);
     }
 
     /// <param name="firstMessage">The message of the first call</param>
@@ -91,7 +150,7 @@ public static partial class PlanningMessage
     internal static string Clean(string value) => BlockTag().Replace(value.ReplaceLineEndings(NewLine), string.Empty).Trim();
 
     [GeneratedRegex(
-        @"<\s*/?\s*(context|previous_draft|conversation|owner_text|pennino_question|refused_answer)\b[^>]*>?",
+        @"<\s*/?\s*(context|previous_draft|attachments|attachment|conversation|owner_text|pennino_question|refused_answer)\b[^>]*>?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BlockTag();
 }

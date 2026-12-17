@@ -8,13 +8,13 @@ namespace Klacks.Pennino.Api.Presentation.Errors;
 
 /// <summary>
 /// Turns an error code into the answer <c>{"code": "...", "reason": ...}</c> with its status: notFound 404, unknownTemplate,
-/// emptyText, invalidBaseUrl, invalidModelName, unknownPreset and invalidLanguage 400,
+/// emptyText, invalidBaseUrl, invalidModelName, unknownPreset, invalidLanguage and the attachment codes 400,
 /// modelFailed 502, every other code 409.
 /// </summary>
 public static class ErrorResults
 {
     /// <param name="code">One of the <see cref="ErrorCodes"/></param>
-    /// <param name="reason">The fixed detail of a modelFailed; null otherwise</param>
+    /// <param name="reason">The fixed detail of a modelFailed, the shown name of a refused attachment; null otherwise</param>
     public static ObjectResult From(string code, string? reason = null) =>
         new(new ErrorResponse(code, reason)) { StatusCode = StatusOf(code) };
 
@@ -22,7 +22,9 @@ public static class ErrorResults
     {
         ErrorCodes.NotFound => StatusCodes.Status404NotFound,
         ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText or ErrorCodes.InvalidBaseUrl or ErrorCodes.InvalidModelName
-            or ErrorCodes.UnknownPreset or ErrorCodes.InvalidLanguage => StatusCodes.Status400BadRequest,
+            or ErrorCodes.UnknownPreset or ErrorCodes.InvalidLanguage or ErrorCodes.AttachmentType or ErrorCodes.AttachmentTooLarge
+            or ErrorCodes.TooManyAttachments or ErrorCodes.AttachmentUnreadable or ErrorCodes.AttachmentEmpty
+            or ErrorCodes.AttachmentsNeedModel => StatusCodes.Status400BadRequest,
         ErrorCodes.ModelFailed => StatusCodes.Status502BadGateway,
         _ => StatusCodes.Status409Conflict,
     };

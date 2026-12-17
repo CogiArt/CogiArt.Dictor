@@ -46,6 +46,8 @@ internal sealed class PenninoApiFactory(
     private readonly string _keyRingPath = Path.Combine(Path.GetTempPath(), $"pennino-api-tests-{Guid.NewGuid():N}");
     private readonly string _filesRoot = Path.Combine(Path.GetTempPath(), $"pennino-api-files-{Guid.NewGuid():N}");
 
+    internal string FilesRoot => _filesRoot;
+
     internal HttpClient CreateGuardedClient(bool allowAutoRedirect = true)
     {
         var client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = allowAutoRedirect });

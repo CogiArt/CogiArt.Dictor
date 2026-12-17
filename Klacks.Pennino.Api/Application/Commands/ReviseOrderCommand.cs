@@ -11,7 +11,9 @@ namespace Klacks.Pennino.Api.Application.Commands;
 /// </summary>
 /// <param name="OrderId">The order</param>
 /// <param name="Text">The owner's text of this round</param>
-public sealed record ReviseOrderCommand(Guid OrderId, string Text) : IRequest<Outcome<OrderTurnResponse>>
+/// <param name="Attachments">Files attached to this message (model orders only)</param>
+public sealed record ReviseOrderCommand(Guid OrderId, string Text, IReadOnlyList<AttachmentUpload> Attachments)
+    : IRequest<Outcome<OrderTurnResponse>>
 {
     public override string ToString() => $"{nameof(ReviseOrderCommand)} {OrderId}";
 }

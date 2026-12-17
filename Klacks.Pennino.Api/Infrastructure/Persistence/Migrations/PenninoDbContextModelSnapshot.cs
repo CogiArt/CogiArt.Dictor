@@ -261,6 +261,67 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("writing_order", (string)null);
                 });
 
+            modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.Orders.OrderAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<int>("Round")
+                        .HasColumnType("integer")
+                        .HasColumnName("round");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<bool>("Truncated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("truncated");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_attachment");
+
+                    b.HasIndex("OrderId", "Round", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_order_attachment_order_round_position");
+
+                    b.ToTable("order_attachment", (string)null);
+                });
+
             modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.Orders.OrderMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -458,6 +519,16 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_filing_draft_draft_id");
+                });
+
+            modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.Orders.OrderAttachment", b =>
+                {
+                    b.HasOne("Klacks.Pennino.Api.Domain.Models.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_attachment_writing_order_order_id");
                 });
 
             modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.Orders.OrderMessage", b =>

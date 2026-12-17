@@ -8,7 +8,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// drafts, draft files and filings, the one model setting and the owner's details. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// attachments, drafts, draft files and filings, the one model setting and the owner's details. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -20,6 +20,8 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderMessage> OrderMessages => Set<OrderMessage>();
+
+    public DbSet<OrderAttachment> OrderAttachments => Set<OrderAttachment>();
 
     public DbSet<Draft> Drafts => Set<Draft>();
 
@@ -92,6 +94,16 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
             entity.Property(message => message.Id).ValueGeneratedNever();
             entity.HasIndex(message => new { message.OrderId, message.Round, message.Author }).IsUnique().HasDatabaseName(OrderTables.MessageRoundIndex);
             entity.HasOne<Order>().WithMany().HasForeignKey(message => message.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OrderAttachment>(entity =>
+        {
+            entity.ToTable(OrderTables.Attachment);
+            entity.Property(attachment => attachment.Id).ValueGeneratedNever();
+            entity.HasIndex(attachment => new { attachment.OrderId, attachment.Round, attachment.Position })
+                .IsUnique()
+                .HasDatabaseName(OrderTables.AttachmentPositionIndex);
+            entity.HasOne<Order>().WithMany().HasForeignKey(attachment => attachment.OrderId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Draft>(entity =>

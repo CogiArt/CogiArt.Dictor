@@ -2,12 +2,13 @@
 
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Services;
+using Klacks.Pennino.Api.Infrastructure.Attachments;
 using Klacks.Pennino.Api.Infrastructure.Files;
 
 namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Registers orders, drafts, the owner's details, the file store, the round and draft services and the release path. The release service and the filer are
+/// Registers orders, drafts, attachments (reader and intake), the owner's details, the file store, the round and draft services and the release path. The release service and the filer are
 /// registered here and used only by the release command handler (see <c>ReleaseAccessGuardTests</c>).
 /// </summary>
 public static class OrderServicesSetup
@@ -27,6 +28,8 @@ public static class OrderServicesSetup
         services.AddScoped<WordContentBuilder>();
         services.AddScoped<DraftPipeline>();
         services.AddScoped<OrderRoundService>();
+        services.AddSingleton<IAttachmentReader, AttachmentReader>();
+        services.AddScoped<AttachmentIntake>();
         return services;
     }
 }

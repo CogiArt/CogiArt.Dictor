@@ -12,15 +12,18 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
-/// Creates a free order: checks text and template, runs the first round (files on disk first), then stores order, messages and draft
-/// in one save; when the save fails the files are deleted again. Nothing is stored when the round fails (noModel, modelFailed).
-/// A verbatim order needs a template that allows verbatim text (else unknownTemplate); a template key of a model order must be known.
+/// Creates a free order: checks text, template and attachments (read in memory), runs the first round, then writes the attachment
+/// files and stores order, messages, attachments and draft in one save; when the save fails all new files are deleted again. Nothing
+/// is stored when the round fails (noModel, modelFailed) or an attachment is refused. A verbatim order needs a template that allows
+/// verbatim text (else unknownTemplate) and takes no attachments (attachmentsNeedModel); a template key of a model order must be known.
 /// </summary>
 /// <param name="orders">Stores the order</param>
 /// <param name="rounds">Runs the round</param>
+/// <param name="attachments">Reads, stores and deletes the attachments</param>
 /// <param name="pipeline">Deletes the files of a draft that was not stored</param>
 /// <param name="time">The creation time</param>
-public sealed class CreateOrderCommandHandler(IOrderRepository orders, OrderRoundService rounds, DraftPipeline pipeline, TimeProvider time)
+public sealed class CreateOrderCommandHandler(
+    IOrderRepository orders, OrderRoundService rounds, AttachmentIntake attachments, DraftPipeline pipeline, TimeProvider time)
     : IRequestHandler<CreateOrderCommand, Outcome<OrderTurnResponse>>
 {
     private const int FirstRound = 1;
@@ -39,6 +42,18 @@ public sealed class CreateOrderCommandHandler(IOrderRepository orders, OrderRoun
             return Outcome<OrderTurnResponse>.Fail(ErrorCodes.UnknownTemplate);
         }
 
+        if (request.Verbatim && request.Attachments.Count > 0)
+        {
+            return Outcome<OrderTurnResponse>.Fail(ErrorCodes.AttachmentsNeedModel);
+        }
+
+        var read = await attachments.ReadAsync(request.Attachments, cancellationToken);
+        if (!read.Succeeded)
+        {
+            return Outcome<OrderTurnResponse>.Fail(read.ErrorCode!, read.Reason);
+        }
+
+        var pending = read.Value!;
         var nowUtc = time.GetUtcNow().UtcDateTime;
         var order = new Order
         {
@@ -51,7 +66,12 @@ public sealed class CreateOrderCommandHandler(IOrderRepository orders, OrderRoun
             CurrentRound = FirstRound,
         };
 
-        var round = await rounds.RunAsync(order, OrderRoundService.Conversation([], request.Text), null, cancellationToken);
+        var round = await rounds.RunAsync(
+            order,
+            OrderRoundService.Conversation([], request.Text),
+            null,
+            OrderRoundService.AttachmentTexts([], FirstRound, pending),
+            cancellationToken);
         if (!round.Succeeded)
         {
             return Outcome<OrderTurnResponse>.Fail(round.ErrorCode!, round.Reason);
@@ -61,10 +81,12 @@ public sealed class CreateOrderCommandHandler(IOrderRepository orders, OrderRoun
         var messages = OrderTurns.Apply(order, result, request.Text, nowUtc);
         try
         {
-            await orders.AddAsync(order, messages, result.Draft, cancellationToken);
+            await attachments.StoreAsync(pending, cancellationToken);
+            await orders.AddAsync(order, messages, pending.Select(item => item.Attachment).ToList(), result.Draft, cancellationToken);
         }
         catch
         {
+            attachments.Delete(pending);
             if (result.Draft is { } built)
             {
                 pipeline.DeleteFiles(built);
@@ -73,6 +95,6 @@ public sealed class CreateOrderCommandHandler(IOrderRepository orders, OrderRoun
             throw;
         }
 
-        return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, FirstRound, result));
+        return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, FirstRound, result, pending));
     }
 }

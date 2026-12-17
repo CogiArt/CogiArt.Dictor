@@ -10,20 +10,34 @@ namespace Klacks.Pennino.Api.Application.Interfaces;
 /// </summary>
 public interface IOrderRepository
 {
-    /// <summary>Stores a new order with the messages of round 1 and its first draft (null after a question) in one save.</summary>
-    Task AddAsync(Order order, IReadOnlyList<OrderMessage> messages, BuiltDraft? draft, CancellationToken cancellationToken);
+    /// <summary>Stores a new order with the messages and attachments of round 1 and its first draft (null after a question) in one save.</summary>
+    Task AddAsync(
+        Order order,
+        IReadOnlyList<OrderMessage> messages,
+        IReadOnlyList<OrderAttachment> attachments,
+        BuiltDraft? draft,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Adds the next round in one transaction that first locks the order row: only while the order is not released and its round is
-    /// still <paramref name="expectedRound"/>, it writes state and title of <paramref name="order"/>, and stores the messages and the
-    /// draft as round <paramref name="expectedRound"/> + 1. With a draft, every draft awaiting release so far becomes superseded.
+    /// still <paramref name="expectedRound"/>, it writes state and title of <paramref name="order"/>, and stores the messages, the
+    /// attachments and the draft as round <paramref name="expectedRound"/> + 1. With a draft, every draft awaiting release so far
+    /// becomes superseded.
     /// </summary>
     Task<RoundAddResult> TryAddRoundAsync(
-        Order order, int expectedRound, IReadOnlyList<OrderMessage> messages, BuiltDraft? draft, CancellationToken cancellationToken);
+        Order order,
+        int expectedRound,
+        IReadOnlyList<OrderMessage> messages,
+        IReadOnlyList<OrderAttachment> attachments,
+        BuiltDraft? draft,
+        CancellationToken cancellationToken);
 
     Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     Task<List<Order>> ListAsync(CancellationToken cancellationToken);
 
     Task<List<OrderMessage>> ListMessagesAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>The attachments of an order, by round and position.</summary>
+    Task<List<OrderAttachment>> ListAttachmentsAsync(Guid orderId, CancellationToken cancellationToken);
 }

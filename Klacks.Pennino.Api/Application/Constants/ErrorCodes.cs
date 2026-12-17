@@ -21,4 +21,10 @@ public static class ErrorCodes
     public const string InvalidModelName = "invalidModelName";
     public const string UnknownPreset = "unknownPreset";
     public const string InvalidLanguage = "invalidLanguage";
+    public const string AttachmentType = "attachmentType";
+    public const string AttachmentTooLarge = "attachmentTooLarge";
+    public const string TooManyAttachments = "tooManyAttachments";
+    public const string AttachmentUnreadable = "attachmentUnreadable";
+    public const string AttachmentEmpty = "attachmentEmpty";
+    public const string AttachmentsNeedModel = "attachmentsNeedModel";
 }

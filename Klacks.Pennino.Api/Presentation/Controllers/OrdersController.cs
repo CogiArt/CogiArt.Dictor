@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Net.Mime;
 using Klacks.Pennino.Api.Application.Commands;
 using Klacks.Pennino.Api.Application.Queries;
 using Klacks.Pennino.Api.Application.Resources;
@@ -13,8 +14,9 @@ namespace Klacks.Pennino.Api.Presentation.Controllers;
 
 /// <summary>
 /// Free orders (owner session required; writes need the request header): list, detail, create and add the owner's next text. Create
-/// and every further text answer 201 with the order's state and either Pennino's question or the new draft. A refused request
-/// answers <c>{"code": "..."}</c>.
+/// and every further text answer 201 with the order's state and either Pennino's question or the new draft. Both take JSON (body up to
+/// 256 KB) or <c>multipart/form-data</c> with attached files (body up to <see cref="AttachmentRequestLimits.MaxBodyBytes"/>). A refused
+/// request answers <c>{"code": "..."}</c>.
 /// </summary>
 /// <param name="mediator">Dispatches the commands and queries</param>
 [ApiController]
@@ -33,13 +35,46 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
         await mediator.Send(new GetOrderQuery(id), cancellationToken) is { } order ? order : NotFound();
 
     [HttpPost]
+    [Consumes(MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Create([FromBody] CreateOrderInput input, CancellationToken cancellationToken) =>
         ToCreated(await mediator.Send(
-            new CreateOrderCommand(input.Text ?? string.Empty, input.Verbatim, input.TemplateKey), cancellationToken));
+            new CreateOrderCommand(input.Text ?? string.Empty, input.Verbatim, input.TemplateKey, []), cancellationToken));
+
+    [HttpPost]
+    [Consumes(MediaTypeNames.Multipart.FormData)]
+    [RequestSizeLimit(AttachmentRequestLimits.MaxBodyBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = AttachmentRequestLimits.MaxBodyBytes)]
+    public async Task<IActionResult> CreateWithAttachments([FromForm] CreateOrderForm input, CancellationToken cancellationToken)
+    {
+        var files = await FormAttachments.ReadAsync(input.Files, cancellationToken);
+        if (!files.Succeeded)
+        {
+            return ErrorResults.From(files.ErrorCode!, files.Reason);
+        }
+
+        return ToCreated(await mediator.Send(
+            new CreateOrderCommand(input.Text ?? string.Empty, input.Verbatim, input.TemplateKey, files.Value!), cancellationToken));
+    }
 
     [HttpPost("{id:guid}/messages")]
+    [Consumes(MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Revise(Guid id, [FromBody] ReviseOrderInput input, CancellationToken cancellationToken) =>
-        ToCreated(await mediator.Send(new ReviseOrderCommand(id, input.Text ?? string.Empty), cancellationToken));
+        ToCreated(await mediator.Send(new ReviseOrderCommand(id, input.Text ?? string.Empty, []), cancellationToken));
+
+    [HttpPost("{id:guid}/messages")]
+    [Consumes(MediaTypeNames.Multipart.FormData)]
+    [RequestSizeLimit(AttachmentRequestLimits.MaxBodyBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = AttachmentRequestLimits.MaxBodyBytes)]
+    public async Task<IActionResult> ReviseWithAttachments(Guid id, [FromForm] ReviseOrderForm input, CancellationToken cancellationToken)
+    {
+        var files = await FormAttachments.ReadAsync(input.Files, cancellationToken);
+        if (!files.Succeeded)
+        {
+            return ErrorResults.From(files.ErrorCode!, files.Reason);
+        }
+
+        return ToCreated(await mediator.Send(new ReviseOrderCommand(id, input.Text ?? string.Empty, files.Value!), cancellationToken));
+    }
 
     private IActionResult ToCreated(Outcome<OrderTurnResponse> outcome) =>
         outcome.Succeeded

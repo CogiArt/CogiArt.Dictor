@@ -73,7 +73,8 @@ public class LlmOrderPlannerTests
             new Draft { TemplateKey = "letter", FieldsJson = """{"subject":"Alt"}""", Body = "Alter Text" },
             "offer",
             "de",
-            Today);
+            Today,
+            []);
 
         var message = PlanningMessage.Build(request);
 
@@ -89,5 +90,5 @@ public class LlmOrderPlannerTests
         new(new FakeLlmProviderFactory(provider), NullLogger<LlmOrderPlanner>.Instance);
 
     private static PlanningRequest Request(string text) =>
-        new([new ConversationEntry(MessageAuthor.Owner, text)], null, null, "de", Today);
+        new([new ConversationEntry(MessageAuthor.Owner, text)], null, null, "de", Today, []);
 }
