@@ -223,7 +223,9 @@ question aloud (nothing else is read).
 `PUT api/speech/settings` (same fields, a subset is fine) → `204`.
 
 `GET api/speech/status` → `200` `{ "engine": "LocalStt", "ready": true, "reason": null, "chosenModel": "Ready" }`; `reason` e.g.
-`Unreachable` while no Klacks.Stt answers at `Speech:LocalSttUrl`.
+`Unreachable` while no Klacks.Stt answers at `Speech:LocalSttUrl`. Then the bar and the answer window show the library hint that the
+local speech service does not answer, with a "Modell wählen" button that opens the speech settings (`/settings#settings-speech`; from
+the bar in the shell the gear signal, settings at the top); nothing switches to a cloud model by itself.
 
 `POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
 `{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.
@@ -360,18 +362,24 @@ model; the encrypted key was copied as it was).
 
 - Providers: `GET api/llm/providers`, `POST api/llm/providers`, `PUT|DELETE api/llm/providers/{providerId}`
   (`{ providerName?, requiresApiKey?, apiVersion?, priority?, apiKey?, clearApiKey?, baseUrl?, isEnabled? }` → `204`; the key is
-  write-only, the list says only `hasApiKey`), `POST api/llm/providers/discover`, `POST api/llm/providers/{providerId}/models/sync`.
+  write-only, the list says only `hasApiKey` and `keyUnreadable`: `true` when a stored key no longer opens with Pennino's key ring
+  and purpose; the provider is then not usable and the settings say "Schlüssel nicht lesbar – bitte neu eingeben"),
+  `POST api/llm/providers/discover`, `POST api/llm/providers/{providerId}/models/sync`.
 - Models: `GET|POST api/llm/models`, `DELETE api/llm/models/{modelId}`, `PUT api/llm/models/{modelId}/enabled`,
   `PUT api/llm/models/{modelId}/default`, `POST api/llm/models/sync`, `GET api/llm/models/sync-log?limit=`.
 - Tasks: `GET api/llm/tasks`, `PUT api/llm/tasks/{taskKey}` `{ "modelId": "..." | null }` (null = default model). Pennino declares
   `writing` (falls back to the default model; drafts and revisions, also from MCP) and `speech-correction` (never falls back: no
-  model, no correction).
+  model, no correction). Each task also carries `keyUnreadableProviderId` (the provider whose unreadable key is why the task runs on
+  the default model or on none; else `null`).
 - `GET api/llm/administration` → `{ "providerSettingsLocked": false, "allowKeyOverPlainHttp": false }`.
 
 Endpoint rule of the library: `https` anywhere; plain `http` to this computer; plain `http` to another computer (own network) only
 without a key (`400` otherwise). Keys are encrypted with Pennino's Data Protection registration (application name `Klacks.Pennino`,
 key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`, purpose `Klacks.Pennino.Secrets.v1`, the same as before the switch). At the first
 start without any provider the library seeds its seven presets (disabled, without key). A writing call has its own 120-s deadline.
+An answer of the model client is capped at 2 MB (`Llm.MaxResponseBytes`, library default, kept); a larger one fails with a fixed text
+and is never passed on. At start the library checks that Pennino's EF model and the area switches agree (speech on with the `speech_`
+tables, LLM on with the `llm_` tables: `ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm)`); a mismatch stops the start.
 
 ## External AI tools (MCP)
 
