@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-circle-start-drag"
+description = "Enables the circle_start_drag command without any pre-configured scope."
+commands.allow = ["circle_start_drag"]
+
+[[permission]]
+identifier = "deny-circle-start-drag"
+description = "Denies the circle_start_drag command without any pre-configured scope."
+commands.deny = ["circle_start_drag"]

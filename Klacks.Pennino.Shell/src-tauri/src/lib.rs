@@ -1,0 +1,42 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+//! Pennino desktop shell: a floating circle (local page, two commands) and a text window that loads the server URL
+//! without any Tauri commands. Start argument `--open` shows the text window right away.
+
+mod circle;
+mod placement;
+mod server_url;
+mod settings;
+mod text_window;
+mod tray;
+
+use settings::SettingsStore;
+use std::sync::Arc;
+use tauri::{Manager, RunEvent};
+
+const OPEN_ARGUMENT: &str = "--open";
+
+/// Builds and runs the shell until "Beenden" in the tray.
+pub fn run() {
+    let app = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![circle::circle_toggle, circle::circle_start_drag])
+        .setup(|app| {
+            let store = Arc::new(SettingsStore::load(app.path().app_config_dir()?));
+            app.manage(Arc::clone(&store));
+            if let Some(circle_window) = app.get_webview_window(circle::CIRCLE_LABEL) {
+                circle::init(&circle_window, store)?;
+            }
+            tray::create(app.handle())?;
+            if std::env::args().any(|argument| argument == OPEN_ARGUMENT) {
+                text_window::open(app.handle(), None)?;
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("failed to build the Pennino shell");
+    app.run(|_app, event| {
+        if let RunEvent::ExitRequested { code: None, api, .. } = event {
+            api.prevent_exit();
+        }
+    });
+}

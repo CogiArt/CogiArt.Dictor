@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-circle-toggle"
+description = "Enables the circle_toggle command without any pre-configured scope."
+commands.allow = ["circle_toggle"]
+
+[[permission]]
+identifier = "deny-circle-toggle"
+description = "Denies the circle_toggle command without any pre-configured scope."
+commands.deny = ["circle_toggle"]
