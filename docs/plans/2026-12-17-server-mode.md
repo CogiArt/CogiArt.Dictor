@@ -100,7 +100,7 @@ allowlist closed."
 | Forwarded headers | none | `UseForwardedHeaders` first in the pipeline, `X-Forwarded-For` and `-Proto` only, `ForwardLimit = 1`, accepted only when the connection has no remote IP (the socket); Caddy overwrites, never appends, `X-Forwarded-For` |
 | HSTS | none | `max-age=31536000` (Distill: 1 year) [KS]; set by the API, so it holds even if the Caddy site is copied wrong |
 | Session cookie | `pennino_session`, Secure same as request | `__Host-pennino_session`, `CookieSecurePolicy.Always` |
-| Request guard | header + Sec-Fetch-Site | plus `Origin` must equal `PublicOrigin` on every write (absent `Origin` on a write = 403 as well; browsers always send it on POST) |
+| Request guard | header + Sec-Fetch-Site | plus: a write whose `Origin` is present and not exactly `PublicOrigin` = 403 (Distill's rule [Distill code]). An absent `Origin` is not refused by this rule, because `/mcp` refuses every request **with** an `Origin` (`McpOriginRule`) and MCP clients send none; `/mcp` keeps its own rule and is exempt from this one. Browser writes still need the custom header, which a cross-site form cannot set |
 | Instance ping | loopback HMAC proof | route answers 404, secret file not written |
 | Setup | anonymous while no owner | requires the setup code (section 2) |
 
@@ -144,7 +144,7 @@ mode therefore pins `Always` and does not rely on the forwarded scheme for the c
 | Rate limiter | ASP.NET fixed window 30/min per address on `api/session/*` (server mode only) | the PBKDF2 hash costs CPU; Distill found the DB connection flood without it [KS] |
 | Sign-in log | table `sign_in_event` (closed vocabulary, client address, 180 days) + settings tile "Anmeldungen" | the owner must see foreign attempts; needed for the privacy text anyway |
 | Sweeper | hosted service deletes ended `owner_session` rows (every 6 h, keep 30 days), the throttle rows and old log rows | open HANDOFF item; unbounded tables on a server |
-| Session lifetime | unchanged: idle 48 h, absolute 7 days, at most 10 sessions (oldest unused ends) | matches Distill; the shell keeps one session per PC |
+| Session lifetime | unchanged: idle 48 h, absolute 7 days, at most 10 active sessions, the longest unused gives way (`OwnerSessionDefaults.MaxActive`) [code] | matches Distill; the shell keeps one session per PC |
 | Password rules | unchanged (12–128) | length is the rule that matters; a second factor carries the rest |
 | Second factor | **copy Distill's TOTP + passkeys + recovery codes as a separate slice (A12)**; server mode refuses to start for an owner without one once A12 is in | password-only on the internet is what Distill refused; see open decision O3 |
 | Fresh sign-in | step-up (fresh second factor within 15 min) for: changing the model URL or key, creating an MCP token, creating a pairing code | these are the exfiltration levers (Distill crosscut finding 4: LLM base URL without step-up) [KS] |
@@ -231,7 +231,7 @@ yet tested at all [doc: HANDOFF]. Part of the live test; if WebView2 asks nothin
 - Latency: upload time of the recording plus the measured recognition time. The recording format the UI sends is **[unverified]**
   (WAV 16 kHz mono is about 32 KB per second, so 20 s ≈ 640 KB, well under a second on a normal uplink). Live-measure in section 10.
 - Caddy must allow the transcription body size (at most a few MB) and the voice output answer (a WAV, streamed).
-- Pennino's outbound guard already allows the library's Stt callers [code: `OutboundHttpGuardTests`]; nothing to widen.
+- Pennino's outbound guard already allows the library's Stt callers [doc: HANDOFF row F3]; nothing to widen.
 
 ## 5. Files, LibreOffice, key ring, backups
 
@@ -368,7 +368,8 @@ yet tested at all [doc: HANDOFF]. Part of the live test; if WebView2 asks nothin
 
 ### 9.2 Tests per mode
 
-`PenninoApiFactory` gets a mode parameter. Server-mode tests: cookie name and `Secure`; Origin missing or foreign on a write → 403;
+`PenninoApiFactory` gets a mode parameter. Server-mode tests: cookie name and `Secure`; foreign Origin on a write → 403, same-origin → passes, no Origin + header → passes;
+`/mcp` with any Origin → 403 and without Origin + token → 200 (the two rules must not lock MCP out);
 forwarded headers honoured only for a connection without remote IP (the test server must set `RemoteIpAddress` explicitly for the
 negative case, because the in-memory test server may report none [unverified]); HSTS present; ping 404; setup without code 403, with
 the code 200 once, then never again; brake per address and global, persistence across a factory restart; rate limiter 429; sweeper;
@@ -428,7 +429,7 @@ Slices A–C give a usable server with the shell as client behind the allowlist;
 | C1 | Shell "Server verbinden" page + `connect_server` command + confirmation | `Klacks.Pennino.Shell/src-tauri/src/connect.rs` (new), `capabilities/connect.json`, local page, `tray.rs` | A6 |
 | C2 | Re-create windows on a new origin | `settings.rs`, `bar_window.rs`, `text_window.rs` | C1 |
 | C3 | Origin-aware mic grant | `permission.rs`, `lib.rs` | – |
-| C4 | Reachability for https: TLS connect + `kind` check | `reachability.rs` | A6 |
+| C4 | Reachability for https: today a raw `TcpStream` [code]; a TLS handshake + `GET api/instance/kind` needs an HTTPS client crate in the shell (decision at build time: e.g. `ureq` with rustls and the OS trust store [unverified]), or the shell keeps the TCP probe and leaves the certificate check to WebView2 and the `kind` check to the page load. Recommendation: keep it small, TCP probe + let the page load prove it, unless the red-circle message must distinguish "not Pennino" | `reachability.rs`, `Cargo.toml` | A6 |
 | C5 | Download in WebView2 checked (and a handler if needed) | `text_window.rs` | – |
 | C6 | Later: single instance, installer, `pennino://` deep link, Z16 code, device token, PC-folder fetch (E15) | shell + API | installer `[Common]` |
 | D1 | Later: OAuth 2.1 for remote MCP clients | API + Caddy `[Common]` | A12, gate |
@@ -442,7 +443,8 @@ Slices A–C give a usable server with the shell as client behind the allowlist;
 6. An order with an attachment over his uplink, preview, release, download of the `.docx` and `.xlsx` into his Downloads folder.
 7. Claude Code on his PC against `https://<host>/mcp` with a token.
 8. One backup fetch and a restore into a scratch database.
-9. Switching the shell back to local mode (`http://127.0.0.1:5090`) and checking that local mode still works as today.
+9. The shell from a non-allowlisted network (e.g. phone hotspot): 403 must show as the red circle with a clear message, not a broken page.
+10. Switching the shell back to local mode (`http://127.0.0.1:5090`) and checking that local mode still works as today.
 
 ## 11. Shared code: Klacks.Common requests for PC 2
 
@@ -472,7 +474,7 @@ Deploy scripts are not a library item; a shared template folder is a later thoug
 |---|---|---|---|
 | O1 | Where does the first server run? | **The Distill host (Hetzner, Helsinki)** as spec E13 says, own user/DB role/key ring/Caddy site; never Klacks production, never the Hostinger build runner (it runs CI and the dev backend). Alternative: a small Hetzner VM of its own (more isolation, see spec tension S1, costs operation). | E13 is decided; shared Stt saves 1.45 GiB; same owner, so "one owner per server" holds. The RAM budget must be measured under load before acceptance (spec section 3). |
 | O2 | Host name | `pennino.klacks-software.ch` (spec, owner 2026-12-16) | The wildcard to Klacks production makes the explicit A + AAAA records at Hostpoint a must; **only the owner can set them**. Passkeys bind to the name: a later move to an own domain means re-registering them. |
-| O3 | Password only behind the allowlist for the first weeks, or second factor before first install? | Install with the allowlist closed to all but the owner's addresses and password only (start warning), **build A12 before the allowlist ever opens** and before D1 | Distill refused password-only in internet mode; the allowlist is the same gate Distill used until its L7 |
+| O3 | Password only behind the allowlist for the first weeks, or second factor before first install? | Install with the allowlist closed to all but the owner's addresses and password only (start warning), **build A12 before the allowlist ever opens** and before D1 | Distill refused password-only in internet mode; the allowlist is the same gate Distill used until its L7. **Price:** the shell works only from allowlisted addresses; a new home IP, a train, a hotel or the phone network gives 403 and a red circle until the owner edits the allowlist (or opens it after A12) |
 | O4 | Copy Distill's auth now or wait for Klacks.Common? | Copy now with a divergence list; switch when Common has it | Server mode is blocked otherwise; Common has no auth area yet |
 | O5 | MCP tokens over https in server mode (A13) or off like Distill? | **On, behind the allowlist**, token creation with step-up once A12 exists | Pennino tokens cannot release or send and read only drafts; the owner wants MCP in server mode; the third app needs it |
 | O6 | How does the third app reach Pennino? | Public https origin + its own token first; a local peer socket later if it runs on the same host | No second listener, same audited path |
