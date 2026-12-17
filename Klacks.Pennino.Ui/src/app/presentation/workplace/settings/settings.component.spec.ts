@@ -53,7 +53,7 @@ describe('SettingsComponent appearance', () => {
   it('shows the appearance card of Klacks.Common in its tile with Pennino\'s language hint', async () => {
     await render('de');
 
-    expect(element().querySelector('.appearance-tile kc-appearance-card#settings-appearance-card')).not.toBeNull();
+    expect(element().querySelector('.settings-tile kc-appearance-card#settings-appearance-card')).not.toBeNull();
     expect(text('#kc-appearance-header')).toBe('Persönliche Einstellungen');
     expect(text('#kc-appearance-language-hint')).toContain('Pennino');
     expect(element().querySelector('#settings-language')).toBeNull();
@@ -74,5 +74,23 @@ describe('SettingsComponent appearance', () => {
     await render(language);
 
     expect(text('#settings-appearance-card')).not.toMatch(RAW_KEY);
+  });
+
+  it('shows the speech tiles of Klacks.Common and Pennino\'s dictation tile in the section Sprache', async () => {
+    await render('de');
+
+    expect(text('#settings-speech-heading')).toBe('Sprache');
+    const tiles = [...element().querySelectorAll('#settings-speech-row > .settings-tile')].map((tile) => tile.id);
+    expect(tiles).toEqual(['settings-speech-card', 'settings-dictation-card', 'settings-glossary-card', 'settings-microphone-card']);
+    expect(text('#dictation-settings-title')).toBe('Diktieren in Pennino');
+    expect(element().querySelector('#dictation-windows-privacy')).toBeNull();
+  });
+
+  it.each([['de'], ['en']])('shows no raw key in the speech section in %s', async (language) => {
+    await render(language);
+
+    expect(text('#settings-dictation-card')).not.toMatch(RAW_KEY);
+    expect(text('#settings-glossary-card')).not.toMatch(/\bsettings\.speech\./);
+    expect(text('#settings-microphone-card')).not.toMatch(/\bsettings\.speech\./);
   });
 });

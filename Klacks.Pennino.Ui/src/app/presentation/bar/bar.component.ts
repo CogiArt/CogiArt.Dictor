@@ -3,12 +3,12 @@
 /**
  * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
  * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the left chevron that folds the bar back into
- * the circle, the shared order input in its one-line layout (text, microphone not ready yet, paperclip with the number of attached
+ * the circle, the shared order input in its one-line layout (text, microphone for dictation into the field, paperclip with the number of attached
  * files, which can also be dropped anywhere onto the bar, send), and the
  * speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
- * Escape and the chevron fold bar and answer window back into the circle. The bar does not know whether the answer window is visible
+ * Escape and the chevron fold bar and answer window back into the circle; Escape during a recording only drops the recording. The bar does not know whether the answer window is visible
  * (it has its own close button); answerShown is what the bar last asked for or caused, so its tooltip can be one step behind. Without a session the bar shows a short sign-in
  * hint whose command opens the answer window on the sign-in page; the session is checked again when the bar gets the focus.
  * The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is transparent so that only the
@@ -177,6 +177,7 @@ export class BarComponent implements OnInit {
   onKeydown(event: KeyboardEvent): void {
     if (event.key !== ESCAPE_KEY) return;
     event.preventDefault();
+    if (this.input()?.cancelSpeech()) return;
     this.close();
   }
 

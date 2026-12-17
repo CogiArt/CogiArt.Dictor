@@ -3,8 +3,10 @@
 /**
  * Guard for the cookie-only session: the session lives in the HttpOnly cookie of the API. Production code never sets an
  * Authorization header, never names a token, never touches sessionStorage, IndexedDB or document.cookie, and never uses localStorage.
- * The one browser store is the preference store of Klacks.Common (compiled into Pennino from the submodule, scanned here too): its two
- * keys are the theme and the language, under Pennino's prefix (pennino.theme, pennino.language).
+ * The one browser store is the preference store of Klacks.Common (compiled into Pennino from the submodule, scanned here too), under
+ * Pennino's prefix: the theme and the language (copies of the server values), and since the speech area (F3, 2026-12-17) the speech
+ * input preferences of this device (microphone id and name, speech pause, talk mode) and which explanations are open. None of them is
+ * a secret or a session; they are per device by design (the microphone differs per computer).
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -19,7 +21,15 @@ const COMMON_UI_SOURCES = '../common/Klacks.Common/Klacks.Common.Ui/src';
 const PREFERENCE_STORE = `${COMMON_UI_SOURCES}/core/preference-storage.service.ts`;
 const STORAGE_KEY_TYPE = `${COMMON_UI_SOURCES}/core/kc-storage-key.type.ts`;
 const STORAGE_KEY_UNION = /=\s*([^;]+);/;
-const ALLOWED_STORAGE_KEYS: readonly string[] = ['pennino.language', 'pennino.theme'];
+const ALLOWED_STORAGE_KEYS: readonly string[] = [
+  'pennino.language',
+  'pennino.theme',
+  'pennino.audio-input-device',
+  'pennino.audio-input-label',
+  'pennino.speech-pause-ms',
+  'pennino.talk-mode',
+  'pennino.expandedExplanations',
+];
 const COMMON_FOLDERS_SKIPPED: readonly string[] = [...BUILD_OUTPUT_FOLDERS, 'test-host', 'testing', 'guards'];
 
 const FORBIDDEN: readonly { name: string; pattern: RegExp }[] = [
@@ -87,9 +97,13 @@ describe('cookie-only session', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('stores only the language and the theme, under the pennino. prefix', () => {
+  it('stores only the language, the theme and the speech input preferences, under the pennino. prefix', () => {
     const union = readFileSync(join(UI_ROOT, STORAGE_KEY_TYPE), 'utf8').match(STORAGE_KEY_UNION)?.[1] ?? '';
-    const keys = union.split('|').map((part) => `${PENNINO_STORAGE_PREFIX}${part.trim().replace(/['"]/g, '')}`);
+    const keys = union
+      .split('|')
+      .map((part) => part.trim().replace(/['"]/g, ''))
+      .filter((part) => part !== '')
+      .map((part) => `${PENNINO_STORAGE_PREFIX}${part}`);
 
     expect(keys.sort()).toEqual([...ALLOWED_STORAGE_KEYS].sort());
   });

@@ -1,8 +1,12 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
 import { DocumentTemplate } from '../../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../../domain/models/orders/order-input.interface';
+import { FakeSpeechApi, UNREADY_SPEECH } from '../../../testing/fake-speech-api.testing';
+import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { OrderInputComponent } from './order-input.component';
 
@@ -16,9 +20,19 @@ const templateOf = (key: string, verbatimAllowed: boolean): DocumentTemplate => 
 
 const TEMPLATES = [templateOf('letter', true), templateOf('offer', false), templateOf('note', true), templateOf('markdown', true)];
 
+const SAMPLE_RATE = 16000;
+const ONE_SECOND_OF_TONE = new Float32Array(SAMPLE_RATE).fill(0.2);
+
 describe('OrderInputComponent', () => {
   let fixture: ComponentFixture<OrderInputComponent>;
   let sent: OrderInput[];
+  let speechApi: FakeSpeechApi;
+  const capture = {
+    muted: signal(false),
+    start: vi.fn(() => Promise.resolve('started')),
+    stop: vi.fn(() => ({ samples: ONE_SECOND_OF_TONE, sampleRate: SAMPLE_RATE })),
+    release: vi.fn(),
+  };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -40,8 +54,28 @@ describe('OrderInputComponent', () => {
     fixture.detectChanges();
   };
 
+  const settle = async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  };
+
+  const dictate = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
+    query<HTMLButtonElement>('#order-input-mic')?.click();
+    await settle();
+    query<HTMLButtonElement>('#order-input-mic')?.click();
+    await settle();
+    const request = speechApi.transcriptions.at(-1);
+    request?.answer.next({ text, correction });
+    request?.answer.complete();
+    await settle();
+  };
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [OrderInputComponent], providers: [englishTranslation()] });
+    speechApi = new FakeSpeechApi();
+    TestBed.configureTestingModule({
+      imports: [OrderInputComponent],
+      providers: [englishTranslation(), ...speechTesting(speechApi), { provide: AudioCaptureService, useValue: capture }],
+    });
     useEnglish();
   });
 
@@ -93,12 +127,61 @@ describe('OrderInputComponent', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('shows the microphone as not ready yet and the paperclip as ready for a model order', async () => {
+  it('offers the microphone while the recognition is ready and the paperclip for a model order', async () => {
+    await create(true);
+
+    expect(query<HTMLButtonElement>('#order-input-mic')?.disabled).toBe(false);
+    expect(query('#order-input-mic')?.getAttribute('title')).toContain('Dictate');
+    expect(query<HTMLButtonElement>('#order-input-attach')?.disabled).toBe(false);
+  });
+
+  it('keeps the microphone off and says where to set it up while the recognition is not ready', async () => {
+    speechApi.statusValue = UNREADY_SPEECH;
     await create(true);
 
     expect(query<HTMLButtonElement>('#order-input-mic')?.disabled).toBe(true);
-    expect(query<HTMLButtonElement>('#order-input-attach')?.disabled).toBe(false);
-    expect(query('#order-input-mic')?.getAttribute('title')).toContain('coming soon');
+    expect(query('#order-input-mic')?.getAttribute('title')).toContain('settings');
+  });
+
+  describe('dictation', () => {
+    it('records on a click, recognises on the second and puts the text into the field without sending it', async () => {
+      await create(true);
+      type('Offer to Muster AG:');
+
+      await dictate('three days of workshop', 'corrected');
+
+      expect(speechApi.transcriptions.map((request) => [request.language, request.correct])).toEqual([['en', true]]);
+      expect(fixture.componentInstance.text()).toBe('Offer to Muster AG: three days of workshop');
+      expect(query<HTMLTextAreaElement>('#order-input-text')?.disabled).toBe(false);
+      expect(sent).toEqual([]);
+      expect(query('#order-input-uncorrected')).toBeNull();
+    });
+
+    it('marks a text that came back without its correction as uncorrected', async () => {
+      await create(true, 'bar');
+
+      await dictate('offerte an muster ag', 'uncorrected-timeout');
+
+      expect(fixture.componentInstance.text()).toBe('offerte an muster ag');
+      expect(query('#order-input-line')?.classList).toContain('order-input-uncorrected');
+      expect(query('#order-input-uncorrected')?.textContent).toContain('uncorrected');
+    });
+
+    it('drops a recording on cancel and sends nothing to the recognition', async () => {
+      await create(true, 'bar');
+      query<HTMLButtonElement>('#order-input-mic')?.click();
+      await settle();
+
+      expect(fixture.componentInstance.cancelSpeech()).toBe(true);
+      expect(fixture.componentInstance.cancelSpeech()).toBe(false);
+      expect(speechApi.transcriptions).toEqual([]);
+    });
+
+    it('talks while the space bar is held in the bar field only when the talk mode is on', async () => {
+      await create(true, 'bar');
+
+      expect(fixture.componentInstance.holdToTalk()).toBe(false);
+    });
   });
 
   it('hides the switch and sends the plain text of a revision', async () => {
@@ -118,7 +201,7 @@ describe('OrderInputComponent', () => {
     expect(query('#order-input-text')).toBeNull();
     expect(query('#order-input-verbatim')).toBeNull();
     expect(query('#order-input-format')).toBeNull();
-    expect(query<HTMLButtonElement>('#order-input-mic')?.disabled).toBe(true);
+    expect(query<HTMLButtonElement>('#order-input-mic')?.disabled).toBe(false);
     expect(query<HTMLButtonElement>('#order-input-attach')?.disabled).toBe(false);
 
     type('Offer to Muster AG');

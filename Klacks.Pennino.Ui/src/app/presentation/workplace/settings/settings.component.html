@@ -98,6 +98,16 @@
   </div>
 </section>
 
-<div class="appearance-tile">
+<div class="settings-tile">
   <kc-appearance-card id="settings-appearance-card" />
 </div>
+
+<section aria-labelledby="settings-speech-heading">
+  <h2 class="page-card-title settings-section-heading" id="settings-speech-heading">{{ 'settings.speech-section' | translate }}</h2>
+  <div class="settings-tiles" id="settings-speech-row">
+    <kc-speech-settings-card id="settings-speech-card" class="settings-tile" />
+    <app-dictation-settings id="settings-dictation-card" class="settings-tile" />
+    <kc-speech-glossary-card id="settings-glossary-card" class="settings-tile" />
+    <kc-speech-microphone-test-card id="settings-microphone-card" class="settings-tile" />
+  </div>
+</section>

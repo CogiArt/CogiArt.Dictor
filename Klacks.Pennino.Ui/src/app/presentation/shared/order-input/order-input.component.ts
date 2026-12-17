@@ -3,8 +3,13 @@
 /**
  * The input area of an order, shared by the answer window /w and the input bar /bar: one text field, the send command
  * (Ctrl+Enter in the text area; Enter in the one-line bar layout), the switch "take the text exactly as written" with the choice of the
- * format (shown when it is on or no model is set up, because then the text is always taken as written), the microphone (not ready
- * yet) and the paperclip. The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
+ * format (shown when it is on or no model is set up, because then the text is always taken as written), the microphone and the
+ * paperclip. The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided here, so the bar and the
+ * answer window each have their own): a click records, a second click (or a speech pause, or 30 s) ends the recording and sends it to
+ * the speech recognition; the recognised text is appended to the field, editable, and is never sent by itself: the owner sends it like a
+ * typed text. While the talk mode is on (settings), holding the space bar in the one-line bar field talks (kcHoldToTalk). A text that
+ * came back without the AI correction it asked for is marked "uncorrected". The microphone is offered while the recognition is ready
+ * (asked when the field appears, when the window gets the focus and after a change of the speech settings). The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
  * model order (Pennino reads their text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX,
  * TXT, MD; 10 MB each; 5 at most) and a refusal is shown inline with the file name. Turning on "take the text exactly as written"
  * removes attached files and says why. The full layout lists them as chips (name, size,
@@ -20,8 +25,24 @@
  * @param revisingVerbatim - The open order is verbatim: the text replaces the whole body (says so in the placeholder), no attachments
  * @param submitted - The order to post: text, verbatim, the chosen template (null when the model chooses) and the files
  */
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { KcHoldToTalkDirective, RecognisedSpeech, SpeechInputController, SpeechSettingsRevisionService } from '@klacks/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faMicrophone, faPaperclip, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -34,13 +55,16 @@ import { OrderInput } from '../../../domain/models/orders/order-input.interface'
 import { COMMAND_ICONS } from '../icon-command/command-icons.constants';
 import { IconCommandDirective } from '../icon-command/icon-command.directive';
 import { OrderInputLayout } from './order-input-layout.type';
+import { MIC_PHASE_LABEL_KEYS, MIC_UNAVAILABLE_LABEL_KEY } from './order-input-mic.constants';
 
 const FILES_TYPE = 'Files';
 const NAME_SEPARATOR = '\n';
+const WORD_SEPARATOR = ' ';
 
 @Component({
   selector: 'app-order-input',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective],
+  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, KcHoldToTalkDirective],
+  providers: [SpeechInputController],
   templateUrl: './order-input.component.html',
   styleUrl: './order-input.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +73,7 @@ const NAME_SEPARATOR = '\n';
     '(dragover)': 'onDragOver($event)',
     '(dragleave)': 'onDragLeave()',
     '(drop)': 'onDrop($event)',
+    '(window:focus)': 'refreshSpeech()',
   },
 })
 export class OrderInputComponent {
@@ -64,6 +89,8 @@ export class OrderInputComponent {
     this.revisingVerbatim() ? 'window.placeholder-revise-verbatim' : this.revising() ? 'window.placeholder-revise' : 'window.placeholder',
   );
   readonly submitted = output<OrderInput>();
+
+  readonly speech = inject(SpeechInputController);
 
   readonly sendIcon = faPaperPlane;
   readonly micIcon = faMicrophone;
@@ -86,11 +113,26 @@ export class OrderInputComponent {
   readonly canAttach = computed(() => !this.busy() && this.takesAttachments());
   readonly attachLabelKey = computed(() => (this.takesAttachments() ? 'window.attach' : 'window.attach-needs-model'));
   readonly fileNames = computed(() => this.files().map((file) => file.name).join(NAME_SEPARATOR));
+  readonly recording = computed(() => this.speech.phase() === 'recording');
+  readonly canRecord = computed(
+    () => this.speech.available() && (this.recording() || this.speech.phase() === 'idle') && (!this.busy() || this.recording()),
+  );
+  readonly micLabelKey = computed(() =>
+    !this.speech.available() ? MIC_UNAVAILABLE_LABEL_KEY : MIC_PHASE_LABEL_KEYS[this.speech.phase()],
+  );
+  readonly holdToTalk = computed(() => this.bar() && this.speech.talkMode() && this.speech.available() && !this.busy());
 
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement | HTMLInputElement>>('field');
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
 
+  private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
+
   constructor() {
+    effect(() => {
+      this.settingsRevision();
+      untracked(() => this.speech.refresh());
+    });
+    this.speech.transcripts.pipe(takeUntilDestroyed()).subscribe((speech) => this.takeTranscript(speech));
     afterNextRender(() => {
       if (this.bar()) this.focus();
     });
@@ -102,6 +144,26 @@ export class OrderInputComponent {
 
   focus(): void {
     this.field()?.nativeElement.focus();
+  }
+
+  refreshSpeech(): void {
+    this.speech.refresh();
+  }
+
+  toggleRecording(): void {
+    if (this.canRecord()) this.speech.toggle();
+  }
+
+  /** Drops a recording that is under way (Escape); returns false when there was none, so the page may fold. */
+  cancelSpeech(): boolean {
+    const phase = this.speech.phase();
+    if (phase !== 'starting' && phase !== 'recording') return false;
+    this.speech.cancel();
+    return true;
+  }
+
+  restoreText(text: string): void {
+    this.text.set(text);
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -167,6 +229,13 @@ export class OrderInputComponent {
     this.dragging.set(false);
     if (this.canAttach()) this.add([...(event.dataTransfer?.files ?? [])]);
     else this.attachError.set({ key: 'window.attach-needs-model', name: '' });
+  }
+
+  private takeTranscript(speech: RecognisedSpeech): void {
+    const current = this.text().trimEnd();
+    const joined = current === '' ? speech.text : `${current}${WORD_SEPARATOR}${speech.text}`;
+    this.text.set(joined.slice(0, this.textMaxLength));
+    this.focus();
   }
 
   private add(added: readonly File[]): void {

@@ -7,9 +7,12 @@ import { ShellSignalService } from './shell-signal.service';
 describe('ShellSignalService', () => {
   let assign: ReturnType<typeof vi.fn>;
   let search: string;
+  let marked: boolean;
 
   const service = (): ShellSignalService => {
-    const fakeDocument = { defaultView: { location: { assign, get search() { return search; } } } };
+    const view: Record<string, unknown> = { location: { assign, get search() { return search; } } };
+    if (marked) view['__PENNINO_SHELL__'] = true;
+    const fakeDocument = { defaultView: view };
     TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument }] });
     return TestBed.inject(ShellSignalService);
   };
@@ -17,6 +20,7 @@ describe('ShellSignalService', () => {
   beforeEach(() => {
     assign = vi.fn();
     search = '';
+    marked = false;
   });
 
   it('signals the reserved paths the shell mirrors', () => {
@@ -49,6 +53,25 @@ describe('ShellSignalService', () => {
     const signals = service();
     signals.readyIfInShell();
     signals.dragIfInShell();
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('asks a shell window to open the Windows microphone privacy settings', () => {
+    marked = true;
+    const signals = service();
+
+    expect(signals.inShellWindow()).toBe(true);
+    signals.openMicPrivacy();
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/__shell/mic-privacy']);
+  });
+
+  it('never leaves the page for the microphone settings in a plain browser', () => {
+    const signals = service();
+
+    expect(signals.inShellWindow()).toBe(false);
+    signals.openMicPrivacy();
 
     expect(assign).not.toHaveBeenCalled();
   });

@@ -4,6 +4,8 @@
  * Page service of the input bar for its signals to the desktop shell: a real navigation of the page to a reserved same-origin path, which the shell
  * cancels and turns into an action (a router navigation would stay inside the page and never reach the shell). The ready and the drag
  * signal are sent only when the page was loaded by the shell (query shell=1), so the bar still works on its own in a browser.
+ * inShellWindow tells whether the page runs in any shell window (bar or answer window, marked by the shell); openMicPrivacy asks the
+ * shell to open the Windows privacy settings of the microphone and does nothing outside the shell.
  */
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
@@ -18,6 +20,8 @@ import {
   BAR_SHELL_VALUE,
   BAR_TOGGLE_ANSWER_URL,
 } from '../../domain/constants/bar-signal.constants';
+import { SHELL_MIC_PRIVACY_URL } from '../../domain/constants/shell-signal.constants';
+import { isShellWindow } from '../../domain/helpers/shell-window.helper';
 
 @Injectable({ providedIn: 'root' })
 export class ShellSignalService {
@@ -46,6 +50,14 @@ export class ShellSignalService {
 
   dragIfInShell(): void {
     if (this.inShell()) this.navigate(BAR_DRAG_URL);
+  }
+
+  inShellWindow(): boolean {
+    return isShellWindow(this.document.defaultView);
+  }
+
+  openMicPrivacy(): void {
+    if (this.inShellWindow()) this.navigate(SHELL_MIC_PRIVACY_URL);
   }
 
   private inShell(): boolean {

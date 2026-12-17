@@ -1,0 +1,24 @@
+<section class="card" aria-labelledby="dictation-settings-title">
+  <div class="card-head">
+    <h3 class="container-header" id="dictation-settings-title">{{ 'settings.dictation.title' | translate }}</h3>
+  </div>
+  <div class="container-line"></div>
+  <div class="card-body">
+    <p class="card-note" id="dictation-settings-intro">{{ 'settings.dictation.intro' | translate }}</p>
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" role="switch" id="dictation-talk-mode" [checked]="talkMode()"
+             (change)="switchTalkMode($any($event.target).checked)" />
+      <label class="form-check-label" for="dictation-talk-mode">{{ 'settings.dictation.talk-mode' | translate }}</label>
+    </div>
+    <p class="card-note">{{ 'settings.dictation.talk-mode-hint' | translate }}</p>
+    @if (refused()) {
+      <p class="field-error" id="dictation-talk-mode-refused" role="alert">{{ 'settings.dictation.talk-mode-refused' | translate }}</p>
+    }
+    @if (inShell) {
+      <p class="card-note" id="dictation-windows-hint">{{ 'settings.dictation.windows-hint' | translate }}</p>
+      <button type="button" class="btn btn-sm normal-btn" id="dictation-windows-privacy" (click)="openWindowsPrivacy()">
+        {{ 'settings.dictation.windows-open' | translate }}
+      </button>
+    }
+  </div>
+</section>

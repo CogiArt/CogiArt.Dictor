@@ -11,6 +11,7 @@ import { ShellSignalService } from '../../application/shell/shell-signal.service
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { SessionState } from '../../domain/models/session/session-state.type';
+import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { BarComponent } from './bar.component';
 
@@ -78,6 +79,7 @@ describe('BarComponent', () => {
       imports: [BarComponent],
       providers: [
         englishTranslation(),
+        ...speechTesting(),
         { provide: SessionService, useValue: session },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },

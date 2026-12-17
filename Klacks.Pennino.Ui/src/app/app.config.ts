@@ -4,7 +4,8 @@
  * Composition root of the Pennino web UI: router (route parameters as component inputs), HTTP client with its two interceptors
  * (the request-guard header is added before the 401 check sees the request), Klacks.Common (theme and UI language, de/en, browser
  * copies under the prefix pennino., errors as toasts), translations (the library texts merged with Pennino's static language file of
- * the chosen language, Pennino's texts win) and the start of theme and language. The first page waits until the language file is
+ * the chosen language, Pennino's texts win) and the start of theme and language. Inside a desktop shell window the microphone test of
+ * the speech area gets the reset of the microphone permission (the shell does it); in a plain browser it has none. The first page waits until the language file is
  * loaded; the server's values are loaded once the session is signed in.
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
@@ -22,6 +23,7 @@ import { PENNINO_APP_NAME, PENNINO_STORAGE_PREFIX } from './domain/constants/kla
 import { CORE_LANGUAGES, DEFAULT_LANGUAGE } from './domain/constants/ui-languages.constants';
 import { penninoRequestInterceptor } from './infrastructure/http/pennino-request.interceptor';
 import { PenninoTranslateLoader } from './infrastructure/i18n/pennino-translate-loader';
+import { shellMicPermissionReset } from './infrastructure/shell/shell-mic-permission-reset';
 import { ToastKcNotifier } from './presentation/toast/toast-kc-notifier';
 import { ToastService } from './presentation/toast/toast.service';
 
@@ -40,6 +42,7 @@ export const appConfig: ApplicationConfig = {
       supportedLanguages: CORE_LANGUAGES,
       fallbackLanguage: DEFAULT_LANGUAGE,
       notifier,
+      micPermissionReset: shellMicPermissionReset(globalThis.window),
     }),
     importProvidersFrom(
       TranslateModule.forRoot({

@@ -4,14 +4,26 @@
   @if (bar()) {
     <label class="visually-hidden" for="order-input-line">{{ 'window.input-label' | translate }}</label>
     <input #field id="order-input-line" class="form-control order-input-line" type="text" name="text" autocomplete="off"
+           [class.order-input-uncorrected]="speech.uncorrected()"
+           [attr.title]="speech.uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
            [maxlength]="textMaxLength" [disabled]="busy()" [placeholder]="placeholderKey() | translate"
-           [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)" />
+           [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"
+           [kcHoldToTalk]="holdToTalk()" (talkStart)="speech.talk()" (talkEnd)="speech.endTalk()" (talkCancel)="speech.cancel()"
+           (textRestored)="restoreText($event)" />
+    @if (speech.messageKey(); as key) {
+      <span class="order-input-attach-error" id="order-input-speech-message" role="alert"
+            [title]="key | translate: speech.messageParams()">{{ key | translate: speech.messageParams() }}</span>
+    } @else if (speech.uncorrected()) {
+      <span class="order-input-uncorrected-hint" id="order-input-uncorrected" role="status"
+            [title]="'speech.correction.' + speech.lastCorrection() | translate">{{ 'window.mic-uncorrected' | translate }}</span>
+    }
     @if (attachError(); as error) {
       <span class="order-input-attach-error" id="order-input-attach-error" role="alert"
             [title]="(error.key | translate) + (error.name ? ' – ' + error.name : '')">{{ error.key | translate }}</span>
     }
-    <button type="button" appIconCommand id="order-input-mic" disabled [label]="'window.mic-soon' | translate">
-      <fa-icon [icon]="micIcon" aria-hidden="true" />
+    <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="recording() ? 'attention' : 'default'"
+            [attr.aria-pressed]="recording()" [label]="micLabelKey() | translate" (click)="toggleRecording()">
+      <fa-icon [icon]="micIcon" [class.order-input-mic-live]="recording()" aria-hidden="true" />
     </button>
     <button type="button" appIconCommand id="order-input-attach" [disabled]="!canAttach()"
             [tone]="files().length > 0 ? 'active' : 'default'"
@@ -36,7 +48,18 @@
     <label class="visually-hidden" for="order-input-text">{{ 'window.input-label' | translate }}</label>
     <textarea #field id="order-input-text" class="form-control order-input-text" name="text" rows="3" [maxlength]="textMaxLength"
               [disabled]="busy()" [placeholder]="placeholderKey() | translate"
+              [class.order-input-uncorrected]="speech.uncorrected()"
+              [attr.aria-describedby]="speech.uncorrected() ? 'order-input-uncorrected' : null"
               [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
+
+    @if (speech.uncorrected()) {
+      <p class="order-input-uncorrected-hint" id="order-input-uncorrected" role="status">
+        {{ 'window.mic-uncorrected' | translate }}: {{ 'speech.correction.' + speech.lastCorrection() | translate }}
+      </p>
+    }
+    @if (speech.messageKey(); as key) {
+      <p class="order-input-attach-error" id="order-input-speech-message" role="alert">{{ key | translate: speech.messageParams() }}</p>
+    }
 
     @if (files().length > 0) {
       <ul class="order-input-chips" id="order-input-chips" [attr.aria-label]="'window.attach-list' | translate">
@@ -60,9 +83,13 @@
     }
 
     <div class="order-input-row">
-      <button type="button" appIconCommand id="order-input-mic" disabled [label]="'window.mic-soon' | translate">
-        <fa-icon [icon]="micIcon" aria-hidden="true" />
+      <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="recording() ? 'attention' : 'default'"
+              [attr.aria-pressed]="recording()" [label]="micLabelKey() | translate" (click)="toggleRecording()">
+        <fa-icon [icon]="micIcon" [class.order-input-mic-live]="recording()" aria-hidden="true" />
       </button>
+      @if (recording()) {
+        <span class="order-input-level" id="order-input-level" role="status">{{ 'window.mic-recording' | translate }}</span>
+      }
       <button type="button" appIconCommand id="order-input-attach" [disabled]="!canAttach()" [label]="attachLabelKey() | translate"
               (click)="openPicker()">
         <fa-icon [icon]="attachIcon" aria-hidden="true" />

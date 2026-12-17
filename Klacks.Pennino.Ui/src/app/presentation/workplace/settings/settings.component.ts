@@ -7,13 +7,15 @@
  * when the host changes without a new key (the API then drops the key), and when the base URL is plain http to another computer
  * (the key and the texts would go unencrypted through the network; allowed, because a model in the own network is wanted). Removing the key sends an empty key.
  * Theme and UI language are the appearance card of Klacks.Common (the tile of Distill): eight themes, German and English, stored on the
- * server.
+ * server. The section "Sprache" holds the speech tiles of Klacks.Common like Distill's settings (speech recognition, name list,
+ * microphone test) and Pennino's own dictation tile (talk mode, Windows microphone settings in the shell).
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AppearanceCardComponent } from '@klacks/common/appearance';
+import { SpeechGlossaryCardComponent, SpeechMicrophoneTestCardComponent, SpeechSettingsCardComponent } from '@klacks/common/speech';
 import { finalize, Observable } from 'rxjs';
 import { LlmSettingsService } from '../../../application/settings/llm-settings.service';
 import { apiErrorKey, modelFailureKey } from '../../../application/shared/api-error.helper';
@@ -26,6 +28,7 @@ import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { NoAutofillDirective } from '../../shared/no-autofill/no-autofill.directive';
 import { ToastService } from '../../toast/toast.service';
+import { DictationSettingsComponent } from './dictation-settings.component';
 import { ProfileSettingsComponent } from './profile-settings.component';
 
 const SAVED_KEY = 'settings.saved';
@@ -35,7 +38,19 @@ const TEST_OK_KEY = 'settings.test-ok';
 
 @Component({
   selector: 'app-settings',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, NoAutofillDirective, ProfileSettingsComponent, AppearanceCardComponent],
+  imports: [
+    TranslateModule,
+    FormsModule,
+    FaIconComponent,
+    IconCommandDirective,
+    NoAutofillDirective,
+    ProfileSettingsComponent,
+    AppearanceCardComponent,
+    SpeechSettingsCardComponent,
+    SpeechGlossaryCardComponent,
+    SpeechMicrophoneTestCardComponent,
+    DictationSettingsComponent,
+  ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

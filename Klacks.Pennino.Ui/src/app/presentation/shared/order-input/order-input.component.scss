@@ -118,3 +118,39 @@ input.order-input-line:disabled {
   line-height: 1.2;
   text-align: center;
 }
+
+.order-input-uncorrected {
+  text-decoration: underline dotted var(--colorWarning);
+  text-underline-offset: var(--spaceXs);
+}
+
+.order-input-uncorrected-hint {
+  margin: var(--spaceXs) 0 0;
+  color: var(--colorWarning);
+  font-size: var(--fontSizeSmall);
+}
+
+.order-input-bar .order-input-uncorrected-hint {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.order-input-level {
+  color: var(--colorMuted);
+  font-size: var(--fontSizeSmall);
+}
+
+.order-input-mic-live {
+  animation: order-input-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes order-input-pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.4;
+  }
+}

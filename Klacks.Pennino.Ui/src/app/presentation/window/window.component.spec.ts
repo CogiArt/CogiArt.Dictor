@@ -10,6 +10,7 @@ import { LlmSettingsService } from '../../application/settings/llm-settings.serv
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
+import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { WindowComponent } from './window.component';
 
@@ -79,6 +80,7 @@ describe('WindowComponent', () => {
       providers: [
         provideRouter([]),
         englishTranslation(),
+        ...speechTesting(),
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
         { provide: LlmSettingsService, useValue: llm },
