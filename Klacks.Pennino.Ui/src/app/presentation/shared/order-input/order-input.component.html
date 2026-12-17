@@ -7,7 +7,7 @@
            [class.order-input-uncorrected]="uncorrected()"
            [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
            [maxlength]="textMaxLength" [disabled]="busy()" [placeholder]="placeholderKey() | translate"
-           [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"
+           [ngModel]="text()" (ngModelChange)="changeText($event)" (keydown)="onKeydown($event)"
            [kcHoldToTalk]="holdToTalk()" (talkStart)="speech.talk()" (talkEnd)="speech.endTalk()" (talkCancel)="speech.cancel()"
            (textRestored)="restoreText($event)" />
     @if (speech.messageKey(); as key) {
@@ -58,7 +58,7 @@
               [disabled]="busy()" [placeholder]="placeholderKey() | translate"
               [class.order-input-uncorrected]="uncorrected()"
               [attr.aria-describedby]="uncorrected() ? 'order-input-uncorrected' : null"
-              [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
+              [ngModel]="text()" (ngModelChange)="changeText($event)" (keydown)="onKeydown($event)"></textarea>
 
     @if (uncorrected()) {
       <p class="order-input-uncorrected-hint" id="order-input-uncorrected" role="status">

@@ -12,7 +12,7 @@
  * with the talk mode off the space bar only types). A click during a recording ends it; on a phone or tablet a click records and a
  * second click ends. The text area of the answer window cannot hold the key (the directive of the library takes a one-line input), so
  * there a click records and a second click (or a speech pause, or 30 s) ends. The recognised text is appended to the field, editable,
- * and is never sent by itself: the owner sends it like a typed text. A text that
+ * and is never sent by itself: the owner sends it like a typed text. Typing in the field clears the last speech hint. A text that
  * came back without the AI correction it asked for is marked "uncorrected" until it is sent (resetCorrection of the library) or the field is emptied. The microphone is offered while the recognition is ready
  * (asked when the field appears, when the window gets the focus and after a change of the speech settings). The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
  * model order (Pennino reads their text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX,
@@ -202,6 +202,11 @@ export class OrderInputComponent {
     if (phase !== 'starting' && phase !== 'recording') return false;
     this.speech.cancel();
     return true;
+  }
+
+  changeText(text: string): void {
+    this.text.set(text);
+    this.speech.clearMessage();
   }
 
   restoreText(text: string): void {

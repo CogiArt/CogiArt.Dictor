@@ -282,6 +282,14 @@ describe('OrderInputComponent', () => {
       expect(fixture.componentInstance.speech.talkMode()).toBe(false);
       expect(fixture.componentInstance.speech.messageKey()).toBe('settings.speech.microphone.record.denied');
       expect(query('#order-input-speech-message')).not.toBeNull();
+
+      const line = query<HTMLInputElement>('#order-input-line');
+      if (line) line.value = 'B';
+      line?.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.text()).toBe('B');
+      expect(query('#order-input-speech-message')).toBeNull();
     });
 
     it('talks while the space bar is held in the empty bar field when the talk mode is on', async () => {
