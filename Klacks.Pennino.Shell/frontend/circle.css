@@ -2,6 +2,9 @@
   --pennino-accent: #7d5fc4;
   --pennino-accent-hover: #6a4eae;
   --pennino-disc: #ffffff;
+  --pennino-unreachable: #c0392b;
+  --pennino-unreachable-hover: #a93226;
+  --opening-opacity: 0.6;
   --circle-size: 56px;
   --ring-width: 5px;
 }
@@ -40,6 +43,21 @@ body {
 .circle:hover {
   border-color: var(--pennino-accent-hover);
   color: var(--pennino-accent-hover);
+}
+
+.circle.opening {
+  cursor: progress;
+  opacity: var(--opening-opacity);
+}
+
+.circle.unreachable {
+  border-color: var(--pennino-unreachable);
+  color: var(--pennino-unreachable);
+}
+
+.circle.unreachable:hover {
+  border-color: var(--pennino-unreachable-hover);
+  color: var(--pennino-unreachable-hover);
 }
 
 .glyph {

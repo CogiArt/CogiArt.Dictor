@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "circle",
-  "description": "Local circle page only: toggle the text window, open the input bar and start a window drag. No remote URL, no core defaults.",
+  "description": "Local circle page only: open the input bar and start a window drag. No remote URL, no core defaults.",
   "local": true,
   "windows": ["circle"],
-  "permissions": ["allow-circle-toggle", "allow-circle-open-bar", "allow-circle-start-drag"]
+  "permissions": ["allow-circle-open-bar", "allow-circle-start-drag"]
 }

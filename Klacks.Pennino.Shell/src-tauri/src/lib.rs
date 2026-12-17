@@ -1,12 +1,15 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Pennino desktop shell: a floating circle (local page, three commands), a text window (the answer window) and an input
-//! bar, both loading the server URL without any Tauri commands. Start argument `--open` shows the text window right away.
+//! Pennino desktop shell: a floating circle (local page, two commands), a text window (the answer window) and an input
+//! bar, both loading the server URL without any Tauri commands (the bar's grip asks the shell by a reserved navigation).
+//! Start argument `--open` shows the text window right away.
 
 mod bar_signal;
 mod bar_window;
 mod circle;
+mod native_drag;
 mod placement;
+mod reachability;
 mod server_url;
 mod settings;
 mod text_window;
@@ -22,17 +25,18 @@ const OPEN_ARGUMENT: &str = "--open";
 pub fn run() {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            circle::circle_toggle,
             circle::circle_open_bar,
             circle::circle_start_drag
         ])
         .setup(|app| {
             let store = Arc::new(SettingsStore::load(app.path().app_config_dir()?));
             app.manage(Arc::clone(&store));
+            app.manage(bar_window::BarState::default());
             if let Some(circle_window) = app.get_webview_window(circle::CIRCLE_LABEL) {
                 circle::init(&circle_window, store)?;
             }
             tray::create(app.handle())?;
+            bar_window::prepare(app.handle());
             if std::env::args().any(|argument| argument == OPEN_ARGUMENT) {
                 text_window::open(app.handle(), None)?;
             }

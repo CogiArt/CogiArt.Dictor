@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Shell settings in one JSON file in the app config dir: the server URL and the last circle position.
+//! Shell settings in one JSON file in the app config dir: the server URL, the last circle position and the last place the
+//! owner dragged the input bar to (kept apart, so folding the bar never moves the circle).
 //! An invalid stored server URL is never used; the default applies and the file text is kept for the owner to fix.
 
 use crate::server_url::{default_server_url, parse_server_url, DEFAULT_SERVER_URL};
@@ -18,10 +19,14 @@ const SETTINGS_FILE_NAME: &str = "shell-settings.json";
 const TEMP_FILE_SUFFIX: &str = "tmp";
 const SAVE_DELAY: Duration = Duration::from_millis(500);
 
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
+/// A window's top-left corner in physical pixels of the virtual desktop, and the scale factor of the monitor it was on
+/// (missing in files written before 2026-12-17; then each monitor's own scale is assumed when it is restored).
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 pub struct SavedPosition {
     pub x: i32,
     pub y: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<f64>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -29,11 +34,13 @@ pub struct SavedPosition {
 pub struct ShellSettings {
     pub server_url: String,
     pub circle_position: Option<SavedPosition>,
+    #[serde(default)]
+    pub bar_position: Option<SavedPosition>,
 }
 
 impl Default for ShellSettings {
     fn default() -> Self {
-        Self { server_url: DEFAULT_SERVER_URL.to_string(), circle_position: None }
+        Self { server_url: DEFAULT_SERVER_URL.to_string(), circle_position: None, bar_position: None }
     }
 }
 
@@ -76,15 +83,37 @@ impl SettingsStore {
         self.lock().circle_position
     }
 
+    pub fn bar_position(&self) -> Option<SavedPosition> {
+        self.lock().bar_position
+    }
+
     /// Remembers the circle position and writes the file once the position stays unchanged for a moment.
     pub fn remember_circle_position(self: &Arc<Self>, position: SavedPosition) {
-        {
+        let changed = {
             let mut settings = self.lock();
-            if settings.circle_position == Some(position) {
-                return;
-            }
+            let changed = settings.circle_position != Some(position);
             settings.circle_position = Some(position);
+            changed
+        };
+        if changed {
+            self.save_later();
         }
+    }
+
+    /// Remembers the place the owner dragged the bar to, written like the circle position.
+    pub fn remember_bar_position(self: &Arc<Self>, position: SavedPosition) {
+        let changed = {
+            let mut settings = self.lock();
+            let changed = settings.bar_position != Some(position);
+            settings.bar_position = Some(position);
+            changed
+        };
+        if changed {
+            self.save_later();
+        }
+    }
+
+    fn save_later(self: &Arc<Self>) {
         let generation = self.save_generation.fetch_add(1, Ordering::SeqCst) + 1;
         let store = Arc::clone(self);
         thread::spawn(move || {
@@ -143,8 +172,22 @@ mod tests {
             .unwrap();
         let store = SettingsStore::load(dir.clone());
         assert_eq!(store.server_url().as_str(), DEFAULT_SERVER_URL);
-        assert_eq!(store.circle_position(), Some(SavedPosition { x: 10, y: 20 }));
+        assert_eq!(store.circle_position(), Some(SavedPosition { x: 10, y: 20, scale: None }));
         assert_eq!(store.lock().server_url, "http://192.168.1.5:5090");
+        assert_eq!(store.bar_position(), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn bar_position_is_written_apart_from_circle_position() {
+        let dir = temp_dir("bar");
+        let store = Arc::new(SettingsStore::load(dir.clone()));
+        store.remember_circle_position(SavedPosition { x: 1, y: 2, scale: Some(2.0) });
+        store.remember_bar_position(SavedPosition { x: -300, y: 400, scale: Some(1.0) });
+        thread::sleep(SAVE_DELAY * 3);
+        let reloaded = SettingsStore::load(dir.clone());
+        assert_eq!(reloaded.circle_position(), Some(SavedPosition { x: 1, y: 2, scale: Some(2.0) }));
+        assert_eq!(reloaded.bar_position(), Some(SavedPosition { x: -300, y: 400, scale: Some(1.0) }));
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -1,36 +1,65 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Behaviour of the floating circle: a single click toggles the answer window, a double click turns the circle into the
- * input bar, a mouse move beyond a small threshold with the primary button held starts a native window drag instead.
- * Clicks are counted here (not with the dblclick event): a click waits CLICK_DELAY_MS for a second one, so a double click
- * is never also taken as a single click. Talks only to the three shell commands granted to this window.
+ * Behaviour of the floating circle: one click opens the input bar; a mouse move beyond a small threshold with the primary
+ * button held starts a native window drag instead (a drag never opens the bar). There is no double click. The shell shows
+ * its state on the circle through penninoCircle.setState (idle, opening, unreachable), which sets a style and the tooltip.
+ * Talks only to the two shell commands granted to this window.
  */
 
 interface TauriInternals {
   invoke(command: string, args?: Record<string, unknown>): Promise<unknown>;
 }
 
+type CircleState = 'idle' | 'opening' | 'unreachable';
+
+interface CircleApi {
+  setState(state: CircleState): void;
+}
+
 declare global {
   interface Window {
     __TAURI_INTERNALS__: TauriInternals;
+    penninoCircle: CircleApi;
   }
 }
 
 const DRAG_THRESHOLD_PX = 4;
-const CLICK_DELAY_MS = 250;
 const PRIMARY_BUTTON = 0;
-const TOGGLE_COMMAND = 'circle_toggle';
 const OPEN_BAR_COMMAND = 'circle_open_bar';
 const START_DRAG_COMMAND = 'circle_start_drag';
+const CIRCLE_ELEMENT_ID = 'circle';
+const STATE_CLASSES: Record<CircleState, string | null> = { idle: null, opening: 'opening', unreachable: 'unreachable' };
+const STATE_TITLES: Record<CircleState, string> = {
+  idle: 'Pennino',
+  opening: 'Pennino öffnet …',
+  unreachable: 'Pennino-Server nicht erreichbar – klicken für einen neuen Versuch',
+};
 
 let pressX = 0;
 let pressY = 0;
 let pressed = false;
-let pendingClick: number | null = null;
 
 function invoke(command: string): void {
   window.__TAURI_INTERNALS__.invoke(command).catch((error: unknown) => console.error(command, error));
+}
+
+function setState(state: CircleState): void {
+  const circle = document.getElementById(CIRCLE_ELEMENT_ID);
+  if (circle === null || !(state in STATE_TITLES)) {
+    return;
+  }
+  for (const name of Object.values(STATE_CLASSES)) {
+    if (name !== null) {
+      circle.classList.remove(name);
+    }
+  }
+  const added = STATE_CLASSES[state];
+  if (added !== null) {
+    circle.classList.add(added);
+  }
+  circle.title = STATE_TITLES[state];
+  circle.setAttribute('aria-label', STATE_TITLES[state]);
 }
 
 function onMouseDown(event: MouseEvent): void {
@@ -58,18 +87,10 @@ function onMouseUp(event: MouseEvent): void {
     return;
   }
   pressed = false;
-  if (pendingClick !== null) {
-    window.clearTimeout(pendingClick);
-    pendingClick = null;
-    invoke(OPEN_BAR_COMMAND);
-    return;
-  }
-  pendingClick = window.setTimeout(() => {
-    pendingClick = null;
-    invoke(TOGGLE_COMMAND);
-  }, CLICK_DELAY_MS);
+  invoke(OPEN_BAR_COMMAND);
 }
 
+window.penninoCircle = { setState };
 window.addEventListener('mousedown', onMouseDown);
 window.addEventListener('mousemove', onMouseMove);
 window.addEventListener('mouseup', onMouseUp);
