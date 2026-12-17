@@ -28,7 +28,7 @@ pub fn init(circle: &WebviewWindow, store: Arc<SettingsStore>) -> tauri::Result<
         monitors
             .iter()
             .map(work_area)
-            .find(|area| area.contains(saved.x + width / 2, saved.y + height / 2))
+            .find(|area| area.contains_centre_of(saved.x, saved.y, width, height))
             .map(|area| clamp_into(saved.x, saved.y, width, height, area))
     });
     let position = match saved {

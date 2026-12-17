@@ -3,6 +3,8 @@
 //! Pure placement math in physical pixels: keep a window inside a work area, put the text window beside the circle,
 //! and pick a default circle position. `anchor` is the circle, `area` the monitor work area.
 
+const HALF_DIVISOR: i32 = 2;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rect {
     pub x: i32,
@@ -12,6 +14,11 @@ pub struct Rect {
 }
 
 impl Rect {
+    /// True when the centre of a window at (x, y) with the given size lies inside this rect.
+    pub fn contains_centre_of(&self, x: i32, y: i32, width: i32, height: i32) -> bool {
+        self.contains(x + width / HALF_DIVISOR, y + height / HALF_DIVISOR)
+    }
+
     pub fn contains(&self, x: i32, y: i32) -> bool {
         x >= self.x && y >= self.y && x < self.x + self.width && y < self.y + self.height
     }
@@ -90,5 +97,7 @@ mod tests {
         assert_eq!(default_corner(64, AREA, 24), (1832, 952));
         assert!(AREA.contains(1832, 952));
         assert!(!AREA.contains(1920, 0));
+        assert!(AREA.contains_centre_of(1880, 10, 64, 64));
+        assert!(!AREA.contains_centre_of(1890, 10, 64, 64));
     }
 }

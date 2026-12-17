@@ -1,8 +1,9 @@
 :root {
   --pennino-accent: #7d5fc4;
   --pennino-accent-hover: #6a4eae;
-  --pennino-glyph: #ffffff;
+  --pennino-disc: #ffffff;
   --circle-size: 56px;
+  --ring-width: 5px;
 }
 
 html,
@@ -25,8 +26,11 @@ body {
 .circle {
   width: var(--circle-size);
   height: var(--circle-size);
+  box-sizing: border-box;
   border-radius: 50%;
-  background: var(--pennino-accent);
+  border: var(--ring-width) solid var(--pennino-accent);
+  background: var(--pennino-disc);
+  color: var(--pennino-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -34,25 +38,26 @@ body {
 }
 
 .circle:hover {
-  background: var(--pennino-accent-hover);
+  border-color: var(--pennino-accent-hover);
+  color: var(--pennino-accent-hover);
 }
 
 .glyph {
-  width: 60%;
-  height: 60%;
+  width: 58%;
+  height: 58%;
   pointer-events: none;
 }
 
 .feather {
   fill: none;
-  stroke: var(--pennino-glyph);
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
 .quill {
   fill: none;
-  stroke: var(--pennino-glyph);
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
 }
