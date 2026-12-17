@@ -19,7 +19,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// <param name="logger">Records refused answers without their content</param>
 public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
-    private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body.";
+    private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body or fewer rows.";
     private const string EmptyError = "The answer was empty.";
 
     public async Task<OrderPlan> PlanAsync(PlanningRequest request, CancellationToken cancellationToken)
