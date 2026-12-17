@@ -16,12 +16,23 @@ Endpunkt selbst, mit den Tests und mit `curl` gegen das lokal laufende Pennino.
 
 1. Pennino öffnen, Einstellungen (Zahnrad) › Externe KI-Werkzeuge (MCP) › Schlüssel erzeugen.
 2. Einen Namen geben (zum Beispiel «Claude Code») und wählen, was das Werkzeug sieht: nur seine eigenen Aufträge (empfohlen) oder
-   alle.
+   alle. «Eigene Aufträge» sind die Aufträge, die das Werkzeug mit diesem Schlüssel begonnen hat, mit ihrem ganzen Verlauf: Schreibst
+   du später selbst in einem solchen Auftrag weiter, liest das Werkzeug auch diese Nachrichten und Entwürfe.
 3. Den Schlüssel sofort kopieren. Er wird nur dieses eine Mal angezeigt; Pennino speichert nur seinen Fingerabdruck (SHA-256).
 4. Für jedes Werkzeug einen eigenen Schlüssel nehmen, dann lässt sich jeder einzeln widerrufen. Höchstens 10 sind gleichzeitig
    aktiv; jeder gilt 90 Tage.
 
 Adresse: `http://127.0.0.1:5090/mcp` (immer `127.0.0.1`, nicht `localhost`).
+
+## Widerrufen und Bremse
+
+- Widerrufen (Einstellungen › Externe KI-Werkzeuge › Widerrufen) wirkt sofort: Eine Runde, die das Werkzeug gerade schreibt, wird
+  abgebrochen und nicht gespeichert; der wartende Entwurf des Auftrags bleibt, wie er war. Der nächste Aufruf des Werkzeugs scheitert
+  mit 401.
+- Nach 20 falschen Schlüsseln innerhalb einer Minute antwortet Pennino jeder Anfrage von diesem Computer mit 429, bis die Minute um
+  ist, auch einem Werkzeug mit gültigem Schlüssel: Alle Werkzeuge auf diesem Computer haben dieselbe Adresse und lassen sich vor der
+  Prüfung des Schlüssels nicht unterscheiden. Ein Werkzeug mit einem alten oder widerrufenen Schlüssel kann so die anderen kurz
+  aufhalten; dann den Schlüssel im Werkzeug ersetzen.
 
 ## Claude Code (nicht geprüft)
 

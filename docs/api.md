@@ -405,11 +405,15 @@ drafts. Decisions D0–D8 of 2026-12-17 (`docs/plans/2026-12-17-mcp.md`, `HANDOF
 ```
 
 - `label`: trimmed, 1–60 characters, no control or format characters, else `400 labelInvalid`.
-- `visibility`: `OwnOrders` (default; the tool sees only orders it created) or `AllOrders` (every order, also those from the UI).
+- `visibility`: `OwnOrders` (default; the tool sees only orders it created, with their whole conversation, also the owner's later
+  rounds in them) or `AllOrders` (every order, also those from the UI).
 - A token is `pennino_mcp_` + 43 Base64url characters (256 random bits); only its SHA-256 is stored. It is valid 90 days; at
   most 10 are active at once (`409 tooManyTokens`). Rows of expired or revoked tokens are kept (label, suffix, times), not deleted.
 
-`DELETE api/mcp/tokens/{id}` → `204` (also when already revoked), `404` unknown id. Takes effect on the next call of the tool.
+`DELETE api/mcp/tokens/{id}` → `204` (also when already revoked), `404` unknown id. Takes effect on the next call of the tool
+(`401`). A writing job of the token that still runs is cancelled; a round that got past the cancellation is not saved (the token is
+checked again right before the save, `tokenRevoked`; the draft awaiting release and its files stay), and a call still waiting for its
+job answers `tokenRevoked` instead of the draft. Left open: a save that is already committing when the revocation lands (milliseconds).
 
 ### Endpoint
 
@@ -418,13 +422,23 @@ drafts. Decisions D0–D8 of 2026-12-17 (`docs/plans/2026-12-17-mcp.md`, `HANDOF
 
 - Sign-in: `Authorization: Bearer pennino_mcp_…` only; the session cookie does not open `/mcp`, and the token opens nothing else.
   A missing, malformed, unknown, expired or revoked token, or two `Authorization` headers: `401`, empty body,
-  `WWW-Authenticate: Bearer`. After 20 failed sign-ins in a minute from one address: `429` with `Retry-After`.
+  `WWW-Authenticate: Bearer`. After 20 failed sign-ins in a window of 60 s from one address, every request from that address is
+  `429` (no `Retry-After`) until the window ends, answered before the sign-in (no hash, no lookup). All local tools share
+  `127.0.0.1`, so a valid token waits too. The key of the brake comes from `IMcpBrakeKeySource` (remote address; a server mode
+  behind a proxy would plug in a trusted forwarded address there). Failed sign-ins are not logged (the handler's log category is
+  raised to Warning).
 - `Origin` header present (any value): `403`. Other methods than `POST` on `/mcp`, `/MCP`, `/mcp/`: `405`, `Allow: POST`.
   Body over 64 KB: `413`. More than 60 calls a minute per token: `429`. Every answer has `Cache-Control: no-store`.
+- One JSON-RPC message per POST: a batch (JSON array) is refused by the SDK with `400` and `-32600`, so the call limit counts every
+  message (checked with a test against 2.4.0, `McpGateTests`).
 - Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino`; the instructions tell the
   tool that release, filing, discarding and sending stay with the owner.
 
 ### Tools
+
+Annotations: `create_draft` and `revise_draft` are not read-only and open-world (they call the model); `revise_draft` is also
+destructive (its new draft replaces the draft awaiting release and deletes that draft's files); the three reading tools are
+read-only.
 
 | Tool | Arguments | Result |
 |---|---|---|
@@ -444,7 +458,8 @@ id, round, state, template, format, subject, fields and body (body cut at 40000 
 Refusals are tool results with `isError: true` and `{"code":"…","reason":…}`: the codes of the table above (`notFound`,
 `unknownTemplate`, `emptyText`, `orderReleased`, `roundConflict`, `noModel`, `modelFailed` with its kind) and `busy` (a job of
 this token runs, `jobId` given; or both process slots are taken), `writeLimit` (20 writing calls per token and hour),
-`unknownJob`, `invalidInput`, `failed`. An order outside the token's visibility is `notFound`. An unknown tool name, for example
+`unknownJob`, `invalidInput`, `failed`, `tokenRevoked` (the token was revoked while its job ran). An empty or blank instruction is
+`emptyText` before a job starts and costs no writing budget. An order outside the token's visibility is `notFound`. An unknown tool name, for example
 `release_draft`, is a protocol error (`-32602`).
 
 An owner text written by a tool carries `viaTool` (label and last four characters of the token) in `GET api/orders*`; the UI shows
