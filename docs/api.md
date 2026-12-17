@@ -183,6 +183,21 @@ which it deletes at the end of the request; Pennino points them to its own folde
 `\n`), `place` up to 200, `language` `de` or `en` (else `invalidLanguage`, 400). `language` is the default document language
 (date format, number format, offer labels); the model may choose another language per draft.
 
+## Display preferences (Klacks.Common)
+
+Routes and bodies of the shared library `common/Klacks.Common` (same as Distill), mapped behind the owner session; the writes also
+need the request guard header like every write.
+
+`GET api/preferences` → `200` `{ "theme": "warm", "language": "de" }`; each is `null` while it was not stored yet.
+
+`PUT api/preferences/theme` `{ "theme": "dark" }` → `204`. Themes: `light`, `klacks`, `dark`, `high-contrast`, `blue`, `warm`,
+`oled`, `dimmed`.
+
+`PUT api/preferences/language` `{ "language": "en" }` → `204`. Only `de` and `en`.
+
+A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `errors.Language` with an English text), not Pennino's
+`code` shape; nothing is stored.
+
 ## Drafts
 
 **Draft** (answer of `GET api/drafts/{id}`, inside a Turn, and of a discard):
