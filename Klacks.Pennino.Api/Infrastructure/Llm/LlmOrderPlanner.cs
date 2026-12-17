@@ -19,11 +19,14 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure.
 /// </summary>
 /// <param name="providers">Resolves the model of the writing task and its provider client</param>
-/// <param name="logger">Records refused answers without their content</param>
+/// <param name="logger">Records refused answers by kind and length only: the validation error can quote strings the model chose</param>
 public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
     private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body or fewer rows.";
     private const string EmptyError = "The answer was empty.";
+    private const string TruncatedKind = "truncated";
+    private const string EmptyKind = "empty";
+    private const string InvalidKind = "invalid";
 
     public async Task<OrderPlan> PlanAsync(PlanningRequest request, CancellationToken cancellationToken)
     {
@@ -49,12 +52,20 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
                 error = parsed.Error!;
             }
 
-            logger.LogWarning("Planning answer {Attempt} ({Length} chars) was refused: {Error}", attempt, answer.Length, SafeText.ForLog(error));
+            logger.LogWarning(
+                "Planning answer {Attempt} ({Length} chars) was refused: {ErrorKind} ({ErrorLength} chars)",
+                attempt,
+                answer.Length,
+                ErrorKind(error),
+                error.Length);
             message = PlanningMessage.Retry(firstMessage, answer, error);
         }
 
         throw new ModelCallFailedException(LlmFailureKind.InvalidAnswer);
     }
+
+    private static string ErrorKind(string error) =>
+        error == TruncatedError ? TruncatedKind : error == EmptyError ? EmptyKind : InvalidKind;
 
     private static async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string message, CancellationToken cancellationToken)
     {
