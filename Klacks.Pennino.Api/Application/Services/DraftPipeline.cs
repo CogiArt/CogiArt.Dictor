@@ -12,12 +12,14 @@ namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
 /// Makes the draft of one round from a validated plan and stores its files with their SHA-256. A Word template is built, rendered,
-/// validated and converted into a PDF preview (a failed preview leaves a draft without preview; the Word file is still made). A
+/// validated and converted into a PDF preview (a failed preview leaves a draft without preview; the Word file is still made). An
+/// Excel template is rendered from its checked sheets (the server computes the totals) and previewed the same way; it has no body. A
 /// Markdown template stores the normalised UTF-8 text itself (<see cref="MarkdownFile"/>), without LibreOffice and without preview.
 /// Nothing is written to the database here.
 /// </summary>
 /// <param name="contentBuilder">Turns a Word plan into letter content</param>
 /// <param name="renderer">Renders and validates the Word document</param>
+/// <param name="workbookRenderer">Renders and validates the Excel workbook</param>
 /// <param name="previewConverter">Makes the PDF preview</param>
 /// <param name="files">Keeps the bytes on disk</param>
 /// <param name="time">The creation time of the draft</param>
@@ -25,6 +27,7 @@ namespace Klacks.Pennino.Api.Application.Services;
 public sealed class DraftPipeline(
     WordContentBuilder contentBuilder,
     IDocumentRenderer renderer,
+    IWorkbookRenderer workbookRenderer,
     IPreviewConverter previewConverter,
     IFileStore files,
     TimeProvider time,
@@ -55,21 +58,18 @@ public sealed class DraftPipeline(
             return new BuiltDraft(draft, [markdown]);
         }
 
-        draft.Body = plan.Body;
-        var document = renderer.Render(contentBuilder.Build(plan, profile));
-        var stored = new List<DraftFile> { await StoreAsync(draft.Id, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken) };
-        try
+        if (template.Format == DraftFormat.Xlsx)
         {
-            var pdf = await previewConverter.ConvertToPdfAsync(document, FileExtensions.Docx, cancellationToken);
-            stored.Add(await StoreAsync(draft.Id, DraftFileKind.PdfPreview, pdf, FileExtensions.Pdf, cancellationToken));
-            draft.PreviewAvailable = true;
-        }
-        catch (PreviewConversionException exception)
-        {
-            logger.LogWarning("The preview of a draft could not be made: {Reason}", exception.Message);
+            draft.Body = string.Empty;
+            var sheets = plan.Fields.Sheets
+                ?? throw new InvalidOperationException("An Excel plan has no sheets.");
+            var workbook = workbookRenderer.Render(draft.Subject, sheets, plan.Language);
+            return await WithPreviewAsync(draft, DraftFileKind.Xlsx, workbook, FileExtensions.Xlsx, cancellationToken);
         }
 
-        return new BuiltDraft(draft, stored);
+        draft.Body = plan.Body;
+        var document = renderer.Render(contentBuilder.Build(plan, profile));
+        return await WithPreviewAsync(draft, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken);
     }
 
     /// <summary>Deletes the files of a draft whose rows were not stored.</summary>
@@ -80,6 +80,24 @@ public sealed class DraftPipeline(
         {
             files.Delete(file.StorageKey);
         }
+    }
+
+    private async Task<BuiltDraft> WithPreviewAsync(
+        Draft draft, DraftFileKind kind, byte[] document, string extension, CancellationToken cancellationToken)
+    {
+        var stored = new List<DraftFile> { await StoreAsync(draft.Id, kind, document, extension, cancellationToken) };
+        try
+        {
+            var pdf = await previewConverter.ConvertToPdfAsync(document, extension, cancellationToken);
+            stored.Add(await StoreAsync(draft.Id, DraftFileKind.PdfPreview, pdf, FileExtensions.Pdf, cancellationToken));
+            draft.PreviewAvailable = true;
+        }
+        catch (PreviewConversionException exception)
+        {
+            logger.LogWarning("The preview of a draft could not be made: {Reason}", exception.Message);
+        }
+
+        return new BuiltDraft(draft, stored);
     }
 
     private async Task<DraftFile> StoreAsync(

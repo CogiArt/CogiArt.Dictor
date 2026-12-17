@@ -8,8 +8,8 @@ using Klacks.Pennino.Api.Domain.Exceptions;
 namespace Klacks.Pennino.Api.Infrastructure.Documents;
 
 /// <summary>
-/// Lets a Word document pass only when the Open XML validator (Office 2019 rules) finds no error; otherwise it throws
-/// <see cref="DocumentValidationException"/> with the first <see cref="ReportedErrorLimit"/> errors.
+/// Lets a Word document or an Excel workbook pass only when the Open XML validator (Office 2019 rules) finds no error; otherwise it
+/// throws <see cref="DocumentValidationException"/> with the first <see cref="ReportedErrorLimit"/> errors.
 /// </summary>
 public sealed class OpenXmlValidationGate
 {
@@ -21,7 +21,20 @@ public sealed class OpenXmlValidationGate
     {
         using var stream = new MemoryStream(document, writable: false);
         using var wordDocument = WordprocessingDocument.Open(stream, isEditable: false);
-        var errors = new OpenXmlValidator(ValidationVersion).Validate(wordDocument).ToList();
+        Check(wordDocument);
+    }
+
+    /// <param name="workbook">The bytes of a .xlsx file</param>
+    public void EnsureValidWorkbook(byte[] workbook)
+    {
+        using var stream = new MemoryStream(workbook, writable: false);
+        using var spreadsheet = SpreadsheetDocument.Open(stream, isEditable: false);
+        Check(spreadsheet);
+    }
+
+    private static void Check(OpenXmlPackage package)
+    {
+        var errors = new OpenXmlValidator(ValidationVersion).Validate(package).ToList();
         if (errors.Count == 0)
         {
             return;

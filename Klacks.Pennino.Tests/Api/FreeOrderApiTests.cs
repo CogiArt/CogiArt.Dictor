@@ -136,6 +136,54 @@ public class FreeOrderApiTests
     }
 
     [Test]
+    public async Task A_model_sheet_is_an_excel_draft_with_preview_that_releases_and_downloads_as_xlsx()
+    {
+        using var client = await SignedInAsync(new ScriptedLlmProvider(PlanAnswers.Sheet));
+
+        var draft = (await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, "Kostenaufstellung Sommerfest", verbatim: false, templateKey: null)))
+            .GetProperty("draft");
+        var release = await OrderApi.ReleaseAsync(client, draft.Id(), draft.Text("sha256"));
+        var filing = await release.Content.ReadFromJsonAsync<JsonElement>();
+        var download = await client.GetAsync($"{OrderApi.FilingsPath}/{filing.Id()}/download");
+        var bytes = await download.Content.ReadAsByteArrayAsync();
+
+        draft.Text("templateKey").ShouldBe("sheet");
+        draft.Text("format").ShouldBe("Xlsx");
+        draft.Text("subject").ShouldBe("Kostenaufstellung Sommerfest");
+        draft.Text("body").ShouldBeEmpty();
+        draft.GetProperty("previewAvailable").GetBoolean().ShouldBeTrue();
+        var sheet = draft.GetProperty("fields").GetProperty("sheets")[0];
+        sheet.GetProperty("columns")[2].Text("type").ShouldBe("currency");
+        sheet.GetProperty("rows").GetArrayLength().ShouldBe(3);
+        (await client.GetAsync(OrderApi.DraftsPath + draft.Id() + "/preview.pdf")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        release.StatusCode.ShouldBe(HttpStatusCode.OK);
+        filing.Text("fileName").ShouldStartWith("Kostenaufstellung-Sommerfest_");
+        filing.Text("fileName").ShouldEndWith(".xlsx");
+        download.Content.Headers.ContentType!.MediaType.ShouldBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        Convert.ToHexStringLower(SHA256.HashData(bytes)).ShouldBe(draft.Text("sha256"));
+        using var workbook = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(new MemoryStream(bytes), isEditable: false);
+        workbook.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.CellFormula>()
+            .Single().Text.ShouldBe("SUM(C2:C4)");
+    }
+
+    [Test]
+    public async Task A_revision_of_a_sheet_shows_the_model_the_previous_sheet_and_a_sheet_cannot_be_verbatim()
+    {
+        var provider = new ScriptedLlmProvider(PlanAnswers.Sheet, PlanAnswers.Sheet);
+        using var client = await SignedInAsync(provider);
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, "Kostenaufstellung", verbatim: false, templateKey: null));
+        var revised = await OrderApi.PostMessageAsync(client, turn.Text("orderId"), "Getränke auf 650");
+        var verbatim = await OrderApi.PostOrderAsync(client, "Tabelle", verbatim: true, templateKey: "sheet");
+
+        revised.StatusCode.ShouldBe(HttpStatusCode.Created);
+        provider.Requests[1].Message.ShouldContain("Template: sheet");
+        provider.Requests[1].Message.ShouldContain("[\"Miete\",1,800,\"2027-06-30\",0.3,true]");
+        verbatim.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await OrderApi.CodeOf(verbatim)).ShouldBe("unknownTemplate");
+    }
+
+    [Test]
     public async Task A_verbatim_markdown_order_needs_no_model_and_takes_the_text_as_it_is()
     {
         using var client = await SignedInAsync();

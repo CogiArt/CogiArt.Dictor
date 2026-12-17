@@ -50,6 +50,32 @@ public class LibreOfficePreviewConverterTests
     }
 
     [Test]
+    public async Task A_rendered_workbook_converts_to_a_pdf_that_shows_the_cached_total()
+    {
+        var converter = Converter(RequireSoffice());
+        var workbook = SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), "de");
+
+        var pdf = await converter.ConvertToPdfAsync(workbook, FileExtensions.Xlsx, CancellationToken.None);
+
+        Encoding.ASCII.GetString(pdf, 0, PdfMagic.Length).ShouldBe(PdfMagic);
+        PdfPages.Count(pdf).ShouldBeGreaterThanOrEqualTo(2);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        var text = string.Concat(document.GetPages().Select(page => page.Text));
+        text.ShouldContain("Posten");
+        text.ShouldContain("=1+1");
+        text.ShouldContain("Total");
+        new string(text.Where(char.IsAsciiDigit).ToArray()).ShouldContain("280050");
+    }
+
+    [Test]
+    public async Task Only_Word_and_Excel_files_are_converted()
+    {
+        var converter = Converter(Path.Combine(Path.GetTempPath(), "no-libreoffice-here", "soffice.exe"));
+
+        await Should.ThrowAsync<ArgumentException>(() => converter.ConvertToPdfAsync([1, 2, 3], ".exe", CancellationToken.None));
+    }
+
+    [Test]
     public async Task A_missing_soffice_gives_a_preview_error()
     {
         var converter = Converter(Path.Combine(Path.GetTempPath(), "no-libreoffice-here", "soffice.exe"));

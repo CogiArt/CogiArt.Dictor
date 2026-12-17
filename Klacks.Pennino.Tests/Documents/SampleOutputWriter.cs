@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Klacks.Pennino.Tests.Documents;
 
 /// <summary>
-/// Writes the sample letter and its PDF preview to <c>docs/samples</c>. Run by hand only (it changes checked-in files):
+/// Writes the sample letter, the sample workbook and their PDF previews to <c>docs/samples</c>. Run by hand only (it changes checked-in files):
 /// <c>dotnet test --filter FullyQualifiedName~SampleOutputWriter</c>.
 /// </summary>
 [TestFixture]
@@ -26,5 +26,17 @@ public class SampleOutputWriter
 
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.docx"), letter);
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.pdf"), await converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None));
+    }
+
+    [Test]
+    public async Task Write_the_sample_workbook_and_its_preview()
+    {
+        var folder = Path.Combine(RepositoryPaths.RepositoryRoot(), "docs", "samples");
+        Directory.CreateDirectory(folder);
+        var workbook = SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), "de");
+        var converter = new LibreOfficePreviewConverter(Options.Create(new PreviewSettings()), NullLogger<LibreOfficePreviewConverter>.Instance);
+
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-sheet.xlsx"), workbook);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-sheet.pdf"), await converter.ConvertToPdfAsync(workbook, FileExtensions.Xlsx, CancellationToken.None));
     }
 }
