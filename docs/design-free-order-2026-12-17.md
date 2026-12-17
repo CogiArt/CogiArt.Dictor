@@ -44,6 +44,10 @@ Mail drafts (P5), channel texts, the browser extension, pairing of the shell (Z1
   send); while it is open Pennino is attentive. After sending, the answer window (question or draft) unfolds above the bar; Escape or
   the close button folds both back into the circle. Single click opens only the answer window with the latest draft. The bar is a
   server route (`/bar`) in its own frameless shell window, same origin as `/w`.
+- **Superseded the same afternoon (owner tried it with a real mouse, single vs double click confused):** one click on the circle opens
+  the bar; there is no double click and no other meaning of a single click. The bar is laid out like Distill's: grip (moves the bar,
+  place remembered apart from the circle), left chevron (folds back), text field, microphone and paperclip (not ready), send, speech
+  bubbles at the right (show or hide the answer window). See `HANDOFF.md`, row Bar.
 - **Order of slices:** F1 Word+Markdown, input bar, **dictation (before attachments)**, attachments, Excel, PowerPoint.
 - **Settings look and work exactly like Distill:** model choice, speech settings, language, colour scheme, the tiles (Z6 copy,
   listed in `docs/distill-divergences.md`).

@@ -36,7 +36,8 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Sprachmodell (DeepSeek, OpenAI, lokal) | angebunden, echter Aufruf erfolgreich |
 | Desktop-Hülle (Tauri): schwebender Kreis und Textfenster | erste Version, läuft unter Windows |
 | Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | in Arbeit |
-| Eingabeleiste per Doppelklick auf den Kreis, Diktat, Anhänge | geplant |
+| Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
+| Diktat, Anhänge | geplant |
 | Excel, PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 
@@ -47,7 +48,7 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word (die Vorschau entsteht 
 - `Klacks.Pennino.Api`: der Server. Er hört nur auf dem eigenen Rechner (`127.0.0.1`) und verweigert den Start mit einer anderen
   Adresse oder einer Datenbank, deren Name nicht mit `pennino` beginnt.
 - `Klacks.Pennino.Ui`: die Weboberfläche (Angular). Sie wird in den Server gebaut.
-- `Klacks.Pennino.Shell`: die Desktop-Hülle (Tauri 2). Der schwebende Kreis öffnet das Textfenster, das die Seite des Servers lädt.
+- `Klacks.Pennino.Shell`: die Desktop-Hülle (Tauri 2). Ein Klick auf den schwebenden Kreis öffnet die Eingabeleiste; das Antwortfenster darüber lädt die Seite des Servers.
   Die Seite des Servers bekommt keinen Zugriff auf Funktionen der Hülle.
 - `Klacks.Pennino.Tests`: die Tests, darunter die Wächter-Tests (kein Sende-Code, keine fremden Netzaufrufe, nur LibreOffice als
   Fremdprozess, keine anonymen Schnittstellen ausser der Anmeldung).
