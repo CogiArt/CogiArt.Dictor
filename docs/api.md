@@ -24,12 +24,9 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `notDiscardable` | 409 | The draft is not `AwaitingRelease` |
 | `orderReleased` | 409 | The order is released; it takes no further round |
 | `roundConflict` | 409 | Another revision of the same order was stored first; reload and try again |
-| `noModel` | 409 | A model order (`verbatim: false`) and no model is configured; nothing was stored |
+| `noModel` | 409 | A model order (`verbatim: false`) and no usable model for the task `writing` (nor a default model); nothing was stored |
 | `modelFailed` | 502 | The model call failed; `reason` is the failure kind (below); nothing was stored |
-| `invalidBaseUrl` | 400 | Model settings: the base URL is not an absolute http/https URL (or has user info, query or fragment) |
-| `invalidModelName` | 400 | Model settings: the model name is empty or longer than 200 characters |
 | `invalidLanguage` | 400 | Owner details: `language` is not `de` or `en` |
-| `unknownPreset` | 400 | Model settings: `preset` is not `deepseek`, `openai`, `local` or `custom` |
 | `attachmentType` | 400 | An attachment is not PDF, DOCX, TXT or MD, or its content does not match its extension (`reason`: file name) |
 | `attachmentTooLarge` | 400 | An attachment is over 10 MB, or a DOCX unpacks beyond the limits (`reason`: file name) |
 | `tooManyAttachments` | 400 | More than 5 files in one message |
@@ -43,8 +40,10 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
 for `modelFailed` one of the failure kinds
 `Unauthorized` (401/402/403, also a missing key), `NotFound` (wrong model name or URL), `RateLimited`, `Unreachable`, `Timeout`,
-`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue), `KeyUnreadable` (the stored key cannot be decrypted, for example after the key ring changed: enter
-the key again). The provider's own error text is never passed on.
+`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue). Pennino maps the fixed error texts
+of the Klacks.Common model clients to these kinds (`LlmFailureKinds`); a cancelled or over-120-s call is `Timeout`. A stored key that
+can no longer be decrypted (for example after the key ring changed) makes the library skip that model, so the order answers `noModel`
+instead of the former `KeyUnreadable`; enter the key again. The provider's own error text is never passed on.
 
 - **Validation**: a text over 20000 characters or a field over 2000 characters is `400` with an ASP.NET `ProblemDetails` body
   (`{"title": ..., "errors": {...}}`), not `{"code"}`. A JSON order or revision body over 256 KB is `413`; a multipart body over
@@ -209,14 +208,14 @@ A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `er
 
 ## Speech (Klacks.Common, F3 + voice S2)
 
-Routes and bodies of the shared library `common/Klacks.Common` at `024cf73` (same as Distill), all behind the owner session
+Routes and bodies of the shared library `common/Klacks.Common` at `4100ea4` (same as Distill), all behind the owner session
 (`SpeechEndpointSetup`: every `KcEndpointKind`, Read, Write and Destructive, needs it); writes need the request guard header.
 
 `GET api/speech/settings` → `200` `{ "engine": "LocalStt", "spokenReplies": true, "replyVoice": "supertonic:F1", "aiCorrection": true,
 "cleanup": false, "cleanupService": "NotConfigured", "cleanupOftenSlow": false, "recognitionModel": "parakeet-tdt-0.6b-v3-int8",
 "usableCloudModels": [] }`. Enums are strings (Pennino adds `JsonStringEnumConverter` to the minimal API JSON options).
-`usableCloudModels` lists `cloud-openai`, `cloud-mistral` or `cloud-groq` only when the model setting's base URL is that provider's
-host and a key is stored (`PenninoCloudSpeechProviders`, host mapping `CloudSpeechProviderHosts.ProviderIdFor` of the library).
+`usableCloudModels` lists `cloud-openai`, `cloud-mistral` or `cloud-groq` only when that provider (`openai`, `mistral`, `groq`) is
+stored in the LLM area with a key (the library bridge `StoredKeyCloudSpeechProviderClient`; Pennino registers no own source).
 `localModelsAvailable` is `false` when `Speech:LocalSttUrl` is empty or missing (then only cloud models, the first usable one
 preselected, a local model refused with `400 RecognitionModel`, no voice). `spokenReplies` decides whether `/w` reads Pennino's new
 question aloud (nothing else is read).
@@ -228,7 +227,8 @@ question aloud (nothing else is read).
 
 `POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
 `{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.
-Without `correct=true` (microphone test) or with AI correction off: `skipped`, no model call. Errors `409`/`429`/`502` with `{ "kind" }`.
+Without `correct=true` (microphone test), with AI correction off, or without a model chosen for the task `speech-correction`
+(the default model never steps in, `LlmTaskSpeechCorrectionModelResolver` of the library): `skipped`, no model call. Errors `409`/`429`/`502` with `{ "kind" }`.
 The recording is not stored and not logged.
 
 `GET api/speech/glossary` → `200` `{ "builtIn": [], "own": [{ "id", "term", "mishearings": [] }] }`;
@@ -350,44 +350,28 @@ File name: the subject with every character that is not a letter or digit replac
 `|---|` separator), a line `---pagebreak---`, blank line = new paragraph. A paragraph that starts with a number and a dot becomes a
 numbered list; write `16\. Dezember` to keep it text.
 
-## Model settings
+## Model settings (LLM area of Klacks.Common)
 
-`GET api/settings/llm` → `200`
+Since 2026-12-17 the model settings are the LLM area of `common/Klacks.Common` (README section "LLM area"), mapped by
+`MapPenninoLlm()` (`Presentation/Security/LlmEndpointSetup.cs`): every route (every `KcEndpointKind`) needs the owner session, writes
+need `X-Pennino-Request: 1`; the MCP token gets `401` on all of them. Pennino's own `api/settings/llm` routes and the table
+`llm_setting` are gone (migration `LlmArea`: the one row became one provider, one model made default and the task `writing` on that
+model; the encrypted key was copied as it was).
 
-```json
-{
-  "configured": true, "providerKind": "openAiCompatible", "preset": "deepseek",
-  "baseUrl": "https://api.deepseek.com/", "modelName": "deepseek-chat", "hasKey": true,
-  "presets": [
-    { "key": "deepseek", "nameKey": "settings.llm.presets.deepseek", "baseUrl": "https://api.deepseek.com/", "modelName": "deepseek-chat", "requiresKey": true },
-    { "key": "openai", "nameKey": "settings.llm.presets.openai", "baseUrl": "https://api.openai.com/v1/", "modelName": "gpt-4.1-mini", "requiresKey": true },
-    { "key": "local", "nameKey": "settings.llm.presets.local", "baseUrl": "http://127.0.0.1:11434/v1/", "modelName": "llama3.1", "requiresKey": false }
-  ]
-}
-```
+- Providers: `GET api/llm/providers`, `POST api/llm/providers`, `PUT|DELETE api/llm/providers/{providerId}`
+  (`{ providerName?, requiresApiKey?, apiVersion?, priority?, apiKey?, clearApiKey?, baseUrl?, isEnabled? }` → `204`; the key is
+  write-only, the list says only `hasApiKey`), `POST api/llm/providers/discover`, `POST api/llm/providers/{providerId}/models/sync`.
+- Models: `GET|POST api/llm/models`, `DELETE api/llm/models/{modelId}`, `PUT api/llm/models/{modelId}/enabled`,
+  `PUT api/llm/models/{modelId}/default`, `POST api/llm/models/sync`, `GET api/llm/models/sync-log?limit=`.
+- Tasks: `GET api/llm/tasks`, `PUT api/llm/tasks/{taskKey}` `{ "modelId": "..." | null }` (null = default model). Pennino declares
+  `writing` (falls back to the default model; drafts and revisions, also from MCP) and `speech-correction` (never falls back: no
+  model, no correction).
+- `GET api/llm/administration` → `{ "providerSettingsLocked": false, "allowKeyOverPlainHttp": false }`.
 
-Not configured: `configured: false`, `preset`, `baseUrl`, `modelName` are `null`, `hasKey: false`, `presets` as above. The key is
-never part of any answer.
-
-`PUT api/settings/llm` → `200`, body = the same shape as `GET`
-
-```json
-{ "preset": "deepseek", "baseUrl": "https://api.deepseek.com", "modelName": "deepseek-chat", "apiKey": "sk-..." }
-```
-
-- `preset`: `deepseek` | `openai` | `local` | `custom` (missing or null = `custom`). The server does not copy URL or model from the
-  preset; the UI fills them in.
-- `baseUrl`: absolute `http` or `https`; local and private addresses are allowed (for example `http://127.0.0.1:11434/v1`). It is
-  stored with a trailing slash; the call goes to `<baseUrl>chat/completions`.
-- `apiKey`: **missing or `null` keeps** the stored key (only while scheme, host and port of `baseUrl` stay the same; a new host
-  without a new key drops the stored key, `hasKey` becomes `false`), **`""` removes** it, any other value replaces it. Stored encrypted (Data
-  Protection, key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`). Max 1000 characters.
-- Errors: `unknownPreset`, `invalidBaseUrl`, `invalidModelName` (400). The body is limited to 16 KB.
-
-`DELETE api/settings/llm` → `200`, body = the not-configured shape. Model orders then answer `noModel`.
-
-`POST api/settings/llm/test` (no body) → `200` `{ "ok": true, "error": null }` or `{ "ok": false, "error": "<failure kind>" }`
-(kinds as above), after at most 30 s. `409 noModel` when nothing is configured. One tiny call (16 output tokens).
+Endpoint rule of the library: `https` anywhere; plain `http` to this computer; plain `http` to another computer (own network) only
+without a key (`400` otherwise). Keys are encrypted with Pennino's Data Protection registration (application name `Klacks.Pennino`,
+key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`, purpose `Klacks.Pennino.Secrets.v1`, the same as before the switch). At the first
+start without any provider the library seeds its seven presets (disabled, without key). A writing call has its own 120-s deadline.
 
 ## External AI tools (MCP)
 

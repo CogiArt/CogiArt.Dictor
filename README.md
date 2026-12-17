@@ -24,7 +24,7 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 - **Anhänge** (PDF, Word, Text) als Material für den Entwurf.
 - **Diktat:** Das Mikrofon in der Eingabeleiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern
   und schickst ihn selbst ab; Pennino schreibt nie einfach mit. Die Erkennung macht Klacks.Stt auf deinem PC oder in deinem Netz,
-  oder ein Cloud-Modell (OpenAI, Mistral oder Groq), wenn dein Sprachmodell bei einem dieser Anbieter liegt.
+  oder ein Cloud-Modell (OpenAI, Mistral oder Groq), wenn dieser Anbieter unter «KI-Modelle» einen Schlüssel hat.
 - **Noch nicht:** PowerPoint, Mail-Entwürfe.
 
 ## Was Pennino nie tut
@@ -51,10 +51,14 @@ auf diesem Computer läuft. Einrichtung: [`docs/mcp-setup.md`](docs/mcp-setup.md
 
 ## Was an das Sprachmodell geht
 
-Dein Auftrag geht im Klartext an das Sprachmodell, das du in den Einstellungen gewählt hast (zum Beispiel DeepSeek oder OpenAI).
-Später kommen auch der Text deiner Anhänge und deine Rückfragen dazu. Wählst du ein lokales Modell (zum Beispiel Ollama auf deinem PC),
-bleibt alles bei dir. Eine Pseudonymisierung gibt es noch nicht. Der Schlüssel des Anbieters wird verschlüsselt gespeichert und nie
-zurückgegeben. Ohne Sprachmodell übernimmt Pennino deinen Text wörtlich.
+Texte gehen nur an einen KI-Anbieter, wenn Pennino schreibt oder ein Diktat korrigiert. Die Einstellungen unter «KI-Modelle»
+(Anbieter, Modelle, Modell je Aufgabe, Protokoll des Abgleichs) kommen aus Klacks.Common, wie in Distill. Beim Schreiben geht dein
+Auftrag samt bisherigen Rückfragen, letztem Entwurf und dem Text deiner Anhänge an das Modell der Aufgabe «Dokumente schreiben» (sonst
+an das Standardmodell). Beim Diktieren geht der erkannte Text nur an das Modell, das du für «Diktat korrigieren» wählst; ohne gewähltes
+Modell wird nicht korrigiert, das Standardmodell springt nie ein. Wählst du ein lokales Modell (zum Beispiel Ollama auf deinem PC),
+bleibt alles bei dir; ein Modell ohne Schlüssel in deinem Netz geht auch. Eine Pseudonymisierung gibt es nicht. Schlüssel werden
+verschlüsselt gespeichert, nie zurückgegeben und über unverschlüsseltes `http` nur an diesen Computer geschickt. Ohne Modell übernimmt
+Pennino deinen Text wörtlich.
 
 ## Stand (Dezember 2026)
 
@@ -64,7 +68,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 |---|---|
 | Server (.NET 10) mit Weboberfläche (Angular) | läuft lokal auf `http://127.0.0.1:5090` |
 | Word-Entwürfe mit Vorschau, Überarbeiten, Verwerfen, Freigabe an Prüfsumme, Ablage | fertig, im Browser durchgetestet |
-| Sprachmodell (DeepSeek, OpenAI, lokal) | angebunden, echter Aufruf erfolgreich |
+| KI-Modelle (Bereich aus Klacks.Common: Anbieter, Modelle, Modell je Aufgabe) | angebunden, echter Aufruf erfolgreich |
 | Desktop-Hülle (Tauri): schwebender Kreis und Textfenster | erste Version, läuft unter Windows |
 | Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | läuft |
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
@@ -90,7 +94,8 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word und Excel (die Vorschau
   Fremdprozess, keine anonymen Schnittstellen ausser der Anmeldung).
 - `common/Klacks.Common`: gemeinsamer Baustein der Klacks-Apps (Git-Submodul, öffentlich: github.com/HeribertG/Klacks.Common, fest auf
   einen geprüften Stand gesetzt). Pennino übernimmt daraus Farbschema und Sprache der Oberfläche samt Karte in den
-  Einstellungen, die gemeinsamen Stile, die Spracheingabe (Diktat, Namensliste, Mikrofontest) und die Sprachausgabe (Stimme). Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
+  Einstellungen, die gemeinsamen Stile, die KI-Modelle (Anbieter, Modelle, Modell je Aufgabe, Abgleich), die Spracheingabe (Diktat, Namensliste,
+  Mikrofontest) und die Sprachausgabe (Stimme). Der Baustein wird in Server und Oberfläche mitgebaut, nie als Paket geladen.
 - `docs/`: Entwurf, Pläne, Entscheide, Schnittstellenbeschreibung (`docs/api.md`) und Übergabe (`docs/HANDOFF.md`).
 
 ## Starten (Entwicklung, Windows)
@@ -120,7 +125,8 @@ Dann:
 1. `pwsh -File scripts\start-pennino.ps1`: baut die Oberfläche, falls sie fehlt, startet den Server und wartet, bis er antwortet.
 2. Im Browser `http://127.0.0.1:5090` öffnen. Beim ersten Mal legst du ein Passwort fest (mindestens 12 Zeichen). Eine E-Mail zum
    Zurücksetzen gibt es nicht.
-3. Unter «Einstellungen» ein Sprachmodell eintragen (oder ohne Modell arbeiten: dann wird dein Text wörtlich übernommen).
+3. Unter «Einstellungen» → «KI-Modelle» einen Anbieter mit Schlüssel einschalten und ein Modell als Standard wählen (oder ohne
+   Modell arbeiten: dann wird dein Text wörtlich übernommen).
 4. Für den schwebenden Kreis: `pwsh -File scripts\start-shell.ps1`. Beenden über das Symbol im Infobereich der Taskleiste.
 5. Anhalten mit `pwsh -File scripts\stop-pennino.ps1`.
 
@@ -131,9 +137,10 @@ Diktat einrichten (Abschnitt `Speech` in `Klacks.Pennino.Api/appsettings.json`, 
   `Speech__LocalSttUrl=`), läuft Pennino ohne lokalen Sprachdienst: nur Cloud-Modelle, keine Stimme.
 - Stimme: Klacks.Stt liest auf Wunsch Penninos neue Rückfragen im Antwortfenster vor (Einstellungen → «Sprache» →
   «Sprachausgabe»); Entwürfe und Dokumente nie. Der Text geht nur an diesen Klacks.Stt.
-- Ohne Klacks.Stt: In den Einstellungen unter «Sprache» ein Cloud-Modell wählen. Das geht nur, wenn das Sprachmodell unter
-  «Sprachmodell» bei OpenAI, Mistral oder Groq liegt (dessen Schlüssel wird mitbenutzt); mit DeepSeek gibt es keine Cloud-Erkennung.
-- Die KI-Korrektur des erkannten Texts nutzt das eingestellte Sprachmodell; ohne Modell bleibt der Text unkorrigiert.
+- Ohne Klacks.Stt: In den Einstellungen unter «Sprache» ein Cloud-Modell wählen. Das geht nur, wenn unter «KI-Modelle» der Anbieter
+  OpenAI, Mistral oder Groq einen Schlüssel hat (dieser wird mitbenutzt); DeepSeek bietet keine Erkennung.
+- Die KI-Korrektur des erkannten Texts nutzt nur das Modell der Aufgabe «Diktat korrigieren»; ohne gewähltes Modell bleibt der Text
+  unkorrigiert.
 - In der Hülle gibt Pennino nur das Mikrofon frei, keine anderen Rechte. Hat Windows Desktop-Apps das Mikrofon gesperrt, öffnet
   «Einstellungen» → «Sprache» → «Diktieren in Pennino» die passende Windows-Seite.
 

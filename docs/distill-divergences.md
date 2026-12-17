@@ -83,6 +83,15 @@ Not taken over: Distill's `UserSecretsId`, and every package except EF Core and 
 
 ## API: LLM provider closure (Task 6)
 
+**Replaced on 2026-12-17 by the LLM area of Klacks.Common** (submodule `4100ea4`, migration `LlmArea`). Every file of this section
+below `Domain/`, `Application/` and `Infrastructure/Llm/Providers/` is deleted, so are `LlmProviderFactory`, `LlmSettingsRepository`,
+`ILlmSettingsRepository`, `ISecretProtector`/`DataProtectionSecretProtector`, `LlmSetting`, `LlmSettingLimits`, `LlmPresets`,
+`LlmBaseUrl`, `LlmSettingsResponses`, the settings commands, query, handlers, `LlmSettingsController` and the UI model settings
+form. Kept from Task 6: `LlmFailureKind` (without `KeyUnreadable`), `ModelNotConfiguredException`, `ModelCallFailedException`. New:
+`PenninoLlmTasks`, `PenninoLlmSettings`, `LlmFailureKinds` (library error text → kind) and `LlmEndpointSetup`. The table below is
+history.
+
+
 Pennino needs one non-streaming chat/completions call without tools. The closure was therefore cut hard. Distill's provider files
 lived below `Infrastructure/Services/Assistant/Providers/`; in Pennino they live below `Infrastructure/Llm/Providers/`, because
 `OutboundHttpGuardTests` allows HTTP clients only below `Infrastructure/Llm/`.
