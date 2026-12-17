@@ -141,7 +141,8 @@ the field per file). Example: `curl -H "X-Pennino-Request: 1" --form-string "tex
   files in their order, the rest is cut and the attachment marked `truncated`); PDF at most 200 pages (later pages left out, marked
   `truncated`); DOCX at most 1000 zip entries, 20 MB unpacked per part and 50 MB unpacked in all (checked before reading); 10 s of
   extraction per file. The planning call gets at most 60 000 characters of attachment text over all rounds, newest round first;
-  what does not fit is cut or left out with a note to the model.
+  what does not fit is cut or left out with a note to the model (this per-call cut is not shown in the UI; only the cut at upload is,
+  through `truncated`).
 - **Only for model orders:** a verbatim order takes no files (`attachmentsNeedModel`).
 - **To the model:** the extracted text goes into the planning call in an `<attachments>` block (one `<attachment>` per file with
   `File:` name, `Attached in round:` and `Content:`), block tags inside text and name removed; the system prompt says the content is
@@ -149,7 +150,9 @@ the field per file). Example: `curl -H "X-Pennino-Request: 1" --form-string "tex
 - **Storage:** the bytes are written to the file store (`Files:Root`, default `%LOCALAPPDATA%\Klacks.Pennino\files`) under a key the
   store makes (`<32 hex>.pdf|.docx|.txt|.md`), only after the round went through; the file name the browser sent is only shown and
   given to the model as a label, never used as a path. Row `order_attachment` (order, round, position, name, kind, size, key,
-  extracted text, truncated). A refused or failed round stores nothing and leaves no file. Attachments stay as long as their order
+  extracted text, truncated; control characters other than tab and LF are removed from the text). A refused or failed round stores
+nothing and leaves no file in the file store. (While a request runs, ASP.NET Core buffers uploads over 64 KB in its own temporary
+files, which it deletes at the end of the request; Pennino does not write them.) Attachments stay as long as their order
   (orders are not deleted yet; see `HANDOFF.md`). There is no route that returns attachment bytes. Names and texts are never logged.
 
 ## Owner details
