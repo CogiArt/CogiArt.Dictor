@@ -7,6 +7,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { LANGUAGE_DISPLAY_NAMES } from '@klacks/common/core';
 import { finalize } from 'rxjs';
 import { ProfileService } from '../../../application/settings/profile.service';
 import { apiErrorKey } from '../../../application/shared/api-error.helper';
@@ -16,7 +17,6 @@ import {
   PROFILE_PLACE_MAX_LENGTH,
 } from '../../../domain/constants/document-languages.constants';
 import { FIELD_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
-import { LANGUAGE_DISPLAY_NAMES } from '../../../domain/constants/ui-languages.constants';
 import { Profile } from '../../../domain/models/settings/profile.interface';
 import { ToastService } from '../../toast/toast.service';
 

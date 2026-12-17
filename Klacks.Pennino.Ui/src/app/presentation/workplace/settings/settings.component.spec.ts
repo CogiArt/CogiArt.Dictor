@@ -1,0 +1,78 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { importProvidersFrom } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { kcTranslateLoader, KcNotifier, provideKlacksCommon } from '@klacks/common/core';
+import { THEME_OPTIONS } from '@klacks/common/theme';
+import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
+import { PENNINO_APP_NAME, PENNINO_STORAGE_PREFIX } from '../../../domain/constants/klacks-common.constants';
+import { CORE_LANGUAGES } from '../../../domain/constants/ui-languages.constants';
+import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
+import { SettingsComponent } from './settings.component';
+
+const RAW_KEY = /\b(?:profile|theme|settings)\.[a-z-]+(?:\.[a-z-]+)?\b/;
+
+describe('SettingsComponent appearance', () => {
+  let fixture: ComponentFixture<SettingsComponent>;
+  const notifier: KcNotifier = { error: vi.fn() };
+
+  const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const text = (selector: string): string => element().querySelector(selector)?.textContent?.trim() ?? '';
+
+  const render = async (language: string): Promise<void> => {
+    await firstValueFrom(TestBed.inject(TranslateService).use(language));
+    fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [SettingsComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideKlacksCommon({
+          storagePrefix: PENNINO_STORAGE_PREFIX,
+          appName: PENNINO_APP_NAME,
+          supportedLanguages: CORE_LANGUAGES,
+          notifier,
+        }),
+        importProvidersFrom(
+          TranslateModule.forRoot({
+            loader: { provide: TranslateLoader, useFactory: () => kcTranslateLoader(new BundledTranslateLoader()) },
+          }),
+        ),
+      ],
+    });
+  });
+
+  it('shows the appearance card of Klacks.Common in its tile with Pennino\'s language hint', async () => {
+    await render('de');
+
+    expect(element().querySelector('.appearance-tile kc-appearance-card#settings-appearance-card')).not.toBeNull();
+    expect(text('#kc-appearance-header')).toBe('Persönliche Einstellungen');
+    expect(text('#kc-appearance-language-hint')).toContain('Pennino');
+    expect(element().querySelector('#settings-language')).toBeNull();
+    expect(element().querySelector('#settings-theme')).toBeNull();
+  });
+
+  it('offers the eight themes and only German and English', async () => {
+    await render('en');
+
+    expect(element().querySelectorAll('#kc-appearance-theme-select option')).toHaveLength(THEME_OPTIONS.length);
+    const languages = [...element().querySelectorAll<HTMLOptionElement>('#kc-appearance-language-select option')].map(
+      (option) => option.value,
+    );
+    expect(languages).toEqual([...CORE_LANGUAGES]);
+  });
+
+  it.each([['de'], ['en']])('shows no raw key of the card in %s', async (language) => {
+    await render(language);
+
+    expect(text('#settings-appearance-card')).not.toMatch(RAW_KEY);
+  });
+});

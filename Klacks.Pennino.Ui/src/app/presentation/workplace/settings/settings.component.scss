@@ -14,3 +14,12 @@
   gap: var(--spaceMd);
   margin-top: var(--spaceLg);
 }
+
+.appearance-tile {
+  width: min(400px, 100%);
+  margin-bottom: var(--space3xl);
+  border-inline-end: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
+  background-color: var(--backgroundColorCard);
+}

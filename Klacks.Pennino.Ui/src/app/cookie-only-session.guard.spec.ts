@@ -2,20 +2,25 @@
 
 /**
  * Guard for the cookie-only session: the session lives in the HttpOnly cookie of the API. Production code never sets an
- * Authorization header, never names a token, never touches sessionStorage, IndexedDB or document.cookie, and uses localStorage
- * only in the preference store, whose two keys are the language and the theme.
+ * Authorization header, never names a token, never touches sessionStorage, IndexedDB or document.cookie, and never uses localStorage.
+ * The one browser store is the preference store of Klacks.Common (compiled into Pennino from the submodule, scanned here too): its two
+ * keys are the theme and the language, under Pennino's prefix (pennino.theme, pennino.language).
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { StorageKeys } from './domain/constants/storage-keys.constants';
+import { PENNINO_STORAGE_PREFIX } from './domain/constants/klacks-common.constants';
 import { BUILD_OUTPUT_FOLDERS, collectFiles } from './testing/source-files.testing';
 
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const KNOWN_FILE = 'src/app/app.config.ts';
-const PREFERENCE_STORE = 'src/app/infrastructure/storage/preference-storage.service.ts';
+const COMMON_UI_SOURCES = '../common/Klacks.Common/Klacks.Common.Ui/src';
+const PREFERENCE_STORE = `${COMMON_UI_SOURCES}/core/preference-storage.service.ts`;
+const STORAGE_KEY_TYPE = `${COMMON_UI_SOURCES}/core/kc-storage-key.type.ts`;
+const STORAGE_KEY_UNION = /=\s*([^;]+);/;
 const ALLOWED_STORAGE_KEYS: readonly string[] = ['pennino.language', 'pennino.theme'];
+const COMMON_FOLDERS_SKIPPED: readonly string[] = [...BUILD_OUTPUT_FOLDERS, 'test-host', 'testing', 'guards'];
 
 const FORBIDDEN: readonly { name: string; pattern: RegExp }[] = [
   { name: 'Authorization header', pattern: /['"`]Authorization['"`]\s*[:,)]|\bAuthorization\s*:/ },
@@ -37,7 +42,10 @@ function findForbidden(source: string): string[] {
 }
 
 describe('cookie-only session', () => {
-  const files = collectFiles(join(UI_ROOT, 'src'), isProductionTypeScript, BUILD_OUTPUT_FOLDERS).map((file) => ({
+  const files = [
+    ...collectFiles(join(UI_ROOT, 'src'), isProductionTypeScript, BUILD_OUTPUT_FOLDERS),
+    ...collectFiles(join(UI_ROOT, COMMON_UI_SOURCES), isProductionTypeScript, COMMON_FOLDERS_SKIPPED),
+  ].map((file) => ({
     path: toPosix(relative(UI_ROOT, file)),
     source: readFileSync(file, 'utf8'),
   }));
@@ -59,8 +67,9 @@ describe('cookie-only session', () => {
     });
   });
 
-  it('scans the app', () => {
+  it('scans the app and the Klacks.Common sources', () => {
     expect(files.map((file) => file.path)).toContain(KNOWN_FILE);
+    expect(files.map((file) => file.path)).toContain(PREFERENCE_STORE);
   });
 
   it('never sets an Authorization header, names a token or touches other browser storage', () => {
@@ -71,14 +80,17 @@ describe('cookie-only session', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('uses localStorage only in the preference store', () => {
+  it('uses localStorage only in the preference store of Klacks.Common', () => {
     const offenders = files
       .filter((file) => file.path !== PREFERENCE_STORE && LOCAL_STORAGE.test(file.source))
       .map((file) => file.path);
     expect(offenders).toEqual([]);
   });
 
-  it('stores only the language and the theme', () => {
-    expect(Object.values(StorageKeys).sort()).toEqual([...ALLOWED_STORAGE_KEYS].sort());
+  it('stores only the language and the theme, under the pennino. prefix', () => {
+    const union = readFileSync(join(UI_ROOT, STORAGE_KEY_TYPE), 'utf8').match(STORAGE_KEY_UNION)?.[1] ?? '';
+    const keys = union.split('|').map((part) => `${PENNINO_STORAGE_PREFIX}${part.trim().replace(/['"]/g, '')}`);
+
+    expect(keys.sort()).toEqual([...ALLOWED_STORAGE_KEYS].sort());
   });
 });

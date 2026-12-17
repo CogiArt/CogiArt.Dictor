@@ -98,24 +98,6 @@
   </div>
 </section>
 
-<section class="page-card" aria-labelledby="settings-look-title">
-  <h2 class="page-card-title" id="settings-look-title">{{ 'settings.look-title' | translate }}</h2>
-  <div class="field-grid">
-    <div>
-      <label class="form-label" for="settings-language">{{ 'language.label' | translate }}</label>
-      <select id="settings-language" class="form-select" [ngModel]="languageService.language()" (ngModelChange)="setLanguage($event)">
-        @for (language of languages; track language) {
-          <option [value]="language">{{ languageNames[language] }}</option>
-        }
-      </select>
-    </div>
-    <div>
-      <label class="form-label" for="settings-theme">{{ 'theme.label' | translate }}</label>
-      <select id="settings-theme" class="form-select" [ngModel]="themeService.theme()" (ngModelChange)="setTheme($event)">
-        @for (option of themes; track option.value) {
-          <option [value]="option.value">{{ option.labelKey | translate }}</option>
-        }
-      </select>
-    </div>
-  </div>
-</section>
+<div class="appearance-tile">
+  <kc-appearance-card id="settings-appearance-card" />
+</div>

@@ -2,34 +2,54 @@
 
 /**
  * Composition root of the Pennino web UI: router (route parameters as component inputs), HTTP client with its two interceptors
- * (the request-guard header is added before the 401 check sees the request), translations from the static language files (only
- * the chosen language, with the build key of src/build-info.ts) and the start of the theme and language preferences. The first
- * page waits until the language file is loaded.
+ * (the request-guard header is added before the 401 check sees the request), Klacks.Common (theme and UI language, de/en, browser
+ * copies under the prefix pennino., errors as toasts), translations (the library texts merged with Pennino's static language file of
+ * the chosen language, Pennino's texts win) and the start of theme and language. The first page waits until the language file is
+ * loaded; the server's values are loaded once the session is signed in.
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
+import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
+import { PreferenceSyncService } from '@klacks/common/appearance';
+import { kcTranslateLoader, provideKlacksCommon } from '@klacks/common/core';
+import { LanguageService } from '@klacks/common/language';
+import { ThemeService } from '@klacks/common/theme';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
-import { LanguageService } from './application/preferences/language.service';
-import { ThemeService } from './application/preferences/theme.service';
+import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
+import { PENNINO_APP_NAME, PENNINO_STORAGE_PREFIX } from './domain/constants/klacks-common.constants';
+import { CORE_LANGUAGES } from './domain/constants/ui-languages.constants';
 import { penninoRequestInterceptor } from './infrastructure/http/pennino-request.interceptor';
 import { PenninoTranslateLoader } from './infrastructure/i18n/pennino-translate-loader';
+import { ToastKcNotifier } from './presentation/toast/toast-kc-notifier';
+import { ToastService } from './presentation/toast/toast.service';
 
-const createTranslateLoader = (http: HttpClient): TranslateLoader => new PenninoTranslateLoader(http, BUILD_INFO_VALUE.buildKey);
+const notifier = new ToastKcNotifier();
+
+const createTranslateLoader = (): TranslateLoader =>
+  kcTranslateLoader(new PenninoTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey));
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([penninoRequestInterceptor, sessionExpiredInterceptor])),
+    provideKlacksCommon({
+      storagePrefix: PENNINO_STORAGE_PREFIX,
+      appName: PENNINO_APP_NAME,
+      supportedLanguages: CORE_LANGUAGES,
+      notifier,
+    }),
     importProvidersFrom(
       TranslateModule.forRoot({
-        loader: { provide: TranslateLoader, useFactory: createTranslateLoader, deps: [HttpClient] },
+        loader: { provide: TranslateLoader, useFactory: createTranslateLoader },
       }),
     ),
     provideAppInitializer(() => {
+      notifier.bind(inject(ToastService), inject(TranslateService));
+      inject(PreferenceSyncService).failures.subscribe((textKey) => notifier.error(textKey));
+      loadPreferencesOnSignIn();
       inject(ThemeService).start();
       return inject(LanguageService).start();
     }),

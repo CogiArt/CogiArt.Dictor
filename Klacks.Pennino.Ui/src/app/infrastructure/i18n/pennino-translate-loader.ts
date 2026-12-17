@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Translation loader of ngx-translate: it fetches only the file of the chosen language
+ * Pennino's own translation loader (Klacks.Common's kcTranslateLoader merges its result over the library texts): it fetches only the file of the chosen language
  * from the static assets (assets/i18n/<lang>.json); a language outside the core set gets German. The address carries the
  * build key (?v=<buildKey>), so once the build key changes a browser never reuses the file of an older build. A file
  * that cannot be loaded is reported with a console warning and gives an empty catalogue (the texts then show their keys)

@@ -2,28 +2,25 @@
 
 /**
  * Settings: the owner's own details (section "My details"), then the language model (preset DeepSeek, OpenAI, local or custom; base URL, model name and the API key, which is never shown
- * again: the field stays empty and "key saved" tells that one is stored), its test call and its deletion, then the UI language and
- * the colour theme. Saving with an empty key field keeps the stored key while scheme, host and port stay the same; the page warns
+ * again: the field stays empty and "key saved" tells that one is stored), its test call and its deletion, then the colour theme and
+ * the UI language. Saving with an empty key field keeps the stored key while scheme, host and port stay the same; the page warns
  * when the host changes without a new key (the API then drops the key), and when the base URL is plain http to another computer
  * (the key and the texts would go unencrypted through the network; allowed, because a model in the own network is wanted). Removing the key sends an empty key.
+ * Theme and UI language are the appearance card of Klacks.Common (the tile of Distill): eight themes, German and English, stored on the
+ * server.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { AppearanceCardComponent } from '@klacks/common/appearance';
 import { finalize, Observable } from 'rxjs';
-import { LanguageService } from '../../../application/preferences/language.service';
-import { ThemeService } from '../../../application/preferences/theme.service';
 import { LlmSettingsService } from '../../../application/settings/llm-settings.service';
 import { apiErrorKey, modelFailureKey } from '../../../application/shared/api-error.helper';
 import { CUSTOM_PRESET_KEY, CUSTOM_PRESET_LABEL_KEY } from '../../../domain/constants/llm-presets.constants';
 import { API_KEY_MAX_LENGTH, FIELD_MAX_LENGTH, MODEL_NAME_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
-import { THEME_OPTIONS } from '../../../domain/constants/theme-options.constants';
-import { CORE_LANGUAGES, LANGUAGE_DISPLAY_NAMES } from '../../../domain/constants/ui-languages.constants';
 import { sendsKeyInClearText } from '../../../domain/helpers/clear-text-model-url.helper';
 import { sameOrigin } from '../../../domain/helpers/same-origin-host.helper';
-import { ThemeMode } from '../../../domain/models/preferences/theme-mode.type';
-import { UiLanguage } from '../../../domain/models/preferences/ui-language.type';
 import { LlmSettings } from '../../../domain/models/settings/llm-settings.interface';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
@@ -38,7 +35,7 @@ const TEST_OK_KEY = 'settings.test-ok';
 
 @Component({
   selector: 'app-settings',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, NoAutofillDirective, ProfileSettingsComponent],
+  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, NoAutofillDirective, ProfileSettingsComponent, AppearanceCardComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,8 +44,6 @@ export class SettingsComponent implements OnInit {
   private readonly llm = inject(LlmSettingsService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
-  protected readonly languageService = inject(LanguageService);
-  protected readonly themeService = inject(ThemeService);
 
   readonly icons = COMMAND_ICONS;
   readonly customPresetKey = CUSTOM_PRESET_KEY;
@@ -56,9 +51,6 @@ export class SettingsComponent implements OnInit {
   readonly urlMaxLength = FIELD_MAX_LENGTH;
   readonly modelMaxLength = MODEL_NAME_MAX_LENGTH;
   readonly keyMaxLength = API_KEY_MAX_LENGTH;
-  readonly languages = CORE_LANGUAGES;
-  readonly languageNames = LANGUAGE_DISPLAY_NAMES;
-  readonly themes = THEME_OPTIONS;
 
   readonly settings = signal<LlmSettings | null>(null);
   readonly preset = signal(CUSTOM_PRESET_KEY);
@@ -126,14 +118,6 @@ export class SettingsComponent implements OnInit {
         next: (result) => this.testResultKey.set(result.ok ? TEST_OK_KEY : modelFailureKey(result.error)),
         error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
       });
-  }
-
-  setLanguage(language: UiLanguage): void {
-    this.languageService.setLanguage(language);
-  }
-
-  setTheme(theme: ThemeMode): void {
-    this.themeService.setTheme(theme);
   }
 
   private send(action: Observable<LlmSettings>, doneKey: string): void {
