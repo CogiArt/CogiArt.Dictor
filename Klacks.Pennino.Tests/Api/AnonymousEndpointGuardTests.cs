@@ -29,6 +29,7 @@ public partial class AnonymousEndpointGuardTests
         "POST api/session/setup",
         "POST api/session/login",
         "POST api/session/logout",
+        "GET api/instance/ping",
         "GET {*path:nonfile}",
         "HEAD {*path:nonfile}",
     ];

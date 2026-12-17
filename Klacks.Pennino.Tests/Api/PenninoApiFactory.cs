@@ -22,7 +22,7 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// Starts the real application in memory against the test database, with a temporary key ring and a binding URL on a dynamic
 /// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>), and a temporary file store
-/// folder that is deleted with the factory (unless the settings name another one).
+/// folder, an instance secret file and an upload buffer folder that are deleted with the factory (unless the settings name others).
 /// </summary>
 /// <param name="uiRootPath">Optional folder with a built UI; without it the UI root is a folder that does not exist</param>
 /// <param name="settings">Further configuration values, applied after the defaults</param>
@@ -45,8 +45,11 @@ internal sealed class PenninoApiFactory(
 
     private readonly string _keyRingPath = Path.Combine(Path.GetTempPath(), $"pennino-api-tests-{Guid.NewGuid():N}");
     private readonly string _filesRoot = Path.Combine(Path.GetTempPath(), $"pennino-api-files-{Guid.NewGuid():N}");
+    private readonly string _uploadTemp = Path.Combine(Path.GetTempPath(), $"pennino-api-upload-{Guid.NewGuid():N}");
 
     internal string FilesRoot => _filesRoot;
+
+    internal string InstanceSecretPath => Path.Combine(_keyRingPath, "instance-secret");
 
     internal HttpClient CreateGuardedClient(bool allowAutoRedirect = true)
     {
@@ -82,6 +85,8 @@ internal sealed class PenninoApiFactory(
         builder.UseSetting(DataProtectionSetup.KeyRingPathKey, _keyRingPath);
         builder.UseSetting(UiHosting.RootPathKey, uiRootPath ?? Path.Combine(Path.GetTempPath(), $"pennino-no-ui-{Guid.NewGuid():N}"));
         builder.UseSetting(FileStoreSettings.RootKey, _filesRoot);
+        builder.UseSetting(InstanceSecret.PathKey, InstanceSecretPath);
+        builder.UseSetting(UploadTempSetup.PathKey, _uploadTemp);
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
@@ -104,7 +109,7 @@ internal sealed class PenninoApiFactory(
             return;
         }
 
-        foreach (var folder in new[] { _keyRingPath, _filesRoot }.Where(Directory.Exists))
+        foreach (var folder in new[] { _keyRingPath, _filesRoot, _uploadTemp }.Where(Directory.Exists))
         {
             Directory.Delete(folder, recursive: true);
         }

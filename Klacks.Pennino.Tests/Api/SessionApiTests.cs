@@ -97,6 +97,24 @@ public class SessionApiTests
     }
 
     [Test]
+    public async Task After_five_wrong_passwords_the_sign_in_is_braked_even_for_the_right_one()
+    {
+        await SetUpOwnerAsync();
+        using var client = _factory.CreateGuardedClient();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            (await client.PostAsJsonAsync(LoginPath, new { password = "this-is-not-the-password" })).StatusCode
+                .ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        var braked = await client.PostAsJsonAsync(LoginPath, new { password = PenninoApiFactory.TestOwnerPassword });
+
+        braked.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        braked.Headers.RetryAfter!.Delta.ShouldBe(TimeSpan.FromSeconds(1));
+        braked.Headers.Contains(SetCookieHeader).ShouldBeFalse();
+    }
+
+    [Test]
     public async Task A_login_before_the_setup_is_409()
     {
         using var client = _factory.CreateGuardedClient();

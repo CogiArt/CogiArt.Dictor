@@ -7,4 +7,5 @@ public enum OwnerLoginResult
     SignedIn = 0,
     WrongPassword = 1,
     SetupRequired = 2,
+    Braked = 3,
 }

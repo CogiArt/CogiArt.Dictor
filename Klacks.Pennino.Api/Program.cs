@@ -2,6 +2,7 @@
 
 using System.Text.Json.Serialization;
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Infrastructure.Documents;
 using Klacks.Pennino.Api.Infrastructure.Llm;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
@@ -15,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
+UploadTempSetup.Prepare(builder.Configuration);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -26,6 +28,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddPenninoRequestErrorHandling();
 builder.Services.AddMediator(typeof(Program).Assembly);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<InstanceSecret>();
+builder.Services.AddSingleton<LoginBrake>();
 
 builder.Services.AddPenninoDatabase(builder.Configuration);
 builder.Services.AddPenninoDataProtection(builder.Configuration);
@@ -44,6 +48,11 @@ if (!EF.IsDesignTime)
 {
     await using var startupScope = app.Services.CreateAsyncScope();
     await startupScope.ServiceProvider.GetRequiredService<PenninoDbContext>().Database.MigrateAsync();
+}
+
+if (!EF.IsDesignTime)
+{
+    app.Services.GetRequiredService<InstanceSecret>().Publish();
 }
 
 var uiFiles = app.FindUiFiles();
