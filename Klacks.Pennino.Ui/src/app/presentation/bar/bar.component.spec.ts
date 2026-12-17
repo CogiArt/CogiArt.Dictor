@@ -98,6 +98,18 @@ describe('BarComponent', () => {
     expect(document.documentElement.classList.contains('pennino-bar-page')).toBe(false);
   });
 
+  it('takes a file dropped anywhere on the bar, also on the grip', async () => {
+    await create();
+    const event = new Event('drop', { bubbles: true, cancelable: true }) as DragEvent;
+    Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files: [new File(['x'], 'alt.pdf')] } });
+
+    query('#bar-grip')?.dispatchEvent(event);
+    fixture.detectChanges();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.files().map((file) => file.name)).toEqual(['alt.pdf']);
+  });
+
   it('posts the first text as a new order and tells the shell to show the answer window', async () => {
     posting.post.mockReturnValue(of(questionTurn));
     await create();

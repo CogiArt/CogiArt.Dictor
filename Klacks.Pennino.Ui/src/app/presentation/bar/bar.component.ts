@@ -4,7 +4,7 @@
  * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
  * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the left chevron that folds the bar back into
  * the circle, the shared order input in its one-line layout (text, microphone not ready yet, paperclip with the number of attached
- * files, which can also be dropped onto the bar, send), and the
+ * files, which can also be dropped anywhere onto the bar, send), and the
  * speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
@@ -60,6 +60,8 @@ const PRIMARY_BUTTON = 0;
   host: {
     '(document:keydown)': 'onKeydown($event)',
     '(window:focus)': 'onFocus()',
+    '(dragover)': 'onDragOver($event)',
+    '(drop)': 'onDrop($event)',
   },
 })
 export class BarComponent implements OnInit {
@@ -162,6 +164,14 @@ export class BarComponent implements OnInit {
 
   retry(): void {
     this.checkSession();
+  }
+
+  onDragOver(event: DragEvent): void {
+    if (!event.defaultPrevented) this.input()?.onDragOver(event);
+  }
+
+  onDrop(event: DragEvent): void {
+    if (!event.defaultPrevented) this.input()?.onDrop(event);
   }
 
   onKeydown(event: KeyboardEvent): void {

@@ -6,7 +6,8 @@
  * format (shown when it is on or no model is set up, because then the text is always taken as written), the microphone (not ready
  * yet) and the paperclip. The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
  * model order (Pennino reads their text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX,
- * TXT, MD; 10 MB each; 5 at most) and a refusal is shown inline with the file name. The full layout lists them as chips (name, size,
+ * TXT, MD; 10 MB each; 5 at most) and a refusal is shown inline with the file name. Turning on "take the text exactly as written"
+ * removes attached files and says why. The full layout lists them as chips (name, size,
  * remove); the one-line bar shows only their number on the paperclip, the names in its tooltip and one command to remove them all. It
  * only emits the order; posting it is the job of the page.
  * @param layout - "full" (answer window) or "bar" (one line, no switch and no format choice, focused when it appears)
@@ -118,6 +119,14 @@ export class OrderInputComponent {
       templateKey: verbatim ? this.templateKey() : null,
       files: this.takesAttachments() ? this.files() : [],
     });
+  }
+
+  chooseVerbatim(chosen: boolean): void {
+    this.verbatimChosen.set(chosen);
+    if (chosen && this.files().length > 0) {
+      this.files.set([]);
+      this.attachError.set({ key: 'window.attach-needs-model', name: '' });
+    }
   }
 
   openPicker(): void {

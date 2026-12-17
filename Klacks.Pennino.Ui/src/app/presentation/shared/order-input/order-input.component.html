@@ -71,7 +71,7 @@
       @if (!revising()) {
         <div class="form-check order-input-switch">
           <input class="form-check-input" type="checkbox" id="order-input-verbatim" name="verbatim" [disabled]="busy() || !modelConfigured()"
-                 [ngModel]="verbatim()" (ngModelChange)="verbatimChosen.set($event)" />
+                 [ngModel]="verbatim()" (ngModelChange)="chooseVerbatim($event)" />
           <label class="form-check-label" for="order-input-verbatim">{{ 'window.verbatim' | translate }}</label>
         </div>
       }

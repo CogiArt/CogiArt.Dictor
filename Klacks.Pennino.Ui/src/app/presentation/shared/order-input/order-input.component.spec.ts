@@ -210,6 +210,17 @@ describe('OrderInputComponent', () => {
       expect(query('#order-input-attach-error')?.textContent).toContain('Attachments need a model');
     });
 
+    it('removes attached files and says why when the owner turns on taking the text as written', async () => {
+      await create(true);
+      pick(file('alt.pdf'));
+
+      query<HTMLInputElement>('#order-input-verbatim')?.click();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.files()).toEqual([]);
+      expect(query('#order-input-attach-error')?.textContent).toContain('Attachments need a model');
+    });
+
     it('in the bar shows the number of files on the paperclip and removes them all with one command', async () => {
       await create(true, 'bar');
       pick(file('a.pdf'), file('b.docx'));
