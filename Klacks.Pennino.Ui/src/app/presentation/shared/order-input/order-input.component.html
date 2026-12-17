@@ -4,8 +4,8 @@
   @if (bar()) {
     <label class="visually-hidden" for="order-input-line">{{ 'window.input-label' | translate }}</label>
     <input #field id="order-input-line" class="form-control order-input-line" type="text" name="text" autocomplete="off"
-           [class.order-input-uncorrected]="speech.uncorrected()"
-           [attr.title]="speech.uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
+           [class.order-input-uncorrected]="uncorrected()"
+           [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
            [maxlength]="textMaxLength" [disabled]="busy()" [placeholder]="placeholderKey() | translate"
            [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"
            [kcHoldToTalk]="holdToTalk()" (talkStart)="speech.talk()" (talkEnd)="speech.endTalk()" (talkCancel)="speech.cancel()"
@@ -13,7 +13,7 @@
     @if (speech.messageKey(); as key) {
       <span class="order-input-attach-error" id="order-input-speech-message" role="alert"
             [title]="key | translate: speech.messageParams()">{{ key | translate: speech.messageParams() }}</span>
-    } @else if (speech.uncorrected()) {
+    } @else if (uncorrected()) {
       <span class="order-input-uncorrected-hint" id="order-input-uncorrected" role="status"
             [title]="'speech.correction.' + speech.lastCorrection() | translate">{{ 'window.mic-uncorrected' | translate }}</span>
     }
@@ -48,11 +48,11 @@
     <label class="visually-hidden" for="order-input-text">{{ 'window.input-label' | translate }}</label>
     <textarea #field id="order-input-text" class="form-control order-input-text" name="text" rows="3" [maxlength]="textMaxLength"
               [disabled]="busy()" [placeholder]="placeholderKey() | translate"
-              [class.order-input-uncorrected]="speech.uncorrected()"
-              [attr.aria-describedby]="speech.uncorrected() ? 'order-input-uncorrected' : null"
+              [class.order-input-uncorrected]="uncorrected()"
+              [attr.aria-describedby]="uncorrected() ? 'order-input-uncorrected' : null"
               [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="onKeydown($event)"></textarea>
 
-    @if (speech.uncorrected()) {
+    @if (uncorrected()) {
       <p class="order-input-uncorrected-hint" id="order-input-uncorrected" role="status">
         {{ 'window.mic-uncorrected' | translate }}: {{ 'speech.correction.' + speech.lastCorrection() | translate }}
       </p>

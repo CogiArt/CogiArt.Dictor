@@ -11,6 +11,8 @@ import { ShellSignalService } from '../../application/shell/shell-signal.service
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { SessionState } from '../../domain/models/session/session-state.type';
+import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
+import { fakeAudioCapture } from '../../testing/fake-audio-capture.testing';
 import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { BarComponent } from './bar.component';
@@ -80,6 +82,7 @@ describe('BarComponent', () => {
       providers: [
         englishTranslation(),
         ...speechTesting(),
+        { provide: AudioCaptureService, useValue: fakeAudioCapture() },
         { provide: SessionService, useValue: session },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
@@ -232,6 +235,18 @@ describe('BarComponent', () => {
     query('#bar-close')?.click();
 
     expect(shell.close).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops a recording on Escape and folds only on the next Escape', async () => {
+    await create();
+    (query('#order-input-mic') as HTMLButtonElement | null)?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(shell.close).not.toHaveBeenCalled();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(shell.close).toHaveBeenCalledTimes(1);
   });
 
   it('asks to sign in without a session and opens the sign-in page through the shell', async () => {

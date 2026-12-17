@@ -1,10 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
 import { DocumentTemplate } from '../../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../../domain/models/orders/order-input.interface';
+import { fakeAudioCapture } from '../../../testing/fake-audio-capture.testing';
 import { FakeSpeechApi, UNREADY_SPEECH } from '../../../testing/fake-speech-api.testing';
 import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -20,19 +20,14 @@ const templateOf = (key: string, verbatimAllowed: boolean): DocumentTemplate => 
 
 const TEMPLATES = [templateOf('letter', true), templateOf('offer', false), templateOf('note', true), templateOf('markdown', true)];
 
-const SAMPLE_RATE = 16000;
-const ONE_SECOND_OF_TONE = new Float32Array(SAMPLE_RATE).fill(0.2);
+const TALK_KEY = ' ';
+const HELD_LONG_ENOUGH_MS = 350;
 
 describe('OrderInputComponent', () => {
   let fixture: ComponentFixture<OrderInputComponent>;
   let sent: OrderInput[];
   let speechApi: FakeSpeechApi;
-  const capture = {
-    muted: signal(false),
-    start: vi.fn(() => Promise.resolve('started')),
-    stop: vi.fn(() => ({ samples: ONE_SECOND_OF_TONE, sampleRate: SAMPLE_RATE })),
-    release: vi.fn(),
-  };
+  let capture: ReturnType<typeof fakeAudioCapture>;
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -59,18 +54,24 @@ describe('OrderInputComponent', () => {
     fixture.detectChanges();
   };
 
-  const dictate = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
-    query<HTMLButtonElement>('#order-input-mic')?.click();
-    await settle();
-    query<HTMLButtonElement>('#order-input-mic')?.click();
-    await settle();
+  const answer = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
     const request = speechApi.transcriptions.at(-1);
     request?.answer.next({ text, correction });
     request?.answer.complete();
     await settle();
   };
 
+  const dictate = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
+    query<HTMLButtonElement>('#order-input-mic')?.click();
+    await settle();
+    query<HTMLButtonElement>('#order-input-mic')?.click();
+    await settle();
+    await answer(text, correction);
+  };
+
   beforeEach(() => {
+    localStorage.clear();
+    capture = fakeAudioCapture();
     speechApi = new FakeSpeechApi();
     TestBed.configureTestingModule({
       imports: [OrderInputComponent],
@@ -177,10 +178,45 @@ describe('OrderInputComponent', () => {
       expect(speechApi.transcriptions).toEqual([]);
     });
 
-    it('talks while the space bar is held in the bar field only when the talk mode is on', async () => {
+    it('drops the uncorrected mark once the text was sent or the field emptied', async () => {
+      await create(true, 'bar');
+      await dictate('offerte an muster ag', 'uncorrected-timeout');
+
+      query<HTMLButtonElement>('#order-input-send')?.click();
+      fixture.detectChanges();
+      expect(sent.map((order) => order.text)).toEqual(['offerte an muster ag']);
+      expect(query('#order-input-uncorrected')).toBeNull();
+
+      type('');
+      type('typed by hand');
+      expect(query('#order-input-uncorrected')).toBeNull();
+    });
+
+    it('does not talk on the space bar while the talk mode is off', async () => {
       await create(true, 'bar');
 
       expect(fixture.componentInstance.holdToTalk()).toBe(false);
+      query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: TALK_KEY, bubbles: true }));
+      await settle();
+      expect(capture.start).not.toHaveBeenCalled();
+    });
+
+    it('talks while the space bar is held in the empty bar field when the talk mode is on', async () => {
+      localStorage.setItem('pennino.talk-mode', 'on');
+      await create(true, 'bar');
+      expect(fixture.componentInstance.holdToTalk()).toBe(true);
+
+      query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: TALK_KEY, bubbles: true }));
+      await settle();
+      expect(fixture.componentInstance.recording()).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: TALK_KEY }));
+      await settle();
+      await answer('Brief an die Gemeinde', 'corrected');
+
+      expect(speechApi.transcriptions).toHaveLength(1);
+      expect(fixture.componentInstance.text()).toBe('Brief an die Gemeinde');
+      expect(sent).toEqual([]);
     });
   });
 
