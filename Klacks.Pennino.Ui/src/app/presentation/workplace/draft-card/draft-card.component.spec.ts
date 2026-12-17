@@ -185,6 +185,28 @@ describe('DraftCardComponent', () => {
     expect(query('#draft-total')?.textContent?.trim()).toBe('CHF 3,600.00');
   });
 
+  it('shows no total for a note, even when the server sends one', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'note',
+      fields: { subject: 'Notiz', currency: 'CHF', total: 0, language: 'en' },
+    });
+    await create();
+
+    expect(query('#draft-total')).toBeNull();
+  });
+
+  it('shows no total for an offer whose total is null', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'offer',
+      fields: { subject: 'Offerte', total: null as unknown as number },
+    });
+    await create();
+
+    expect(query('#draft-total')).toBeNull();
+  });
+
   it('shows a Markdown draft as safe text blocks without a PDF preview', async () => {
     draft = draftOf({
       templateKey: 'markdown',

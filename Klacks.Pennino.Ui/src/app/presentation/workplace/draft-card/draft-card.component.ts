@@ -26,6 +26,7 @@ import { apiErrorKey, isRoundConflict } from '../../../application/shared/api-er
 import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
 import { ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
+import { OFFER_TEMPLATE_KEY } from '../../../domain/constants/template-keys.constants';
 import { formatMoney } from '../../../domain/helpers/money-format.helper';
 import { shortHash } from '../../../domain/helpers/short-hash.helper';
 import { Draft } from '../../../domain/models/orders/draft.interface';
@@ -85,8 +86,9 @@ export class DraftCardComponent {
     return key ? `templates.${key}.name` : null;
   });
   readonly total = computed(() => {
-    const fields = this.draft()?.fields;
-    if (fields?.total === undefined) return null;
+    const draft = this.draft();
+    const fields = draft?.fields;
+    if (draft?.templateKey !== OFFER_TEMPLATE_KEY || typeof fields?.total !== 'number') return null;
     return formatMoney(fields.total, fields.currency ?? '', fields.language ?? DEFAULT_DOCUMENT_LANGUAGE);
   });
   readonly awaitingRelease = computed(() => this.draft()?.state === 'AwaitingRelease');
