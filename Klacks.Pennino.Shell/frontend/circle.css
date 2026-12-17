@@ -7,6 +7,12 @@
   --opening-opacity: 0.6;
   --circle-size: 56px;
   --ring-width: 5px;
+  --badge-background: #3a3a3a;
+  --badge-background-hover: #1f1f1f;
+  --badge-glyph: #ffffff;
+  --badge-size: 20px;
+  --badge-offset: 2px;
+  --badge-glyph-size: 14px;
 }
 
 html,
@@ -21,6 +27,7 @@ body {
 }
 
 body {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -78,4 +85,43 @@ body {
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
+}
+
+.settings-badge {
+  position: absolute;
+  top: var(--badge-offset);
+  left: var(--badge-offset);
+  width: var(--badge-size);
+  height: var(--badge-size);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--badge-background);
+  color: var(--badge-glyph);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hovered .settings-badge {
+  display: flex;
+}
+
+.settings-badge:hover {
+  background: var(--badge-background-hover);
+}
+
+.badge-glyph {
+  width: var(--badge-glyph-size);
+  height: var(--badge-glyph-size);
+  pointer-events: none;
+}
+
+.gear-hub,
+.gear-rim {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

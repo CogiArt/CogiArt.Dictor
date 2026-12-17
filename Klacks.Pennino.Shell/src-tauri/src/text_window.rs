@@ -12,7 +12,7 @@ use crate::mic_permission;
 use crate::permission;
 use crate::shell_signal::{self, SHELL_MARKER_SCRIPT};
 use crate::placement::{above_or_below, beside, physical, rescale, Rect, ScaledArea};
-use crate::server_url::{is_allowed_navigation, is_external_web_link};
+use crate::server_url::{is_allowed_navigation, is_external_web_link, settings_url};
 use crate::settings::SettingsStore;
 use std::sync::Arc;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -34,6 +34,11 @@ const LOGIN_PATH: &str = "login";
 pub fn open(app: &AppHandle, target: Option<Url>) -> tauri::Result<()> {
     let window = load(app, target)?;
     show_beside_circle(app, &window)
+}
+
+/// Shows the text window on the server's settings page (tray menu "Einstellungen" and the circle's gear badge).
+pub fn open_settings(app: &AppHandle) -> tauri::Result<()> {
+    open(app, Some(settings_url(&server(app))))
 }
 
 /// The answer page of one order: `/w?order=<id>` on the server.

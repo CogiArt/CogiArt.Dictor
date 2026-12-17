@@ -3,7 +3,7 @@
 //! Build script: generates the Tauri context and declares the app commands in the ACL manifest, so that a command is
 //! callable only from a window whose capability grants it (the circle window), never by default.
 
-const APP_COMMANDS: &[&str] = &["circle_open_bar", "circle_start_drag"];
+const APP_COMMANDS: &[&str] = &["circle_open_bar", "circle_start_drag", "circle_open_settings"];
 
 fn main() {
     tauri_build::try_build(

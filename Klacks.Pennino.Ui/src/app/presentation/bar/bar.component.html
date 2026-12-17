@@ -20,6 +20,9 @@
       }
       <app-order-input class="bar-input" layout="bar" [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()"
                        [busy]="busy()" [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
+      <button type="button" appIconCommand id="bar-settings" [label]="'bar.settings' | translate" (click)="openSettings()">
+        <fa-icon [icon]="settingsIcon" aria-hidden="true" />
+      </button>
       <button type="button" appIconCommand id="bar-answer" [tone]="answerShown() ? 'active' : 'default'"
               [label]="(answerShown() ? 'bar.answer-hide' : 'bar.answer-show') | translate" [attr.aria-pressed]="answerShown()"
               (click)="toggleAnswer()">

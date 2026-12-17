@@ -7,6 +7,7 @@
 //! - `/bar/__sent?orderId=<uuid>`: an order was created or answered; show the answer window on that order.
 //! - `/bar/__login`: the owner is not signed in; show the answer window on the sign-in page.
 //! - `/bar/__toggle-answer`: show or hide the answer window (the speech-bubbles command).
+//! - `/bar/__settings`: open the settings page in the answer window above the bar (the gear command).
 //! - `/bar/__drag`: the primary button went down on the grip; the shell starts the system move loop of the bar window while
 //!   the button is still held (`native_drag`). The bar page has no Tauri IPC at all, not even for dragging.
 //! - `/bar/__ready`: the bar page has started (sent only when loaded by the shell, marked by `?shell=1`); until then the shell
@@ -20,6 +21,7 @@ pub const BAR_CLOSE_PATH: &str = "/bar/__close";
 pub const BAR_SENT_PATH: &str = "/bar/__sent";
 pub const BAR_LOGIN_PATH: &str = "/bar/__login";
 pub const BAR_TOGGLE_ANSWER_PATH: &str = "/bar/__toggle-answer";
+pub const BAR_SETTINGS_PATH: &str = "/bar/__settings";
 pub const BAR_READY_PATH: &str = "/bar/__ready";
 pub const BAR_DRAG_PATH: &str = "/bar/__drag";
 pub const BAR_SHELL_PARAMETER: &str = "shell";
@@ -35,6 +37,7 @@ pub enum BarSignal {
     Sent(String),
     Login,
     ToggleAnswer,
+    Settings,
     Ready,
     Drag,
 }
@@ -59,6 +62,7 @@ pub fn classify(server: &Url, target: &Url) -> BarNavigation {
         BAR_CLOSE_PATH => BarNavigation::Signal(BarSignal::Close),
         BAR_LOGIN_PATH => BarNavigation::Signal(BarSignal::Login),
         BAR_TOGGLE_ANSWER_PATH => BarNavigation::Signal(BarSignal::ToggleAnswer),
+        BAR_SETTINGS_PATH => BarNavigation::Signal(BarSignal::Settings),
         BAR_READY_PATH => BarNavigation::Signal(BarSignal::Ready),
         BAR_DRAG_PATH => BarNavigation::Signal(BarSignal::Drag),
         BAR_SENT_PATH => match order_id(target) {
@@ -122,6 +126,7 @@ mod tests {
             classify(&server, &url("http://127.0.0.1:5090/bar/__toggle-answer")),
             BarNavigation::Signal(BarSignal::ToggleAnswer)
         );
+        assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar/__settings")), BarNavigation::Signal(BarSignal::Settings));
         assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar/__ready")), BarNavigation::Signal(BarSignal::Ready));
         assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar/__drag")), BarNavigation::Signal(BarSignal::Drag));
         let sent = format!("http://127.0.0.1:5090/bar/__sent?orderId={}", ID.to_uppercase());
@@ -150,6 +155,9 @@ mod tests {
             "http://127.0.0.1:5091/bar/__close",
             "http://127.0.0.1:5091/bar/__ready",
             "http://127.0.0.1:5090/bar/__toggle-answer/x",
+            "http://127.0.0.1:5090/bar/__settings/x",
+            "http://127.0.0.1:5091/bar/__settings",
+            "https://evil.example/bar/__settings",
             "https://evil.example/bar/__close",
             "about:blank",
         ] {

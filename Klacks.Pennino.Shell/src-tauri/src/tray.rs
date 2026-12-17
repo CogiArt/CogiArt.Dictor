@@ -2,13 +2,10 @@
 
 //! Tray icon with the menu "Fenster öffnen", "Einstellungen", "Beenden". Only this menu quits the shell.
 
-use crate::server_url::settings_url;
-use crate::settings::SettingsStore;
 use crate::text_window;
-use std::sync::Arc;
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const TRAY_ID: &str = "pennino";
 const TRAY_TOOLTIP: &str = "Pennino";
@@ -38,10 +35,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     let result = match event.id().as_ref() {
         MENU_OPEN => text_window::open(app, None),
-        MENU_SETTINGS => {
-            let target = settings_url(&app.state::<Arc<SettingsStore>>().server_url());
-            text_window::open(app, Some(target))
-        }
+        MENU_SETTINGS => text_window::open_settings(app),
         MENU_QUIT => {
             app.exit(EXIT_CODE_OK);
             Ok(())

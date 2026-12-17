@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-circle-open-settings"
+description = "Enables the circle_open_settings command without any pre-configured scope."
+commands.allow = ["circle_open_settings"]
+
+[[permission]]
+identifier = "deny-circle-open-settings"
+description = "Denies the circle_open_settings command without any pre-configured scope."
+commands.deny = ["circle_open_settings"]

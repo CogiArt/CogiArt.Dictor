@@ -4,8 +4,8 @@
  * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
  * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the left chevron that folds the bar back into
  * the circle, the shared order input in its one-line layout (text, microphone for dictation into the field, paperclip with the number of attached
- * files, which can also be dropped anywhere onto the bar, send), and the
- * speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
+ * files, which can also be dropped anywhere onto the bar, send), the gear that opens
+ * the settings in the answer window above the bar, and the speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
  * Escape and the chevron fold bar and answer window back into the circle; Escape during a recording only drops the recording. The bar does not know whether the answer window is visible
@@ -29,7 +29,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faAngleLeft, faComments, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { faAngleLeft, faComments, faGear, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
@@ -77,6 +77,7 @@ export class BarComponent implements OnInit {
   readonly gripIcon = faGripVertical;
   readonly foldIcon = faAngleLeft;
   readonly answerIcon = faComments;
+  readonly settingsIcon = faGear;
   readonly signInIcon = faRightToBracket;
 
   readonly templates = signal<DocumentTemplate[]>([]);
@@ -155,6 +156,11 @@ export class BarComponent implements OnInit {
   toggleAnswer(): void {
     this.answerShown.update((shown) => !shown);
     this.shell.toggleAnswer();
+  }
+
+  openSettings(): void {
+    this.answerShown.set(true);
+    this.shell.openSettings();
   }
 
   signIn(): void {

@@ -7,7 +7,7 @@
 //! report ready in time, the bar stays hidden (or folds) and the circle shows "server unreachable"; so the owner never
 //! faces a browser error page without a way out. The page talks back only by navigating to reserved paths (`bar_signal`),
 //! which this window cancels and turns into actions: start a drag of the bar (grip), show the answer window above the bar (after an order, or toggled by the
-//! speech-bubbles command), open the sign-in page there, or fold bar and answer window back into the circle. Folding
+//! speech-bubbles command), open the sign-in page or (gear command) the settings page there, or fold bar and answer window back into the circle. Folding
 //! reloads the bar page while it is hidden, so the next open starts a fresh order. The actions run on the async runtime,
 //! never inside the navigation callback (creating the answer window on the main thread there blocks the event loop), except
 //! the drag, which must start on the main thread at once while the mouse button is still held.
@@ -25,6 +25,7 @@ use crate::shell_signal::{self, SHELL_MARKER_SCRIPT};
 use crate::circle::{self, CircleState, CIRCLE_LABEL};
 use crate::placement::{centred_on, physical, restore_saved, ScaledArea};
 use crate::reachability::{server_reachable, PROBE_TIMEOUT};
+use crate::server_url::settings_url;
 use crate::settings::{SavedPosition, SettingsStore};
 use crate::text_window::{self, login_url, scaled_work_area, window_rect, work_area};
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
@@ -237,6 +238,7 @@ async fn act(app: &AppHandle, signal: BarSignal) -> tauri::Result<()> {
             text_window::toggle_above(app, &bar)?;
             bar.set_focus()
         }
+        BarSignal::Settings => text_window::show_target_above(app, &bar, Some(settings_url(&server(app))), true),
         BarSignal::Close | BarSignal::Ready | BarSignal::Drag => Ok(()),
     }
 }

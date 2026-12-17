@@ -50,7 +50,7 @@ describe('BarComponent', () => {
   const orders = { templates: vi.fn(), get: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
-  const shell = { close: vi.fn(), sent: vi.fn(), login: vi.fn(), toggleAnswer: vi.fn(), readyIfInShell: vi.fn(), dragIfInShell: vi.fn() };
+  const shell = { close: vi.fn(), sent: vi.fn(), login: vi.fn(), toggleAnswer: vi.fn(), openSettings: vi.fn(), readyIfInShell: vi.fn(), dragIfInShell: vi.fn() };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = (selector: string): HTMLElement | null => element().querySelector(selector);
@@ -186,13 +186,13 @@ describe('BarComponent', () => {
     expect(shell.readyIfInShell).toHaveBeenCalledTimes(1);
   });
 
-  it('lays out grip, left chevron, input and speech bubbles like Distill', async () => {
+  it('lays out grip, left chevron, input, settings gear and speech bubbles like Distill', async () => {
     await create();
 
     const ids = Array.from(element().querySelectorAll('#bar-row > button, #bar-row > app-order-input')).map((node) =>
       node.tagName === 'APP-ORDER-INPUT' ? 'input' : node.id,
     );
-    expect(ids).toEqual(['bar-grip', 'bar-close', 'input', 'bar-answer']);
+    expect(ids).toEqual(['bar-grip', 'bar-close', 'input', 'bar-settings', 'bar-answer']);
     expect(query('#bar-grip')?.getAttribute('title')).toBe('Move the bar');
     expect(query('#bar-close')?.getAttribute('title')).toBe('Close the bar');
   });
@@ -213,6 +213,18 @@ describe('BarComponent', () => {
     expect(query('#bar-grip')).not.toBeNull();
     expect(query('#bar-close')).not.toBeNull();
     expect(query('#bar-answer')).toBeNull();
+    expect(query('#bar-settings')).toBeNull();
+  });
+
+  it('asks the shell to open the settings from the gear and marks the answer window as shown', async () => {
+    await create();
+
+    expect(query('#bar-settings')?.getAttribute('title')).toBe('Settings');
+    query('#bar-settings')?.click();
+    fixture.detectChanges();
+
+    expect(shell.openSettings).toHaveBeenCalledTimes(1);
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
   });
 
   it('toggles the answer window through the shell and flips its tooltip', async () => {

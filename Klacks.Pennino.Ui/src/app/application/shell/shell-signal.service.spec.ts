@@ -29,12 +29,14 @@ describe('ShellSignalService', () => {
     signals.close();
     signals.login();
     signals.toggleAnswer();
+    signals.openSettings();
     signals.sent('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
 
     expect(assign.mock.calls.map((call) => call[0])).toEqual([
       '/bar/__close',
       '/bar/__login',
       '/bar/__toggle-answer',
+      '/bar/__settings',
       '/bar/__sent?orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff7788',
     ]);
   });

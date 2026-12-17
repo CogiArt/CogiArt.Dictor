@@ -16,6 +16,7 @@ import {
   BAR_ORDER_PARAMETER,
   BAR_READY_URL,
   BAR_SENT_URL,
+  BAR_SETTINGS_URL,
   BAR_SHELL_PARAMETER,
   BAR_SHELL_VALUE,
   BAR_TOGGLE_ANSWER_URL,
@@ -42,6 +43,10 @@ export class ShellSignalService {
 
   toggleAnswer(): void {
     this.navigate(BAR_TOGGLE_ANSWER_URL);
+  }
+
+  openSettings(): void {
+    this.navigate(BAR_SETTINGS_URL);
   }
 
   readyIfInShell(): void {
