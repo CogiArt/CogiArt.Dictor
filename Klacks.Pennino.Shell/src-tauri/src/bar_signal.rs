@@ -101,6 +101,12 @@ mod tests {
     }
 
     #[test]
+    fn a_dropped_file_never_opens_in_the_bar() {
+        let server = default_server_url();
+        assert_eq!(classify(&server, &url("file:///C:/Users/owner/offerte.docx")), BarNavigation::Deny);
+    }
+
+    #[test]
     fn bar_page_is_allowed_with_or_without_query() {
         let server = default_server_url();
         assert_eq!(classify(&server, &url("http://127.0.0.1:5090/bar")), BarNavigation::Allow);

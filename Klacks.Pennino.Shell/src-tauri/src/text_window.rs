@@ -3,6 +3,8 @@
 //! The text window: loads the configured server URL as remote content with no Tauri commands, stays on the server's
 //! origin (other web links go to the default browser), opens beside the circle (or above the input bar) and hides instead
 //! of closing.
+//! The native drag-and-drop handler is off, so files dropped onto the page reach it as HTML drop events (attachments); a
+//! drop the page does not take would navigate to `file://`, which is blocked (never opened, not even in the browser).
 
 use crate::circle::CIRCLE_LABEL;
 use crate::placement::{above_or_below, beside, physical, rescale, Rect, ScaledArea};
@@ -131,6 +133,7 @@ fn create(app: &AppHandle, initial: Url) -> tauri::Result<WebviewWindow> {
         .resizable(true)
         .always_on_top(true)
         .visible(false)
+        .disable_drag_drop_handler()
         .on_navigation(move |target| {
             if is_allowed_navigation(&navigation_server, target) {
                 return true;

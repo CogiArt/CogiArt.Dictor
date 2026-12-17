@@ -158,6 +158,13 @@ mod tests {
     }
 
     #[test]
+    fn a_dropped_file_is_neither_a_navigation_nor_a_browser_link() {
+        let file = url("file:///C:/Users/owner/offerte.docx");
+        assert!(!is_allowed_navigation(&default_server_url(), &file));
+        assert!(!is_external_web_link(&file));
+    }
+
+    #[test]
     fn navigation_loopback_aliases_on_same_port() {
         let server = url("http://localhost:5090/");
         assert!(is_allowed_navigation(&server, &url("http://127.0.0.1:5090/login")));

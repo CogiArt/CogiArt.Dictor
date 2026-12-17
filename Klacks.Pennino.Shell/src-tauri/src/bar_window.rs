@@ -11,6 +11,8 @@
 //! reloads the bar page while it is hidden, so the next open starts a fresh order. The actions run on the async runtime,
 //! never inside the navigation callback (creating the answer window on the main thread there blocks the event loop), except
 //! the drag, which must start on the main thread at once while the mouse button is still held.
+//! The native drag-and-drop handler is off, so files dropped onto the bar reach the page as HTML drop events (attachments);
+//! a drop the page does not take would navigate to `file://`, which the navigation check denies.
 
 use crate::bar_signal::{classify, BarNavigation, BarSignal, BAR_PATH, BAR_SHELL_PARAMETER, BAR_SHELL_VALUE};
 use crate::native_drag;
@@ -307,6 +309,7 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .always_on_top(true)
         .skip_taskbar(true)
         .visible(false)
+        .disable_drag_drop_handler()
         .on_navigation(move |target| match classify(&navigation_server, target) {
             BarNavigation::Allow => true,
             BarNavigation::Signal(BarSignal::Drag) => {
