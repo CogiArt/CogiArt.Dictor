@@ -1,7 +1,7 @@
 # Security review of the MCP interface (2026-12-18) and its fixes
 
 An independent review of the MCP interface for external AI tools (`/mcp`, tokens, writing jobs) found no critical or high issue.
-All findings below are fixed. The commits are on `main`; the whole test suite is green (533 tests), and the live check is listed at
+All findings below are fixed. The commits are on `main`; the whole test suite is green (535 tests), and the live check is listed at
 the end.
 
 ## Medium
@@ -13,8 +13,11 @@ the end.
   `McpWritingJobs.CancelFor(tokenId)` after it is stored. Create and revise check the token again right before the save
   (`ToolOriginCheck`, code `tokenRevoked`). On refusal the new files are deleted, while the draft awaiting release and its files stay.
   The waiting call checks again before it answers and returns `tokenRevoked` instead of the round. A preview step that is cancelled
-  deletes the files it already stored, so revocation leaves no orphan files. Tests: `McpRevocationApiTests` (cancel path, plus a
-  database-only revocation for the save check), `McpToolCallHandlerTests` (answer check) and `McpWritingJobsTests` (`CancelFor`).
+  deletes the files it already stored, so revocation leaves no orphan files. The revoke dialog now says that a draft the tool is writing
+  is not saved. Tests in `McpRevocationApiTests`: the cancel path; a database-only revocation that checks the save for both create and
+  revise; and a revocation during a hanging preview, which leaves 0 files. `McpToolCallHandlerTests` covers the answer check, and
+  `McpWritingJobsTests` covers `CancelFor`. A mutation run proved the create test and the preview test: with the save check or the
+  preview cleanup removed, both failed, and both passed again once the code was restored.
   **Left open:** a save that is already committing when the revocation lands. That race lasts milliseconds and counts as "saved
   before the revocation".
 - **M2 The bad-token brake ran after hash and lookup.** The throttle only turned 401 into 429 after `FindActiveByHashAsync`.
@@ -47,6 +50,8 @@ the end.
 - **m6 A blank instruction was charged to the write budget.** **Fixed (c6028ba):** `emptyText` before the job starts. Tests:
   `McpToolCallHandlerTests`, and `McpToolsApiTests.Empty_instructions_cost_no_writing_budget` with a budget of 1 and 6 blank calls.
 
+Not in this round: m5. It was not part of the brief for this fix round, and its finding is not recorded here.
+
 ## Decisions kept
 
 - **Origin rule:** every request with an `Origin` header is 403 (Pennino local), unchanged.
@@ -65,4 +70,6 @@ the end.
   file store after 23:40 UTC. The next call got 401, and the token shows `Revoked`. No test draft was created, so none had to be
   discarded.
 - 25 calls with an unknown, well-formed token: 19 × 401, then 6 × 429. The revoked token's call before them was failure 1 of the
-  window. The log gained no line from these calls.
+  window. The log gained no line from these calls. The only warning of the run is the one line of the cancelled job.
+- The proof that no order was created rests on the owner API (14 orders before and after; the newest is from 21:50 UTC) and on the
+  file store. The script's own order count of "1 / 1 new" was wrong: PowerShell 7 wraps the JSON array, so it counted the wrapper.
