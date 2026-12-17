@@ -89,7 +89,7 @@ pub fn is_external_web_link(target: &Url) -> bool {
     matches!(target.scheme(), SCHEME_HTTPS | SCHEME_HTTP) && target.host().is_some()
 }
 
-fn is_loopback_host(url: &Url) -> bool {
+pub(crate) fn is_loopback_host(url: &Url) -> bool {
     match url.host() {
         Some(Host::Ipv4(address)) => address.is_loopback(),
         Some(Host::Ipv6(address)) => address.is_loopback(),
