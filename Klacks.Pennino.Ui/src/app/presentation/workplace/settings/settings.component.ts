@@ -6,9 +6,12 @@
  * of the model update), then the card "External AI tools (MCP)" (keys for tools, how to connect them), then the colour theme and the
  * UI language (the appearance card of Klacks.Common: eight themes, German and English, stored on the server), and the section
  * "Sprache" with the speech tiles of Klacks.Common like Distill's settings (speech recognition, name list, microphone test, voice)
- * and Pennino's own dictation tile (how dictation works, Windows microphone settings in the shell).
+ * and Pennino's own dictation tile (how dictation works, Windows microphone settings in the shell). Opened with the fragment of the
+ * speech section (the hint that the local speech service does not answer), the page scrolls that section into view.
  */
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DOCUMENT, inject, Injector } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { AppearanceCardComponent } from '@klacks/common/appearance';
 import { KcLlmSettingsSectionComponent } from '@klacks/common/llm';
@@ -18,6 +21,7 @@ import {
   SpeechSettingsCardComponent,
   SpeechVoiceCardComponent,
 } from '@klacks/common/speech';
+import { SETTINGS_SPEECH_SECTION } from '../../../domain/constants/settings-sections.constants';
 import { DictationSettingsComponent } from './dictation-settings.component';
 import { McpSettingsComponent } from './mcp-settings.component';
 import { ProfileSettingsComponent } from './profile-settings.component';
@@ -40,4 +44,21 @@ import { ProfileSettingsComponent } from './profile-settings.component';
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SettingsComponent {}
+export class SettingsComponent {
+  readonly speechSectionId = SETTINGS_SPEECH_SECTION;
+
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+
+  constructor() {
+    inject(ActivatedRoute)
+      .fragment.pipe(takeUntilDestroyed())
+      .subscribe((fragment) => {
+        if (fragment === SETTINGS_SPEECH_SECTION) afterNextRender(() => this.showSpeechSection(), { injector: this.injector });
+      });
+  }
+
+  private showSpeechSection(): void {
+    this.document.getElementById(SETTINGS_SPEECH_SECTION)?.scrollIntoView({ block: 'start' });
+  }
+}

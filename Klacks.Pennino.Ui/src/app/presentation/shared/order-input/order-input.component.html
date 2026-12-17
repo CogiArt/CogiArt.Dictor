@@ -10,7 +10,9 @@
            [ngModel]="text()" (ngModelChange)="changeText($event)" (keydown)="onKeydown($event)"
            [kcHoldToTalk]="holdToTalk()" (talkStart)="speech.talk()" (talkEnd)="speech.endTalk()" (talkCancel)="speech.cancel()"
            (textRestored)="restoreText($event)" />
-    @if (speech.messageKey(); as key) {
+    @if (speech.localUnreachable()) {
+      <kc-speech-local-unreachable-hint class="order-input-unreachable order-input-unreachable-bar" id="order-input-local-unreachable" />
+    } @else if (speech.messageKey(); as key) {
       <span class="order-input-attach-error" id="order-input-speech-message" role="alert"
             [title]="key | translate: speech.messageParams()">{{ key | translate: speech.messageParams() }}</span>
     } @else if (uncorrected()) {
@@ -58,14 +60,18 @@
               [disabled]="busy()" [placeholder]="placeholderKey() | translate"
               [class.order-input-uncorrected]="uncorrected()"
               [attr.aria-describedby]="uncorrected() ? 'order-input-uncorrected' : null"
-              [ngModel]="text()" (ngModelChange)="changeText($event)" (keydown)="onKeydown($event)"></textarea>
+              [ngModel]="text()" (ngModelChange)="changeText($event)" (keydown)="onKeydown($event)"
+              [kcHoldToTalk]="holdToTalk()" (talkStart)="speech.talk()" (talkEnd)="speech.endTalk()" (talkCancel)="speech.cancel()"
+              (textRestored)="restoreText($event)"></textarea>
 
     @if (uncorrected()) {
       <p class="order-input-uncorrected-hint" id="order-input-uncorrected" role="status">
         {{ 'window.mic-uncorrected' | translate }}: {{ 'speech.correction.' + speech.lastCorrection() | translate }}
       </p>
     }
-    @if (speech.messageKey(); as key) {
+    @if (speech.localUnreachable()) {
+      <kc-speech-local-unreachable-hint class="order-input-unreachable" id="order-input-local-unreachable" />
+    } @else if (speech.messageKey(); as key) {
       <p class="order-input-attach-error" id="order-input-speech-message" role="alert">{{ key | translate: speech.messageParams() }}</p>
     }
 
@@ -92,7 +98,7 @@
 
     <div class="order-input-row">
       <button type="button" appIconCommand id="order-input-mic" [disabled]="!canRecord()" [tone]="micTone()"
-              [attr.aria-pressed]="recording()" [label]="micLabelKey() | translate" (click)="pressMicrophone()">
+              [attr.aria-pressed]="recording() || speech.talkMode()" [label]="micLabelKey() | translate" (click)="pressMicrophone()">
         <fa-icon [icon]="micIcon()" [animation]="micWorking() ? 'spin' : undefined" aria-hidden="true" />
       </button>
       @if (recording()) {

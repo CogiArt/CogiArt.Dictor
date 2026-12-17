@@ -13,7 +13,7 @@
   <kc-appearance-card id="settings-appearance-card" />
 </div>
 
-<section aria-labelledby="settings-speech-heading">
+<section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
   <h2 class="page-card-title settings-section-heading" id="settings-speech-heading">{{ 'settings.speech-section' | translate }}</h2>
   <div class="settings-tiles" id="settings-speech-row">
     <kc-speech-settings-card id="settings-speech-card" class="settings-tile" />

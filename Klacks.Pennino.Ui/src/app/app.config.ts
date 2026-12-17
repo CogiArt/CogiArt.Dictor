@@ -5,20 +5,23 @@
  * (the request-guard header is added before the 401 check sees the request), Klacks.Common (theme and UI language, de/en, browser
  * copies under the prefix pennino., errors as toasts), translations (the library texts merged with Pennino's static language file of
  * the chosen language, Pennino's texts win) and the start of theme and language. Inside a desktop shell window the microphone test of
- * the speech area gets the reset of the microphone permission (the shell does it); in a plain browser it has none. The first page waits until the language file is
+ * the speech area gets the reset of the microphone permission (the shell does it); in a plain browser it has none. The hint that the
+ * local speech service does not answer opens the speech settings (KC_SPEECH_SETTINGS_OPENER, SpeechSettingsOpenerService); it never
+ * switches to a cloud model by itself. The first page waits until the language file is
  * loaded; the server's values are loaded once the session is signed in.
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
-import { kcTranslateLoader, provideKlacksCommon } from '@klacks/common/core';
+import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader, provideKlacksCommon } from '@klacks/common/core';
 import { LanguageService } from '@klacks/common/language';
 import { ThemeService } from '@klacks/common/theme';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
 import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
+import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
 import { PENNINO_APP_NAME, PENNINO_STORAGE_PREFIX } from './domain/constants/klacks-common.constants';
 import { CORE_LANGUAGES, DEFAULT_LANGUAGE } from './domain/constants/ui-languages.constants';
 import { penninoRequestInterceptor } from './infrastructure/http/pennino-request.interceptor';
@@ -32,6 +35,11 @@ const notifier = new ToastKcNotifier();
 const createTranslateLoader = (): TranslateLoader =>
   kcTranslateLoader(new PenninoTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey));
 
+const speechSettingsOpener = (): (() => void) => {
+  const opener = inject(SpeechSettingsOpenerService);
+  return () => opener.open();
+};
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
@@ -44,6 +52,7 @@ export const appConfig: ApplicationConfig = {
       notifier,
       micPermissionReset: shellMicPermissionReset(globalThis.window),
     }),
+    { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     importProvidersFrom(
       TranslateModule.forRoot({
         loader: { provide: TranslateLoader, useFactory: createTranslateLoader },

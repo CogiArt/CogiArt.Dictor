@@ -136,6 +136,22 @@ input.order-input-line:disabled {
   white-space: nowrap;
 }
 
+.order-input-unreachable {
+  display: block;
+  margin-top: var(--spaceXs);
+  color: var(--colorWarning);
+  font-size: var(--fontSizeSmall);
+}
+
+.order-input-bar .order-input-unreachable-bar {
+  flex: 0 1 45%;
+  min-width: 0;
+  max-height: var(--controlHeight);
+  margin: 0;
+  overflow-y: auto;
+  line-height: 1.2;
+}
+
 .order-input-level {
   color: var(--colorMuted);
   font-size: var(--fontSizeSmall);

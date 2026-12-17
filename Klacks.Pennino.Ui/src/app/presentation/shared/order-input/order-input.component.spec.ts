@@ -1,13 +1,14 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { KC_SPEECH_SETTINGS_OPENER } from '@klacks/common/core';
 import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@klacks/common/speech/media/microphone-access.service';
 import { MicrophoneProbe } from '@klacks/common/speech/shared/microphone-probe.type';
 import { DocumentTemplate } from '../../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../../domain/models/orders/order-input.interface';
 import { fakeAudioCapture } from '../../../testing/fake-audio-capture.testing';
-import { FakeSpeechApi, UNREADY_SPEECH } from '../../../testing/fake-speech-api.testing';
+import { FakeSpeechApi, READY_SPEECH, UNREADY_SPEECH } from '../../../testing/fake-speech-api.testing';
 import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { OrderInputComponent } from './order-input.component';
@@ -33,6 +34,7 @@ describe('OrderInputComponent', () => {
   let sent: OrderInput[];
   let speechApi: FakeSpeechApi;
   let capture: ReturnType<typeof fakeAudioCapture>;
+  let opened: number;
   let access: { probe: ReturnType<typeof vi.fn>; microphoneGranted: ReturnType<typeof vi.fn> };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -75,9 +77,9 @@ describe('OrderInputComponent', () => {
     await answer(text, correction);
   };
 
-  const pressSpace = (): KeyboardEvent => {
+  const pressSpace = (fieldSelector = '#order-input-line'): KeyboardEvent => {
     const event = new KeyboardEvent('keydown', { key: TALK_KEY, bubbles: true, cancelable: true });
-    query('#order-input-line')?.dispatchEvent(event);
+    query(fieldSelector)?.dispatchEvent(event);
     return event;
   };
 
@@ -88,8 +90,12 @@ describe('OrderInputComponent', () => {
 
   const holdLongEnough = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
 
-  const talkInBar = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
-    pressSpace();
+  const talkInBar = async (
+    text: string,
+    correction: 'corrected' | 'uncorrected-timeout',
+    fieldSelector = '#order-input-line',
+  ): Promise<void> => {
+    pressSpace(fieldSelector);
     await settle();
     await holdLongEnough();
     await releaseSpace();
@@ -98,6 +104,7 @@ describe('OrderInputComponent', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    opened = 0;
     capture = fakeAudioCapture();
     access = { probe: vi.fn(async (): Promise<MicrophoneProbe> => 'ok'), microphoneGranted: vi.fn(async () => false) };
     speechApi = new FakeSpeechApi();
@@ -108,6 +115,7 @@ describe('OrderInputComponent', () => {
         ...speechTesting(speechApi),
         { provide: AudioCaptureService, useValue: capture },
         { provide: MicrophoneAccessService, useValue: access },
+        { provide: KC_SPEECH_SETTINGS_OPENER, useValue: () => (opened += 1) },
       ],
     });
     useEnglish();
@@ -168,7 +176,7 @@ describe('OrderInputComponent', () => {
     await create(true);
 
     expect(query<HTMLButtonElement>('#order-input-mic')?.disabled).toBe(false);
-    expect(query('#order-input-mic')?.getAttribute('title')).toContain('Dictate');
+    expect(query('#order-input-mic')?.getAttribute('title')).toContain('Switch the talk mode on');
     expect(query<HTMLButtonElement>('#order-input-attach')?.disabled).toBe(false);
   });
 
@@ -180,12 +188,43 @@ describe('OrderInputComponent', () => {
     expect(query('#order-input-mic')?.getAttribute('title')).toContain('settings');
   });
 
-  describe('dictation', () => {
-    it('records on a click, recognises on the second and puts the text into the field without sending it', async () => {
-      await create(true);
-      type('Offer to Muster AG:');
+  describe('local speech service not answering', () => {
+    beforeEach(() => {
+      speechApi.statusValue = UNREADY_SPEECH;
+    });
 
-      await dictate('three days of workshop', 'corrected');
+    for (const layout of ['full', 'bar'] as const) {
+      it(`offers the model choice in the ${layout} layout and switches nothing by itself`, async () => {
+        await create(true, layout);
+
+        const hint = query('#order-input-local-unreachable');
+        expect(hint?.tagName).toBe('KC-SPEECH-LOCAL-UNREACHABLE-HINT');
+        expect(query('#order-input-speech-message')).toBeNull();
+
+        hint?.querySelector<HTMLButtonElement>('button')?.click();
+
+        expect(opened).toBe(1);
+        expect(speechApi.transcriptions).toEqual([]);
+      });
+    }
+
+    it('drops the hint once the status says the recognition is ready again', async () => {
+      await create(true);
+      speechApi.statusValue = READY_SPEECH;
+
+      fixture.componentInstance.refreshSpeech();
+      await settle();
+
+      expect(query('#order-input-local-unreachable')).toBeNull();
+    });
+  });
+
+  describe('dictation', () => {
+    it('talks in the text area of the answer window and puts the text into the field without sending it', async () => {
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
+      await create(true);
+
+      await talkInBar('Offer to Muster AG: three days of workshop', 'corrected', '#order-input-text');
 
       expect(speechApi.transcriptions.map((request) => [request.language, request.correct])).toEqual([['en', true]]);
       expect(fixture.componentInstance.text()).toBe('Offer to Muster AG: three days of workshop');
@@ -206,6 +245,7 @@ describe('OrderInputComponent', () => {
     });
 
     it('drops a recording on cancel and sends nothing to the recognition', async () => {
+      vi.spyOn(globalThis.navigator, 'userAgent', 'get').mockReturnValue(PHONE_USER_AGENT);
       await create(true);
       query<HTMLButtonElement>('#order-input-mic')?.click();
       await settle();
@@ -367,14 +407,34 @@ describe('OrderInputComponent', () => {
       expect(sent).toEqual([]);
     });
 
-    it('keeps the click-to-record microphone in the text area of the answer window', async () => {
+    it('switches the talk mode with a click in the answer window too, like the bar and Klacks.Distill', async () => {
       await create(true);
+      const mic = (): HTMLButtonElement | null => query<HTMLButtonElement>('#order-input-mic');
+      expect(mic()?.getAttribute('title')).toContain('Switch the talk mode on');
 
-      query<HTMLButtonElement>('#order-input-mic')?.click();
+      mic()?.click();
       await settle();
 
-      expect(access.probe).not.toHaveBeenCalled();
-      expect(fixture.componentInstance.recording()).toBe(true);
+      expect(access.probe).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.speech.talkMode()).toBe(true);
+      expect(capture.start).not.toHaveBeenCalled();
+      expect(mic()?.getAttribute('aria-pressed')).toBe('true');
+      expect(query<HTMLTextAreaElement>('#order-input-text')?.placeholder).toBe('Hold the space bar and speak, or type');
+      expect(document.activeElement).toBe(query('#order-input-text'));
+    });
+
+    it('types a space in the text area of the answer window while the talk mode is off', async () => {
+      await create(true);
+      type('Brief');
+      await settle();
+
+      const event = pressSpace('#order-input-text');
+      await settle();
+      await holdLongEnough();
+      await releaseSpace();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(capture.start).not.toHaveBeenCalled();
     });
   });
 

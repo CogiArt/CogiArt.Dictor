@@ -1,0 +1,7 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Ids of the settings page sections that other pages open directly: SETTINGS_SPEECH_SECTION is the section "Sprache" with the speech
+ * recognition (the model choice), used as the URL fragment of /settings and as the id of the section element.
+ */
+export const SETTINGS_SPEECH_SECTION = 'settings-speech';

@@ -6,8 +6,9 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { kcTranslateLoader, KcNotifier, provideKlacksCommon } from '@klacks/common/core';
 import { THEME_OPTIONS } from '@klacks/common/theme';
+import { ActivatedRoute } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { PENNINO_APP_NAME, PENNINO_STORAGE_PREFIX } from '../../../domain/constants/klacks-common.constants';
 import { CORE_LANGUAGES } from '../../../domain/constants/ui-languages.constants';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
@@ -18,6 +19,7 @@ const RAW_KEY = /\b(?:profile|theme|settings)\.[a-z-]+(?:\.[a-z-]+)?\b/;
 describe('SettingsComponent appearance', () => {
   let fixture: ComponentFixture<SettingsComponent>;
   const notifier: KcNotifier = { error: vi.fn() };
+  let fragment: BehaviorSubject<string | null>;
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const text = (selector: string): string => element().querySelector(selector)?.textContent?.trim() ?? '';
@@ -30,11 +32,13 @@ describe('SettingsComponent appearance', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    fragment = new BehaviorSubject<string | null>(null);
     TestBed.configureTestingModule({
       imports: [SettingsComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { fragment } },
         provideKlacksCommon({
           storagePrefix: PENNINO_STORAGE_PREFIX,
           appName: PENNINO_APP_NAME,
@@ -111,5 +115,21 @@ describe('SettingsComponent appearance', () => {
     expect(text('#settings-glossary-card')).not.toMatch(/\bsettings\.speech\./);
     expect(text('#settings-microphone-card')).not.toMatch(/\bsettings\.speech\./);
     expect(text('#settings-voice-card')).not.toMatch(/\b(?:settings\.speech|speech\.voice-error)\./);
+  });
+  it('scrolls the speech section into view when opened with its fragment (the hint of an unreachable speech service)', async () => {
+    const scrolled: Element[] = [];
+    const scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrollIntoView, configurable: true, writable: true });
+    await render('de');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    fragment.next('settings-speech');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(scrolled.map((target) => target.id)).toEqual(['settings-speech']);
+    expect(element().querySelector('#settings-speech #settings-speech-card')).not.toBeNull();
   });
 });

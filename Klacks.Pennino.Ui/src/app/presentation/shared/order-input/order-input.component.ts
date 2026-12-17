@@ -5,13 +5,14 @@
  * (Ctrl+Enter in the text area; Enter in the one-line bar layout), the switch "take the text exactly as written" with the choice of the
  * format (shown when it is on or no model is set up, because then the text is always taken as written), the microphone and the
  * paperclip. The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided here, so the bar and the
- * answer window each have their own). In the one-line bar it works as in Klacks.Distill: on a computer a click on the microphone
+ * answer window each have their own). In both layouts it works as in Klacks.Distill: on a computer a click on the microphone
  * switches the talk mode of this device on or off (switching it on asks for the microphone once; refused, the reason is shown and it
- * stays off) and puts the focus back into the field; while it is on, holding the space bar talks and letting it go ends the recording
- * (kcHoldToTalk: in an empty field at once, in a field with text only after holding the key a moment, so a typed space stays a space;
- * with the talk mode off the space bar only types). A click during a recording ends it; on a phone or tablet a click records and a
- * second click ends. The text area of the answer window cannot hold the key (the directive of the library takes a one-line input), so
- * there a click records and a second click (or a speech pause, or 30 s) ends. The recognised text is appended to the field, editable,
+ * stays off) and puts the focus back into the field; while it is on, holding the space bar in the field (the one-line input of the bar
+ * or the text area of the answer window) talks and letting it go ends the recording (kcHoldToTalk: in an empty field at once, in a
+ * field with text only after holding the key a moment, so a typed space stays a space at the caret; with the talk mode off the space
+ * bar only types). A click during a recording ends it; on a phone or tablet a click records and a second click ends. When the local
+ * speech service does not answer, the hint of the library offers to open the speech settings (the model choice); nothing switches to
+ * a cloud model by itself. The recognised text is appended to the field, editable,
  * and is never sent by itself: the owner sends it like a typed text. Typing in the field clears the last speech hint. A text that
  * came back without the AI correction it asked for is marked "uncorrected" until it is sent (resetCorrection of the library) or the field is emptied. The microphone is offered while the recognition is ready
  * (asked when the field appears, when the window gets the focus and after a change of the speech settings). The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
@@ -49,6 +50,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   KcHoldToTalkDirective,
+  KcSpeechLocalUnreachableHintComponent,
   RecognisedSpeech,
   SpeechInputController,
   SpeechLimits,
@@ -80,7 +82,7 @@ const WORD_SEPARATOR = ' ';
 
 @Component({
   selector: 'app-order-input',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, KcHoldToTalkDirective],
+  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, KcHoldToTalkDirective, KcSpeechLocalUnreachableHintComponent],
   providers: [SpeechInputController],
   templateUrl: './order-input.component.html',
   styleUrl: './order-input.component.scss',
@@ -141,16 +143,16 @@ export class OrderInputComponent {
   readonly canRecord = computed(
     () => this.speech.available() && (this.recording() || this.speech.phase() === 'idle') && (!this.busy() || this.recording()),
   );
-  readonly talkModeShown = computed(() => this.bar() && this.speech.available() && this.speech.talkMode());
+  readonly talkModeShown = computed(() => this.speech.available() && this.speech.talkMode());
   readonly micIcon = computed(() => MIC_PHASE_ICONS[this.speech.phase()]);
   readonly micWorking = computed(() => this.speech.phase() === 'starting' || this.speech.phase() === 'sending');
   readonly micTone = computed(() =>
-    this.recording() ? 'attention' : this.bar() && (this.speech.listening() || this.speech.talkMode()) ? 'active' : 'default',
+    this.recording() ? 'attention' : this.speech.listening() || this.speech.talkMode() ? 'active' : 'default',
   );
   readonly micLabelKey = computed(() => {
     const phase = this.speech.phase();
     if (!this.speech.available()) return MIC_UNAVAILABLE_LABEL_KEY;
-    if (phase !== 'idle' || !this.bar()) return MIC_PHASE_LABEL_KEYS[phase];
+    if (phase !== 'idle') return MIC_PHASE_LABEL_KEYS[phase];
     if (this.speech.listening()) return MicTalkModeLabelKeys.LISTENING;
     if (!this.speech.talkModeOffered) return MIC_PHASE_LABEL_KEYS.idle;
     return this.speech.talkMode() ? MicTalkModeLabelKeys.SWITCH_OFF : MicTalkModeLabelKeys.SWITCH_ON;
@@ -188,10 +190,6 @@ export class OrderInputComponent {
 
   pressMicrophone(): void {
     if (!this.canRecord()) return;
-    if (!this.bar()) {
-      this.speech.toggle();
-      return;
-    }
     this.speech.press();
     if (this.speech.talkModeOffered) this.focus();
   }
