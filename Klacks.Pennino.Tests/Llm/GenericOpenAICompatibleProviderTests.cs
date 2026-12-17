@@ -5,7 +5,9 @@ using System.Text.Json;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Models.Assistant;
 using Klacks.Pennino.Api.Domain.Services.Assistant.Providers;
+using Klacks.Pennino.Api.Infrastructure.Llm;
 using Klacks.Pennino.Api.Infrastructure.Llm.Providers.Generic;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 
@@ -113,9 +115,36 @@ public class GenericOpenAICompatibleProviderTests
             () => Provider(handler, "https://api.deepseek.com", "key").ProcessAsync(Request(), cancelled.Token));
     }
 
-    private static GenericOpenAICompatibleProvider Provider(RecordingHttpHandler handler, string baseUrl, string? key)
+    [Test]
+    public void The_named_model_client_reads_at_most_two_megabytes_of_an_answer()
     {
-        var provider = new GenericOpenAICompatibleProvider(new HttpClient(handler), NullLogger<GenericOpenAICompatibleProvider>.Instance);
+        var services = new ServiceCollection().AddPenninoLlm().BuildServiceProvider();
+
+        var client = services.GetRequiredService<IHttpClientFactory>().CreateClient(LlmProviderFactory.HttpClientName);
+
+        client.MaxResponseContentBufferSize.ShouldBe(LlmPlanDefaults.MaxResponseBytes);
+        LlmPlanDefaults.MaxResponseBytes.ShouldBe(2 * 1024 * 1024);
+    }
+
+    [Test]
+    public async Task An_answer_over_the_response_limit_is_a_provider_error()
+    {
+        var oversized = Answer.Replace("Hallo", new string('x', LlmPlanDefaults.MaxResponseBytes));
+        var handler = new RecordingHttpHandler(HttpStatusCode.OK, oversized);
+        var client = new HttpClient(handler) { MaxResponseContentBufferSize = LlmPlanDefaults.MaxResponseBytes };
+
+        var response = await Provider(client, "https://api.deepseek.com", "key-123").ProcessAsync(Request());
+
+        response.Success.ShouldBeFalse();
+        response.Failure.ShouldBe(LlmFailureKind.ProviderError);
+    }
+
+    private static GenericOpenAICompatibleProvider Provider(RecordingHttpHandler handler, string baseUrl, string? key) =>
+        Provider(new HttpClient(handler), baseUrl, key);
+
+    private static GenericOpenAICompatibleProvider Provider(HttpClient client, string baseUrl, string? key)
+    {
+        var provider = new GenericOpenAICompatibleProvider(client, NullLogger<GenericOpenAICompatibleProvider>.Instance);
         provider.Configure(new LLMProvider
         {
             ProviderId = "test",
