@@ -2,13 +2,27 @@
 
 Pennino ist ein Schreibassistent. Du sagst ihm in eigenen Worten, was du brauchst, zum Beispiel «Offerte an die Beispiel AG für
 drei Beratungstage» oder «Schreib mir ein Ticket: Die Login-Seite lädt langsam». Pennino schreibt daraus einen **Entwurf**: ein
-Word-Dokument, eine Markdown-Datei und später auch Excel und PowerPoint. Du siehst eine Vorschau, lässt ihn überarbeiten und gibst
-ihn frei. Erst dann legt Pennino die Datei ab, und du lädst sie herunter.
+Word-Dokument, eine Excel-Tabelle oder eine Markdown-Datei (PowerPoint kommt später). Du siehst eine Vorschau, lässt ihn überarbeiten
+und gibst ihn frei. Erst dann legt Pennino die Datei ab, und du lädst sie herunter.
 
 Pennino ist das schreibende Gegenstück zu [Klacks.Distill](https://github.com/HeribertG/Klacks.Distill). Distill liest und verdichtet,
 Pennino schreibt. Beide Apps gibt es auch einzeln.
 
 Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
+
+## Was Pennino kann
+
+- **Brief, Offerte, Notiz** als Word-Datei mit PDF-Vorschau. Absender, Ort, Datum und Unterschrift kommen aus «Meine Angaben»; die
+  Beträge einer Offerte rechnet Pennino selbst.
+- **Text** (zum Beispiel ein Ticket) als Markdown-Datei.
+- **Tabelle** als Excel-Datei mit PDF-Vorschau, zum Beispiel «Kostenaufstellung Sommerfest: Miete 800, Essen 35 pro Person für 40
+  Personen, Getränke 600, Total» oder «Ferientage meiner fünf Leute pro Monat». Das Sprachmodell plant die Tabelle (Spalten mit Typ,
+  Zeilen mit Werten), Pennino baut die Datei: fette, fixierte Kopfzeile, Filter, Zahlenformate (Franken, Prozent, Datum) und eine
+  Totalzeile, deren Summe Pennino selbst rechnet und als Formel `SUM` mit fertigem Wert einträgt. Formeln vom Modell gibt es nicht;
+  Text, der wie eine Formel aussieht, bleibt Text. Andere Rechnungen (etwa 40 × 35) macht das Modell, Pennino prüft sie nicht.
+- **Rückfragen**, wenn etwas Wesentliches fehlt, und **Überarbeiten** im gleichen Gespräch.
+- **Anhänge** (PDF, Word, Text) als Material für den Entwurf.
+- **Noch nicht:** PowerPoint, Diktat, Mail-Entwürfe.
 
 ## Was Pennino nie tut
 
@@ -35,13 +49,15 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Word-Entwürfe mit Vorschau, Überarbeiten, Verwerfen, Freigabe an Prüfsumme, Ablage | fertig, im Browser durchgetestet |
 | Sprachmodell (DeepSeek, OpenAI, lokal) | angebunden, echter Aufruf erfolgreich |
 | Desktop-Hülle (Tauri): schwebender Kreis und Textfenster | erste Version, läuft unter Windows |
-| Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | in Arbeit |
+| Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | läuft |
+| Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
-| Diktat, Anhänge | geplant |
-| Excel, PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
+| Anhänge | läuft |
+| Diktat | geplant |
+| PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 
-Nicht geprüft: die Darstellung in echtem Microsoft Word (die Vorschau entsteht mit LibreOffice), Mac und Linux.
+Nicht geprüft: die Darstellung in echtem Microsoft Word und Excel (die Vorschau entsteht mit LibreOffice), Mac und Linux.
 
 ## Teile des Projekts
 

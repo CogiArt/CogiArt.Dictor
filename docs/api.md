@@ -65,7 +65,8 @@ the key again). The provider's own error text is never passed on.
 [{ "key": "letter",   "format": "Docx",     "nameKey": "templates.letter.name",   "descriptionKey": "templates.letter.description",   "verbatimAllowed": true },
  { "key": "offer",    "format": "Docx",     "nameKey": "templates.offer.name",    "descriptionKey": "templates.offer.description",    "verbatimAllowed": false },
  { "key": "note",     "format": "Docx",     "nameKey": "templates.note.name",     "descriptionKey": "templates.note.description",     "verbatimAllowed": true },
- { "key": "markdown", "format": "Markdown", "nameKey": "templates.markdown.name", "descriptionKey": "templates.markdown.description", "verbatimAllowed": true }]
+ { "key": "markdown", "format": "Markdown", "nameKey": "templates.markdown.name", "descriptionKey": "templates.markdown.description", "verbatimAllowed": true },
+ { "key": "sheet",    "format": "Xlsx",     "nameKey": "templates.sheet.name",    "descriptionKey": "templates.sheet.description",    "verbatimAllowed": false }]
 ```
 
 ## Orders (free order, F1)
@@ -201,14 +202,47 @@ which it deletes at the end of the request; Pennino points them to its own folde
 ```
 
 - `state`: `AwaitingRelease` | `Released` | `Superseded` | `Discarded`. `composedBy`: `Verbatim` | `Model`.
-- `format`: `Docx` (Word, with a PDF preview) | `Markdown` (a UTF-8 `.md` file, no PDF preview: `previewAvailable` is `false` and the
-  client shows `body`).
+- `format`: `Docx` (Word, with a PDF preview) | `Xlsx` (Excel workbook, with a PDF preview; `body` is `""`, the content is in
+  `fields.sheets`) | `Markdown` (a UTF-8 `.md` file, no PDF preview: `previewAvailable` is `false` and the client shows `body`).
 - Offer totals are computed by the server (`lineTotal` = quantity × unit price, `total` = sum, rounded half away from zero to two
   decimals); prices or totals of the model are never used. The Word offer prints them in a table (Swiss format `3'600.00`).
 - Markdown bytes are deterministic: LF line ends, exactly one final newline, UTF-8 without BOM.
-- `sha256` is the hash of exactly the primary file (Word or Markdown bytes) that a release files.
+- `sha256` is the hash of exactly the primary file (Word, Excel or Markdown bytes) that a release files.
 - There is **no route for the file bytes of a draft**; they leave Pennino only after the release, through
   `api/filings/{id}/download`.
+
+### Excel drafts (template `sheet`, F4)
+
+The model never writes a file format or a formula. It answers with typed JSON in `fields` (`title` and `sheets`), checked strictly
+(an invalid answer is retried once with the error, then `modelFailed` / `InvalidAnswer`); the server builds the workbook with
+DocumentFormat.OpenXml. `fields.sheets` in the draft is exactly that checked JSON (and goes back to the model on a revision):
+
+```json
+{ "title": "Kostenaufstellung Sommerfest",
+  "sheets": [{ "name": "Kosten",
+               "columns": [{ "header": "Position", "type": "text" },
+                           { "header": "Menge", "type": "number" },
+                           { "header": "Betrag", "type": "currency", "currency": "CHF", "total": true }],
+               "rows": [["Miete", null, 800], ["Essen", 40, 1400], ["Getränke", null, 600]] }],
+  "language": "de" }
+```
+
+- Column `type`: `text` | `number` | `integer` | `currency` (ISO code `currency`, default `CHF`) | `percent` (a fraction, `0.25` =
+  25 %) | `date` (string `yyyy-MM-dd`, from 1900-03-01) | `boolean`. Every row has exactly one value per column; the value must
+  match the column type or be `null` (empty cell). Numbers are JSON numbers (no text, no currency sign), at most 10^15 in size.
+- `total: true` (only `number`, `integer`, `currency`): the server adds a bold total row (label `Total`) whose cell holds the
+  formula `SUM(<column range>)` **and** the sum computed by the server as cached value. No other computed cells: a product like
+  40 × 35 is the model's value.
+- Text stays text: every text cell is an inline string, never a formula; a text starting with `=`, `+`, `-`, `@`, tab or CR also
+  gets Excel's quote prefix. Unknown keys are dropped.
+- Limits: at most 10 sheets, 50 columns and 2000 rows per sheet, 1000 characters per cell, 200 per header; sheet name at most 31
+  characters, none of `[ ] : * ? / \`, no apostrophe at the start or end, not `History`, unique per workbook (any case). In
+  practice the model's answer limit (4000 output tokens) allows far fewer rows.
+- Layout: bold header row, frozen and repeated on every printed page, auto filter over header and data, column widths from the
+  content (8 to 60 characters), number formats per type (currency `"CHF "#,##0.00`, date `dd.mm.yyyy` in German and `dd/mm/yyyy`
+  in English, percent `0.00%`, integer `#,##0`), A4 landscape fitted to one page wide. Every workbook passes the Open XML
+  validator (Office 2019, 0 errors) before it is stored; same sheets at the same time give the same bytes.
+- A sheet cannot be a verbatim order (`verbatimAllowed: false`).
 
 `GET api/drafts/{id}/preview.pdf` → `200 application/pdf`, or `404` (unknown draft, discarded or superseded draft, or no preview
 because the conversion failed: `previewAvailable: false`, which is also what a discarded or superseded draft reports).
@@ -225,7 +259,7 @@ Errors: `notFound` (404), `notReleasable` (409), `hashMismatch` (409). A release
 The order stays `Open`; a revision makes a new draft.
 
 **Files of dropped drafts:** after a discard, and after a revision that superseded a draft, the files of the discarded and superseded
-drafts of that order (Word, PDF preview, Markdown) are deleted from the file store. Their rows (hash, size), body and fields stay in
+drafts of that order (Word, Excel, PDF preview, Markdown) are deleted from the file store. Their rows (hash, size), body and fields stay in
 the database, so a later revision still works; filings keep their own copy and are never touched; attachments stay with the order.
 Files of drafts dropped before this rule are deleted the next time a draft of the same order is discarded or superseded.
 
@@ -238,14 +272,15 @@ Files of drafts dropped before this rule are deleted the next time a draft of th
   "fileName": "Kündigung-Mietvertrag_2026-12-16.docx", "sha256": "…", "sizeBytes": 6543, "filedUtc": "…" }
 ```
 
-`GET api/filings/{id}/download` → `200 application/vnd.openxmlformats-officedocument.wordprocessingml.document` (Markdown:
-`text/markdown; charset=utf-8`),
+`GET api/filings/{id}/download` → `200 application/vnd.openxmlformats-officedocument.wordprocessingml.document` (Excel:
+`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, Markdown: `text/markdown; charset=utf-8`; taken from the
+stored format of the draft, not from the file name),
 `Content-Disposition: attachment; filename=…; filename*=UTF-8''…`; or `404`. The bytes are the stored released bytes; their SHA-256
 equals the filing's `sha256` (checked on every download).
 
 File name: the subject with every character that is not a letter or digit replaced by `-` (runs collapsed, at most 80 characters),
-`_`, the local date `yyyy-MM-dd`, `.docx` or `.md`; without a usable subject the template's fallback (`Brief`, `Offerte`, `Notiz`,
-`Text`), e.g. `Notiz_<date>.docx`.
+`_`, the local date `yyyy-MM-dd`, `.docx`, `.xlsx` or `.md`; without a usable subject the template's fallback (`Brief`, `Offerte`,
+`Notiz`, `Text`, `Tabelle`), e.g. `Notiz_<date>.docx`.
 
 ## Markdown dialect (body of Word drafts, verbatim and model)
 
