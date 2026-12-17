@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Reads filings with the order and subject of their draft.
+/// Reads filings with the order, subject and file format of their draft.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class FilingReader(PenninoDbContext context) : IFilingReader
@@ -33,5 +33,5 @@ public sealed class FilingReader(PenninoDbContext context) : IFilingReader
             context.Drafts.AsNoTracking(),
             filing => filing.DraftId,
             draft => draft.Id,
-            (filing, draft) => new FilingView(filing, draft.OrderId, draft.Subject));
+            (filing, draft) => new FilingView(filing, draft.OrderId, draft.Subject, draft.Format));
 }

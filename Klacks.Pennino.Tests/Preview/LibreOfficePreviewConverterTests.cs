@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using System.Text;
 using Klacks.Pennino.Api.Domain.Exceptions;
+using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Tests.Documents;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,10 +25,10 @@ public class LibreOfficePreviewConverterTests
         var letter = SampleLetters.Renderer().Render(SampleLetters.FullParsed());
 
         var watch = Stopwatch.StartNew();
-        var pdf = await converter.ConvertToPdfAsync(letter, CancellationToken.None);
+        var pdf = await converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None);
         var firstSeconds = watch.Elapsed.TotalSeconds;
         watch.Restart();
-        var again = await converter.ConvertToPdfAsync(letter, CancellationToken.None);
+        var again = await converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None);
         TestContext.Out.WriteLine($"LibreOffice conversion: first {firstSeconds:F1} s, second {watch.Elapsed.TotalSeconds:F1} s");
 
         Encoding.ASCII.GetString(pdf, 0, PdfMagic.Length).ShouldBe(PdfMagic);
@@ -42,8 +43,8 @@ public class LibreOfficePreviewConverterTests
         var letter = SampleLetters.Renderer().Render(SampleLetters.FullParsed());
 
         var results = await Task.WhenAll(
-            converter.ConvertToPdfAsync(letter, CancellationToken.None),
-            converter.ConvertToPdfAsync(letter, CancellationToken.None));
+            converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None),
+            converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None));
 
         results.ShouldAllBe(pdf => pdf.Length > 0);
     }
@@ -53,7 +54,7 @@ public class LibreOfficePreviewConverterTests
     {
         var converter = Converter(Path.Combine(Path.GetTempPath(), "no-libreoffice-here", "soffice.exe"));
 
-        await Should.ThrowAsync<PreviewConversionException>(() => converter.ConvertToPdfAsync([1, 2, 3], CancellationToken.None));
+        await Should.ThrowAsync<PreviewConversionException>(() => converter.ConvertToPdfAsync([1, 2, 3], FileExtensions.Docx, CancellationToken.None));
     }
 
     [Test]

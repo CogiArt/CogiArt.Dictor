@@ -4,5 +4,5 @@ namespace Klacks.Pennino.Api.Application.Interfaces;
 
 public interface IPreviewConverter
 {
-    Task<byte[]> ConvertToPdfAsync(byte[] document, CancellationToken cancellationToken);
+    Task<byte[]> ConvertToPdfAsync(byte[] document, string extension, CancellationToken cancellationToken);
 }

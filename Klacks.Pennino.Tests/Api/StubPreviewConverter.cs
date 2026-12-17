@@ -14,6 +14,6 @@ internal sealed class StubPreviewConverter(bool fail = false) : IPreviewConverte
 {
     internal static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.4 stub preview");
 
-    public Task<byte[]> ConvertToPdfAsync(byte[] document, CancellationToken cancellationToken) =>
+    public Task<byte[]> ConvertToPdfAsync(byte[] document, string extension, CancellationToken cancellationToken) =>
         fail ? throw new PreviewConversionException("Stub: no preview.") : Task.FromResult(Pdf);
 }

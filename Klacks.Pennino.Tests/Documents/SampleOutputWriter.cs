@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Tests.Architecture;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,6 +25,6 @@ public class SampleOutputWriter
         var converter = new LibreOfficePreviewConverter(Options.Create(new PreviewSettings()), NullLogger<LibreOfficePreviewConverter>.Instance);
 
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.docx"), letter);
-        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.pdf"), await converter.ConvertToPdfAsync(letter, CancellationToken.None));
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.pdf"), await converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None));
     }
 }

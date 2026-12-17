@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Exceptions;
 using Microsoft.Extensions.Options;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace Klacks.Pennino.Api.Infrastructure.Preview;
 
 /// <summary>
-/// Converts a Word document to PDF with LibreOffice headless, the only place in Pennino that starts a process. One conversion at a
+/// Converts a Word document or an Excel workbook to PDF with LibreOffice headless, the only place in Pennino that starts a process. One conversion at a
 /// time; LibreOffice runs with Pennino's own profile, in a fresh temporary folder that is deleted afterwards; after
 /// <see cref="TimeoutSeconds"/> seconds or on cancellation only the started process tree is killed.
 /// </summary>
@@ -26,18 +27,27 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
     private const string ProfileFolderName = "lo-profile";
     private const string WorkFolderPrefix = "pennino-preview-";
     private const string OutputFolderName = "out";
-    private const string InputFileName = "document.docx";
+    private const string InputFileStem = "document";
     private const string OutputFileName = "document.pdf";
     private const string ProfileArgumentPrefix = "-env:UserInstallation=";
     private const string PdfFilter = "pdf";
     private static readonly string[] FixedArguments = ["--headless", "--norestore", "--nologo", "--convert-to", PdfFilter, "--outdir"];
 
+    private static readonly string[] ConvertibleExtensions = [FileExtensions.Docx, FileExtensions.Xlsx];
+
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
-    /// <param name="document">The bytes of a .docx file</param>
+    /// <param name="document">The bytes of a .docx or .xlsx file</param>
+    /// <param name="extension">The extension of the document with its dot (<c>.docx</c> or <c>.xlsx</c>); LibreOffice picks its import
+    /// filter by it</param>
     /// <returns>The bytes of the PDF</returns>
-    public async Task<byte[]> ConvertToPdfAsync(byte[] document, CancellationToken cancellationToken)
+    public async Task<byte[]> ConvertToPdfAsync(byte[] document, string extension, CancellationToken cancellationToken)
     {
+        if (!ConvertibleExtensions.Contains(extension, StringComparer.Ordinal))
+        {
+            throw new ArgumentException($"The extension '{extension}' cannot be converted.", nameof(extension));
+        }
+
         var soffice = settings.Value.SofficePath;
         if (!File.Exists(soffice))
         {
@@ -50,7 +60,7 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
         {
             var outputFolder = Path.Combine(workFolder, OutputFolderName);
             Directory.CreateDirectory(outputFolder);
-            var input = Path.Combine(workFolder, InputFileName);
+            var input = Path.Combine(workFolder, InputFileStem + extension);
             await File.WriteAllBytesAsync(input, document, cancellationToken);
 
             await RunAsync(soffice, input, outputFolder, cancellationToken);

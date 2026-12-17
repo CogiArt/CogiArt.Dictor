@@ -60,7 +60,7 @@ public sealed class DraftPipeline(
         var stored = new List<DraftFile> { await StoreAsync(draft.Id, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken) };
         try
         {
-            var pdf = await previewConverter.ConvertToPdfAsync(document, cancellationToken);
+            var pdf = await previewConverter.ConvertToPdfAsync(document, FileExtensions.Docx, cancellationToken);
             stored.Add(await StoreAsync(draft.Id, DraftFileKind.PdfPreview, pdf, FileExtensions.Pdf, cancellationToken));
             draft.PreviewAvailable = true;
         }
