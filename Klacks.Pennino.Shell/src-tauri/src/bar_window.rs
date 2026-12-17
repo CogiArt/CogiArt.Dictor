@@ -11,11 +11,17 @@
 //! reloads the bar page while it is hidden, so the next open starts a fresh order. The actions run on the async runtime,
 //! never inside the navigation callback (creating the answer window on the main thread there blocks the event loop), except
 //! the drag, which must start on the main thread at once while the mouse button is still held.
+//! Like the answer window it grants the microphone (dictation) and nothing else, defines the shell marker before any page
+//! script and understands the shell signals (`shell_signal`): reset the microphone permission, open the Windows microphone
+//! settings.
 //! The native drag-and-drop handler is off, so files dropped onto the bar reach the page as HTML drop events (attachments);
 //! a drop the page does not take would navigate to `file://`, which the navigation check denies.
 
 use crate::bar_signal::{classify, BarNavigation, BarSignal, BAR_PATH, BAR_SHELL_PARAMETER, BAR_SHELL_VALUE};
+use crate::mic_permission;
 use crate::native_drag;
+use crate::permission;
+use crate::shell_signal::{self, SHELL_MARKER_SCRIPT};
 use crate::circle::{self, CircleState, CIRCLE_LABEL};
 use crate::placement::{centred_on, physical, restore_saved, ScaledArea};
 use crate::reachability::{server_reachable, PROBE_TIMEOUT};
@@ -296,6 +302,8 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
     let dragging = app.clone();
     let loading = app.clone();
+    let signalling = app.clone();
+    let signal_server = server.clone();
     app.state::<BarState>().ready.store(false, Ordering::SeqCst);
     let window = WebviewWindowBuilder::new(app, BAR_LABEL, WebviewUrl::External(bar_url(&server)))
         .title(BAR_TITLE)
@@ -310,7 +318,14 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .skip_taskbar(true)
         .visible(false)
         .disable_drag_drop_handler()
-        .on_navigation(move |target| match classify(&navigation_server, target) {
+        .initialization_script(SHELL_MARKER_SCRIPT)
+        .on_permission_request(|_webview, kind| permission::decide(kind))
+        .on_navigation(move |target| {
+            if let Some(signal) = shell_signal::classify(&signal_server, target) {
+                mic_permission::act(&signalling, BAR_LABEL, signal);
+                return false;
+            }
+            match classify(&navigation_server, target) {
             BarNavigation::Allow => true,
             BarNavigation::Signal(BarSignal::Drag) => {
                 let handle = dragging.state::<BarState>().native_handle.load(Ordering::SeqCst);
@@ -332,7 +347,7 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
                 println!("bar navigation blocked");
                 false
             }
-        })
+        }})
         .on_page_load(move |_window, payload| {
             if payload.event() == PageLoadEvent::Started {
                 on_load_started(&loading);

@@ -2,16 +2,20 @@
 
 //! Pennino desktop shell: a floating circle (local page, two commands), a text window (the answer window) and an input
 //! bar, both loading the server URL without any Tauri commands (the bar's grip asks the shell by a reserved navigation).
-//! Start argument `--open` shows the text window right away.
+//! Both remote windows grant the microphone and nothing else (`permission`), carry the shell marker and understand the
+//! shell signals for the microphone (`shell_signal`, `mic_permission`). Start argument `--open` shows the text window right away.
 
 mod bar_signal;
 mod bar_window;
 mod circle;
+mod mic_permission;
 mod native_drag;
+mod permission;
 mod placement;
 mod reachability;
 mod server_url;
 mod settings;
+mod shell_signal;
 mod text_window;
 mod tray;
 

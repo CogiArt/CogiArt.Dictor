@@ -2,11 +2,15 @@
 
 //! The text window: loads the configured server URL as remote content with no Tauri commands, stays on the server's
 //! origin (other web links go to the default browser), opens beside the circle (or above the input bar) and hides instead
-//! of closing.
+//! of closing. It grants the microphone (dictation) and nothing else, defines the shell marker before any page script and
+//! understands the shell signals (`shell_signal`): reset the microphone permission, open the Windows microphone settings.
 //! The native drag-and-drop handler is off, so files dropped onto the page reach it as HTML drop events (attachments); a
 //! drop the page does not take would navigate to `file://`, which is blocked (never opened, not even in the browser).
 
 use crate::circle::CIRCLE_LABEL;
+use crate::mic_permission;
+use crate::permission;
+use crate::shell_signal::{self, SHELL_MARKER_SCRIPT};
 use crate::placement::{above_or_below, beside, physical, rescale, Rect, ScaledArea};
 use crate::server_url::{is_allowed_navigation, is_external_web_link};
 use crate::settings::SettingsStore;
@@ -126,6 +130,7 @@ fn load(app: &AppHandle, target: Option<Url>) -> tauri::Result<WebviewWindow> {
 
 fn create(app: &AppHandle, initial: Url) -> tauri::Result<WebviewWindow> {
     let navigation_server = server(app);
+    let signalling = app.clone();
     let window = WebviewWindowBuilder::new(app, TEXT_LABEL, WebviewUrl::External(initial))
         .title(TEXT_TITLE)
         .inner_size(TEXT_WIDTH, TEXT_HEIGHT)
@@ -134,7 +139,13 @@ fn create(app: &AppHandle, initial: Url) -> tauri::Result<WebviewWindow> {
         .always_on_top(true)
         .visible(false)
         .disable_drag_drop_handler()
+        .initialization_script(SHELL_MARKER_SCRIPT)
+        .on_permission_request(|_webview, kind| permission::decide(kind))
         .on_navigation(move |target| {
+            if let Some(signal) = shell_signal::classify(&navigation_server, target) {
+                mic_permission::act(&signalling, TEXT_LABEL, signal);
+                return false;
+            }
             if is_allowed_navigation(&navigation_server, target) {
                 return true;
             }
