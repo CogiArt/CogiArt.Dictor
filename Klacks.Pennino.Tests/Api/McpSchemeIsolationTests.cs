@@ -1,0 +1,94 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Net;
+using System.Text.RegularExpressions;
+using Klacks.Pennino.Api.Presentation.Constants;
+using Klacks.Pennino.Api.Presentation.Mcp;
+using Klacks.Pennino.Tests.Integration;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace Klacks.Pennino.Tests.Api;
+
+/// <summary>
+/// The MCP token and the owner session never stand in for each other: a valid MCP token (no cookie, with the request header so the
+/// request guard lets writes through) gets 401 on every endpoint that needs the session, the same sweep as
+/// <c>AnonymousEndpointGuardTests</c>, release and settings routes included; and a signed-in owner session gets 401 on <c>/mcp</c>, with
+/// or without a bearer header of another kind. One factory per test keeps the failure throttle of the shared test address apart.
+/// </summary>
+[TestFixture]
+public partial class McpSchemeIsolationTests
+{
+    private const string AnyMethod = "*";
+    private const string RouteValue = "00000000-0000-0000-0000-000000000001";
+    private const string InitializeBody = """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}""";
+
+    private PenninoApiFactory? _factory;
+
+    [SetUp]
+    public Task SetUp() => TestDatabase.ResetAsync();
+
+    [TearDown]
+    public void TearDown() => _factory?.Dispose();
+
+    [Test]
+    public async Task A_valid_mcp_token_gets_401_on_every_endpoint_but_mcp()
+    {
+        _factory = new PenninoApiFactory();
+        string key;
+        using (var owner = await _factory.CreateSignedInClientAsync())
+        {
+            (_, key) = await McpApi.CreateTokenAsync(owner);
+        }
+
+        using var tokenClient = _factory.CreateGuardedClient(allowAutoRedirect: false);
+        tokenClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + key);
+        var endpoints = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            .Where(endpoint => endpoint.Metadata.GetMetadata<PenninoMcpEndpointMetadata>() is null)
+            .ToList();
+        endpoints.ShouldNotBeEmpty();
+        var checkedRoutes = new List<string>();
+
+        foreach (var endpoint in endpoints)
+        {
+            foreach (var method in Methods(endpoint))
+            {
+                var path = "/" + RouteParameter().Replace(endpoint.RoutePattern.RawText!.TrimStart('/'), RouteValue);
+                var response = await tokenClient.SendAsync(new HttpRequestMessage(method == AnyMethod ? HttpMethod.Get : new HttpMethod(method), path));
+
+                response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, $"{method} {path}");
+                checkedRoutes.Add($"{method} {path}");
+            }
+        }
+
+        checkedRoutes.ShouldContain($"POST /api/drafts/{RouteValue}/release");
+        checkedRoutes.ShouldContain("PUT /api/settings/llm");
+        checkedRoutes.ShouldContain("GET /api/mcp/tokens");
+    }
+
+    [Test]
+    public async Task The_owner_session_gets_401_on_mcp()
+    {
+        _factory = new PenninoApiFactory();
+        using var owner = await _factory.CreateSignedInClientAsync();
+
+        var cookieOnly = McpApi.RawPost(string.Empty, InitializeBody);
+        cookieOnly.Headers.Remove("Authorization");
+        var response = await owner.SendAsync(cookieOnly);
+        var withForeignBearer = await owner.SendAsync(McpApi.RawPost("pennino_session_value", InitializeBody));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Headers.WwwAuthenticate.ToString().ShouldBe(McpRoutes.BearerChallenge);
+        withForeignBearer.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    private static IEnumerable<string> Methods(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is { Count: > 0 } methods ? methods : [AnyMethod];
+
+    [GeneratedRegex(@"\{[^}]+\}")]
+    private static partial Regex RouteParameter();
+}

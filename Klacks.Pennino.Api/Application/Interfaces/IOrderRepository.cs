@@ -38,6 +38,12 @@ public interface IOrderRepository
 
     Task<List<OrderMessage>> ListMessagesAsync(Guid orderId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The messages the order list needs: the owner's first text (round 1, for the origin marker) and every question of Pennino of
+    /// the given orders.
+    /// </summary>
+    Task<List<OrderMessage>> ListSummaryMessagesAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken);
+
     /// <summary>The attachments of an order, by round and position.</summary>
     Task<List<OrderAttachment>> ListAttachmentsAsync(Guid orderId, CancellationToken cancellationToken);
 }

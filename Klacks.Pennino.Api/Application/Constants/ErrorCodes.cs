@@ -3,7 +3,8 @@
 namespace Klacks.Pennino.Api.Application.Constants;
 
 /// <summary>
-/// The codes in the body <c>{"code": "..."}</c> of a refused order, draft or settings request. The UI maps each to a text.
+/// The codes in the body <c>{"code": "..."}</c> of a refused order, draft, settings or MCP token request. The UI maps each to a
+/// text. The MCP tools answer the same codes for the same refusals.
 /// </summary>
 public static class ErrorCodes
 {
@@ -28,4 +29,6 @@ public static class ErrorCodes
     public const string AttachmentEmpty = "attachmentEmpty";
     public const string AttachmentsNeedModel = "attachmentsNeedModel";
     public const string AttachmentBusy = "attachmentBusy";
+    public const string LabelInvalid = "labelInvalid";
+    public const string TooManyTokens = "tooManyTokens";
 }

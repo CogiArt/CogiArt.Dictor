@@ -76,7 +76,7 @@ public sealed class ReviseOrderCommandHandler(
         }
 
         var result = round.Value!;
-        var messages = OrderTurns.Apply(order, result, request.Text, time.GetUtcNow().UtcDateTime);
+        var messages = OrderTurns.Apply(order, result, request.Text, request.Via, time.GetUtcNow().UtcDateTime);
         RoundAddResult added;
         try
         {

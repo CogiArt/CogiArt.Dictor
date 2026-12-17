@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Pennino.Api.Presentation.Constants;
+using Klacks.Pennino.Api.Presentation.Mcp;
 using Microsoft.Extensions.Primitives;
 
 namespace Klacks.Pennino.Api.Presentation.Middleware;
@@ -10,7 +11,9 @@ namespace Klacks.Pennino.Api.Presentation.Middleware;
 /// needs the custom header <c>X-Pennino-Request: 1</c> (a browser sends a preflight for it, and the API answers no CORS headers), and a
 /// request the browser marks as cross-site is refused. Refused requests get 403 with an empty body. Only a GET or HEAD outside
 /// <c>/api</c> (a UI page or file; <c>//api/x</c> counts as below <c>/api</c>) is not checked: the UI must load on a top-level
-/// navigation from another site. Every write is checked on every path.
+/// navigation from another site. Every write is checked on every path, with one exception: a POST to exactly <c>/mcp</c> (ordinal)
+/// needs no header, because MCP clients send none; the cross-site rule still applies, and the MCP gate refuses every request with an
+/// <c>Origin</c> header, which a browser always sends on a POST.
 /// </summary>
 /// <param name="next">The next step of the request pipeline</param>
 public sealed class RequestGuardMiddleware(RequestDelegate next)
@@ -27,7 +30,7 @@ public sealed class RequestGuardMiddleware(RequestDelegate next)
             return Refuse(context);
         }
 
-        if (!IsReadOnly(context.Request) && !HasRequiredHeader(context.Request))
+        if (!IsReadOnly(context.Request) && !HasRequiredHeader(context.Request) && !IsMcpPost(context.Request))
         {
             return Refuse(context);
         }
@@ -44,6 +47,8 @@ public sealed class RequestGuardMiddleware(RequestDelegate next)
     private static bool IsUiRead(HttpRequest request) =>
         (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
         && !ApiPaths.IsApiPath(request.Path);
+
+    private static bool IsMcpPost(HttpRequest request) => HttpMethods.IsPost(request.Method) && McpRoutes.IsExactPath(request.Path);
 
     private static bool IsReadOnly(HttpRequest request) =>
         HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method);

@@ -6,6 +6,7 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Queries;
 
 /// <summary>
-/// Lists all orders, newest first, each with its latest draft.
+/// Lists the orders, newest first, each with its latest draft, its origin marker and Pennino's open question.
 /// </summary>
-public sealed record GetOrdersQuery : IRequest<IReadOnlyList<OrderSummaryResponse>>;
+/// <param name="CreatedViaTokenId">When set, only the orders whose first owner text came over MCP with this token</param>
+public sealed record GetOrdersQuery(Guid? CreatedViaTokenId = null) : IRequest<IReadOnlyList<OrderSummaryResponse>>;

@@ -10,7 +10,7 @@ namespace Klacks.Pennino.Tests.Architecture;
 
 /// <summary>
 /// Only the release command handler may reach the release service, and only the release service may reach the filer. No composer
-/// and no LLM code names either of them, so a model answer can never release or file a letter.
+/// and no LLM or MCP code names either of them, so neither a model answer nor an external AI tool can ever release or file a letter.
 /// </summary>
 [TestFixture]
 public class ReleaseAccessGuardTests
@@ -49,6 +49,12 @@ public class ReleaseAccessGuardTests
     public void No_composer_or_llm_file_is_on_the_allow_list()
     {
         AllowedFiles.ShouldAllBe(path => !path.Contains("Composer", StringComparison.Ordinal) && !path.Contains("/Llm/", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void No_mcp_file_is_on_the_allow_list()
+    {
+        AllowedFiles.ShouldAllBe(path => !path.Contains("/Mcp/", StringComparison.Ordinal));
     }
 
     [Test]

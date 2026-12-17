@@ -78,7 +78,7 @@ public sealed class CreateOrderCommandHandler(
         }
 
         var result = round.Value!;
-        var messages = OrderTurns.Apply(order, result, request.Text, nowUtc);
+        var messages = OrderTurns.Apply(order, result, request.Text, request.Via, nowUtc);
         try
         {
             await attachments.StoreAsync(pending, cancellationToken);

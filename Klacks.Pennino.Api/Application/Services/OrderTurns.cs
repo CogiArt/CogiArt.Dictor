@@ -8,17 +8,23 @@ namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
 /// Applies the outcome of a round to an order before it is stored: the owner's message, Pennino's question as a second message of
-/// the same round, the new state (AwaitingAnswer after a question, Open after a draft) and the list title (the draft's subject).
+/// the same round, the new state (AwaitingAnswer after a question, Open after a draft) and the list title (the draft's subject). An
+/// owner text that an external AI tool sent over MCP gets the tool's origin marker.
 /// </summary>
 public static class OrderTurns
 {
     /// <param name="order">The order, changed in place</param>
     /// <param name="result">The outcome of the round</param>
     /// <param name="ownerText">The owner's text of the round</param>
+    /// <param name="via">The tool that sent the owner's text; null for the owner's own text</param>
     /// <param name="nowUtc">The time of the messages</param>
-    public static List<OrderMessage> Apply(Order order, RoundResult result, string ownerText, DateTime nowUtc)
+    public static List<OrderMessage> Apply(Order order, RoundResult result, string ownerText, ToolOrigin? via, DateTime nowUtc)
     {
-        var messages = new List<OrderMessage> { Message(order.Id, MessageAuthor.Owner, ownerText, nowUtc) };
+        var owner = Message(order.Id, MessageAuthor.Owner, ownerText, nowUtc);
+        owner.ViaTokenId = via?.TokenId;
+        owner.ViaTokenLabel = via?.Label;
+        owner.ViaTokenSuffix = via?.DisplaySuffix;
+        var messages = new List<OrderMessage> { owner };
         if (result.Question is { } question)
         {
             messages.Add(Message(order.Id, MessageAuthor.Pennino, question, nowUtc));

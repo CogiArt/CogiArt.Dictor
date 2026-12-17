@@ -7,7 +7,7 @@ using Klacks.Pennino.Api.Domain.Models.Orders;
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// Maps orders, drafts and filings to the answers of the API. A discarded or superseded draft has no preview any more (its files
+/// Maps orders, drafts and filings to the answers of the API, with the origin marker of owner texts an external AI tool wrote. A discarded or superseded draft has no preview any more (its files
 /// are deleted).
 /// </summary>
 public static class OrderResponses
@@ -36,7 +36,11 @@ public static class OrderResponses
     public static DraftSummaryResponse ToSummary(Draft draft) =>
         new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, HasPreview(draft));
 
-    public static OrderSummaryResponse ToSummary(Order order, Draft? latest) =>
+    /// <param name="order">The order</param>
+    /// <param name="latest">Its latest draft; null when none exists</param>
+    /// <param name="opening">The owner's first text; null when not loaded</param>
+    /// <param name="pendingQuestion">Pennino's question of the current round while the order awaits an answer; null otherwise</param>
+    public static OrderSummaryResponse ToSummary(Order order, Draft? latest, OrderMessage? opening, string? pendingQuestion) =>
         new(
             order.Id,
             order.CreatedUtc,
@@ -44,7 +48,13 @@ public static class OrderResponses
             order.Verbatim,
             order.State,
             order.CurrentRound,
-            latest is null ? null : ToSummary(latest));
+            latest is null ? null : ToSummary(latest),
+            opening is null ? null : Origin(opening),
+            pendingQuestion);
+
+    /// <param name="message">An owner message</param>
+    public static ToolOriginResponse? Origin(OrderMessage message) =>
+        message.ViaTokenId is null ? null : new ToolOriginResponse(message.ViaTokenLabel ?? string.Empty, message.ViaTokenSuffix ?? string.Empty);
 
     public static AttachmentResponse ToAttachment(OrderAttachment attachment) =>
         new(attachment.Id, attachment.FileName, attachment.Kind, attachment.SizeBytes, attachment.Truncated);
@@ -66,7 +76,8 @@ public static class OrderResponses
                     message.CreatedUtc,
                     message.Author == MessageAuthor.Owner
                         ? attachments.Where(attachment => attachment.Round == message.Round).Select(ToAttachment).ToList()
-                        : []))
+                        : [],
+                    Origin(message)))
                 .ToList(),
             drafts.Select(ToSummary).ToList());
 

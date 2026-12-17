@@ -12,7 +12,9 @@ namespace Klacks.Pennino.Api.Application.Commands;
 /// <param name="Verbatim">True to take the text as it is into <paramref name="TemplateKey"/>, without the model</param>
 /// <param name="TemplateKey">Required for a verbatim order; otherwise an optional preference for the model</param>
 /// <param name="Attachments">Files attached to the order (model orders only), in the order the owner added them</param>
-public sealed record CreateOrderCommand(string Text, bool Verbatim, string? TemplateKey, IReadOnlyList<AttachmentUpload> Attachments)
+/// <param name="Via">The external AI tool that sent the text over MCP; null for the owner's own text</param>
+public sealed record CreateOrderCommand(
+    string Text, bool Verbatim, string? TemplateKey, IReadOnlyList<AttachmentUpload> Attachments, ToolOrigin? Via = null)
     : IRequest<Outcome<OrderTurnResponse>>
 {
     public override string ToString() => nameof(CreateOrderCommand);

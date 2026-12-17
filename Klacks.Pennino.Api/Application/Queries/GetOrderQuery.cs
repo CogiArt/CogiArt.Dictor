@@ -9,4 +9,5 @@ namespace Klacks.Pennino.Api.Application.Queries;
 /// Reads one order with its texts and drafts.
 /// </summary>
 /// <param name="OrderId">The order</param>
-public sealed record GetOrderQuery(Guid OrderId) : IRequest<OrderDetailResponse?>;
+/// <param name="CreatedViaTokenId">When set, the order is found only when its first owner text came over MCP with this token</param>
+public sealed record GetOrderQuery(Guid OrderId, Guid? CreatedViaTokenId = null) : IRequest<OrderDetailResponse?>;

@@ -19,6 +19,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 /// <param name="context">Database context of the current scope</param>
 public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
 {
+    private const int FirstRound = 1;
+
     public async Task AddAsync(
         Order order,
         IReadOnlyList<OrderMessage> messages,
@@ -120,6 +122,12 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
             .Where(message => message.OrderId == orderId)
             .OrderBy(message => message.Round)
             .ThenBy(message => message.Author)
+            .ToListAsync(cancellationToken);
+
+    public Task<List<OrderMessage>> ListSummaryMessagesAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken) =>
+        context.OrderMessages.AsNoTracking()
+            .Where(message => orderIds.Contains(message.OrderId)
+                && ((message.Round == FirstRound && message.Author == MessageAuthor.Owner) || message.Author == MessageAuthor.Pennino))
             .ToListAsync(cancellationToken);
 
     public Task<List<OrderAttachment>> ListAttachmentsAsync(Guid orderId, CancellationToken cancellationToken) =>

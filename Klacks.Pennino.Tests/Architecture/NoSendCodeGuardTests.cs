@@ -10,6 +10,12 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// PdfPig (Apache-2.0, text extraction of PDF attachments, F2) was added on 2026-12-17 after its 0.1.16 assemblies were checked: no
 /// reference to System.Net.Http, sockets, web requests or process start, no native runtime folder. The Klacks.Common API library
 /// (project reference, 2026-12-17) brings no package of its own beyond this list; its project file is checked against the same list.
+/// ModelContextProtocol.AspNetCore 2.4.0 (Apache-2.0, checked in the nuspec license expression; the MCP interface for external AI
+/// tools, owner decision D0 of 2026-12-17, same version as Klacks.Distill) was added on 2026-12-17. Unlike PdfPig its dependency
+/// ModelContextProtocol.Core ships the MCP client side too: <c>McpClient</c>, <c>HttpClientTransport</c> (HTTP out) and
+/// <c>StdioClientTransport</c> (starts a process). Pennino uses only the server side, so its own code must never name these client
+/// types (second test), nor the SDK's <c>SendMessageAsync</c>/<c>SendNotificationAsync</c> (send tokens of the first test): a later
+/// need for progress notifications is a guard decision, not a silent change of these lists.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
@@ -29,6 +35,15 @@ public class NoSendCodeGuardTests
         "WTelegram",
         "SlackNet",
         "System.Net.Mail",
+        "SendNotification",
+    ];
+
+    private static readonly string[] ForbiddenMcpClientTokens =
+    [
+        "McpClient",
+        "HttpClientTransport",
+        "StdioClientTransport",
+        "ModelContextProtocol.Client",
     ];
 
     private static readonly string[] AllowedPackages =
@@ -38,6 +53,7 @@ public class NoSendCodeGuardTests
         "Microsoft.EntityFrameworkCore",
         "Microsoft.EntityFrameworkCore.Design",
         "Microsoft.EntityFrameworkCore.Relational",
+        "ModelContextProtocol.AspNetCore",
         "Npgsql.EntityFrameworkCore.PostgreSQL",
         "PdfPig",
     ];
@@ -50,6 +66,21 @@ public class NoSendCodeGuardTests
             .ToList();
 
         offenders.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void No_api_source_file_names_the_mcp_client_side_of_the_sdk()
+    {
+        SourceTokenScan.ScanApi(ForbiddenMcpClientTokens, []).ShouldBeEmpty();
+    }
+
+    [TestCase("await using var client = await McpClient.CreateAsync(transport);", "McpClient")]
+    [TestCase("var transport = new StdioClientTransport(options);", "StdioClientTransport")]
+    [TestCase("var transport = new HttpClientTransport(options);", "HttpClientTransport")]
+    [TestCase("using ModelContextProtocol.Client;", "ModelContextProtocol.Client")]
+    public void The_guard_detects_the_mcp_client_side(string source, string expected)
+    {
+        SourceTokenScan.Find(source, "Presentation/Mcp/X.cs", ForbiddenMcpClientTokens, []).ShouldContain(expected);
     }
 
     [Test]
@@ -82,6 +113,7 @@ public class NoSendCodeGuardTests
     [TestCase("await bot.SendMessage(chat, text);", "SendMessage")]
     [TestCase("const string M = \"sendMessage\";", "sendMessage")]
     [TestCase("using System.Net.Mail;", "System.Net.Mail")]
+    [TestCase("await server.SendNotificationAsync(method, payload);", "SendNotification")]
     public void The_guard_detects_a_forbidden_token(string source, string expected)
     {
         FindForbiddenTokens(source).ShouldContain(expected);

@@ -13,6 +13,7 @@ using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Api.Infrastructure.Repositories;
 using Klacks.Pennino.Api.Infrastructure.Security;
 using Klacks.Pennino.Api.Presentation.Hosting;
+using Klacks.Pennino.Api.Presentation.Mcp;
 using Klacks.Pennino.Api.Presentation.Middleware;
 using Klacks.Pennino.Api.Presentation.Security;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,7 @@ builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
 builder.Services.AddPenninoLlm();
 builder.Services.AddPenninoSpeechPorts();
+builder.Services.AddPenninoMcpServer();
 builder.Services.AddKlacksCommon<PenninoDbContext>(options =>
 {
     options.SupportedUiLanguages = PenninoUiLanguages.All;
@@ -71,9 +73,12 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseMiddleware<CanonicalLocalHostMiddleware>();
 app.UseMiddleware<RequestGuardMiddleware>();
+app.UseMiddleware<McpGateMiddleware>();
 app.UsePenninoUiFiles(uiFiles);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
+app.MapPenninoMcp();
 app.MapControllers();
 app.MapPenninoPreferences();
 app.MapPenninoSpeech();

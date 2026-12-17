@@ -10,7 +10,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// attachments, drafts, draft files and filings, the one model setting and the owner's details, and the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// attachments, drafts, draft files and filings, the one model setting and the owner's details, the MCP access tokens of external AI tools, and the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -34,6 +34,8 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<LlmSetting> LlmSettings => Set<LlmSetting>();
 
     public DbSet<OwnerProfile> OwnerProfiles => Set<OwnerProfile>();
+
+    public DbSet<McpAccessToken> McpAccessTokens => Set<McpAccessToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -85,6 +87,17 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
                 OrderTables.OwnerProfile,
                 table => table.HasCheckConstraint(OrderTables.OwnerProfileSingleRowName, OrderTables.OwnerProfileSingleRow));
             entity.Property(profile => profile.Id).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<McpAccessToken>(entity =>
+        {
+            entity.ToTable(
+                McpTokenTables.Token,
+                table => table.HasCheckConstraint(McpTokenTables.TokenHashCheckName, McpTokenTables.TokenHashCheck));
+            entity.Property(token => token.Id).ValueGeneratedNever();
+            entity.Property(token => token.TokenHash).IsFixedLength();
+            entity.Property(token => token.Visibility).HasConversion<short>();
+            entity.HasIndex(token => token.TokenHash).IsUnique().HasDatabaseName(McpTokenTables.TokenHashIndex);
         });
     }
 
