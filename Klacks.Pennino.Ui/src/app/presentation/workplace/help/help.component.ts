@@ -2,7 +2,7 @@
 
 /**
  * Static help page: what Pennino never does (send), how release and download are bound to the hash, why the preview is not Word,
- * what goes to the model and how the text is written. The texts live in the language files (German and English).
+ * what goes to the model, how the text is written and what a connected external AI tool (MCP) can do. The texts live in the language files (German and English).
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';

@@ -1,0 +1,13 @@
+:host {
+  display: inline-block;
+}
+
+.via-tool-badge {
+  display: inline-block;
+  padding: var(--spaceXs) var(--spaceSm);
+  border: var(--borderWidthThin) solid var(--colorLine);
+  border-radius: var(--radiusPill);
+  font-size: var(--fontSizeXSmall);
+  color: var(--colorLabel);
+  white-space: normal;
+}

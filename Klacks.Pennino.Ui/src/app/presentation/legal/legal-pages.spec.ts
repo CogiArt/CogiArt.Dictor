@@ -61,6 +61,7 @@ describe('legal pages', () => {
     expect(host.querySelectorAll('#licence-server tbody tr')).toHaveLength(SERVER_COMPONENTS.length);
     expect(host.querySelectorAll('#licence-shell tbody tr')).toHaveLength(SHELL_COMPONENTS.length);
     expect(host.textContent).toContain('PdfPig');
+    expect(host.textContent).toContain('ModelContextProtocol.AspNetCore');
     expect(host.textContent).toContain('AGPL-3.0-only');
   });
 
@@ -69,5 +70,29 @@ describe('legal pages', () => {
     expect(text).toContain('extracted text');
     expect(text).toContain('pennino_session');
     expect(text).toContain('never sends anything on your behalf');
+  });
+
+  it('describes the external AI tools (MCP) in their own numbered section and renumbers the sections after it', () => {
+    const host = render(PrivacyComponent);
+    const titles = [...host.querySelectorAll('h2')].map((title) => title.textContent?.trim() ?? '');
+    expect(titles).toEqual([
+      '1. Controller',
+      '2. Where the data lies',
+      '3. What Pennino never does',
+      '4. What goes to the AI provider',
+      '5. Speech input (dictation)',
+      '6. External AI tools (MCP)',
+      '7. Other connections to the outside',
+      '8. Cookies and browser storage',
+      '9. How long data stays',
+      '10. Questions and access',
+      '11. Changes',
+    ]);
+    const text = host.textContent ?? '';
+    expect(text).toContain('If you connect an external AI tool (section 6), that tool can read order texts and drafts');
+    expect(text).toContain('of attachments, only the file name');
+    expect(text).toContain('fingerprint (SHA-256)');
+    expect(text).toContain('Pennino does not delete them automatically');
+    expect(text).toContain('the tool connects to Pennino, and only on this computer');
   });
 });

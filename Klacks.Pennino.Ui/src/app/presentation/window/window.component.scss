@@ -81,6 +81,12 @@
   font-size: var(--fontSizeSmall);
 }
 
+.bubble-via-tool {
+  display: block;
+  margin: var(--spaceXs) 0 0;
+  white-space: normal;
+}
+
 .bubble-attachment-cut {
   font-style: italic;
 }

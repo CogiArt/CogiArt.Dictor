@@ -2,6 +2,7 @@
 
 import { Attachment } from './attachment.interface';
 import { MessageAuthor } from './message-author.type';
+import { ViaTool } from './via-tool.interface';
 
 export interface OrderMessage {
   readonly round: number;
@@ -9,4 +10,5 @@ export interface OrderMessage {
   readonly text: string;
   readonly createdUtc: string;
   readonly attachments: readonly Attachment[];
+  readonly viaTool: ViaTool | null;
 }

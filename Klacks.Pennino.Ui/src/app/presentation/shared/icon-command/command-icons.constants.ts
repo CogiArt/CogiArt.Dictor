@@ -10,15 +10,21 @@
  * - test: a plug; makes the one test call to the model
  * - save: a floppy disk; stores the settings
  * - detach: a cross in a circle; removes an attachment from a message before it is sent
+ * - add: a plus; creates a new entry (a key for an external AI tool)
+ * - copy: two sheets; copies a text to the clipboard
+ * - revoke: a ban sign; revokes a key for an external AI tool (after an in-page confirm)
  */
 import {
+  faBan,
   faCheck,
   faCircleCheck,
   faCircleXmark,
+  faCopy,
   faDownload,
   faFloppyDisk,
   faPen,
   faPlug,
+  faPlus,
   faTrash,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
@@ -33,4 +39,7 @@ export const COMMAND_ICONS = {
   test: faPlug,
   save: faFloppyDisk,
   detach: faCircleXmark,
+  add: faPlus,
+  copy: faCopy,
+  revoke: faBan,
 } as const;

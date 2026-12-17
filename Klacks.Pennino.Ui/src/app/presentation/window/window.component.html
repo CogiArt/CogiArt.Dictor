@@ -27,6 +27,11 @@
               {{ (message.author === 'Owner' ? 'window.author-owner' : 'window.author-pennino') | translate }}:
             </span>
             {{ message.text }}
+            @if (message.author === 'Owner' && message.viaTool; as tool) {
+              <span class="bubble-via-tool">
+                <app-via-tool-badge [viaTool]="tool" />
+              </span>
+            }
             @if (message.attachments.length > 0) {
               <ul class="bubble-attachments" [attr.aria-label]="'window.attach-list' | translate">
                 @for (attachment of message.attachments; track attachment.id) {

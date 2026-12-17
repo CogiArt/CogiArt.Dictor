@@ -9,5 +9,6 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { id: 'preview', titleKey: 'help.preview-title', textKeys: ['help.preview-1', 'help.preview-2'] },
   { id: 'model', titleKey: 'help.model-title', textKeys: ['help.model-1', 'help.model-2', 'help.model-3', 'help.model-4'] },
   { id: 'text', titleKey: 'help.text-title', textKeys: ['help.text-1', 'help.text-2'] },
+  { id: 'mcp', titleKey: 'help.mcp-title', textKeys: ['help.mcp-1', 'help.mcp-2', 'help.mcp-3'] },
   { id: 'browser', titleKey: 'help.browser-title', textKeys: ['help.browser-1'] },
 ];

@@ -13,7 +13,8 @@
  * question), or the greeting when there is none. Pennino's voice (Klacks.Common) reads only Pennino's new question aloud, and only
  * when the owner sent the text here and spoken replies are on (prepare in the send handler, then the question as one answer); a draft,
  * a refusal, the history and orders sent from the bar are never read. A stop command shows while the voice speaks; a new recording
- * stops it too.
+ * stops it too. An owner message an external AI tool wrote carries a badge with the label and the last four characters of the
+ * tool's key.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -37,6 +38,7 @@ import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { LlmSettings } from '../../domain/models/settings/llm-settings.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { OrderInputComponent } from '../shared/order-input/order-input.component';
+import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
 
 const SECOND_MS = 1000;
@@ -53,7 +55,7 @@ function isLocalModel(settings: LlmSettings): boolean {
 
 @Component({
   selector: 'app-window',
-  imports: [TranslateModule, RouterLink, FaIconComponent, IconCommandDirective, OrderInputComponent, DraftCardComponent],
+  imports: [TranslateModule, RouterLink, FaIconComponent, IconCommandDirective, OrderInputComponent, DraftCardComponent, ViaToolBadgeComponent],
   templateUrl: './window.component.html',
   styleUrl: './window.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

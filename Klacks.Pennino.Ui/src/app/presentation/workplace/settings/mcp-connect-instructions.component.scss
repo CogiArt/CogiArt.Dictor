@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+.connect {
+  margin-top: var(--space3xl);
+}
+
+.connect-title {
+  margin: 0 0 var(--spaceMd);
+  font-size: var(--fontSizeLabel);
+  font-weight: 600;
+  color: var(--colorLabel);
+}
+
+.connect-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spaceMd);
+}
+
+.connect-label {
+  color: var(--colorLabel);
+}
+
+.connect-warning {
+  color: var(--alertWarningText);
+}
+
+.connect-guide {
+  margin-top: var(--spaceMd);
+
+  summary {
+    margin-bottom: var(--spaceMd);
+    cursor: pointer;
+    font-size: var(--fontSizeLabel);
+    font-weight: 600;
+  }
+}
+
+.connect-snippet {
+  margin: var(--spaceMd) 0;
+  padding: var(--spaceMd) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--colorLine);
+  border-radius: var(--radiusMd);
+  color: var(--standartTextColor);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -42,8 +42,8 @@ const questionOrder: OrderDetail = {
   state: 'AwaitingAnswer',
   currentRound: 1,
   messages: [
-    { round: 1, author: 'Owner', text: 'Mach mir eine Offerte', createdUtc: '2026-12-17T08:00:00Z', attachments: [] },
-    { round: 1, author: 'Pennino', text: 'An wen geht die Offerte?', createdUtc: '2026-12-17T08:00:01Z', attachments: [] },
+    { round: 1, author: 'Owner', text: 'Mach mir eine Offerte', createdUtc: '2026-12-17T08:00:00Z', attachments: [], viaTool: null },
+    { round: 1, author: 'Pennino', text: 'An wen geht die Offerte?', createdUtc: '2026-12-17T08:00:01Z', attachments: [], viaTool: null },
   ],
   drafts: [],
 };
@@ -269,5 +269,36 @@ describe('WindowComponent', () => {
       expect(spies.answer).not.toHaveBeenCalled();
       expect(query('#window-voice-stop')).toBeNull();
     });
+  });
+
+  it('marks an owner message an external AI tool wrote with the label and the end of its key, and no other message', async () => {
+    const [ownerMessage, penninoMessage] = questionOrder.messages;
+    orders.get.mockReturnValue(
+      of({
+        ...questionOrder,
+        messages: [{ ...ownerMessage, viaTool: { label: 'Claude Code', displaySuffix: 'abcd' } }, penninoMessage],
+      }),
+    );
+    orders.list.mockReturnValue(
+      of([{ id: 'o1', createdUtc: '', subject: '', verbatim: false, state: 'AwaitingAnswer', currentRound: 1, latestDraft: null, viaTool: null, pendingQuestion: null }]),
+    );
+    await create();
+    await settle();
+
+    const badges = [...element().querySelectorAll('#window-conversation app-via-tool-badge')];
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent?.trim()).toBe('via Claude Code (…abcd)');
+    expect(badges[0].closest('li')?.classList.contains('bubble-owner')).toBe(true);
+  });
+
+  it('shows no tool badge on messages the owner wrote himself', async () => {
+    orders.list.mockReturnValue(
+      of([{ id: 'o1', createdUtc: '', subject: '', verbatim: false, state: 'AwaitingAnswer', currentRound: 1, latestDraft: null, viaTool: null, pendingQuestion: null }]),
+    );
+    await create();
+    await settle();
+
+    expect(query('#window-conversation')).not.toBeNull();
+    expect(query('#window-conversation app-via-tool-badge')).toBeNull();
   });
 });

@@ -8,7 +8,8 @@
  * (the key and the texts would go unencrypted through the network; allowed, because a model in the own network is wanted). Removing the key sends an empty key.
  * Theme and UI language are the appearance card of Klacks.Common (the tile of Distill): eight themes, German and English, stored on the
  * server. The section "Sprache" holds the speech tiles of Klacks.Common like Distill's settings (speech recognition, name list,
- * microphone test, voice) and Pennino's own dictation tile (how dictation works, Windows microphone settings in the shell).
+ * microphone test, voice) and Pennino's own dictation tile (how dictation works, Windows microphone settings in the shell). The card
+ * "External AI tools (MCP)" (keys for tools, how to connect them) follows the language model.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -34,6 +35,7 @@ import { IconCommandDirective } from '../../shared/icon-command/icon-command.dir
 import { NoAutofillDirective } from '../../shared/no-autofill/no-autofill.directive';
 import { ToastService } from '../../toast/toast.service';
 import { DictationSettingsComponent } from './dictation-settings.component';
+import { McpSettingsComponent } from './mcp-settings.component';
 import { ProfileSettingsComponent } from './profile-settings.component';
 
 const SAVED_KEY = 'settings.saved';
@@ -56,6 +58,7 @@ const TEST_OK_KEY = 'settings.test-ok';
     SpeechMicrophoneTestCardComponent,
     SpeechVoiceCardComponent,
     DictationSettingsComponent,
+    McpSettingsComponent,
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',

@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.key-dialog {
+  margin: var(--spaceLg) 0;
+  padding: var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
+  background-color: var(--backgroundColorCard);
+}
+
+.key-dialog-title {
+  margin: 0 0 var(--spaceMd);
+  font-size: var(--fontSizeLabel);
+  font-weight: 600;
+}
+
+.key-field {
+  margin-bottom: var(--spaceLg);
+}
+
+.key-visibility {
+  border: 0;
+  padding: 0;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceMd);
+  margin: var(--spaceLg) 0 var(--spaceXs);
+}
+
+.key-text {
+  flex: 1;
+  min-width: 0;
+  padding: var(--spaceMd) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--colorLine);
+  border-radius: var(--radiusMd);
+  color: var(--standartTextColor);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.key-commands {
+  margin-top: var(--spaceMd);
+}

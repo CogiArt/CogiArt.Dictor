@@ -2,6 +2,7 @@
 
 import { DraftSummary } from './draft-summary.interface';
 import { OrderState } from './order-state.type';
+import { ViaTool } from './via-tool.interface';
 
 export interface OrderSummary {
   readonly id: string;
@@ -11,4 +12,6 @@ export interface OrderSummary {
   readonly state: OrderState;
   readonly currentRound: number;
   readonly latestDraft: DraftSummary | null;
+  readonly viaTool: ViaTool | null;
+  readonly pendingQuestion: string | null;
 }

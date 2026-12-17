@@ -13,6 +13,7 @@ export const ApiRoutes = {
   SETTINGS_LLM: '/api/settings/llm',
   SETTINGS_LLM_TEST: '/api/settings/llm/test',
   SETTINGS_PROFILE: '/api/settings/profile',
+  MCP_KEYS: '/api/mcp/tokens',
 } as const;
 
 export const ORDER_MESSAGES_SEGMENT = 'messages';

@@ -1,0 +1,44 @@
+<section class="connect" aria-labelledby="mcp-connect-title">
+  <h3 class="connect-title" id="mcp-connect-title">{{ 'settings.mcp.connect-title' | translate }}</h3>
+
+  <div class="connect-line">
+    <span class="connect-label">{{ 'settings.mcp.connect-address' | translate }}:</span>
+    <code id="mcp-connect-address">{{ address }}</code>
+    <button type="button" appIconCommand id="mcp-connect-address-copy" [label]="'settings.mcp.connect-address-copy' | translate"
+            (click)="copyAddress()">
+      <fa-icon [icon]="icons.copy" aria-hidden="true" />
+    </button>
+  </div>
+  <p class="page-note" id="mcp-connect-address-copy-status" role="status" aria-live="polite">
+    @switch (copyState()) {
+      @case ('copied') {
+        {{ 'settings.mcp.connect-address-copied' | translate }}
+      }
+      @case ('failed') {
+        {{ 'settings.mcp.connect-address-copy-failed' | translate }}
+      }
+    }
+  </p>
+
+  <p class="page-note" id="mcp-connect-local-only">{{ 'settings.mcp.connect-local-only' | translate }}</p>
+  <p class="page-note" id="mcp-connect-loopback">{{ 'settings.mcp.connect-loopback' | translate }}</p>
+  <p class="page-note" id="mcp-connect-port">{{ 'settings.mcp.connect-port' | translate: snippetParams }}</p>
+  <p class="page-note connect-warning" id="mcp-connect-unchecked" role="note">{{ 'settings.mcp.connect-unchecked' | translate }}</p>
+
+  <details class="connect-guide" id="mcp-connect-code">
+    <summary>{{ 'settings.mcp.code-title' | translate }}</summary>
+    <p class="page-note" id="mcp-connect-code-key">{{ 'settings.mcp.code-key' | translate }}</p>
+    <p class="page-note" id="mcp-connect-code-run">{{ 'settings.mcp.code-run' | translate }}</p>
+    <pre class="connect-snippet"><code id="mcp-connect-code-command">{{ 'settings.mcp.code-command' | translate: snippetParams }}</code></pre>
+    <p class="page-note connect-warning" id="mcp-connect-code-scope" role="note">{{ 'settings.mcp.code-scope' | translate }}</p>
+  </details>
+
+  <details class="connect-guide" id="mcp-connect-desktop">
+    <summary>{{ 'settings.mcp.desktop-title' | translate }}</summary>
+    <p class="page-note" id="mcp-connect-desktop-bridge">{{ 'settings.mcp.desktop-bridge' | translate }}</p>
+    <p class="page-note" id="mcp-connect-desktop-steps">{{ 'settings.mcp.desktop-steps' | translate }}</p>
+    <pre class="connect-snippet"><code id="mcp-connect-desktop-config">{{ 'settings.mcp.desktop-config' | translate: snippetParams }}</code></pre>
+    <p class="page-note connect-warning" id="mcp-connect-desktop-plain-text" role="note">{{ 'settings.mcp.desktop-plain-text' | translate }}</p>
+    <p class="page-note" id="mcp-connect-desktop-allow-http">{{ 'settings.mcp.desktop-allow-http' | translate }}</p>
+  </details>
+</section>
