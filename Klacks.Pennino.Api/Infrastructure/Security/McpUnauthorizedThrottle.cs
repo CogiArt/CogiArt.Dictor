@@ -8,7 +8,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Security;
 /// <summary>
 /// In-memory counter of failed MCP sign-ins per client address: a window opens at the first failure and lasts
 /// <see cref="McpDefaults.UnauthorizedWindowSeconds"/>; once it holds <see cref="McpDefaults.UnauthorizedFailuresPerWindow"/> failures,
-/// every further failure in it is throttled. A window that ended counts as none and starts again at the next failure; ended windows
+/// every further failure in it is throttled, and <see cref="IsBlocked"/> answers true until the window ends. A window that ended counts as none and starts again at the next failure; ended windows
 /// are removed at most once per <see cref="McpDefaults.ThrottlePruneIntervalSeconds"/>, so a burst of failures does not scan the counter
 /// on every call. The counter holds at most <see cref="McpDefaults.MaxThrottledClients"/> addresses: a failure of a new address while it
 /// is full is throttled (never an eviction, which would let a client clear its own window). Registered as a singleton; a restart clears it.
@@ -48,6 +48,17 @@ public sealed class McpUnauthorizedThrottle(TimeProvider timeProvider) : IMcpUna
 
             _windows[clientKey] = (window.Start, window.Failures + 1);
             return false;
+        }
+    }
+
+    public bool IsBlocked(string clientKey)
+    {
+        lock (_gate)
+        {
+            var now = timeProvider.GetUtcNow();
+            return _windows.TryGetValue(clientKey, out var window)
+                && now - window.Start < Window
+                && window.Failures >= McpDefaults.UnauthorizedFailuresPerWindow;
         }
     }
 

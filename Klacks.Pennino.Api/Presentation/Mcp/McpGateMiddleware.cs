@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Presentation.Hosting;
 using Microsoft.AspNetCore.Authentication;
@@ -10,16 +11,20 @@ namespace Klacks.Pennino.Api.Presentation.Mcp;
 /// <summary>
 /// The gate in front of the MCP endpoint, placed after the request guard and before the UI files and the sign-in. It acts on a request
 /// whose endpoint carries <see cref="PenninoMcpEndpointMetadata"/> or whose path is an MCP path (<see cref="McpRoutes.IsMcpPath"/>), and
-/// answers with an empty body: any <c>Origin</c> header is 403 (<see cref="McpOriginRule"/>); any method but POST is 405 with
-/// <c>Allow: POST</c> (so GET never reaches the UI fallback); a body over <see cref="McpDefaults.MaxRequestBodyBytes"/> is 413, by its
-/// length or, for a body without a length, by reading it into memory up to the limit. A POST that routing sent to another endpoint (the
-/// 415 endpoint for a body that is not JSON, which sits behind the cookie fallback) is answered here with the token scheme instead: 401
-/// with the bearer challenge (counted by the failure throttle) without a valid token, 415 with one; the session cookie plays no part.
-/// Every response of such a request carries <c>Cache-Control: no-store</c>. There is no main switch: without an active token every
-/// call is 401.
+/// answers with an empty body: any <c>Origin</c> header is 403 (<see cref="McpOriginRule"/>); any method but POST is 405 with <c>Allow:
+/// POST</c> (so GET never reaches the UI fallback); a client whose window of failed sign-ins is full (<see
+/// cref="IMcpUnauthorizedThrottle.IsBlocked"/>, keyed by <see cref="IMcpBrakeKeySource"/>) is 429 before the sign-in, so a flood of bad
+/// tokens costs no hash and no database lookup (a valid token of that client waits for the window's end too); a body over <see
+/// cref="McpDefaults.MaxRequestBodyBytes"/> is 413, by its length or, for a body without a length, by reading it into memory up to the
+/// limit. A POST that routing sent to another endpoint (the 415 endpoint for a body that is not JSON, which sits behind the cookie
+/// fallback) is answered here with the token scheme instead: 401 with the bearer challenge (counted by the failure throttle) without a
+/// valid token, 415 with one; the session cookie plays no part. Every response of such a request carries <c>Cache-Control: no-store</c>.
+/// There is no main switch: without an active token every call is 401.
 /// </summary>
 /// <param name="next">The next step of the request pipeline</param>
-public sealed class McpGateMiddleware(RequestDelegate next)
+/// <param name="throttle">The counter of failed sign-ins</param>
+/// <param name="brakeKeys">Names the client of the request</param>
+public sealed class McpGateMiddleware(RequestDelegate next, IMcpUnauthorizedThrottle throttle, IMcpBrakeKeySource brakeKeys)
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -45,6 +50,12 @@ public sealed class McpGateMiddleware(RequestDelegate next)
         {
             context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
             context.Response.Headers[HeaderNames.Allow] = HttpMethods.Post;
+            return;
+        }
+
+        if (throttle.IsBlocked(brakeKeys.KeyOf(context)))
+        {
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
             return;
         }
 

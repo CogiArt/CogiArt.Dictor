@@ -12,19 +12,20 @@ namespace Klacks.Pennino.Api.Presentation.Mcp;
 
 /// <summary>
 /// Signs in an MCP request by its token: exactly one <c>Authorization</c> header, scheme <c>Bearer</c> in any letter case, then a
-/// well-formed <c>pennino_mcp_…</c> string. The lookup always runs, so a valid token signs in also from an address whose failure window
-/// is full (all local tools share one address); the throttle only decides between 401 and 429 for a failed attempt. The SHA-256 of the
-/// string is looked up through its unique index; only a token that is neither revoked nor expired at this moment signs in, so a
-/// revocation takes effect on the next request. The hash is the secret that is compared, so no constant-time comparison of the string
-/// is needed. The last use is written at most once per <see cref="McpDefaults.LastUsedWriteIntervalSeconds"/>. Every failure (two
-/// headers, wrong shape, unknown, revoked or expired token) gives the same answer: 401 with <c>WWW-Authenticate: Bearer</c> and an
-/// empty body, or 429 once the client's failure window is full. Neither the header nor the token nor its hash is ever logged.
+/// well-formed <c>pennino_mcp_…</c> string. A client whose failure window is full never gets here: <see cref="McpGateMiddleware"/>
+/// answers 429 before the sign-in, so neither the hash nor the lookup runs for it. The SHA-256 of the string is looked up through its
+/// unique index; only a token that is neither revoked nor expired at this moment signs in, so a revocation takes effect on the next
+/// request. The hash is the secret that is compared, so no constant-time comparison of the string is needed. The last use is written at
+/// most once per <see cref="McpDefaults.LastUsedWriteIntervalSeconds"/>. Every failure (two headers, wrong shape, unknown, revoked or
+/// expired token) gives the same answer: 401 with <c>WWW-Authenticate: Bearer</c> and an empty body, or 429 once the client's failure
+/// window is full. Neither the header nor the token nor its hash is ever logged.
 /// </summary>
 /// <param name="options">The scheme options</param>
 /// <param name="logger">Logger factory of the framework handler</param>
 /// <param name="encoder">URL encoder of the framework handler</param>
 /// <param name="tokens">The token store of the request scope</param>
-/// <param name="throttle">The counter of failed sign-ins per client address</param>
+/// <param name="throttle">The counter of failed sign-ins per client key</param>
+/// <param name="brakeKeys">Names the client of the request</param>
 /// <param name="clock">Current time, for the expiry and the last use</param>
 public sealed class PenninoMcpTokenAuthenticationHandler(
     IOptionsMonitor<PenninoMcpTokenSchemeOptions> options,
@@ -32,6 +33,7 @@ public sealed class PenninoMcpTokenAuthenticationHandler(
     UrlEncoder encoder,
     IMcpTokenRepository tokens,
     IMcpUnauthorizedThrottle throttle,
+    IMcpBrakeKeySource brakeKeys,
     TimeProvider clock)
     : AuthenticationHandler<PenninoMcpTokenSchemeOptions>(options, logger, encoder)
 {
@@ -64,8 +66,7 @@ public sealed class PenninoMcpTokenAuthenticationHandler(
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
-        var clientKey = Context.Connection.RemoteIpAddress?.ToString() ?? McpDefaults.UnknownClientKey;
-        if (throttle.RegisterFailure(clientKey))
+        if (throttle.RegisterFailure(brakeKeys.KeyOf(Context)))
         {
             Response.StatusCode = StatusCodes.Status429TooManyRequests;
             return Task.CompletedTask;

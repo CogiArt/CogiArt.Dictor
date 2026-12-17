@@ -1,9 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Net;
+using System.Runtime.CompilerServices;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Presentation.Mcp;
 using Klacks.Pennino.Tests.Integration;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Api;
@@ -13,13 +15,13 @@ namespace Klacks.Pennino.Tests.Api;
 /// (never the UI), a body over the limit 413, any <c>Origin</c> 403 (also with a valid token), a POST without the request header passes
 /// the request guard but not the sign-in (401 with the bearer challenge, also for a malformed, unknown, revoked or doubled header), a
 /// POST to another MCP path form still needs the request header, every answer carries <c>Cache-Control: no-store</c>, and the call
-/// limit per token gives 429.
+/// limit per token gives 429. Once a client's window of failed sign-ins is full, the gate answers 429 before the sign-in: no lookup
+/// runs, and a valid token of the same address waits too (locally every tool shares one address). A JSON-RPC batch (an array) is
+/// refused with 400 by the SDK itself (ModelContextProtocol.AspNetCore 2.4.0 reads one message per POST), so one POST is one call.
 /// </summary>
 [TestFixture]
 public class McpGateTests
 {
-    private const string ListBody = """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}""";
-
     private PenninoApiFactory? _factory;
 
     [SetUp]
@@ -60,7 +62,7 @@ public class McpGateTests
         using var owner = await StartAsync();
         var (_, key) = await McpApi.CreateTokenAsync(owner);
         using var tool = _factory!.CreateClient();
-        var request = McpApi.RawPost(key, ListBody);
+        var request = McpApi.RawPost(key, McpApi.ListBody);
         request.Headers.TryAddWithoutValidation("Origin", "http://127.0.0.1:5090");
 
         (await tool.SendAsync(request)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -74,7 +76,7 @@ public class McpGateTests
     {
         using var owner = await StartAsync();
         using var tool = _factory!.CreateClient();
-        var request = McpApi.RawPost("x", ListBody);
+        var request = McpApi.RawPost("x", McpApi.ListBody);
         request.Headers.Remove("Authorization");
         if (authorization.Length > 0)
         {
@@ -95,12 +97,12 @@ public class McpGateTests
         var (id, key) = await McpApi.CreateTokenAsync(owner);
         using var tool = _factory!.CreateClient();
 
-        (await tool.SendAsync(McpApi.RawPost(key, ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
-        var doubled = McpApi.RawPost(key, ListBody);
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var doubled = McpApi.RawPost(key, McpApi.ListBody);
         doubled.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
         (await tool.SendAsync(doubled)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await owner.DeleteAsync($"{McpApi.TokensPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await tool.SendAsync(McpApi.RawPost(key, ListBody))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -110,7 +112,7 @@ public class McpGateTests
         var (_, key) = await McpApi.CreateTokenAsync(owner);
         using var tool = _factory!.CreateClient();
 
-        (await tool.SendAsync(McpApi.RawPost(key, ListBody, "/MCP"))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody, "/MCP"))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Test]
@@ -119,10 +121,10 @@ public class McpGateTests
         using var owner = await StartAsync();
         var (_, key) = await McpApi.CreateTokenAsync(owner);
         using var tool = _factory!.CreateClient();
-        var plain = McpApi.RawPost(key, ListBody);
-        plain.Content = new StringContent(ListBody);
-        var anonymous = McpApi.RawPost(key, ListBody);
-        anonymous.Content = new StringContent(ListBody);
+        var plain = McpApi.RawPost(key, McpApi.ListBody);
+        plain.Content = new StringContent(McpApi.ListBody);
+        var anonymous = McpApi.RawPost(key, McpApi.ListBody);
+        anonymous.Content = new StringContent(McpApi.ListBody);
         anonymous.Headers.Remove("Authorization");
 
         (await tool.SendAsync(plain)).StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
@@ -138,15 +140,55 @@ public class McpGateTests
 
         for (var call = 0; call < McpDefaults.CallsPerMinute; call++)
         {
-            (await tool.SendAsync(McpApi.RawPost(key, ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
         }
 
-        (await tool.SendAsync(McpApi.RawPost(key, ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
 
-    private async Task<HttpClient> StartAsync()
+    [Test]
+    public async Task A_full_failure_window_is_429_before_the_sign_in_and_costs_no_lookup()
     {
-        _factory = new PenninoApiFactory();
+        var lookups = new StrongBox<int>();
+        using var owner = await StartAsync(CountingTokenRepository.Register(lookups));
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        using var tool = _factory!.CreateClient();
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var unknown = McpDefaults.TokenPrefix + new string('A', 43);
+
+        for (var attempt = 0; attempt < McpDefaults.UnauthorizedFailuresPerWindow; attempt++)
+        {
+            (await tool.SendAsync(McpApi.RawPost(unknown, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        (await tool.SendAsync(McpApi.RawPost(unknown, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        var before = lookups.Value;
+        var notJson = McpApi.RawPost(key, McpApi.ListBody);
+        notJson.Content = new StringContent(McpApi.ListBody);
+
+        (await tool.SendAsync(McpApi.RawPost(unknown, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await tool.SendAsync(notJson)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        lookups.Value.ShouldBe(before);
+    }
+
+    [Test]
+    public async Task A_json_rpc_batch_is_400_so_the_call_limit_counts_every_message()
+    {
+        using var owner = await StartAsync();
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        using var tool = _factory!.CreateClient();
+        var batch = "[" + McpApi.ListBody + "," + McpApi.ListBody.Replace("\"id\":1", "\"id\":2") + "]";
+
+        var response = await tool.SendAsync(McpApi.RawPost(key, batch));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).ShouldContain("-32600");
+    }
+
+    private async Task<HttpClient> StartAsync(Action<IServiceCollection>? services = null)
+    {
+        _factory = new PenninoApiFactory(services: services);
         return await _factory.CreateSignedInClientAsync();
     }
 }
