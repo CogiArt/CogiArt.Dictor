@@ -15,7 +15,7 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// the round with the whole conversation, the latest draft and the texts of all attachments of the order, writes the new attachment
 /// files and stores the round as the next one while the order is not released and still at the round that was read (else
 /// orderReleased or roundConflict; new files are deleted then). A new draft supersedes the draft awaiting release so far in the same
-/// transaction; a question leaves it releasable.
+/// transaction, and its files are deleted from disk after the commit (<see cref="DroppedDraftFiles"/>); a question leaves it releasable.
 /// </summary>
 /// <param name="orders">Reads the order and its messages, stores the round</param>
 /// <param name="drafts">Reads the latest draft</param>
@@ -23,13 +23,15 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// <param name="attachments">Reads, stores and deletes the attachments</param>
 /// <param name="pipeline">Deletes the files of a draft that was not stored</param>
 /// <param name="time">The time of the messages</param>
+/// <param name="dropped">Deletes the files of superseded drafts</param>
 public sealed class ReviseOrderCommandHandler(
     IOrderRepository orders,
     IDraftRepository drafts,
     OrderRoundService rounds,
     AttachmentIntake attachments,
     DraftPipeline pipeline,
-    TimeProvider time)
+    TimeProvider time,
+    DroppedDraftFiles dropped)
     : IRequestHandler<ReviseOrderCommand, Outcome<OrderTurnResponse>>
 {
     public async Task<Outcome<OrderTurnResponse>> Handle(ReviseOrderCommand request, CancellationToken cancellationToken)
@@ -97,6 +99,11 @@ public sealed class ReviseOrderCommandHandler(
                 RoundAddResult.OrderReleased => ErrorCodes.OrderReleased,
                 _ => ErrorCodes.RoundConflict,
             });
+        }
+
+        if (result.Draft is not null)
+        {
+            await dropped.DeleteAsync(order.Id, cancellationToken);
         }
 
         return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, readRound + 1, result, pending));

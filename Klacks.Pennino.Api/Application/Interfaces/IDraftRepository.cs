@@ -22,4 +22,10 @@ public interface IDraftRepository
     /// <summary>Marks the draft discarded, but only while it awaits release.</summary>
     /// <returns>False when the draft does not exist or does not await release</returns>
     Task<bool> TryDiscardAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The storage keys of the files of the discarded and superseded drafts of one order, without every key that a filing or a file of
+    /// a draft awaiting release or released still names.
+    /// </summary>
+    Task<List<string>> ListDroppedFileKeysAsync(Guid orderId, CancellationToken cancellationToken);
 }

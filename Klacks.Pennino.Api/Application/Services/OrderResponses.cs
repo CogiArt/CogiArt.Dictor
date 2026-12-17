@@ -7,7 +7,8 @@ using Klacks.Pennino.Api.Domain.Models.Orders;
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// Maps orders, drafts and filings to the answers of the API.
+/// Maps orders, drafts and filings to the answers of the API. A discarded or superseded draft has no preview any more (its files
+/// are deleted).
 /// </summary>
 public static class OrderResponses
 {
@@ -29,11 +30,11 @@ public static class OrderResponses
             draft.Body,
             document.Sha256,
             document.SizeBytes,
-            draft.PreviewAvailable,
+            HasPreview(draft),
             filingId);
 
     public static DraftSummaryResponse ToSummary(Draft draft) =>
-        new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, draft.PreviewAvailable);
+        new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, HasPreview(draft));
 
     public static OrderSummaryResponse ToSummary(Order order, Draft? latest) =>
         new(
@@ -79,4 +80,7 @@ public static class OrderResponses
             view.Filing.Sha256,
             view.Filing.SizeBytes,
             view.Filing.FiledUtc);
+
+    private static bool HasPreview(Draft draft) =>
+        draft.PreviewAvailable && draft.State is not (DraftState.Discarded or DraftState.Superseded);
 }

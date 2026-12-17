@@ -182,6 +182,45 @@ public class OrderApiTests
     }
 
     [Test]
+    public async Task M3_a_discard_deletes_the_files_of_that_draft_but_never_filed_bytes()
+    {
+        var filed = await OrderApi.CreateDraftAsync(_client);
+        await OrderApi.ReleaseAsync(_client, filed.Id(), filed.Text("sha256"));
+        var filedFiles = StoredFiles();
+        var draft = await OrderApi.CreateDraftAsync(_client, "Ein zweiter Brief.");
+        var withDraft = StoredFiles();
+
+        var discard = await _client.PostAsync(OrderApi.DraftsPath + draft.Id() + "/discard", null);
+
+        discard.StatusCode.ShouldBe(HttpStatusCode.OK);
+        withDraft.Length.ShouldBe(filedFiles.Length + 2);
+        StoredFiles().ShouldBe(filedFiles, ignoreOrder: true);
+        var filing = (await OrderApi.GetJsonAsync(_client, OrderApi.FilingsPath))[0];
+        var download = await _client.GetAsync($"{OrderApi.FilingsPath}/{filing.Id()}/download");
+        download.StatusCode.ShouldBe(HttpStatusCode.OK);
+        Convert.ToHexStringLower(SHA256.HashData(await download.Content.ReadAsByteArrayAsync())).ShouldBe(filed.Text("sha256"));
+        (await discard.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("previewAvailable").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task M3_a_revision_deletes_the_files_of_the_superseded_draft()
+    {
+        var first = await OrderApi.CreateDraftAsync(_client);
+        var before = StoredFiles();
+
+        var second = (await OrderApi.TurnAsync(await OrderApi.PostMessageAsync(_client, first.Text("orderId"), "Neuer Text."))).GetProperty("draft");
+        var preview = await _client.GetAsync(OrderApi.DraftsPath + first.Id() + "/preview.pdf");
+
+        before.Length.ShouldBe(2);
+        StoredFiles().Length.ShouldBe(2);
+        StoredFiles().ShouldNotContain(before[0]);
+        StoredFiles().ShouldNotContain(before[1]);
+        preview.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await OrderApi.GetJsonAsync(_client, OrderApi.DraftsPath + first.Id())).GetProperty("previewAvailable").GetBoolean().ShouldBeFalse();
+        (await OrderApi.ReleaseAsync(_client, second.Id(), second.Text("sha256"))).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Test]
     public async Task A9_a_draft_survives_a_restart_on_the_same_database_and_files()
     {
         var filesRoot = Path.Combine(Path.GetTempPath(), $"pennino-restart-files-{Guid.NewGuid():N}");
@@ -307,4 +346,7 @@ public class OrderApiTests
         var revise = await _client.PostAsJsonAsync($"{OrderApi.OrdersPath}/{Guid.NewGuid()}/messages", new { text = "x" });
         revise.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
+
+    private string[] StoredFiles() =>
+        Directory.Exists(_factory.FilesRoot) ? Directory.GetFiles(_factory.FilesRoot).Select(path => Path.GetFileName(path)).ToArray() : [];
 }

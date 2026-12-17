@@ -27,6 +27,7 @@ public static class OrderServicesSetup
         services.AddScoped<IDraftReleaseService, DraftReleaseService>();
         services.AddScoped<WordContentBuilder>();
         services.AddScoped<DraftPipeline>();
+        services.AddScoped<DroppedDraftFiles>();
         services.AddScoped<OrderRoundService>();
         services.AddSingleton<IAttachmentReader, AttachmentReader>();
         services.AddScoped<AttachmentIntake>();

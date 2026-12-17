@@ -10,7 +10,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
 /// Reads drafts and their files and discards a draft with one conditional update, so a discard never overwrites a release or a
-/// revision that came first.
+/// revision that came first. Lists the files of dropped drafts that nothing else names any more.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
@@ -38,4 +38,27 @@ public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
         await context.Drafts
             .Where(draft => draft.Id == id && draft.State == DraftState.AwaitingRelease)
             .ExecuteUpdateAsync(setters => setters.SetProperty(draft => draft.State, DraftState.Discarded), cancellationToken) == 1;
+
+    public async Task<List<string>> ListDroppedFileKeysAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var dropped = await context.DraftFiles.AsNoTracking()
+            .Where(file => context.Drafts.Any(draft => draft.Id == file.DraftId
+                && draft.OrderId == orderId
+                && (draft.State == DraftState.Discarded || draft.State == DraftState.Superseded)))
+            .Select(file => file.StorageKey)
+            .ToListAsync(cancellationToken);
+        if (dropped.Count == 0)
+        {
+            return dropped;
+        }
+
+        var kept = await context.Filings.AsNoTracking().Where(filing => dropped.Contains(filing.StorageKey)).Select(filing => filing.StorageKey)
+            .Union(context.DraftFiles.AsNoTracking()
+                .Where(file => dropped.Contains(file.StorageKey)
+                    && context.Drafts.Any(draft => draft.Id == file.DraftId
+                        && (draft.State == DraftState.AwaitingRelease || draft.State == DraftState.Released)))
+                .Select(file => file.StorageKey))
+            .ToListAsync(cancellationToken);
+        return dropped.Except(kept, StringComparer.Ordinal).ToList();
+    }
 }

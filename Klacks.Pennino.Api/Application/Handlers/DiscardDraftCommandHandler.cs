@@ -11,10 +11,12 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
-/// Discards a draft awaiting release (notFound for an unknown draft, notDiscardable in any other state). Its files stay on disk.
+/// Discards a draft awaiting release (notFound for an unknown draft, notDiscardable in any other state). After the discard is stored
+/// its files are deleted from disk (<see cref="DroppedDraftFiles"/>); the answer still names the hash and size of its document.
 /// </summary>
 /// <param name="drafts">Reads and discards the draft</param>
-public sealed class DiscardDraftCommandHandler(IDraftRepository drafts) : IRequestHandler<DiscardDraftCommand, Outcome<DraftResponse>>
+/// <param name="dropped">Deletes the files of the discarded draft</param>
+public sealed class DiscardDraftCommandHandler(IDraftRepository drafts, DroppedDraftFiles dropped) : IRequestHandler<DiscardDraftCommand, Outcome<DraftResponse>>
 {
     public async Task<Outcome<DraftResponse>> Handle(DiscardDraftCommand request, CancellationToken cancellationToken)
     {
@@ -29,6 +31,7 @@ public sealed class DiscardDraftCommandHandler(IDraftRepository drafts) : IReque
             return Outcome<DraftResponse>.Fail(ErrorCodes.NotDiscardable);
         }
 
+        await dropped.DeleteAsync(draft.OrderId, cancellationToken);
         draft.State = DraftState.Discarded;
         var document = await drafts.FindFileAsync(draft.Id, DraftFiles.PrimaryKind(draft.Format), cancellationToken)
             ?? throw new InvalidOperationException("A draft has no primary file.");
