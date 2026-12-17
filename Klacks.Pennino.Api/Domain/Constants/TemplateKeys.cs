@@ -3,9 +3,13 @@
 namespace Klacks.Pennino.Api.Domain.Constants;
 
 /// <summary>
-/// The keys of the document templates Pennino knows. For now one: the Swiss German letter.
+/// The keys of the document templates Pennino offers: a letter, an offer and a note as Word files, and a Markdown file (for
+/// example a ticket text).
 /// </summary>
 public static class TemplateKeys
 {
-    public const string LetterDe = "letter-de";
+    public const string Letter = "letter";
+    public const string Offer = "offer";
+    public const string Note = "note";
+    public const string Markdown = "markdown";
 }

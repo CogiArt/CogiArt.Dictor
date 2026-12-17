@@ -4,7 +4,8 @@ namespace Klacks.Pennino.Api.Domain.Models.Documents;
 
 /// <summary>
 /// The fields of a letter. Multi-line fields use line breaks between lines. The date line is not a field: the renderer writes the
-/// place (<see cref="Place"/>, or the configured place when it is blank) and the date of the rendering.
+/// place (<see cref="Place"/>, or the configured place when it is blank) and the date of the rendering, in the culture
+/// <see cref="CultureName"/> with <see cref="DateFormat"/> (both blank: the configured culture and the default format).
 /// </summary>
 public sealed record LetterContent
 {
@@ -23,4 +24,8 @@ public sealed record LetterContent
     public string Closing { get; init; } = string.Empty;
 
     public string SignatureName { get; init; } = string.Empty;
+
+    public string CultureName { get; init; } = string.Empty;
+
+    public string DateFormat { get; init; } = string.Empty;
 }

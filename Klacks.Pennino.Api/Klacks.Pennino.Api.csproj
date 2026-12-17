@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Knowledge\compose-letter.md" LogicalName="Pennino.Knowledge.compose-letter.md" />
+    <EmbeddedResource Include="Knowledge\plan-order.md" LogicalName="Pennino.Knowledge.plan-order.md" />
   </ItemGroup>
 
   <ItemGroup>

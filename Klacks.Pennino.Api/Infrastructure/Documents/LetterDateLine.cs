@@ -15,9 +15,10 @@ internal static class LetterDateLine
     /// <param name="place">The place before the date; blank writes the date only</param>
     /// <param name="date">The local date of the letter</param>
     /// <param name="culture">The culture of the month name</param>
-    internal static string Format(string place, DateOnly date, CultureInfo culture)
+    /// <param name="format">The date format; <see cref="DateFormat"/> when omitted</param>
+    internal static string Format(string place, DateOnly date, CultureInfo culture, string format = DateFormat)
     {
-        var formattedDate = date.ToString(DateFormat, culture);
+        var formattedDate = date.ToString(format, culture);
         return string.IsNullOrWhiteSpace(place) ? formattedDate : place.Trim() + PlaceSeparator + formattedDate;
     }
 }

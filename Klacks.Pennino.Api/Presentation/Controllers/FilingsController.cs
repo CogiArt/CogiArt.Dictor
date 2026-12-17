@@ -2,6 +2,7 @@
 
 using Klacks.Pennino.Api.Application.Queries;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Klacks.Pennino.Api.Presentation.Controllers;
 
 /// <summary>
-/// Released letters (owner session required): the list, and the download of exactly the released bytes as an attachment.
+/// Released documents (owner session required): the list, and the download of exactly the released bytes as an attachment.
 /// </summary>
 /// <param name="mediator">Dispatches the queries</param>
 [ApiController]
@@ -23,6 +24,6 @@ public sealed class FilingsController(IMediator mediator) : ControllerBase
     [HttpGet("{id:guid}/download")]
     public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new GetFilingDownloadQuery(id), cancellationToken) is { } download
-            ? File(download.Bytes, DocumentMediaTypes.Docx, download.FileName)
+            ? File(download.Bytes, download.Format == DraftFormat.Markdown ? DocumentMediaTypes.Markdown : DocumentMediaTypes.Docx, download.FileName)
             : NotFound();
 }

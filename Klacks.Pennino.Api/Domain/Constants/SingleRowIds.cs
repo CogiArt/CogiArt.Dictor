@@ -11,4 +11,6 @@ public static class SingleRowIds
     public const int OwnerAccount = 1;
 
     public const int LlmSetting = 1;
+
+    public const int OwnerProfile = 1;
 }

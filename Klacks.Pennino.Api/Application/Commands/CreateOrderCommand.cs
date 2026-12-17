@@ -6,14 +6,12 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Commands;
 
 /// <summary>
-/// Creates an order and its first draft.
+/// Creates a free order and runs its first round (a question of Pennino or the first draft).
 /// </summary>
-/// <param name="TemplateKey">One of the template keys</param>
-/// <param name="Fields">The letter fields of the form</param>
-/// <param name="UseModel">True when the model writes the text, false when the text is the body as typed</param>
-/// <param name="Text">The owner's text</param>
-public sealed record CreateOrderCommand(string TemplateKey, OrderLetterFields Fields, bool UseModel, string Text)
-    : IRequest<Outcome<DraftResponse>>
+/// <param name="Text">The order in the owner's own words, or for a verbatim order the finished text</param>
+/// <param name="Verbatim">True to take the text as it is into <paramref name="TemplateKey"/>, without the model</param>
+/// <param name="TemplateKey">Required for a verbatim order; otherwise an optional preference for the model</param>
+public sealed record CreateOrderCommand(string Text, bool Verbatim, string? TemplateKey) : IRequest<Outcome<OrderTurnResponse>>
 {
     public override string ToString() => nameof(CreateOrderCommand);
 }

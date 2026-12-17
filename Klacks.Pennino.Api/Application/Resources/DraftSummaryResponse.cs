@@ -7,4 +7,5 @@ namespace Klacks.Pennino.Api.Application.Resources;
 /// <summary>
 /// A draft in an order list or order detail.
 /// </summary>
-public sealed record DraftSummaryResponse(Guid Id, int Round, DraftState State, DateTime CreatedUtc, bool PreviewAvailable);
+public sealed record DraftSummaryResponse(
+    Guid Id, int Round, DraftState State, DateTime CreatedUtc, string TemplateKey, DraftFormat Format, bool PreviewAvailable);

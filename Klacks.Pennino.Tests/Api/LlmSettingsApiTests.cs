@@ -110,7 +110,7 @@ public class LlmSettingsApiTests
     {
         var handler = new RecordingHttpHandler(
             HttpStatusCode.OK,
-            JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content = LetterAnswers.WellFormed }, finish_reason = "stop" } } }));
+            JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content = PlanAnswers.Letter }, finish_reason = "stop" } } }));
         _factory = new PenninoApiFactory(services: services =>
         {
             OrderApi.Preview(new StubPreviewConverter())(services);
@@ -119,8 +119,8 @@ public class LlmSettingsApiTests
         using var client = await _factory.CreateSignedInClientAsync();
         await client.PutAsJsonAsync(SettingsPath, new { preset = "deepseek", baseUrl = "https://api.deepseek.com", modelName = "deepseek-chat", apiKey = PlainKey });
 
-        var response = await OrderApi.PostOrderAsync(client, "Schreib eine Kündigung.", useModel: true);
-        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var response = await OrderApi.PostOrderAsync(client, "Schreib eine Kündigung.", verbatim: false, templateKey: null);
+        var draft = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("draft");
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         draft.GetProperty("composedBy").GetString().ShouldBe("Model");
@@ -145,13 +145,13 @@ public class LlmSettingsApiTests
         sockets.AllowAutoRedirect.ShouldBeFalse();
         sockets.UseProxy.ShouldBeFalse();
         scope.ServiceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(LlmProviderFactory.HttpClientName).Timeout
-            .ShouldBe(TimeSpan.FromSeconds(LlmComposeDefaults.HttpTimeoutSeconds));
+            .ShouldBe(TimeSpan.FromSeconds(LlmPlanDefaults.HttpTimeoutSeconds));
     }
 
     [Test]
     public async Task A_failed_model_call_on_a_revision_stores_no_round_and_a_retry_works()
     {
-        var provider = new SwitchableLlmProvider(LetterAnswers.WellFormed);
+        var provider = new SwitchableLlmProvider(PlanAnswers.Letter);
         _factory = new PenninoApiFactory(services: services =>
         {
             OrderApi.Preview(new StubPreviewConverter())(services);
@@ -159,7 +159,7 @@ public class LlmSettingsApiTests
             services.AddSingleton<ILlmProviderFactory>(new FakeLlmProviderFactory(provider));
         });
         using var client = await _factory.CreateSignedInClientAsync();
-        var first = await (await OrderApi.PostOrderAsync(client, "Erster Auftrag.", useModel: true)).Content.ReadFromJsonAsync<JsonElement>();
+        var first = await (await OrderApi.PostOrderAsync(client, "Erster Auftrag.", verbatim: false, templateKey: null)).Content.ReadFromJsonAsync<JsonElement>();
         var orderPath = $"{OrderApi.OrdersPath}/{first.GetProperty("orderId").GetString()}";
 
         provider.Failure = LlmFailureKind.Timeout;
@@ -242,50 +242,6 @@ public class LlmSettingsApiTests
 
         result.GetProperty("ok").GetBoolean().ShouldBeTrue();
         result.GetProperty("error").ValueKind.ShouldBe(JsonValueKind.Null);
-    }
-
-    [Test]
-    public async Task An_order_for_the_model_gives_a_draft_written_by_the_model()
-    {
-        var provider = FakeLlmProvider.Answering(LetterAnswers.WellFormed);
-        using var client = await SignedInAsync(provider);
-
-        var response = await OrderApi.PostOrderAsync(client, "Schreib eine Kündigung für meine Wohnung.", useModel: true, subject: "");
-        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
-
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
-        draft.GetProperty("composedBy").GetString().ShouldBe("Model");
-        draft.GetProperty("composeWarning").GetString().ShouldBe("None");
-        draft.GetProperty("subject").GetString().ShouldBe("Kündigung des Mietvertrags");
-        draft.GetProperty("salutation").GetString().ShouldBe("Sehr geehrte Damen und Herren");
-        draft.GetProperty("body").GetString()!.ShouldStartWith("Hiermit kündige ich");
-        provider.Requests.Single().Message.ShouldContain("Schreib eine Kündigung für meine Wohnung.");
-    }
-
-    [Test]
-    public async Task A_failed_model_call_is_502_with_its_kind_and_stores_nothing()
-    {
-        using var client = await SignedInAsync(new FakeLlmProvider(new LLMProviderResponse { Success = false, Failure = LlmFailureKind.RateLimited }));
-
-        var response = await OrderApi.PostOrderAsync(client, "Schreib etwas.", useModel: true);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        body.GetProperty("code").GetString().ShouldBe("modelFailed");
-        body.GetProperty("reason").GetString().ShouldBe("RateLimited");
-        (await OrderApi.GetJsonAsync(client, OrderApi.OrdersPath)).GetArrayLength().ShouldBe(0);
-    }
-
-    [Test]
-    public async Task An_unreadable_model_answer_gives_the_verbatim_draft_with_a_warning()
-    {
-        using var client = await SignedInAsync(FakeLlmProvider.Answering("I cannot help with that."));
-
-        var draft = await (await OrderApi.PostOrderAsync(client, "Mein eigener Text.", useModel: true)).Content.ReadFromJsonAsync<JsonElement>();
-
-        draft.GetProperty("composedBy").GetString().ShouldBe("Verbatim");
-        draft.GetProperty("composeWarning").GetString().ShouldBe("ModelFormat");
-        draft.GetProperty("body").GetString().ShouldBe("Mein eigener Text.");
     }
 
     private async Task<HttpClient> SignedInAsync(ILLMProvider? provider = null)

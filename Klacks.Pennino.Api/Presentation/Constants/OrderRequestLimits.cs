@@ -3,8 +3,8 @@
 namespace Klacks.Pennino.Api.Presentation.Constants;
 
 /// <summary>
-/// Size limit of an order or revision body: 20000 characters of text and seven fields of 2000 characters need at most about
-/// 136 KB in UTF-8 (four bytes per character in the worst case), so a bigger body is refused before it is read.
+/// Size limit of an order or revision body: 20000 characters of text and a template key need well below
+/// 256 KB in UTF-8 (four bytes per character in the worst case), so a bigger body is refused before it is read.
 /// </summary>
 public static class OrderRequestLimits
 {

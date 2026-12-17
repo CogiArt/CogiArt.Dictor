@@ -12,66 +12,67 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
-/// Creates an order: checks template and text, makes the first draft (files on disk first), then stores order, text and draft in one
-/// save. When the save fails the files are deleted again. Nothing is stored when the draft cannot be made (for example noModel).
+/// Creates a free order: checks text and template, runs the first round (files on disk first), then stores order, messages and draft
+/// in one save; when the save fails the files are deleted again. Nothing is stored when the round fails (noModel, modelFailed).
+/// A verbatim order needs a template that allows verbatim text (else unknownTemplate); a template key of a model order must be known.
 /// </summary>
 /// <param name="orders">Stores the order</param>
-/// <param name="pipeline">Makes the draft</param>
+/// <param name="rounds">Runs the round</param>
+/// <param name="pipeline">Deletes the files of a draft that was not stored</param>
 /// <param name="time">The creation time</param>
-public sealed class CreateOrderCommandHandler(IOrderRepository orders, DraftPipeline pipeline, TimeProvider time)
-    : IRequestHandler<CreateOrderCommand, Outcome<DraftResponse>>
+public sealed class CreateOrderCommandHandler(IOrderRepository orders, OrderRoundService rounds, DraftPipeline pipeline, TimeProvider time)
+    : IRequestHandler<CreateOrderCommand, Outcome<OrderTurnResponse>>
 {
     private const int FirstRound = 1;
 
-    public async Task<Outcome<DraftResponse>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
+    public async Task<Outcome<OrderTurnResponse>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
-        if (!TemplateCatalog.IsKnown(request.TemplateKey))
-        {
-            return Outcome<DraftResponse>.Fail(ErrorCodes.UnknownTemplate);
-        }
-
         if (string.IsNullOrWhiteSpace(request.Text))
         {
-            return Outcome<DraftResponse>.Fail(ErrorCodes.EmptyText);
+            return Outcome<OrderTurnResponse>.Fail(ErrorCodes.EmptyText);
+        }
+
+        var template = TemplateCatalog.Find(request.TemplateKey);
+        var templateGiven = !string.IsNullOrEmpty(request.TemplateKey);
+        if ((request.Verbatim && template is not { VerbatimAllowed: true }) || (templateGiven && template is null))
+        {
+            return Outcome<OrderTurnResponse>.Fail(ErrorCodes.UnknownTemplate);
         }
 
         var nowUtc = time.GetUtcNow().UtcDateTime;
-        var fields = request.Fields;
         var order = new Order
         {
             Id = Guid.NewGuid(),
             CreatedUtc = nowUtc,
-            TemplateKey = request.TemplateKey,
-            Subject = fields.Subject,
-            Sender = fields.Sender,
-            Recipient = fields.Recipient,
-            Place = fields.Place,
-            Salutation = fields.Salutation,
-            Closing = fields.Closing,
-            Signature = fields.Signature,
-            UseModel = request.UseModel,
+            TemplateKey = template?.Key ?? string.Empty,
+            Subject = OrderTitle.From(request.Text),
+            Verbatim = request.Verbatim,
             State = OrderState.Open,
             CurrentRound = FirstRound,
         };
 
-        var built = await pipeline.BuildAsync(new CompositionRequest(order, [request.Text], null), cancellationToken);
-        if (!built.Succeeded)
+        var round = await rounds.RunAsync(order, OrderRoundService.Conversation([], request.Text), null, cancellationToken);
+        if (!round.Succeeded)
         {
-            return Outcome<DraftResponse>.Fail(built.ErrorCode!, built.Reason);
+            return Outcome<OrderTurnResponse>.Fail(round.ErrorCode!, round.Reason);
         }
 
-        var draft = built.Value!;
-        var message = new OrderMessage { Id = Guid.NewGuid(), OrderId = order.Id, Round = FirstRound, Text = request.Text, CreatedUtc = nowUtc };
+        var result = round.Value!;
+        var messages = OrderTurns.Apply(order, result, request.Text, nowUtc);
         try
         {
-            await orders.AddAsync(order, message, draft, cancellationToken);
+            await orders.AddAsync(order, messages, result.Draft, cancellationToken);
         }
         catch
         {
-            pipeline.DeleteFiles(draft);
+            if (result.Draft is { } built)
+            {
+                pipeline.DeleteFiles(built);
+            }
+
             throw;
         }
 
-        return Outcome<DraftResponse>.Ok(OrderResponses.ToDraft(draft.Draft, draft.Files.Single(file => file.Kind == DraftFileKind.Docx), null));
+        return Outcome<OrderTurnResponse>.Ok(OrderTurns.Response(order, FirstRound, result));
     }
 }

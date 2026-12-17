@@ -13,5 +13,5 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 public sealed class GetTemplatesQueryHandler : IRequestHandler<GetTemplatesQuery, IReadOnlyList<TemplateResponse>>
 {
     public Task<IReadOnlyList<TemplateResponse>> Handle(GetTemplatesQuery request, CancellationToken cancellationToken) =>
-        Task.FromResult(TemplateCatalog.All);
+        Task.FromResult(TemplateCatalog.Responses);
 }

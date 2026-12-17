@@ -8,7 +8,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// drafts, draft files and filings, and the one model setting. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// drafts, draft files and filings, the one model setting and the owner's details. A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -28,6 +28,8 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<Filing> Filings => Set<Filing>();
 
     public DbSet<LlmSetting> LlmSettings => Set<LlmSetting>();
+
+    public DbSet<OwnerProfile> OwnerProfiles => Set<OwnerProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +67,14 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
                 table => table.HasCheckConstraint(OrderTables.LlmSettingSingleRowName, OrderTables.LlmSettingSingleRow));
             entity.Property(setting => setting.Id).ValueGeneratedNever();
         });
+
+        modelBuilder.Entity<OwnerProfile>(entity =>
+        {
+            entity.ToTable(
+                OrderTables.OwnerProfile,
+                table => table.HasCheckConstraint(OrderTables.OwnerProfileSingleRowName, OrderTables.OwnerProfileSingleRow));
+            entity.Property(profile => profile.Id).ValueGeneratedNever();
+        });
     }
 
     private static void ConfigureOrders(ModelBuilder modelBuilder)
@@ -80,7 +90,7 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
         {
             entity.ToTable(OrderTables.Message);
             entity.Property(message => message.Id).ValueGeneratedNever();
-            entity.HasIndex(message => new { message.OrderId, message.Round }).IsUnique().HasDatabaseName(OrderTables.MessageRoundIndex);
+            entity.HasIndex(message => new { message.OrderId, message.Round, message.Author }).IsUnique().HasDatabaseName(OrderTables.MessageRoundIndex);
             entity.HasOne<Order>().WithMany().HasForeignKey(message => message.OrderId).OnDelete(DeleteBehavior.Cascade);
         });
 

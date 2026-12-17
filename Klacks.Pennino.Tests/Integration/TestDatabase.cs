@@ -35,7 +35,7 @@ internal static class TestDatabase
     {
         await using var context = CreateContext();
         await EnsureMigratedAsync(context);
-        await context.Database.ExecuteSqlRawAsync("TRUNCATE llm_setting, filing, draft_file, draft, order_message, writing_order, owner_session, owner_account CASCADE");
+        await context.Database.ExecuteSqlRawAsync("TRUNCATE owner_profile, llm_setting, filing, draft_file, draft, order_message, writing_order, owner_session, owner_account CASCADE");
     }
 
     /// <summary>Removes the owner and, by cascade, every session, so the next test starts at the first-start setup.</summary>

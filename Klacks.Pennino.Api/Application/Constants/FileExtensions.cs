@@ -9,4 +9,5 @@ public static class FileExtensions
 {
     public const string Docx = ".docx";
     public const string Pdf = ".pdf";
+    public const string Markdown = ".md";
 }

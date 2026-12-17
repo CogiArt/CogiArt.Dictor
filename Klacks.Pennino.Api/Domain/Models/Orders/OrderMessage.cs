@@ -2,11 +2,13 @@
 
 using System.ComponentModel.DataAnnotations;
 using Klacks.Pennino.Api.Domain.Constants;
+using Klacks.Pennino.Api.Domain.Enums;
 
 namespace Klacks.Pennino.Api.Domain.Models.Orders;
 
 /// <summary>
-/// The owner's text of one round of an order, stored verbatim: round 1 is the order itself, every later round a revision.
+/// One message of an order's conversation, stored verbatim: the owner's text that starts a round (round 1 is the order itself), or
+/// the question Pennino asked in that round. One message per round and author.
 /// </summary>
 public class OrderMessage
 {
@@ -15,6 +17,8 @@ public class OrderMessage
     public Guid OrderId { get; set; }
 
     public int Round { get; set; }
+
+    public MessageAuthor Author { get; set; }
 
     [MaxLength(OrderLimits.OwnerTextMaxLength)]
     public string Text { get; set; } = string.Empty;

@@ -75,16 +75,6 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("body");
 
-                    b.Property<string>("Closing")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("closing");
-
-                    b.Property<int>("ComposeWarning")
-                        .HasColumnType("integer")
-                        .HasColumnName("compose_warning");
-
                     b.Property<int>("ComposedBy")
                         .HasColumnType("integer")
                         .HasColumnName("composed_by");
@@ -92,6 +82,15 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
+
+                    b.Property<string>("FieldsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("fields_json");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("integer")
+                        .HasColumnName("format");
 
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
@@ -105,12 +104,6 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("round");
 
-                    b.Property<string>("Salutation")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("salutation");
-
                     b.Property<int>("State")
                         .HasColumnType("integer")
                         .HasColumnName("state");
@@ -120,6 +113,12 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("subject");
+
+                    b.Property<string>("TemplateKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("template_key");
 
                     b.HasKey("Id")
                         .HasName("pk_draft");
@@ -225,12 +224,6 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("Closing")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("closing");
-
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
@@ -238,36 +231,6 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                     b.Property<int>("CurrentRound")
                         .HasColumnType("integer")
                         .HasColumnName("current_round");
-
-                    b.Property<string>("Place")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("place");
-
-                    b.Property<string>("Recipient")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("recipient");
-
-                    b.Property<string>("Salutation")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("salutation");
-
-                    b.Property<string>("Sender")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("sender");
-
-                    b.Property<string>("Signature")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("signature");
 
                     b.Property<int>("State")
                         .HasColumnType("integer")
@@ -285,9 +248,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("template_key");
 
-                    b.Property<bool>("UseModel")
+                    b.Property<bool>("Verbatim")
                         .HasColumnType("boolean")
-                        .HasColumnName("use_model");
+                        .HasColumnName("verbatim");
 
                     b.HasKey("Id")
                         .HasName("pk_writing_order");
@@ -303,6 +266,10 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<int>("Author")
+                        .HasColumnType("integer")
+                        .HasColumnName("author");
 
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone")
@@ -325,9 +292,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_order_message");
 
-                    b.HasIndex("OrderId", "Round")
+                    b.HasIndex("OrderId", "Round", "Author")
                         .IsUnique()
-                        .HasDatabaseName("ux_order_message_order_round");
+                        .HasDatabaseName("ux_order_message_order_round_author");
 
                     b.ToTable("order_message", (string)null);
                 });
@@ -358,6 +325,49 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("owner_account", null, t =>
                         {
                             t.HasCheckConstraint("ck_owner_account_single_row", "id = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Klacks.Pennino.Api.Domain.Models.OwnerProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("place");
+
+                    b.Property<string>("Sender")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("sender");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("signature");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_owner_profile");
+
+                    b.ToTable("owner_profile", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_owner_profile_single_row", "id = 1");
                         });
                 });
 

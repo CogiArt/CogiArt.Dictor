@@ -6,4 +6,5 @@ public enum OrderState
 {
     Open = 0,
     Released = 1,
+    AwaitingAnswer = 2,
 }

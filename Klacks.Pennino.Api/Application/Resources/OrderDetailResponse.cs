@@ -5,20 +5,14 @@ using Klacks.Pennino.Api.Domain.Enums;
 namespace Klacks.Pennino.Api.Application.Resources;
 
 /// <summary>
-/// The answer of <c>GET api/orders/{id}</c>: the order, its texts and its drafts, oldest round first.
+/// The answer of <c>GET api/orders/{id}</c>: the order, its conversation and its drafts, oldest first.
 /// </summary>
 public sealed record OrderDetailResponse(
     Guid Id,
     DateTime CreatedUtc,
-    string TemplateKey,
     string Subject,
-    string Sender,
-    string Recipient,
-    string Place,
-    string Salutation,
-    string Closing,
-    string Signature,
-    bool UseModel,
+    string TemplateKey,
+    bool Verbatim,
     OrderState State,
     int CurrentRound,
     IReadOnlyList<OrderMessageResponse> Messages,

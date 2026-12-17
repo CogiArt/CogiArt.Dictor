@@ -30,8 +30,8 @@ public sealed class DiscardDraftCommandHandler(IDraftRepository drafts) : IReque
         }
 
         draft.State = DraftState.Discarded;
-        var document = await drafts.FindFileAsync(draft.Id, DraftFileKind.Docx, cancellationToken)
-            ?? throw new InvalidOperationException("A draft has no Word file.");
+        var document = await drafts.FindFileAsync(draft.Id, DraftFiles.PrimaryKind(draft.Format), cancellationToken)
+            ?? throw new InvalidOperationException("A draft has no primary file.");
         return Outcome<DraftResponse>.Ok(OrderResponses.ToDraft(draft, document, null));
     }
 }

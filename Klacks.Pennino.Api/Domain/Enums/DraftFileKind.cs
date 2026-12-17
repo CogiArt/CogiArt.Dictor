@@ -6,4 +6,5 @@ public enum DraftFileKind
 {
     Docx = 0,
     PdfPreview = 1,
+    Markdown = 2,
 }

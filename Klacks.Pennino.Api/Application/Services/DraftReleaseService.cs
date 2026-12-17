@@ -9,7 +9,7 @@ namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
 /// Releases a draft bound to the hash the owner saw: the draft must await release (else notReleasable) and the given SHA-256 must
-/// equal the stored one (else hashMismatch). The stored Word bytes are read back and checked against their stored hash, then the
+/// equal the stored one (else hashMismatch). The stored bytes of its primary file (Word or Markdown) are read back and checked against their stored hash, then the
 /// filer keeps a copy of exactly them; nothing is rendered again. Only the release command handler uses this service.
 /// </summary>
 /// <param name="drafts">Reads the draft and its Word file</param>
@@ -32,8 +32,8 @@ public sealed class DraftReleaseService(IDraftRepository drafts, IFileStore file
             return Outcome<FilingResponse>.Fail(ErrorCodes.NotReleasable);
         }
 
-        var document = await drafts.FindFileAsync(draftId, DraftFileKind.Docx, cancellationToken)
-            ?? throw new InvalidOperationException("A draft awaiting release has no Word file.");
+        var document = await drafts.FindFileAsync(draftId, DraftFiles.PrimaryKind(draft.Format), cancellationToken)
+            ?? throw new InvalidOperationException("A draft awaiting release has no primary file.");
         if (!Sha256Hex.Matches(document.Sha256, sha256))
         {
             return Outcome<FilingResponse>.Fail(ErrorCodes.HashMismatch);
@@ -42,11 +42,15 @@ public sealed class DraftReleaseService(IDraftRepository drafts, IFileStore file
         var bytes = await files.ReadAsync(document.StorageKey, cancellationToken);
         if (Sha256Hex.Of(bytes) != document.Sha256)
         {
-            throw new InvalidOperationException("The stored Word file of a draft no longer has its stored SHA-256.");
+            throw new InvalidOperationException("The stored file of a draft no longer has its stored SHA-256.");
         }
 
         var filedUtc = time.GetUtcNow().UtcDateTime;
-        var fileName = FilingFileName.Build(draft.Subject, DateOnly.FromDateTime(time.GetLocalNow().DateTime));
+        var fileName = FilingFileName.Build(
+            draft.Subject,
+            DateOnly.FromDateTime(time.GetLocalNow().DateTime),
+            DraftFiles.ExtensionOf(document.Kind),
+            TemplateCatalog.Find(draft.TemplateKey)?.FallbackFileName ?? FilingFileName.FallbackName);
         var filingId = await filer.FileAsync(draft, document, bytes, fileName, filedUtc, cancellationToken);
         if (filingId is null)
         {

@@ -1,0 +1,20 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Pennino.Api.Domain.Models.Orders;
+
+namespace Klacks.Pennino.Api.Application.Resources;
+
+/// <summary>
+/// What the planner gets for one round.
+/// </summary>
+/// <param name="Conversation">The whole conversation, oldest first; the last entry is the owner's text of this round</param>
+/// <param name="PreviousDraft">The latest draft of the order, null when none was made yet</param>
+/// <param name="PreferredTemplateKey">A template the owner chose; null or empty lets the model choose</param>
+/// <param name="DefaultLanguage">The owner's default language</param>
+/// <param name="Today">The local date, so the model can write dates and validity periods</param>
+public sealed record PlanningRequest(
+    IReadOnlyList<ConversationEntry> Conversation,
+    Draft? PreviousDraft,
+    string? PreferredTemplateKey,
+    string DefaultLanguage,
+    DateOnly Today);

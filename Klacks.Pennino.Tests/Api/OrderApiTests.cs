@@ -114,7 +114,7 @@ public class OrderApiTests
         Convert.ToHexStringLower(SHA256.HashData(bytes)).ShouldBe(shownHash);
         Should.NotThrow(() => new OpenXmlValidationGate().EnsureValid(bytes));
         download.Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment");
-        download.Content.Headers.ContentDisposition.FileNameStar.ShouldStartWith("Kündigung-Mietvertrag_");
+        download.Content.Headers.ContentDisposition.FileNameStar.ShouldStartWith("Brief_");
         download.Content.Headers.ContentDisposition.FileNameStar.ShouldEndWith(".docx");
         filing.Text("sha256").ShouldBe(shownHash);
         var released = await OrderApi.GetJsonAsync(_client, OrderApi.DraftsPath + draft.Id());
@@ -141,16 +141,13 @@ public class OrderApiTests
     {
         var first = await OrderApi.CreateDraftAsync(_client);
 
-        var revise = await _client.PostAsJsonAsync(
-            $"{OrderApi.OrdersPath}/{first.Text("orderId")}/messages",
-            new { text = "Neuer Text mit **Fettdruck**.", subject = "Neuer Betreff" });
-        var second = await revise.Content.ReadFromJsonAsync<JsonElement>();
+        var revise = await OrderApi.PostMessageAsync(_client, first.Text("orderId"), "Neuer Text mit **Fettdruck**.");
+        var second = (await OrderApi.TurnAsync(revise)).GetProperty("draft");
         var oldRelease = await OrderApi.ReleaseAsync(_client, first.Id(), first.Text("sha256"));
         var newRelease = await OrderApi.ReleaseAsync(_client, second.Id(), second.Text("sha256"));
 
         revise.StatusCode.ShouldBe(HttpStatusCode.Created);
         second.GetProperty("round").GetInt32().ShouldBe(2);
-        second.Text("subject").ShouldBe("Neuer Betreff");
         second.Text("body").ShouldBe("Neuer Text mit **Fettdruck**.");
         (await OrderApi.GetJsonAsync(_client, OrderApi.DraftsPath + first.Id())).Text("state").ShouldBe("Superseded");
         oldRelease.StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -251,7 +248,7 @@ public class OrderApiTests
     [Test]
     public async Task An_order_for_the_model_without_a_configured_model_is_409_and_stores_nothing()
     {
-        var response = await OrderApi.PostOrderAsync(_client, "Schreib eine Kündigung.", useModel: true);
+        var response = await OrderApi.PostOrderAsync(_client, "Schreib eine Kündigung.", verbatim: false, templateKey: null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await OrderApi.CodeOf(response)).ShouldBe("noModel");
@@ -261,14 +258,20 @@ public class OrderApiTests
     [Test]
     public async Task Unknown_template_empty_text_and_oversized_text_are_400()
     {
-        var unknownTemplate = await _client.PostAsJsonAsync(OrderApi.OrdersPath, new { templateKey = "invoice", text = "x" });
-        var emptyText = await _client.PostAsJsonAsync(OrderApi.OrdersPath, new { templateKey = OrderApi.TemplateKey, text = "  " });
-        var longText = await _client.PostAsJsonAsync(OrderApi.OrdersPath, new { templateKey = OrderApi.TemplateKey, text = new string('x', 20001) });
-        var longField = await _client.PostAsJsonAsync(
-            OrderApi.OrdersPath, new { templateKey = OrderApi.TemplateKey, text = "x", recipient = new string('x', 2001) });
+        var unknownTemplate = await OrderApi.PostOrderAsync(_client, "x", templateKey: "invoice");
+        var verbatimOffer = await OrderApi.PostOrderAsync(_client, "x", templateKey: "offer");
+        var verbatimWithoutTemplate = await OrderApi.PostOrderAsync(_client, "x", templateKey: null);
+        var unknownPreference = await OrderApi.PostOrderAsync(_client, "x", verbatim: false, templateKey: "invoice");
+        var emptyText = await OrderApi.PostOrderAsync(_client, "  ");
+        var longText = await OrderApi.PostOrderAsync(_client, new string('x', 20001));
+        var longField = await _client.PostAsJsonAsync(OrderApi.OrdersPath, new { text = "x", verbatim = true, templateKey = new string('x', 51) });
 
-        unknownTemplate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await OrderApi.CodeOf(unknownTemplate)).ShouldBe("unknownTemplate");
+        foreach (var refused in new[] { unknownTemplate, verbatimOffer, verbatimWithoutTemplate, unknownPreference })
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await OrderApi.CodeOf(refused)).ShouldBe("unknownTemplate");
+        }
+
         emptyText.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await OrderApi.CodeOf(emptyText)).ShouldBe("emptyText");
         longText.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -277,7 +280,7 @@ public class OrderApiTests
     }
 
     [Test]
-    public async Task The_order_list_shows_the_latest_draft_and_the_templates_list_the_letter()
+    public async Task The_order_list_shows_the_latest_draft_and_the_templates_list_the_catalogue()
     {
         var draft = await OrderApi.CreateDraftAsync(_client);
 
@@ -286,9 +289,11 @@ public class OrderApiTests
 
         orders.GetArrayLength().ShouldBe(1);
         orders[0].GetProperty("latestDraft").Id().ShouldBe(draft.Id());
-        orders[0].Text("subject").ShouldBe("Kündigung Mietvertrag");
-        templates[0].Text("key").ShouldBe(OrderApi.TemplateKey);
-        templates[0].Text("nameKey").ShouldBe("templates.letterDe.name");
+        orders[0].Text("subject").ShouldBe("Kündigung");
+        templates.EnumerateArray().Select(template => template.Text("key")).ShouldBe(["letter", "offer", "note", "markdown"]);
+        templates[0].Text("nameKey").ShouldBe("templates.letter.name");
+        templates[3].Text("format").ShouldBe("Markdown");
+        templates[1].GetProperty("verbatimAllowed").GetBoolean().ShouldBeFalse();
     }
 
     [Test]

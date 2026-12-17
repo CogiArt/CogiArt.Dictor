@@ -5,101 +5,59 @@ using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
-using Klacks.Pennino.Api.Domain.Models.Documents;
+using Klacks.Pennino.Api.Domain.Models;
 using Klacks.Pennino.Api.Domain.Models.Orders;
 
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// Makes the draft of one round: compose (verbatim, or by the model when the order asks for it), parse the Markdown body, render
-/// and validate the Word letter, store its bytes with their SHA-256, and convert a PDF preview. A failed preview leaves a draft
-/// without preview (<see cref="Draft.PreviewAvailable"/> false); the Word file is still made. Nothing is written to the database here.
+/// Makes the draft of one round from a validated plan and stores its files with their SHA-256. A Word template is built, rendered,
+/// validated and converted into a PDF preview (a failed preview leaves a draft without preview; the Word file is still made). A
+/// Markdown template stores the normalised UTF-8 text itself (<see cref="MarkdownFile"/>), without LibreOffice and without preview.
+/// Nothing is written to the database here.
 /// </summary>
-/// <param name="composers">The registered composers; the model composer may be missing</param>
-/// <param name="parser">Parses the Markdown dialect</param>
-/// <param name="renderer">Renders and validates the Word letter</param>
+/// <param name="contentBuilder">Turns a Word plan into letter content</param>
+/// <param name="renderer">Renders and validates the Word document</param>
 /// <param name="previewConverter">Makes the PDF preview</param>
 /// <param name="files">Keeps the bytes on disk</param>
 /// <param name="time">The creation time of the draft</param>
-/// <param name="logger">Records a failed preview or model call (kind only)</param>
+/// <param name="logger">Records a failed preview</param>
 public sealed class DraftPipeline(
-    IEnumerable<IContentComposer> composers,
-    IContentParser parser,
+    WordContentBuilder contentBuilder,
     IDocumentRenderer renderer,
     IPreviewConverter previewConverter,
     IFileStore files,
     TimeProvider time,
     ILogger<DraftPipeline> logger)
 {
-    /// <param name="request">The order (with the letter fields of this round) and the texts of all rounds</param>
-    /// <returns>The draft with its stored files; noModel when the order wants the model and none is configured; modelFailed (with
-    /// the failure kind as reason) when the model call failed</returns>
-    public async Task<Outcome<BuiltDraft>> BuildAsync(CompositionRequest request, CancellationToken cancellationToken)
+    /// <param name="plan">The validated plan</param>
+    /// <param name="profile">The owner's details (sender, place, signature)</param>
+    public async Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken)
     {
-        var kind = request.Order.UseModel ? ComposerKind.Model : ComposerKind.Verbatim;
-        var composer = composers.FirstOrDefault(candidate => candidate.Kind == kind);
-        if (composer is null)
-        {
-            return Outcome<BuiltDraft>.Fail(ErrorCodes.NoModel);
-        }
-
-        ComposedLetter composed;
-        try
-        {
-            composed = await composer.ComposeAsync(request, cancellationToken);
-        }
-        catch (ModelNotConfiguredException)
-        {
-            return Outcome<BuiltDraft>.Fail(ErrorCodes.NoModel);
-        }
-        catch (ModelCallFailedException exception)
-        {
-            logger.LogWarning("The model call of a draft failed: {Kind}", exception.Kind);
-            return Outcome<BuiltDraft>.Fail(ErrorCodes.ModelFailed, exception.Kind.ToString());
-        }
-
-        return Outcome<BuiltDraft>.Ok(await RenderAsync(request.Order, composed, cancellationToken));
-    }
-
-    /// <summary>Deletes the files of a draft whose rows were not stored.</summary>
-    /// <param name="built">The draft that was not stored</param>
-    public void DeleteFiles(BuiltDraft built)
-    {
-        foreach (var file in built.Files)
-        {
-            files.Delete(file.StorageKey);
-        }
-    }
-
-    private async Task<BuiltDraft> RenderAsync(Order order, ComposedLetter composed, CancellationToken cancellationToken)
-    {
-        var letter = new LetterContent
-        {
-            Sender = order.Sender,
-            Recipient = order.Recipient,
-            Place = order.Place,
-            Subject = composed.Subject,
-            Salutation = composed.Salutation,
-            Body = parser.Parse(composed.Body),
-            Closing = composed.Closing,
-            SignatureName = order.Signature,
-        };
-        var document = renderer.Render(letter);
-
+        var template = TemplateCatalog.Find(plan.TemplateKey)
+            ?? throw new InvalidOperationException($"The plan names the unknown template '{plan.TemplateKey}'.");
         var draft = new Draft
         {
             Id = Guid.NewGuid(),
             State = DraftState.AwaitingRelease,
             CreatedUtc = time.GetUtcNow().UtcDateTime,
-            ComposedBy = composed.ComposedBy,
-            ComposeWarning = composed.Warning,
-            Subject = composed.Subject,
-            Salutation = composed.Salutation,
-            Closing = composed.Closing,
-            Body = composed.Body,
+            ComposedBy = plan.ComposedBy,
+            TemplateKey = template.Key,
+            Format = template.Format,
+            Subject = plan.Fields.Subject ?? plan.Fields.Title ?? string.Empty,
+            FieldsJson = DraftFieldsJson.Write(plan.Fields),
         };
-        var stored = new List<DraftFile> { await StoreAsync(draft.Id, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken) };
 
+        if (template.Format == DraftFormat.Markdown)
+        {
+            draft.Body = MarkdownFile.Normalize(plan.Body);
+            var markdown = await StoreAsync(draft.Id, DraftFileKind.Markdown, MarkdownFile.Bytes(draft.Body), FileExtensions.Markdown, cancellationToken);
+            return new BuiltDraft(draft, [markdown]);
+        }
+
+        draft.Body = plan.Body;
+        var document = renderer.Render(contentBuilder.Build(plan, profile));
+        var stored = new List<DraftFile> { await StoreAsync(draft.Id, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken) };
         try
         {
             var pdf = await previewConverter.ConvertToPdfAsync(document, cancellationToken);
@@ -112,6 +70,16 @@ public sealed class DraftPipeline(
         }
 
         return new BuiltDraft(draft, stored);
+    }
+
+    /// <summary>Deletes the files of a draft whose rows were not stored.</summary>
+    /// <param name="built">The draft that was not stored</param>
+    public void DeleteFiles(BuiltDraft built)
+    {
+        foreach (var file in built.Files)
+        {
+            files.Delete(file.StorageKey);
+        }
     }
 
     private async Task<DraftFile> StoreAsync(

@@ -1,0 +1,246 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Text.Json;
+using Klacks.Pennino.Api.Application.Constants;
+using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Domain.Constants;
+using Klacks.Pennino.Api.Domain.Enums;
+
+namespace Klacks.Pennino.Api.Application.Services;
+
+/// <summary>
+/// Checks the model's planning answer strictly against the template catalogue. The answer must be one JSON object (one code fence
+/// around it is removed): <c>{"action":"question","question":"..."}</c> or <c>{"action":"draft","templateKey":"...","language":
+/// "de|en","fields":{...},"body":"..."}</c>. An unknown template, a missing or empty required field, a field of the wrong type, a
+/// quantity or price that is not a JSON number or out of range, or malformed JSON is refused with an English error that is sent
+/// back to the model on the retry. Fields the template does not use are dropped; offer line totals and the grand total are always
+/// computed here, never taken from the answer.
+/// </summary>
+public static class PlanAnswerParser
+{
+    private const string Fence = "```";
+    private const char LineFeed = '\n';
+
+    /// <param name="answer">The model's answer</param>
+    /// <param name="defaultLanguage">The language when the answer names none</param>
+    public static PlanParseResult Parse(string? answer, string defaultLanguage)
+    {
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(Unfence(answer ?? string.Empty));
+        }
+        catch (JsonException)
+        {
+            return PlanParseResult.Invalid("The answer is not valid JSON. Answer with one JSON object and nothing else.");
+        }
+
+        using (document)
+        {
+            try
+            {
+                return PlanParseResult.Valid(Read(document.RootElement, defaultLanguage));
+            }
+            catch (FormatException exception)
+            {
+                return PlanParseResult.Invalid(exception.Message);
+            }
+        }
+    }
+
+    private static OrderPlan Read(JsonElement root, string defaultLanguage)
+    {
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            throw new FormatException("The answer must be one JSON object.");
+        }
+
+        var action = OptionalString(root, PlanAnswerKeys.Action, OrderLimits.TemplateKeyMaxLength);
+        return action switch
+        {
+            PlanAnswerKeys.QuestionAction => OrderPlan.Ask(RequiredString(root, PlanAnswerKeys.Question, PlanLimits.QuestionMaxLength)),
+            PlanAnswerKeys.DraftAction => OrderPlan.Make(ReadDraft(root, defaultLanguage)),
+            _ => throw new FormatException("\"action\" must be \"draft\" or \"question\"."),
+        };
+    }
+
+    private static DraftPlan ReadDraft(JsonElement root, string defaultLanguage)
+    {
+        var key = OptionalString(root, PlanAnswerKeys.TemplateKey, OrderLimits.TemplateKeyMaxLength);
+        var template = TemplateCatalog.Find(key)
+            ?? throw new FormatException(
+                $"Unknown templateKey \"{key}\". Use one of: {string.Join(", ", TemplateCatalog.All.Select(candidate => candidate.Key))}.");
+
+        var language = OptionalString(root, PlanAnswerKeys.Language, ProfileLimits.LanguageMaxLength) ?? defaultLanguage;
+        if (!DocumentLanguages.IsKnown(language))
+        {
+            throw new FormatException($"\"language\" must be one of: {string.Join(", ", DocumentLanguages.All)}.");
+        }
+
+        var fieldsElement = root.TryGetProperty(PlanAnswerKeys.Fields, out var found) ? found : default;
+        if (fieldsElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Undefined or JsonValueKind.Null))
+        {
+            throw new FormatException("\"fields\" must be a JSON object.");
+        }
+
+        var used = template.RequiredFields.Concat(template.OptionalFields).ToHashSet(StringComparer.Ordinal);
+        string? Text(string name) =>
+            used.Contains(name) && fieldsElement.ValueKind == JsonValueKind.Object
+                ? OptionalString(fieldsElement, name, OrderLimits.FieldMaxLength)
+                : null;
+
+        var positions = used.Contains(TemplateFieldNames.Positions) ? ReadPositions(fieldsElement) : null;
+        var currency = used.Contains(TemplateFieldNames.Currency) ? ReadCurrency(Text(TemplateFieldNames.Currency)) : null;
+        var fields = new DraftFields
+        {
+            Subject = Text(TemplateFieldNames.Subject),
+            Title = Text(TemplateFieldNames.Title),
+            Recipient = Text(TemplateFieldNames.Recipient),
+            Salutation = Text(TemplateFieldNames.Salutation),
+            Closing = Text(TemplateFieldNames.Closing),
+            ValidUntil = Text(TemplateFieldNames.ValidUntil),
+            PaymentTerms = Text(TemplateFieldNames.PaymentTerms),
+            Currency = currency,
+            Positions = positions,
+            Total = positions is null ? null : OfferCalculator.Total(positions),
+            Language = language,
+        };
+
+        foreach (var required in template.RequiredFields)
+        {
+            if (IsMissing(fields, required))
+            {
+                throw new FormatException($"The template \"{template.Key}\" needs the field \"{required}\" in \"fields\", not empty.");
+            }
+        }
+
+        var body = OptionalString(root, PlanAnswerKeys.Body, PlanLimits.BodyMaxLength) ?? string.Empty;
+        if (template.Key != TemplateKeys.Offer && body.Length == 0)
+        {
+            throw new FormatException("\"body\" must be a non-empty string.");
+        }
+
+        return new DraftPlan(template.Key, language, fields, body, ComposerKind.Model);
+    }
+
+    private static bool IsMissing(DraftFields fields, string name) => name switch
+    {
+        TemplateFieldNames.Subject => string.IsNullOrEmpty(fields.Subject),
+        TemplateFieldNames.Title => string.IsNullOrEmpty(fields.Title),
+        TemplateFieldNames.Recipient => string.IsNullOrEmpty(fields.Recipient),
+        TemplateFieldNames.Salutation => string.IsNullOrEmpty(fields.Salutation),
+        TemplateFieldNames.Closing => string.IsNullOrEmpty(fields.Closing),
+        TemplateFieldNames.Positions => fields.Positions is not { Count: > 0 },
+        _ => throw new InvalidOperationException($"The catalogue names the unknown required field '{name}'."),
+    };
+
+    private static string? ReadCurrency(string? currency)
+    {
+        if (string.IsNullOrEmpty(currency))
+        {
+            return OfferLimits.DefaultCurrency;
+        }
+
+        var code = currency.ToUpperInvariant();
+        if (code.Length != OfferLimits.CurrencyCodeLength || !code.All(char.IsAsciiLetterUpper))
+        {
+            throw new FormatException("\"currency\" must be an ISO code of three letters, for example \"CHF\" or \"EUR\".");
+        }
+
+        return code;
+    }
+
+    private static List<OfferPosition>? ReadPositions(JsonElement fields)
+    {
+        if (fields.ValueKind != JsonValueKind.Object
+            || !fields.TryGetProperty(TemplateFieldNames.Positions, out var array)
+            || array.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (array.ValueKind != JsonValueKind.Array || array.GetArrayLength() > OfferLimits.MaxPositions)
+        {
+            throw new FormatException($"\"positions\" must be an array of at most {OfferLimits.MaxPositions} objects.");
+        }
+
+        var positions = new List<OfferPosition>();
+        foreach (var item in array.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                throw new FormatException("Every entry of \"positions\" must be a JSON object.");
+            }
+
+            var description = RequiredString(item, TemplateFieldNames.PositionDescription, OrderLimits.FieldMaxLength);
+            var unit = OptionalString(item, TemplateFieldNames.PositionUnit, OrderLimits.FieldMaxLength) ?? string.Empty;
+            var quantity = Number(item, TemplateFieldNames.PositionQuantity);
+            var unitPrice = Number(item, TemplateFieldNames.PositionUnitPrice);
+            if (quantity <= 0 || quantity > OfferLimits.MaxQuantity)
+            {
+                throw new FormatException($"\"quantity\" must be a number greater than 0 and at most {OfferLimits.MaxQuantity}.");
+            }
+
+            if (unitPrice < 0 || unitPrice > OfferLimits.MaxUnitPrice)
+            {
+                throw new FormatException($"\"unitPrice\" must be a number from 0 to {OfferLimits.MaxUnitPrice}.");
+            }
+
+            positions.Add(new OfferPosition(description, quantity, unit, unitPrice, OfferCalculator.LineTotal(quantity, unitPrice)));
+        }
+
+        return positions;
+    }
+
+    private static decimal Number(JsonElement item, string name)
+    {
+        if (!item.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Number || !value.TryGetDecimal(out var number))
+        {
+            throw new FormatException($"Every position needs \"{name}\" as a JSON number (no text, no currency).");
+        }
+
+        return number;
+    }
+
+    private static string RequiredString(JsonElement element, string name, int maxLength) =>
+        OptionalString(element, name, maxLength) is { Length: > 0 } value
+            ? value
+            : throw new FormatException($"\"{name}\" must be a non-empty string.");
+
+    private static string? OptionalString(JsonElement element, string name, int maxLength)
+    {
+        if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            throw new FormatException($"\"{name}\" must be a string.");
+        }
+
+        var text = value.GetString()!.Trim();
+        if (text.Length > maxLength)
+        {
+            throw new FormatException($"\"{name}\" is longer than {maxLength} characters.");
+        }
+
+        return text;
+    }
+
+    private static string Unfence(string answer)
+    {
+        var text = answer.ReplaceLineEndings(LineFeed.ToString()).Trim();
+        if (text.StartsWith(Fence, StringComparison.Ordinal))
+        {
+            var firstBreak = text.IndexOf(LineFeed);
+            text = firstBreak < 0 ? string.Empty : text[(firstBreak + 1)..];
+            if (text.TrimEnd().EndsWith(Fence, StringComparison.Ordinal))
+            {
+                text = text.TrimEnd()[..^Fence.Length];
+            }
+        }
+
+        return text.Trim();
+    }
+}

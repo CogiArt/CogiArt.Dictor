@@ -11,7 +11,7 @@ namespace Klacks.Pennino.Api.Application.Services;
 public static class OrderResponses
 {
     /// <param name="draft">The draft</param>
-    /// <param name="document">Its Word file</param>
+    /// <param name="document">Its primary file (Word or Markdown)</param>
     /// <param name="filingId">Its filing after the release; null before</param>
     public static DraftResponse ToDraft(Draft draft, DraftFile document, Guid? filingId) =>
         new(
@@ -21,10 +21,10 @@ public static class OrderResponses
             draft.State,
             draft.CreatedUtc,
             draft.ComposedBy,
-            draft.ComposeWarning,
+            draft.TemplateKey,
+            draft.Format,
             draft.Subject,
-            draft.Salutation,
-            draft.Closing,
+            DraftFieldsJson.Read(draft.FieldsJson),
             draft.Body,
             document.Sha256,
             document.SizeBytes,
@@ -32,15 +32,14 @@ public static class OrderResponses
             filingId);
 
     public static DraftSummaryResponse ToSummary(Draft draft) =>
-        new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.PreviewAvailable);
+        new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, draft.PreviewAvailable);
 
     public static OrderSummaryResponse ToSummary(Order order, Draft? latest) =>
         new(
             order.Id,
             order.CreatedUtc,
             order.Subject,
-            order.TemplateKey,
-            order.UseModel,
+            order.Verbatim,
             order.State,
             order.CurrentRound,
             latest is null ? null : ToSummary(latest));
@@ -49,18 +48,12 @@ public static class OrderResponses
         new(
             order.Id,
             order.CreatedUtc,
-            order.TemplateKey,
             order.Subject,
-            order.Sender,
-            order.Recipient,
-            order.Place,
-            order.Salutation,
-            order.Closing,
-            order.Signature,
-            order.UseModel,
+            order.TemplateKey,
+            order.Verbatim,
             order.State,
             order.CurrentRound,
-            messages.Select(message => new OrderMessageResponse(message.Round, message.Text, message.CreatedUtc)).ToList(),
+            messages.Select(message => new OrderMessageResponse(message.Round, message.Author, message.Text, message.CreatedUtc)).ToList(),
             drafts.Select(ToSummary).ToList());
 
     public static FilingResponse ToFiling(FilingView view) =>

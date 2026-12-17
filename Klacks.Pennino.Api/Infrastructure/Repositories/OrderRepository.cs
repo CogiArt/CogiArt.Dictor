@@ -11,44 +11,34 @@ using Npgsql;
 namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Stores orders and their rounds. A new round first updates the order row (round + 1 and the letter fields) under the condition that
-/// it is open and still at the round that was read; that update locks the row until the commit, so a release, which locks the same
-/// row first, and a second revision run one after the other. Then the draft awaiting release so far is superseded and the text and
-/// the draft of the new round are inserted.
+/// Stores orders and their rounds. A new round first updates the order row (round + 1, state and title) under the condition that it
+/// is not released and still at the round that was read; that update locks the row until the commit, so a release, which locks the
+/// same row first, and a second revision run one after the other. Then, when the round made a draft, the draft awaiting release so
+/// far is superseded; the messages and the draft of the new round are inserted.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
 {
-    public async Task AddAsync(Order order, OrderMessage message, BuiltDraft draft, CancellationToken cancellationToken)
+    public async Task AddAsync(Order order, IReadOnlyList<OrderMessage> messages, BuiltDraft? draft, CancellationToken cancellationToken)
     {
-        draft.Draft.OrderId = order.Id;
-        draft.Draft.Round = message.Round;
         context.Orders.Add(order);
-        context.OrderMessages.Add(message);
-        context.Drafts.Add(draft.Draft);
-        context.DraftFiles.AddRange(draft.Files);
+        Attach(order, order.CurrentRound, messages, draft);
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
     }
 
     public async Task<RoundAddResult> TryAddRoundAsync(
-        Order order, int expectedRound, OrderMessage message, BuiltDraft draft, CancellationToken cancellationToken)
+        Order order, int expectedRound, IReadOnlyList<OrderMessage> messages, BuiltDraft? draft, CancellationToken cancellationToken)
     {
         var round = expectedRound + 1;
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var updated = await context.Orders
-            .Where(stored => stored.Id == order.Id && stored.State == OrderState.Open && stored.CurrentRound == expectedRound)
+            .Where(stored => stored.Id == order.Id && stored.State != OrderState.Released && stored.CurrentRound == expectedRound)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(stored => stored.CurrentRound, round)
-                    .SetProperty(stored => stored.Subject, order.Subject)
-                    .SetProperty(stored => stored.Sender, order.Sender)
-                    .SetProperty(stored => stored.Recipient, order.Recipient)
-                    .SetProperty(stored => stored.Place, order.Place)
-                    .SetProperty(stored => stored.Salutation, order.Salutation)
-                    .SetProperty(stored => stored.Closing, order.Closing)
-                    .SetProperty(stored => stored.Signature, order.Signature)
-                    .SetProperty(stored => stored.UseModel, order.UseModel),
+                    .SetProperty(stored => stored.State, order.State)
+                    .SetProperty(stored => stored.Subject, order.Subject),
                 cancellationToken);
         if (updated == 0)
         {
@@ -59,17 +49,14 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
                 : RoundAddResult.RoundTaken;
         }
 
-        await context.Drafts
-            .Where(stored => stored.OrderId == order.Id && stored.State == DraftState.AwaitingRelease)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(stored => stored.State, DraftState.Superseded), cancellationToken);
+        if (draft is not null)
+        {
+            await context.Drafts
+                .Where(stored => stored.OrderId == order.Id && stored.State == DraftState.AwaitingRelease)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(stored => stored.State, DraftState.Superseded), cancellationToken);
+        }
 
-        message.OrderId = order.Id;
-        message.Round = round;
-        draft.Draft.OrderId = order.Id;
-        draft.Draft.Round = round;
-        context.OrderMessages.Add(message);
-        context.Drafts.Add(draft.Draft);
-        context.DraftFiles.AddRange(draft.Files);
+        Attach(order, round, messages, draft);
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -86,6 +73,24 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
         return RoundAddResult.Added;
     }
 
+    private void Attach(Order order, int round, IReadOnlyList<OrderMessage> messages, BuiltDraft? draft)
+    {
+        foreach (var message in messages)
+        {
+            message.OrderId = order.Id;
+            message.Round = round;
+            context.OrderMessages.Add(message);
+        }
+
+        if (draft is not null)
+        {
+            draft.Draft.OrderId = order.Id;
+            draft.Draft.Round = round;
+            context.Drafts.Add(draft.Draft);
+            context.DraftFiles.AddRange(draft.Files);
+        }
+    }
+
     public Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Orders.AsNoTracking().FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
 
@@ -96,5 +101,6 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
         context.OrderMessages.AsNoTracking()
             .Where(message => message.OrderId == orderId)
             .OrderBy(message => message.Round)
+            .ThenBy(message => message.Author)
             .ToListAsync(cancellationToken);
 }

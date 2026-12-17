@@ -10,28 +10,5 @@ public sealed class ReviseOrderInput
     [StringLength(OrderLimits.OwnerTextMaxLength)]
     public string? Text { get; init; }
 
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Subject { get; init; }
-
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Sender { get; init; }
-
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Recipient { get; init; }
-
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Place { get; init; }
-
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Salutation { get; init; }
-
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Closing { get; init; }
-
-    [StringLength(OrderLimits.FieldMaxLength)]
-    public string? Signature { get; init; }
-
-    public bool? UseModel { get; init; }
-
     public override string ToString() => nameof(ReviseOrderInput);
 }

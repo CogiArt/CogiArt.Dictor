@@ -24,8 +24,8 @@ public sealed class GetDraftQueryHandler(IDraftRepository drafts, IFilingReader 
             return null;
         }
 
-        var document = await drafts.FindFileAsync(draft.Id, DraftFileKind.Docx, cancellationToken)
-            ?? throw new InvalidOperationException("A draft has no Word file.");
+        var document = await drafts.FindFileAsync(draft.Id, DraftFiles.PrimaryKind(draft.Format), cancellationToken)
+            ?? throw new InvalidOperationException("A draft has no primary file.");
         var filingId = draft.State == DraftState.Released ? await filings.FindIdByDraftAsync(draft.Id, cancellationToken) : null;
         return OrderResponses.ToDraft(draft, document, filingId);
     }

@@ -18,7 +18,7 @@ internal static class OrderApi
     internal const string OrdersPath = "/api/orders";
     internal const string DraftsPath = "/api/drafts/";
     internal const string FilingsPath = "/api/filings";
-    internal const string TemplateKey = "letter-de";
+    internal const string TemplateKey = "letter";
 
     internal const string FormattedText =
         "# Kündigung\n\nSehr geehrte Damen und Herren, hiermit kündige ich **fristgerecht** per *31. März 2027*.\n\n" +
@@ -31,24 +31,22 @@ internal static class OrderApi
             services.AddSingleton(converter);
         };
 
-    internal static Task<HttpResponseMessage> PostOrderAsync(HttpClient client, string text, bool useModel = false, string subject = "Kündigung Mietvertrag") =>
-        client.PostAsJsonAsync(OrdersPath, new
-        {
-            templateKey = TemplateKey,
-            subject,
-            sender = "Hans Muster\nBahnhofstrasse 1\n8001 Zürich",
-            recipient = "Vermietung AG\nSeestrasse 5\n8002 Zürich",
-            place = "Zürich",
-            salutation = "Sehr geehrte Damen und Herren",
-            closing = "Freundliche Grüsse",
-            signature = "Hans Muster",
-            useModel,
-            text,
-        });
+    internal static Task<HttpResponseMessage> PostOrderAsync(HttpClient client, string text, bool verbatim = true, string? templateKey = TemplateKey) =>
+        client.PostAsJsonAsync(OrdersPath, new { text, verbatim, templateKey });
 
-    internal static async Task<JsonElement> CreateDraftAsync(HttpClient client, string text = FormattedText)
+    internal static Task<HttpResponseMessage> PostMessageAsync(HttpClient client, string orderId, string text) =>
+        client.PostAsJsonAsync($"{OrdersPath}/{orderId}/messages", new { text });
+
+    /// <summary>Creates a verbatim order and answers the draft of its first round.</summary>
+    internal static async Task<JsonElement> CreateDraftAsync(HttpClient client, string text = FormattedText, string templateKey = TemplateKey)
     {
-        var response = await PostOrderAsync(client, text);
+        var turn = await TurnAsync(await PostOrderAsync(client, text, templateKey: templateKey));
+        return turn.GetProperty("draft");
+    }
+
+    /// <summary>Checks a 201 and answers the turn (state, question or draft).</summary>
+    internal static async Task<JsonElement> TurnAsync(HttpResponseMessage response)
+    {
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }

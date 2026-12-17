@@ -7,7 +7,7 @@ using Klacks.Pennino.Api.Infrastructure.Files;
 namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Registers orders, drafts, the file store, the verbatim composer and the release path. The release service and the filer are
+/// Registers orders, drafts, the owner's details, the file store, the round and draft services and the release path. The release service and the filer are
 /// registered here and used only by the release command handler (see <c>ReleaseAccessGuardTests</c>).
 /// </summary>
 public static class OrderServicesSetup
@@ -18,13 +18,15 @@ public static class OrderServicesSetup
     {
         services.Configure<FileStoreSettings>(configuration.GetSection(FileStoreSettings.SectionName));
         services.AddSingleton<IFileStore, LocalFileStore>();
-        services.AddSingleton<IContentComposer, VerbatimComposer>();
+        services.AddScoped<IOwnerProfileRepository, OwnerProfileRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IDraftRepository, DraftRepository>();
         services.AddScoped<IFilingReader, FilingReader>();
         services.AddScoped<IFilingWriter, FilingWriter>();
         services.AddScoped<IDraftReleaseService, DraftReleaseService>();
+        services.AddScoped<WordContentBuilder>();
         services.AddScoped<DraftPipeline>();
+        services.AddScoped<OrderRoundService>();
         return services;
     }
 }

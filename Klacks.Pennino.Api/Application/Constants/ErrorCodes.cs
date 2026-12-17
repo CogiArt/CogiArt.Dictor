@@ -20,4 +20,5 @@ public static class ErrorCodes
     public const string InvalidBaseUrl = "invalidBaseUrl";
     public const string InvalidModelName = "invalidModelName";
     public const string UnknownPreset = "unknownPreset";
+    public const string InvalidLanguage = "invalidLanguage";
 }

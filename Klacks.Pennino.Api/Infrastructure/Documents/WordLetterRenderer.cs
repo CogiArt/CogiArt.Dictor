@@ -62,7 +62,7 @@ public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSetting
         AppendField(body, LetterFieldTags.Recipient, LetterFieldTags.RecipientAlias, LetterFieldTags.RecipientId,
             AddressLines(letter.Recipient, JustificationValues.Left, WordLayout.RecipientBeforeTwips));
         AppendField(body, LetterFieldTags.Date, LetterFieldTags.DateAlias, LetterFieldTags.DateId,
-            [SingleLine(DateLine(letter.Place), WordStyleIds.Normal, WordLayout.DateLineBeforeTwips)]);
+            [SingleLine(DateLine(letter), WordStyleIds.Normal, WordLayout.DateLineBeforeTwips)]);
         AppendField(body, LetterFieldTags.Subject, LetterFieldTags.SubjectAlias, LetterFieldTags.SubjectId,
             TextLine(letter.Subject, WordStyleIds.Title, WordLayout.SubjectBeforeTwips));
         AppendField(body, LetterFieldTags.Salutation, LetterFieldTags.SalutationAlias, LetterFieldTags.SalutationId,
@@ -76,11 +76,12 @@ public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSetting
         return body;
     }
 
-    private string DateLine(string place)
+    private string DateLine(LetterContent letter)
     {
-        var culture = CultureInfo.GetCultureInfo(settings.Value.CultureName);
+        var culture = CultureInfo.GetCultureInfo(string.IsNullOrWhiteSpace(letter.CultureName) ? settings.Value.CultureName : letter.CultureName);
+        var format = string.IsNullOrWhiteSpace(letter.DateFormat) ? LetterDateLine.DateFormat : letter.DateFormat;
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-        return LetterDateLine.Format(string.IsNullOrWhiteSpace(place) ? settings.Value.Place : place, today, culture);
+        return LetterDateLine.Format(string.IsNullOrWhiteSpace(letter.Place) ? settings.Value.Place : letter.Place, today, culture, format);
     }
 
     private static void AppendField(Body body, string tag, string alias, int id, IReadOnlyList<OpenXmlElement> content)

@@ -11,8 +11,7 @@ public sealed record OrderSummaryResponse(
     Guid Id,
     DateTime CreatedUtc,
     string Subject,
-    string TemplateKey,
-    bool UseModel,
+    bool Verbatim,
     OrderState State,
     int CurrentRound,
     DraftSummaryResponse? LatestDraft);

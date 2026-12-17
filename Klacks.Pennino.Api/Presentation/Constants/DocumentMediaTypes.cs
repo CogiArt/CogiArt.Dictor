@@ -9,4 +9,5 @@ public static class DocumentMediaTypes
 {
     public const string Docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     public const string Pdf = "application/pdf";
+    public const string Markdown = "text/markdown; charset=utf-8";
 }

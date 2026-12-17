@@ -25,13 +25,10 @@ public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
     {
         var drafts = await context.Drafts.AsNoTracking()
             .Where(draft => orderIds.Contains(draft.OrderId))
-            .Join(
-                context.Orders.AsNoTracking(),
-                draft => new { draft.OrderId, draft.Round },
-                order => new { OrderId = order.Id, Round = order.CurrentRound },
-                (draft, _) => draft)
             .ToListAsync(cancellationToken);
-        return drafts.ToDictionary(draft => draft.OrderId);
+        return drafts
+            .GroupBy(draft => draft.OrderId)
+            .ToDictionary(group => group.Key, group => group.MaxBy(draft => draft.Round)!);
     }
 
     public Task<DraftFile?> FindFileAsync(Guid draftId, DraftFileKind kind, CancellationToken cancellationToken) =>
