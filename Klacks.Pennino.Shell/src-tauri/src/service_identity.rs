@@ -82,18 +82,24 @@ pub fn service_state(_name: &str) -> ServiceState {
     ServiceState::Absent
 }
 
-/// The owning process ids of every TCP listener (IPv4 and IPv6) on the port; None when Windows cannot list them.
+/// The owning process ids of every TCP listener (IPv4 and IPv6) on the port; None when Windows cannot list them. A system without
+/// an IPv6 stack (the IPv6 table answers "not supported") has no IPv6 listeners; any other failure gives None (fail closed).
 #[cfg(windows)]
 pub fn listener_pids(port: u16) -> Option<Vec<u32>> {
     use windows_sys::Win32::NetworkManagement::IpHelper::{
         MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
     };
+    use windows_sys::Win32::Foundation::ERROR_NOT_SUPPORTED;
     use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 
     let mut pids = Vec::new();
-    let v4 = tcp_table(AF_INET as u32, TCP_TABLE_OWNER_PID_LISTENER)?;
+    let v4 = tcp_table(AF_INET as u32, TCP_TABLE_OWNER_PID_LISTENER).ok()?;
     pids.extend(rows::<MIB_TCPROW_OWNER_PID>(&v4).filter(|row| local_port(row.dwLocalPort) == port).map(|row| row.dwOwningPid));
-    let v6 = tcp_table(AF_INET6 as u32, TCP_TABLE_OWNER_PID_LISTENER)?;
+    let v6 = match tcp_table(AF_INET6 as u32, TCP_TABLE_OWNER_PID_LISTENER) {
+        Ok(table) => table,
+        Err(ERROR_NOT_SUPPORTED) => vec![0],
+        Err(_) => return None,
+    };
     pids.extend(rows::<MIB_TCP6ROW_OWNER_PID>(&v6).filter(|row| local_port(row.dwLocalPort) == port).map(|row| row.dwOwningPid));
     Some(pids)
 }
@@ -113,9 +119,10 @@ const TABLE_ATTEMPTS: usize = 4;
 #[cfg(windows)]
 const TABLE_HEADER_BYTES: usize = std::mem::size_of::<u32>();
 
-/// The raw table of one address family, as 4-byte aligned words (the row structs hold only `u32` and byte arrays).
+/// The raw table of one address family, as 4-byte aligned words (the row structs hold only `u32` and byte arrays); the error code of
+/// Windows when it cannot be read.
 #[cfg(windows)]
-fn tcp_table(family: u32, class: windows_sys::Win32::NetworkManagement::IpHelper::TCP_TABLE_CLASS) -> Option<Vec<u32>> {
+fn tcp_table(family: u32, class: windows_sys::Win32::NetworkManagement::IpHelper::TCP_TABLE_CLASS) -> Result<Vec<u32>, u32> {
     use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, NO_ERROR};
     use windows_sys::Win32::NetworkManagement::IpHelper::GetExtendedTcpTable;
 
@@ -126,12 +133,12 @@ fn tcp_table(family: u32, class: windows_sys::Win32::NetworkManagement::IpHelper
         // SAFETY: the buffer is writable for `capacity` bytes; Windows writes at most that many and reports the size it needs.
         let result = unsafe { GetExtendedTcpTable(buffer.as_mut_ptr().cast(), &mut capacity, 0, family, class, 0) };
         match result {
-            NO_ERROR => return Some(buffer),
+            NO_ERROR => return Ok(buffer),
             ERROR_INSUFFICIENT_BUFFER => size = capacity,
-            _ => return None,
+            error => return Err(error),
         }
     }
-    None
+    Err(ERROR_INSUFFICIENT_BUFFER)
 }
 
 /// The rows of a table: a `u32` count followed by that many rows, each checked to lie inside the buffer.
