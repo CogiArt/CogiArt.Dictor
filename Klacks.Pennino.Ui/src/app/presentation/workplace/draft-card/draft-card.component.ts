@@ -2,8 +2,9 @@
 
 /**
  * The draft card of an order (route /orders/:id, and embedded in the answer window /w): the current draft with its format chip
- * and file symbol ("Letter · Word", "Table · Excel", "Ticket · Markdown"), the server total of an offer, the number of sheets and
- * rows of a table, its preview (pages of the PDF for Word and Excel, a safe block view for Markdown, or the banner "no preview"), the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
+ * and file symbol ("Letter · Word", "Table · Excel", "Presentation · PowerPoint", "Ticket · Markdown"), the server total of an offer, the
+ * number of sheets and rows of a table, the number of slides of a deck, its preview (pages of the PDF for Word, Excel and PowerPoint, a
+ * safe block view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
  * then downloads the filed file), revise and discard (after an in-page confirm). On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. An order without a draft yet (Pennino asked a question)
@@ -40,6 +41,8 @@ import { DraftPreviewComponent } from './draft-preview.component';
 import { FORMAT_ICONS } from './format-icons.constants';
 import { FORMAT_LABEL_KEYS } from './format-label-keys.constants';
 import { MarkdownPreviewComponent } from './markdown-preview.component';
+import { PREVIEW_NOTE_KEYS } from './preview-note-keys.constants';
+import { SlideOutlineComponent } from './slide-outline.component';
 
 const RELEASED_KEY = 'draft.released';
 const DISCARDED_KEY = 'draft.discarded';
@@ -47,7 +50,16 @@ const REVISED_KEY = 'draft.revised';
 
 @Component({
   selector: 'app-draft-card',
-  imports: [TranslateModule, FormsModule, RouterLink, FaIconComponent, IconCommandDirective, DraftPreviewComponent, MarkdownPreviewComponent],
+  imports: [
+    TranslateModule,
+    FormsModule,
+    RouterLink,
+    FaIconComponent,
+    IconCommandDirective,
+    DraftPreviewComponent,
+    MarkdownPreviewComponent,
+    SlideOutlineComponent,
+  ],
   templateUrl: './draft-card.component.html',
   styleUrl: './draft-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +77,7 @@ export class DraftCardComponent {
   readonly changed = output<void>();
   readonly formatKeys = FORMAT_LABEL_KEYS;
   readonly formatIcons = FORMAT_ICONS;
+  readonly previewNoteKeys = PREVIEW_NOTE_KEYS;
   readonly windowUrl = WINDOW_URL;
   readonly windowQuery = computed(() => ({ [ORDER_QUERY_PARAMETER]: this.id() }));
   readonly icons = COMMAND_ICONS;
@@ -98,6 +111,11 @@ export class DraftCardComponent {
     const sheets = draft?.fields?.sheets;
     if (draft?.format !== 'Xlsx' || !Array.isArray(sheets)) return null;
     return { sheets: sheets.length, rows: sheets.reduce((count, sheet) => count + (sheet.rows?.length ?? 0), 0) };
+  });
+  readonly slides = computed(() => {
+    const draft = this.draft();
+    const slides = draft?.fields?.slides;
+    return draft?.format === 'Pptx' && Array.isArray(slides) ? slides : null;
   });
   readonly awaitingRelease = computed(() => this.draft()?.state === 'AwaitingRelease');
   readonly orderOpen = computed(() => this.order() !== null && this.order()?.state !== 'Released');

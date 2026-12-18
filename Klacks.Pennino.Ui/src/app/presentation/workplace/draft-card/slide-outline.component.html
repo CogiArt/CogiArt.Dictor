@@ -1,0 +1,61 @@
+<ol class="slide-outline" id="slide-outline">
+  @for (slide of slides(); track $index) {
+    <li class="slide-outline-slide">
+      <p class="slide-outline-title">{{ slide.title }}</p>
+      @if (slide.subtitle) {
+        <p class="slide-outline-subtitle">{{ slide.subtitle }}</p>
+      }
+      @if (slide.bullets) {
+        <ul class="slide-outline-bullets">
+          @for (bullet of slide.bullets; track $index) {
+            <li [class.slide-outline-sub]="bullet.level > 0">{{ bullet.text }}</li>
+          }
+        </ul>
+      }
+      @if (slide.left && slide.right) {
+        <div class="slide-outline-columns">
+          @for (column of [slide.left, slide.right]; track $index) {
+            <div>
+              @if (column.heading) {
+                <p class="slide-outline-heading">{{ column.heading }}</p>
+              }
+              <ul class="slide-outline-bullets">
+                @for (bullet of column.bullets; track $index) {
+                  <li [class.slide-outline-sub]="bullet.level > 0">{{ bullet.text }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+      @if (slide.columns && slide.rows) {
+        <table class="table table-sm slide-outline-table">
+          <thead>
+            <tr>
+              @for (header of slide.columns; track $index) {
+                <th scope="col">{{ header }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of slide.rows; track $index) {
+              <tr>
+                @for (cell of row; track $index) {
+                  <td>{{ cell ?? '' }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (slide.notes) {
+        <div class="slide-outline-notes">
+          <span class="slide-outline-notes-label">{{ 'draft.notes-label' | translate }}</span>
+          @for (line of noteLines(slide.notes); track $index) {
+            <p>{{ line }}</p>
+          }
+        </div>
+      }
+    </li>
+  }
+</ol>

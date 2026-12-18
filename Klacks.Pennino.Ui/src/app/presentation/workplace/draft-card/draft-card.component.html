@@ -44,6 +44,10 @@
           <dt>{{ 'draft.sheet-size' | translate }}</dt>
           <dd id="draft-sheet-size">{{ 'draft.sheet-size-value' | translate: size }}</dd>
         }
+        @if (slides(); as deck) {
+          <dt>{{ 'draft.slide-count' | translate }}</dt>
+          <dd id="draft-slide-count">{{ 'draft.slide-count-value' | translate: { slides: deck.length } }}</dd>
+        }
       </dl>
       <div class="command-row">
         @if (awaitingRelease() && mode() === 'view') {
@@ -132,12 +136,19 @@
     } @else if (current.format === 'Markdown') {
       <app-markdown-preview [text]="current.body" />
     } @else if (current.previewAvailable) {
-      <p class="page-note preview-note" id="draft-preview-note">
-        {{ (current.format === 'Xlsx' ? 'draft.preview-not-excel' : 'draft.preview-not-word') | translate }}
-      </p>
+      @if (previewNoteKeys[current.format]; as noteKey) {
+        <p class="page-note preview-note" id="draft-preview-note">{{ noteKey | translate }}</p>
+      }
       <app-draft-preview [draftId]="current.id" />
     } @else {
       <div class="alert alert-warning" role="alert" id="draft-no-preview">{{ 'draft.no-preview' | translate }}</div>
     }
   </section>
+
+  @if (slides(); as deck) {
+    <section class="page-card">
+      <h2 class="page-card-title">{{ 'draft.outline-title' | translate }}</h2>
+      <app-slide-outline [slides]="deck" />
+    </section>
+  }
 }

@@ -256,6 +256,71 @@ describe('DraftCardComponent', () => {
     expect(preview.open).toHaveBeenCalled();
   });
 
+  it('shows a PowerPoint draft with its slide count, the preview note and the outline with speaker notes as text', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'slides',
+      format: 'Pptx',
+      subject: 'Ergebnisse Q4',
+      body: '',
+      fields: {
+        title: 'Ergebnisse Q4',
+        slides: [
+          { layout: 'title', title: 'Ergebnisse Q4', subtitle: 'Team-Meeting', notes: 'Begrüssung.\nZiel nennen.' },
+          {
+            layout: 'bullets',
+            title: '<b>Was gut lief</b>',
+            bullets: [
+              { text: 'Umsatz über Plan', level: 0 },
+              { text: '+8 %', level: 1 },
+            ],
+          },
+          {
+            layout: 'twoColumn',
+            title: 'Vorher und nachher',
+            left: { heading: 'Vorher', bullets: [{ text: 'Manuell', level: 0 }] },
+            right: { bullets: [{ text: 'Automatisch', level: 0 }] },
+          },
+          { layout: 'table', title: 'Kennzahlen', columns: ['Monat', 'Umsatz'], rows: [['Oktober', null]] },
+        ],
+      },
+    });
+    await create();
+
+    expect(query('#draft-format')?.textContent).toContain('Presentation');
+    expect(query('#draft-format')?.textContent).toContain('PowerPoint');
+    expect(query('#draft-format svg')).not.toBeNull();
+    expect(query('#draft-slide-count')?.textContent?.trim()).toBe('Slides: 4');
+    expect(query('#draft-sheet-size')).toBeNull();
+    expect(query('#draft-preview-note')?.textContent).toContain('not PowerPoint');
+    expect(preview.open).toHaveBeenCalled();
+    const outline = query('#slide-outline');
+    expect(outline?.querySelectorAll(':scope > li').length).toBe(4);
+    expect(outline?.textContent).toContain('Speaker notes');
+    expect(outline?.textContent).toContain('Ziel nennen.');
+    expect(outline?.textContent).toContain('<b>Was gut lief</b>');
+    expect(outline?.querySelector('b')).toBeNull();
+    expect(outline?.querySelector('.slide-outline-sub')?.textContent).toBe('+8 %');
+    expect(outline?.querySelector('.slide-outline-heading')?.textContent).toBe('Vorher');
+    expect(outline?.querySelectorAll('th').length).toBe(2);
+    expect(outline?.querySelectorAll('td')[1]?.textContent).toBe('');
+  });
+
+  it('shows the outline of a deck also when its preview failed, and none for other formats', async () => {
+    draft = draftOf({ format: 'Pptx', templateKey: 'slides', previewAvailable: false, fields: { slides: [{ layout: 'title', title: 'T' }] } });
+    await create();
+
+    expect(query('#draft-no-preview')).not.toBeNull();
+    expect(query('#slide-outline')).not.toBeNull();
+  });
+
+  it('shows the preview note of each format', async () => {
+    await create();
+    expect(query('#draft-preview-note')?.textContent).toContain('not Word');
+    expect(query('#slide-outline')).toBeNull();
+    expect(query('#draft-slide-count')).toBeNull();
+  });
+
   it('shows no sheet count for a Word draft', async () => {
     await create();
 
