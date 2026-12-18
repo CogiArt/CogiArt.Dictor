@@ -2,7 +2,7 @@
 
 Pennino ist ein Schreibassistent. Du sagst ihm in eigenen Worten, was du brauchst, zum Beispiel «Offerte an die Beispiel AG für
 drei Beratungstage» oder «Schreib mir ein Ticket: Die Login-Seite lädt langsam». Pennino schreibt daraus einen **Entwurf**: ein
-Word-Dokument, eine Excel-Tabelle oder eine Markdown-Datei (PowerPoint kommt später). Du siehst eine Vorschau, lässt ihn überarbeiten
+Word-Dokument, eine Excel-Tabelle, eine PowerPoint-Präsentation oder eine Markdown-Datei. Du siehst eine Vorschau, lässt ihn überarbeiten
 und gibst ihn frei. Erst dann legt Pennino die Datei ab, und du lädst sie herunter.
 
 Pennino ist das schreibende Gegenstück zu [Klacks.Distill](https://github.com/HeribertG/Klacks.Distill). Distill liest und verdichtet,
@@ -21,12 +21,18 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
   Totalzeile, deren Summe Pennino selbst rechnet und als Formel `SUM` mit fertigem Wert einträgt. Auch Beträge wie Menge × Preis
   rechnet Pennino selbst (auf 2 Stellen gerundet, Formel `ROUND` mit fertigem Wert), nie das Modell. Formeln vom Modell gibt es nicht;
   Text, der wie eine Formel aussieht, bleibt Text. Andere Rechnungen (etwa 40 × 35) macht das Modell, Pennino prüft sie nicht.
+- **Präsentation** als PowerPoint-Datei (16:9) mit PDF-Vorschau, zum Beispiel «Mach mir fünf Folien für das Team-Meeting:
+  Ergebnisse Q4, drei Massnahmen, nächste Schritte, mit Sprechernotizen». Das Sprachmodell liefert nur den Inhalt (Folien mit
+  Titel, Aufzählungen, zwei Spalten oder einer kleinen Tabelle, Sprechernotizen), Pennino gestaltet die Folien selbst mit echten
+  PowerPoint-Layouts, einer festen Schrift (Calibri) und Farben, und verkleinert die Schrift stufenweise, wenn viel Text auf einer
+  Folie steht. Bilder, Logos, Diagramme und Links gibt es nicht. Die Sprechernotizen stehen auf der Entwurfskarte in der Gliederung
+  unter der Vorschau.
 - **Rückfragen**, wenn etwas Wesentliches fehlt, und **Überarbeiten** im gleichen Gespräch.
 - **Anhänge** (PDF, Word, Text) als Material für den Entwurf.
 - **Diktat:** Das Mikrofon in der Eingabeleiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern
   und schickst ihn selbst ab; Pennino schreibt nie einfach mit. Die Erkennung macht Klacks.Stt auf deinem PC oder in deinem Netz,
   oder ein Cloud-Modell (OpenAI, Mistral oder Groq), wenn dieser Anbieter unter «KI-Modelle» einen Schlüssel hat.
-- **Noch nicht:** PowerPoint, Mail-Entwürfe.
+- **Noch nicht:** Mail-Entwürfe.
 
 ## Was Pennino nie tut
 
@@ -73,16 +79,17 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Desktop-Hülle (Tauri): schwebender Kreis und Textfenster | erste Version, läuft unter Windows |
 | Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | läuft |
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
+| PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
 | Diktat (Klacks.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |
 | Sprachausgabe (Klacks.Common: Stimme, Rückfragen im Antwortfenster vorlesen) | Tests grün; mit echter Stimme und hörbar nicht geprüft |
 | MCP-Schnittstelle für KI-Werkzeuge (Entwürfe erstellen, lesen, überarbeiten; Schlüssel in den Einstellungen) | Tests grün, mit `curl` lokal geprüft; mit echtem Claude Code und Claude Desktop nicht geprüft |
-| PowerPoint, Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
+| Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 
-Nicht geprüft: die Darstellung in echtem Microsoft Word und Excel (die Vorschau entsteht mit LibreOffice), Mac und Linux.
+Nicht geprüft: die Darstellung in echtem Microsoft Word, Excel und PowerPoint (die Vorschau entsteht mit LibreOffice), Mac und Linux.
 
 ## Teile des Projekts
 

@@ -70,7 +70,8 @@ instead of the former `KeyUnreadable`; enter the key again. The provider's own e
  { "key": "offer",    "format": "Docx",     "nameKey": "templates.offer.name",    "descriptionKey": "templates.offer.description",    "verbatimAllowed": false },
  { "key": "note",     "format": "Docx",     "nameKey": "templates.note.name",     "descriptionKey": "templates.note.description",     "verbatimAllowed": true },
  { "key": "markdown", "format": "Markdown", "nameKey": "templates.markdown.name", "descriptionKey": "templates.markdown.description", "verbatimAllowed": true },
- { "key": "sheet",    "format": "Xlsx",     "nameKey": "templates.sheet.name",    "descriptionKey": "templates.sheet.description",    "verbatimAllowed": false }]
+ { "key": "sheet",    "format": "Xlsx",     "nameKey": "templates.sheet.name",    "descriptionKey": "templates.sheet.description",    "verbatimAllowed": false },
+ { "key": "slides",   "format": "Pptx",     "nameKey": "templates.slides.name",   "descriptionKey": "templates.slides.description",   "verbatimAllowed": false }]
 ```
 
 ## Orders (free order, F1)
@@ -267,11 +268,12 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
 
 - `state`: `AwaitingRelease` | `Released` | `Superseded` | `Discarded`. `composedBy`: `Verbatim` | `Model`.
 - `format`: `Docx` (Word, with a PDF preview) | `Xlsx` (Excel workbook, with a PDF preview; `body` is `""`, the content is in
-  `fields.sheets`) | `Markdown` (a UTF-8 `.md` file, no PDF preview: `previewAvailable` is `false` and the client shows `body`).
+  `fields.sheets`) | `Pptx` (PowerPoint deck, with a PDF preview; `body` is `""`, the content is in `fields.slides`) |
+  `Markdown` (a UTF-8 `.md` file, no PDF preview: `previewAvailable` is `false` and the client shows `body`).
 - Offer totals are computed by the server (`lineTotal` = quantity × unit price, `total` = sum, rounded half away from zero to two
   decimals); prices or totals of the model are never used. The Word offer prints them in a table (Swiss format `3'600.00`).
 - Markdown bytes are deterministic: LF line ends, exactly one final newline, UTF-8 without BOM.
-- `sha256` is the hash of exactly the primary file (Word, Excel or Markdown bytes) that a release files.
+- `sha256` is the hash of exactly the primary file (Word, Excel, PowerPoint or Markdown bytes) that a release files.
 - There is **no route for the file bytes of a draft**; they leave Pennino only after the release, through
   `api/filings/{id}/download`.
 
@@ -309,12 +311,54 @@ DocumentFormat.OpenXml. `fields.sheets` in the draft is exactly that checked JSO
   gets Excel's quote prefix. Unknown keys are dropped.
 - Limits: at most 10 sheets, 50 columns and 2000 rows per sheet, 1000 characters per cell, 200 per header; sheet name at most 31
   characters, none of `[ ] : * ? / \`, no apostrophe at the start or end, not `History`, unique per workbook (any case). In
-  practice the model's answer limit (4000 output tokens) allows far fewer rows.
+  practice the model's answer limit (8000 output tokens since F5) allows far fewer rows.
 - Layout: bold header row, frozen and repeated on every printed page, auto filter over header and data, column widths from the
   content (8 to 60 characters), number formats per type (currency `"CHF "#,##0.00`, date `dd.mm.yyyy` in German and `dd/mm/yyyy`
   in English, percent `0.00%`, integer `#,##0`), A4 landscape fitted to one page wide. Every workbook passes the Open XML
   validator (Office 2019, 0 errors) before it is stored; same sheets at the same time give the same bytes.
 - A sheet cannot be a verbatim order (`verbatimAllowed: false`).
+
+### PowerPoint drafts (template `slides`, F5)
+
+The model never writes a file format or a layout geometry. It answers with typed JSON in `fields` (`title`, optional `subtitle`,
+`slides`), checked strictly by `SlidesAnswerReader` (one repair round with the error, then `modelFailed` / `InvalidAnswer`); the
+server builds a 16:9 deck with DocumentFormat.OpenXml. `fields.slides` in the draft is exactly that checked JSON (and goes back to
+the model on a revision):
+
+```json
+{ "title": "Ergebnisse Q4 2026", "subtitle": "Team-Meeting, 12. Januar 2027",
+  "slides": [{ "layout": "title", "title": "Ergebnisse Q4 2026", "subtitle": "Team-Meeting, 12. Januar 2027", "notes": "Begrüssung." },
+             { "layout": "bullets", "title": "Was gut lief",
+               "bullets": [{ "text": "Umsatz über Plan", "level": 0 }, { "text": "+8 % gegenüber Q3", "level": 1 }],
+               "notes": "Zahlen aus dem Monatsbericht nennen." },
+             { "layout": "twoColumn", "title": "Vorher und nachher",
+               "left": { "heading": "Vorher", "bullets": [{ "text": "Manuelle Planung", "level": 0 }] },
+               "right": { "heading": "Nachher", "bullets": [{ "text": "Automatische Vorschläge", "level": 0 }] } },
+             { "layout": "table", "title": "Kennzahlen", "columns": ["Monat", "Umsatz"], "rows": [["Oktober", "CHF 120'000"]] },
+             { "layout": "closing", "title": "Danke", "subtitle": "Fragen?" }],
+  "language": "de" }
+```
+
+- `layout`: `title` (title, subtitle) | `section` (title, subtitle) | `bullets` (title, bullets) | `twoColumn` (title, `left` and
+  `right`, each an optional heading and bullets) | `table` (title, `columns` 2–5 headers, `rows` 1–6 rows of text cells or `null`)
+  | `closing` (title, subtitle). Every slide may have `notes` (speaker notes, line breaks kept). A member that does not belong to
+  the layout is an error, not dropped; a bullet may be a plain string (level 0); `level` is 0 or 1. Table cells are text only: a
+  JSON number is refused ("write numbers as formatted text"); Pennino computes nothing in slides.
+- Order: a `title` slide only first, a `closing` slide only last. Without a title slide the server prepends one from the deck's
+  `title` and `subtitle`.
+- Limits (`SlideLimits`): at most 20 slides (after the prepended title slide); title 80 characters, subtitle 160; 6 bullets of 160
+  characters per slide; 5 bullets of 120 per column, column heading 60; table headers and cells 40; notes 800. Texts go through
+  the same control-character cleaning as every model text; Markdown stays literal text.
+- Layout: one master with six named layouts (`Title Slide`, `Section Header`, `Title and Content`, `Two Content`, `Title Only`,
+  `Closing`), theme fonts Calibri, fixed theme colours (contrast at least 4.5 : 1), slide numbers on content slides, text in
+  placeholders, so a design change in PowerPoint works. Font sizes are chosen per box from fixed steps (for example bullets 24, 20,
+  18, 16 pt) with a conservative width estimate, plus `normAutofit` as a fallback. Tables are a plain `a:tbl` with explicit fills
+  (no table style). No pictures, media, hyperlinks, OLE, macros or external relationships (read-back test over every part); the
+  only field is the slide number. Every deck passes the Open XML validator (Office 2019, 0 errors) before it is stored; same slides
+  at the same time give the same bytes.
+- The PDF preview (LibreOffice) has one page per slide and no speaker notes; the UI shows the notes in an outline under the preview.
+- A deck cannot be a verbatim order (`verbatimAllowed: false`). The planning call allows 8000 output tokens (was 4000) for all
+  providers.
 
 `GET api/drafts/{id}/preview.pdf` → `200 application/pdf`, or `404` (unknown draft, discarded or superseded draft, or no preview
 because the conversion failed: `previewAvailable: false`, which is also what a discarded or superseded draft reports).
@@ -331,7 +375,7 @@ Errors: `notFound` (404), `notReleasable` (409), `hashMismatch` (409). A release
 The order stays `Open`; a revision makes a new draft.
 
 **Files of dropped drafts:** after a discard, and after a revision that superseded a draft, the files of the discarded and superseded
-drafts of that order (Word, Excel, PDF preview, Markdown) are deleted from the file store. Their rows (hash, size), body and fields stay in
+drafts of that order (Word, Excel, PowerPoint, PDF preview, Markdown) are deleted from the file store. Their rows (hash, size), body and fields stay in
 the database, so a later revision still works; filings keep their own copy and are never touched; attachments stay with the order.
 Files of drafts dropped before this rule are deleted the next time a draft of the same order is discarded or superseded.
 
@@ -345,14 +389,15 @@ Files of drafts dropped before this rule are deleted the next time a draft of th
 ```
 
 `GET api/filings/{id}/download` → `200 application/vnd.openxmlformats-officedocument.wordprocessingml.document` (Excel:
-`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, Markdown: `text/markdown; charset=utf-8`; taken from the
+`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, PowerPoint:
+`application/vnd.openxmlformats-officedocument.presentationml.presentation`, Markdown: `text/markdown; charset=utf-8`; taken from the
 stored format of the draft, not from the file name),
 `Content-Disposition: attachment; filename=…; filename*=UTF-8''…`; or `404`. The bytes are the stored released bytes; their SHA-256
 equals the filing's `sha256` (checked on every download).
 
 File name: the subject with every character that is not a letter or digit replaced by `-` (runs collapsed, at most 80 characters),
-`_`, the local date `yyyy-MM-dd`, `.docx`, `.xlsx` or `.md`; without a usable subject the template's fallback (`Brief`, `Offerte`,
-`Notiz`, `Text`, `Tabelle`), e.g. `Notiz_<date>.docx`.
+`_`, the local date `yyyy-MM-dd`, `.docx`, `.xlsx`, `.pptx` or `.md`; without a usable subject the template's fallback (`Brief`, `Offerte`,
+`Notiz`, `Text`, `Tabelle`, `Präsentation`), e.g. `Notiz_<date>.docx`.
 
 ## Markdown dialect (body of Word drafts, verbatim and model)
 
@@ -458,7 +503,9 @@ read-only.
 
 Unknown arguments are `invalidInput`. A Turn is `{"status":"done","turn":{orderId,state,round,question,draft}}`; a draft view has
 id, round, state, template, format, subject, fields and body (body cut at 40000 characters on a paragraph boundary, messages at
-2000, with a `truncated` flag), never `sha256`, size, filing or preview. A writing call waits up to 25 s; a longer round answers
+2000, with a `truncated` flag), never `sha256`, size, filing or preview. For a PowerPoint draft `body` is a plain-text outline
+built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- ` / `  - `, column headings, table rows as
+`cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 25 s; a longer round answers
 `{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two per process, kept
 30 minutes); `get_writing_result` waits again. Each tool result is JSON text inside
 `{"untrustedExternalContent":true,"notice":"…","data":…}`, cut at 60000 characters.

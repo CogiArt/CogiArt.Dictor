@@ -1,5 +1,7 @@
 # F5 PowerPoint: plan (2026-12-18)
 
+**Status (2026-12-18):** Tasks 1–13 done (see HANDOFF row "F5 PowerPoint"); Task 14, the owner's check in Microsoft PowerPoint, is open.
+
 Goal: a free order like "Mach mir fünf Folien für das Team-Meeting: Ergebnisse Q4, drei Massnahmen, nächste Schritte, mit
 Sprechernotizen" produces a `.pptx` draft with PDF preview, revision rounds, release bound to SHA-256 and filing, exactly like Word,
 Excel and Markdown today. Last slice of the owner's order (F1 Word+Markdown, bar, dictation, attachments, Excel, **PowerPoint**).
