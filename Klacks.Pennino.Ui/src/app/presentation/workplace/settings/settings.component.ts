@@ -13,7 +13,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, DOCUMENT, inject, 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { AppearanceCardComponent } from '@klacks/common/appearance';
+import { AppearanceCardComponent } from '@klacks/common/appearance/card';
 import { KcLlmSettingsSectionComponent } from '@klacks/common/llm';
 import {
   SpeechGlossaryCardComponent,
