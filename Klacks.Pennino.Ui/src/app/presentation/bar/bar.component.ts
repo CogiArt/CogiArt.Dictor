@@ -2,7 +2,7 @@
 
 /**
  * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
- * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the left chevron that folds the bar back into
+ * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the right-pointing chevron that folds the bar back into
  * the circle, the shared order input in its one-line layout (text, microphone for dictation into the field, paperclip with the number of attached
  * files, which can also be dropped anywhere onto the bar, send), the gear that opens
  * the settings in the answer window above the bar, and the speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
@@ -32,7 +32,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KC_SPEECH_SETTINGS_OPENER } from '@klacks/common/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faAngleLeft, faComments, faGear, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { faAngleRight, faComments, faGear, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
@@ -86,7 +86,7 @@ export class BarComponent implements OnInit {
   private readonly injector = inject(Injector);
 
   readonly gripIcon = faGripVertical;
-  readonly foldIcon = faAngleLeft;
+  readonly foldIcon = faAngleRight;
   readonly answerIcon = faComments;
   readonly settingsIcon = faGear;
   readonly signInIcon = faRightToBracket;
