@@ -41,6 +41,8 @@ public partial class AnonymousEndpointGuardTests
         "GET {*path:nonfile}",
         "HEAD {*path:nonfile}",
         "* mcp",
+        "GET health",
+        "HEAD health",
     ];
 
     private string _uiRoot = null!;

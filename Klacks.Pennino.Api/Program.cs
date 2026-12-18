@@ -19,7 +19,9 @@ using Klacks.Pennino.Api.Presentation.Middleware;
 using Klacks.Pennino.Api.Presentation.Security;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var isWindowsService = WindowsServiceHosting.IsWindowsService();
+var builder = WebApplication.CreateBuilder(WindowsServiceHosting.CreateOptions(args, isWindowsService, AppContext.BaseDirectory));
+builder.Services.AddWindowsService();
 LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
 UploadTempSetup.Prepare(builder.Configuration);
 
@@ -39,6 +41,7 @@ builder.Services.AddSingleton<RunningRounds>();
 builder.Services.AddSingleton<LoginBrake>();
 
 builder.Services.AddPenninoDatabase(builder.Configuration);
+builder.Services.AddPenninoHealth();
 builder.Services.AddPenninoDataProtection(builder.Configuration);
 builder.Services.AddPenninoSession();
 builder.Services.AddSingleton<IOwnerPasswordHasher, AspNetOwnerPasswordHasher>();
@@ -81,6 +84,7 @@ app.UsePenninoUiFiles(uiFiles);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapPenninoMcp();
+app.MapPenninoHealth();
 app.MapControllers();
 app.MapPenninoPreferences();
 app.MapPenninoSpeech();
