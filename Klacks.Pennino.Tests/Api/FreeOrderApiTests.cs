@@ -93,7 +93,7 @@ public class FreeOrderApiTests
         answered.GetProperty("round").GetInt32().ShouldBe(2);
         answered.GetProperty("draft").GetProperty("round").GetInt32().ShouldBe(2);
         order.GetProperty("messages").EnumerateArray().Select(message => message.Text("author")).ShouldBe(["Owner", "Pennino", "Owner"]);
-        provider.Requests[1].Message.ShouldContain("<pennino_question>\nAn wen geht der Brief?");
+        provider.Requests[1].Message.ShouldContain("<assistant_question>\nAn wen geht der Brief?");
         provider.Requests[1].Message.ShouldContain("An die Vermietung AG.");
     }
 
@@ -289,7 +289,7 @@ public class FreeOrderApiTests
 
         await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, "Beratung", verbatim: false, templateKey: "offer"));
 
-        provider.Requests.Single().Message.ShouldContain("Template chosen by the owner: offer");
+        provider.Requests.Single().Message.ShouldContain("Template chosen by the person: offer");
     }
 
     private const string ProfilePath = "/api/settings/profile";

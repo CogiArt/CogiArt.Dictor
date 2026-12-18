@@ -23,7 +23,7 @@ public static class TemplateCatalog
         new(
             TemplateKeys.Letter,
             DraftFormat.Docx,
-            "A letter as a Word file. Sender, place, date and signature are printed from the owner's details. Fields: recipient "
+            "A letter as a Word file. Sender, place, date and signature are printed automatically from the stored sender details. Fields: recipient "
             + "(optional, the address block, lines separated by \\n), subject, salutation, closing. The body is the letter text.",
             [TemplateFieldNames.Subject, TemplateFieldNames.Salutation, TemplateFieldNames.Closing],
             [TemplateFieldNames.Recipient],
@@ -35,7 +35,7 @@ public static class TemplateCatalog
             "An offer (quotation) as a Word letter with a positions table. Fields: recipient (optional), subject, salutation, "
             + "closing, positions (array of objects with description, quantity (number), unit (text, e.g. \"Tag\", \"Stk.\"), "
             + "unitPrice (number, without currency)), currency (optional ISO code, default CHF), validUntil (optional text, e.g. "
-            + "\"31. Januar 2027\"), paymentTerms (optional text). The body is only the introduction text; Pennino computes line "
+            + "\"31. Januar 2027\"), paymentTerms (optional text). The body is only the introduction text; the application computes line "
             + "totals and the grand total itself and prints the table, so the body must not repeat prices or totals.",
             [TemplateFieldNames.Subject, TemplateFieldNames.Salutation, TemplateFieldNames.Closing, TemplateFieldNames.Positions],
             [TemplateFieldNames.Recipient, TemplateFieldNames.Currency, TemplateFieldNames.ValidUntil, TemplateFieldNames.PaymentTerms],
@@ -64,12 +64,12 @@ public static class TemplateCatalog
             "A table as an Excel workbook (.xlsx), for example a cost list, a budget or days per person and month. Fields: title "
             + "(short, used for the file name), sheets (array of 1 to 10 objects with name (tab name, at most 31 characters, none of "
             + "[ ] : * ? / \\), columns (array of objects with header (text), type (one of text, number, integer, currency, percent, "
-            + "date, boolean), currency (optional ISO code for a currency column, default CHF), total (optional true: Pennino adds "
+            + "date, boolean), currency (optional ISO code for a currency column, default CHF), total (optional true: the application adds "
             + "a total row with the sum of this column; only number, integer and currency columns)), rows (array of rows; every "
             + "row is an array with exactly one value per column, in column order: a string for text, a JSON number for number, "
             + "integer and currency (no currency sign, no thousands separator), a fraction for percent (0.25 = 25 %), a string "
             + "\"yyyy-MM-dd\" for date, true or false for boolean, null for an empty cell)). Never write formulas and never write "
-            + "a total row yourself: Pennino computes totals. A sheet has no body; leave body empty.",
+            + "a total row yourself: the application computes totals. A sheet has no body; leave body empty.",
             [TemplateFieldNames.Title, TemplateFieldNames.Sheets],
             [],
             false,
@@ -77,7 +77,7 @@ public static class TemplateCatalog
         new(
             TemplateKeys.Slides,
             DraftFormat.Pptx,
-            "A presentation as a PowerPoint deck (.pptx) with speaker notes; Pennino designs the slides. Fields: title (deck title, "
+            "A presentation as a PowerPoint deck (.pptx) with speaker notes; the application designs the slides. Fields: title (deck title, "
             + "at most 80 characters, used for the file name), subtitle (optional, at most 160), slides (array of 1 to 20 objects; "
             + "every slide has layout (one of title, section, bullets, twoColumn, table, closing) and title (at most 80); subtitle "
             + "(at most 160) only on title, section and closing; bullets (array of 1 to 6, each a string or {\"text\", \"level\": 0 "
@@ -85,8 +85,8 @@ public static class TemplateCatalog
             + "(1 to 5, at most 120 characters)}) only on twoColumn; columns (2 to 5 header texts) and rows (1 to 6 arrays with exactly "
             + "one text or null per column, at most 40 characters) only on table; notes (optional speaker notes, plain text, at most "
             + "800 characters) on every slide). A title slide only first, a closing slide only last; without a title slide first "
-            + "Pennino puts one in front from title and subtitle. All texts are plain text without Markdown. Table cells are text: "
-            + "write numbers as formatted text, for example \"CHF 1'200\"; Pennino computes nothing in a deck. A deck has no body; "
+            + "the application puts one in front from title and subtitle. All texts are plain text without Markdown. Table cells are text: "
+            + "write numbers as formatted text, for example \"CHF 1'200\"; the application computes nothing in a deck. A deck has no body; "
             + "leave body empty.",
             [TemplateFieldNames.Title, TemplateFieldNames.Slides],
             [TemplateFieldNames.Subtitle],

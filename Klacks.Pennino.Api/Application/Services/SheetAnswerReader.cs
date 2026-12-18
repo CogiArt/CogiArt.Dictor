@@ -233,7 +233,7 @@ public static class SheetAnswerReader
                 if (sent[product])
                 {
                     throw new FormatException(
-                        $"Row {rowNumber}, column \"{column.Header}\" is computed by Pennino from \"{column.Product[0]}\" × \"{column.Product[1]}\": give both values (for a fixed amount quantity 1 and the amount as price) or leave all three null.");
+                        $"Row {rowNumber}, column \"{column.Header}\" is computed by the application from \"{column.Product[0]}\" × \"{column.Product[1]}\": give both values (for a fixed amount quantity 1 and the amount as price) or leave all three null.");
                 }
 
                 continue;

@@ -28,10 +28,10 @@ public static partial class PlanningMessage
     private const string PreviousDraftClose = "</previous_draft>";
     private const string ConversationOpen = "<conversation>";
     private const string ConversationClose = "</conversation>";
-    private const string OwnerTextOpen = "<owner_text>";
-    private const string OwnerTextClose = "</owner_text>";
-    private const string QuestionOpen = "<pennino_question>";
-    private const string QuestionClose = "</pennino_question>";
+    private const string RequestTextOpen = "<request_text>";
+    private const string RequestTextClose = "</request_text>";
+    private const string QuestionOpen = "<assistant_question>";
+    private const string QuestionClose = "</assistant_question>";
     private const string AttachmentsOpen = "<attachments>";
     private const string AttachmentsClose = "</attachments>";
     private const string AttachmentOpen = "<attachment>";
@@ -39,13 +39,13 @@ public static partial class PlanningMessage
     private const string FileLabel = "File: ";
     private const string RoundLabel = "Attached in round: ";
     private const string ContentLabel = "Content:";
-    private const string CutNote = "[The text of this file was cut at Pennino's limit.]";
+    private const string CutNote = "[The text of this file was cut at the length limit.]";
     private const string LeftOutNote = "[Left out: the text limit was reached.]";
     private const string RefusedOpen = "<refused_answer>";
     private const string RefusedClose = "</refused_answer>";
     private const string TodayLabel = "Today: ";
     private const string LanguageLabel = "Default language: ";
-    private const string PreferredLabel = "Template chosen by the owner: ";
+    private const string PreferredLabel = "Template chosen by the person: ";
     private const string NoPreference = "none (you choose)";
     private const string TemplateLabel = "Template: ";
     private const string FieldsLabel = "Fields (JSON): ";
@@ -82,7 +82,7 @@ public static partial class PlanningMessage
         message.Append(ConversationOpen).Append(NewLine);
         foreach (var entry in request.Conversation)
         {
-            var (open, close) = entry.Author == MessageAuthor.Pennino ? (QuestionOpen, QuestionClose) : (OwnerTextOpen, OwnerTextClose);
+            var (open, close) = entry.Author == MessageAuthor.Pennino ? (QuestionOpen, QuestionClose) : (RequestTextOpen, RequestTextClose);
             message.Append(open).Append(NewLine).Append(Clean(entry.Text)).Append(NewLine).Append(close).Append(NewLine);
         }
 
@@ -171,7 +171,7 @@ public static partial class PlanningMessage
     internal static string CleanDocument(string value) => Clean(value).Replace(AngleBracket, NeutralAngle);
 
     [GeneratedRegex(
-        @"<\s*/?\s*(context|previous_draft|attachments|attachment|conversation|owner_text|pennino_question|refused_answer)\b[^>]*>?",
+        @"<\s*/?\s*(context|previous_draft|attachments|attachment|conversation|request_text|assistant_question|refused_answer)\b[^>]*>?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BlockTag();
 }

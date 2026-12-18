@@ -66,7 +66,7 @@ public static class SlidesAnswerReader
             if (slides.Count > SlideLimits.MaxSlides)
             {
                 throw new FormatException(
-                    $"The deck has more than {SlideLimits.MaxSlides} slides with the title slide Pennino puts in front. Start with a title slide or use fewer slides.");
+                    $"The deck has more than {SlideLimits.MaxSlides} slides with the title slide the application puts in front. Start with a title slide or use fewer slides.");
             }
         }
 
