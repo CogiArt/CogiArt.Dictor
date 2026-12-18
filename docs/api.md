@@ -5,7 +5,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 
 ## Rules for every route below
 
-- **Session**: every route except `api/session*` and `/mcp` needs the owner session cookie (`pennino_session`). Without it: `401`,
+- **Session**: every route except the anonymous `api/session*` routes and `/mcp` needs the owner session cookie (`pennino_session`, Auth area of Klacks.Common). Without it: `401`,
   empty body, never a redirect. An MCP token (`Authorization: Bearer pennino_mcp_…`) is accepted **only** on `POST /mcp` and opens
   no other route; the cookie in turn never opens `/mcp`. See "External AI tools (MCP)".
 - **Writes** (`POST`, `PUT`, `DELETE`) need the header `X-Pennino-Request: 1`. Without it, or when the browser marks the request
@@ -59,11 +59,34 @@ instead of the former `KeyUnreadable`; enter the key again. The provider's own e
 
 ## Session and instance
 
-- `POST api/session/login` `{"password": "…"}` → `204` (cookie set), `401` wrong password, `409` no owner yet, **`429`** with
-  `Retry-After: <seconds>` while the sign-in brake locks: the first 4 wrong passwords in a row are free, from the 5th on each locks
-  the sign-in for 1, 2, 4 … at most 60 s; while locked even the right password is refused without being checked. The brake lives in
-  the memory of the API process (a restart clears it); a successful sign-in clears it.
-- `POST api/session/setup` stays anonymous while no owner exists (decision in `HANDOFF.md`, row Security fixes).
+Since 2026-12-18 (package P1 of the server-mode plan) all `api/session*` routes are the **Auth area of Klacks.Common** (library
+README section 11, route table there); Pennino's own session controller is gone. Pennino keeps the cookie name `pennino_session`;
+the cookie scheme (`KlacksCommonOwner`) and the session claim are the library's, so a browser signed in before the switch signs in
+once more. In the local mode:
+
+- `GET api/session` → `{"state": "SetupRequired"|"SignedOut"|"SignedIn", "passwordMinLength", "passwordMaxLength",
+  "setupCodeRequired": false, "secondFactorRequired", "passkeysEnabled": false, "serverMode": false}`. `secondFactorRequired` is true
+  only once the owner has set up an authenticator.
+- `POST api/session/setup` `{"password"}` (anonymous while no owner exists, no setup code in the local mode) → `204` + cookie, `409`
+  when an owner exists, `400` for a password outside 12–128 characters.
+- `POST api/session/login` `{"password", "code"?, "recoveryCode"?}` → `204` (cookie set), `401` wrong password or code, `409` no owner
+  yet, `400` when the owner has an authenticator and neither code is sent, **`429`** with `Retry-After: <seconds>` while the brake
+  locks. The brake is **persistent** (table `auth_throttle`, survives a restart): 5 wrong attempts from one address within 15 min
+  lock that address for 15 min; 10 on the whole password way within 24 h lock it for 15 min; locks are checked before the password is
+  hashed. A successful sign-in clears the counters.
+- `POST api/session/logout` (anonymous, always `204`), `GET api/session/events` (sign-in log), `POST api/session/step-up`,
+  `GET api/session/second-factor`, `POST api/session/totp/enrolment`, `POST api/session/totp`, `POST api/session/totp/disable`,
+  `POST api/session/recovery-codes`, `POST api/session/password`: as in the library README. The authenticator is optional in the local
+  mode; the UI has no card for it yet (package P3). `POST api/session/setup/code` and `setup/authenticator` answer `404` in the local
+  mode. Creating an MCP token needs no fresh sign-in (`FreshSignInForMcpTokens = false`, as before the switch).
+- **Recovery restriction (P2):** a session opened with a recovery code may read and do normal work (`GET` routes, `POST api/orders`,
+  `POST api/orders/{id}/messages`, `POST api/drafts/{id}/placeholders`, the library's allowed routes); everything else, in particular
+  `POST api/drafts/{id}/release`, `POST api/drafts/{id}/discard`, `PUT api/settings/profile`, MCP token and LLM key changes, answers
+  `403` with `X-Kc-Restricted: recovery` and no body. The allowed controller actions carry `[AllowRecoveryRestrictedSession]`;
+  `RecoveryRestrictionApiTests` lists them.
+- **Owner reset (command line, the API not running):** `Klacks.Pennino.Api.exe --reset-owner` (first argument) only tells whether an
+  owner exists; `--reset-owner --confirm` deletes the owner, its sessions, recovery codes, brake rows, MCP tokens and display
+  preferences (cascade); orders, drafts, filings, the owner's details and the LLM settings stay. The next start asks for the setup.
 - `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` counts as not loopback; malformed nonce `400`) →
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
   (64 hex digits) at every start to `Security:InstanceSecretPath`, default `instance-secret` below the data root (`Pennino:DataRoot`,
