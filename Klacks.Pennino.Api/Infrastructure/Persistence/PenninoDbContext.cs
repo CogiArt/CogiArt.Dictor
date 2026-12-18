@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Tokens;
 using Klacks.Common.Api.Preferences;
 using Klacks.Pennino.Api.Domain.Models;
 using Klacks.Pennino.Api.Domain.Models.Orders;
@@ -10,7 +12,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// attachments, drafts, draft files and filings, the owner's details, the MCP access tokens of external AI tools, the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade), and the speech and LLM tables of Klacks.Common (providers, models, model sync log, model per task). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// attachments, drafts, draft files and filings, the owner's details, the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade), and the speech, LLM and MCP tables of Klacks.Common (providers, models, model sync log, model per task; the access tokens of external AI tools, with Pennino's check that the stored hash is 64 lower-case hex characters). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
@@ -32,8 +34,6 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
     public DbSet<Filing> Filings => Set<Filing>();
 
     public DbSet<OwnerProfile> OwnerProfiles => Set<OwnerProfile>();
-
-    public DbSet<McpAccessToken> McpAccessTokens => Set<McpAccessToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,7 +62,7 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm);
+        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm | KlacksCommonAreas.Mcp);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()
@@ -79,16 +79,9 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
             entity.Property(profile => profile.Id).ValueGeneratedNever();
         });
 
-        modelBuilder.Entity<McpAccessToken>(entity =>
-        {
-            entity.ToTable(
-                McpTokenTables.Token,
-                table => table.HasCheckConstraint(McpTokenTables.TokenHashCheckName, McpTokenTables.TokenHashCheck));
-            entity.Property(token => token.Id).ValueGeneratedNever();
-            entity.Property(token => token.TokenHash).IsFixedLength();
-            entity.Property(token => token.Visibility).HasConversion<short>();
-            entity.HasIndex(token => token.TokenHash).IsUnique().HasDatabaseName(McpTokenTables.TokenHashIndex);
-        });
+        modelBuilder.Entity<McpAccessToken>(entity => entity.ToTable(
+            McpTables.AccessToken,
+            table => table.HasCheckConstraint(McpTokenHashCheck.Name, McpTokenHashCheck.Sql)));
     }
 
     private static void ConfigureOrders(ModelBuilder modelBuilder)

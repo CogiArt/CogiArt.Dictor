@@ -247,6 +247,11 @@ These copies are gone; the code comes from the submodule `common/Klacks.Common` 
 
 ## MCP interface (2026-12-17, owner decision D1)
 
+**Superseded 2026-12-18:** the copies below are gone. Tokens, sign-in, the Origin refusal, brakes, call limits, jobs and the token UI
+are now the MCP area of Klacks.Common (submodule `2384c72`, README section 8). Pennino keeps its five tools (`Application/Mcp/*Tool.cs`,
+`McpToolCallHandler`, `McpToolCatalog`, `McpDraftGateway`, `McpViews`, `McpTextCut`, `McpJobAnswer`, `McpRunningJobs`), its scopes
+`own-orders`/`all-orders` (`McpScopes`, the former visibility) and the migration `LibraryMcpTokens`. The table below is history.
+
 Own implementation, adapted from Klacks.Distill at commit `d2dc3b69` (`Klacks.Distill.Api/`). Klacks.Common, Distill and Klacks
 were not changed. Package: `ModelContextProtocol.AspNetCore` 2.4.0, the same version as Distill.
 

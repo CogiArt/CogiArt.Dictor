@@ -3,49 +3,25 @@
 namespace Klacks.Pennino.Api.Domain.Constants;
 
 /// <summary>
-/// The fixed numbers and words of the MCP access for external AI tools: how long a token lives, how many may be active, the shape of
-/// the token string, the largest request body, the failed sign-ins one client address may make per window before it gets 429, how
-/// often the last use is written, the call limit per token, the writing limits (calls per hour, jobs at a time, how long a call waits
-/// for its job, how long a finished job is kept), the output caps, and the names of the endpoint, its rate-limit policy and the SDK
-/// log category.
+/// Pennino's own numbers and words of the MCP access for external AI tools; tokens, sign-in, brakes and jobs are the MCP area of
+/// Klacks.Common. Here: the token prefix and the server name the clients see (both unchanged since 2026-12-17, so existing tokens and
+/// client setups keep working), the log category of the MCP SDK, the jobs one owner and the process may run at a time (one per token as before, at most two together:
+/// the library needs the per-owner limit below the per-process one, and Pennino has one owner), the wait hint of a working answer, and
+/// the output caps of the reading tools.
 /// </summary>
 public static class McpDefaults
 {
-    public const int TokenLifetimeDays = 90;
-    public const int MaxActiveTokens = 10;
-    public const int TokenRandomBytes = 32;
     public const string TokenPrefix = "pennino_mcp_";
+    public const string ServerName = "klacks-pennino";
+    public const string SdkLogCategory = "ModelContextProtocol";
 
-    public const int MaxRequestBodyBytes = 64 * 1024;
-    public const int UnauthorizedFailuresPerWindow = 20;
-    public const int UnauthorizedWindowSeconds = 60;
-    public const int MaxThrottledClients = 10_000;
-    public const int ThrottlePruneIntervalSeconds = 1;
-    public const string UnknownClientKey = "unknown";
-    public const int LastUsedWriteIntervalSeconds = 60;
-
-    public const int CallsPerMinute = 60;
-    public const int RateLimitWindowSeconds = 60;
-    public const string RateLimitPolicy = "PenninoMcpCalls";
-    public const string UnidentifiedRateLimitKey = "unidentified";
-
-    public const int WritingCallsPerHour = 20;
-    public const int WriteBudgetWindowMinutes = 60;
-    public const int WritingJobsPerToken = 1;
-    public const int WritingJobsPerProcess = 2;
-    public const int JobWaitSeconds = 25;
-    public const int JobRetentionMinutes = 30;
-    public const int MaxRetainedJobs = 256;
+    public const int JobsPerOwner = 2;
+    public const int JobsPerProcess = 3;
     public const int RetryAfterSeconds = 10;
 
-    public const int MaxResultChars = 60_000;
     public const int MaxBodyChars = 40_000;
     public const int MaxMessageChars = 2_000;
     public const int MaxMessages = 10;
     public const int DefaultListLimit = 20;
     public const int MaxListLimit = 50;
-
-    public const string SdkLogCategory = "ModelContextProtocol";
-    public const string ServerName = "klacks-pennino";
-    public const string TokenIdGuidFormat = "D";
 }

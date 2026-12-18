@@ -3,6 +3,8 @@
 using System.Net;
 using System.Text.Json;
 using Klacks.Common.Api.Llm.Providers;
+using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Mcp.Tokens;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Mcp;
 using Klacks.Pennino.Tests.Integration;
@@ -134,7 +136,7 @@ public class McpRevocationApiTests
     private async Task RevokeInDatabaseOnlyAsync(Guid tokenId)
     {
         await using var scope = _factory!.Services.CreateAsyncScope();
-        (await scope.ServiceProvider.GetRequiredService<IMcpTokenRepository>().RevokeAsync(tokenId, DateTime.UtcNow, CancellationToken.None))
+        (await scope.ServiceProvider.GetRequiredService<IMcpTokenRepository>().RevokeAsync(tokenId, _ => true, DateTime.UtcNow, CancellationToken.None))
             .ShouldBeTrue();
     }
 
@@ -149,8 +151,7 @@ public class McpRevocationApiTests
         _factory = new PenninoApiFactory(services: services =>
         {
             OrderApi.Preview(preview ?? new StubPreviewConverter())(services);
-            services.RemoveAll<McpWritingLimits>();
-            services.AddSingleton(new McpWritingLimits(wait, TimeSpan.FromMinutes(30), 20, TimeSpan.FromHours(1), 1, 2));
+            services.Configure<KlacksCommonOptions>(options => options.Mcp.Limits.JobWaitSeconds = (int)wait.TotalSeconds);
             services.RemoveAll<ILlmProviderFactory>();
             services.AddSingleton<ILlmProviderFactory>(new FakeLlmProviderFactory(provider));
         });

@@ -29,7 +29,7 @@ public class SlideOutlineTests
     {
         var outline = SlideOutline.Write(SampleDecks.WorstCase());
 
-        var cut = McpResultCap.CutAtParagraph(outline, 2500, out var truncated);
+        var cut = McpTextCut.AtParagraph(outline, 2500, out var truncated);
 
         truncated.ShouldBeTrue();
         outline.ShouldStartWith(cut);

@@ -3,7 +3,8 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using Klacks.Pennino.Api.Domain.Constants;
-using Klacks.Pennino.Api.Presentation.Mcp;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Pennino.Tests.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -11,12 +12,15 @@ using Shouldly;
 namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
-/// The gate and the sign-in of <c>/mcp</c> on the real application: other methods 405 with <c>Allow: POST</c> on every MCP path form
-/// (never the UI), a body over the limit 413, any <c>Origin</c> 403 (also with a valid token), a POST without the request header passes
-/// the request guard but not the sign-in (401 with the bearer challenge, also for a malformed, unknown, revoked or doubled header), a
-/// POST to another MCP path form still needs the request header, every answer carries <c>Cache-Control: no-store</c>, and the call
-/// limit per token gives 429. Once a client's window of failed sign-ins is full, the gate answers 429 before the sign-in: no lookup
-/// runs, and a valid token of the same address waits too (locally every tool shares one address). A JSON-RPC batch (an array) is
+/// The MCP area of Klacks.Common on <c>/mcp</c> of the real application: other methods 405 with <c>Allow: POST</c> on every MCP path
+/// form for the signed-in owner (never the UI; without the session the app's fallback policy answers 401 first, the library's 405
+/// endpoint carries no authorization of its own), a body over the limit 413 once the token signed in (an unsigned one is 401 before
+/// any body is read), any <c>Origin</c> 403 (also with a valid token), a POST without the request header passes the request guard but
+/// not the sign-in (401 with the bearer challenge, also for a malformed, unknown, revoked or doubled header), a POST to another MCP path
+/// form still needs the request header, every answer carries <c>Cache-Control: no-store</c>, and the call limit per token gives 429.
+/// A body that is not JSON matches only the library's 405 endpoint, so the app's fallback policy answers it 401 without the brake
+/// counting it. Once a client's window of failed sign-ins is full, the sign-in answers 429 before any lookup, and a valid token of the
+/// same address waits too (locally every tool shares one address). A JSON-RPC batch (an array) is
 /// refused with 400 by the SDK itself (ModelContextProtocol.AspNetCore 2.4.0 reads one message per POST), so one POST is one call.
 /// </summary>
 [TestFixture]
@@ -47,13 +51,15 @@ public class McpGateTests
     }
 
     [Test]
-    public async Task A_body_over_the_limit_is_413()
+    public async Task A_body_over_the_limit_is_413_after_the_sign_in()
     {
-        using var client = await StartAsync();
+        using var owner = await StartAsync();
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        using var tool = _factory!.CreateClient();
+        var oversized = new string('a', KcMcpOptions.DefaultMaxRequestBodyBytes + 1);
 
-        var response = await client.SendAsync(McpApi.RawPost("x", new string('a', McpDefaults.MaxRequestBodyBytes + 1)));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+        (await tool.SendAsync(McpApi.RawPost(key, oversized))).StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+        (await tool.SendAsync(McpApi.RawPost("x", oversized))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -86,7 +92,7 @@ public class McpGateTests
         var response = await tool.SendAsync(request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        response.Headers.WwwAuthenticate.ToString().ShouldBe(McpRoutes.BearerChallenge);
+        response.Headers.WwwAuthenticate.ToString().ShouldBe(KcMcpAuthentication.BearerScheme);
         (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
     }
 
@@ -116,7 +122,7 @@ public class McpGateTests
     }
 
     [Test]
-    public async Task A_body_that_is_not_json_is_answered_by_the_token_scheme()
+    public async Task A_body_that_is_not_json_never_reaches_the_server_and_is_not_counted()
     {
         using var owner = await StartAsync();
         var (_, key) = await McpApi.CreateTokenAsync(owner);
@@ -127,8 +133,9 @@ public class McpGateTests
         anonymous.Content = new StringContent(McpApi.ListBody);
         anonymous.Headers.Remove("Authorization");
 
-        (await tool.SendAsync(plain)).StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
-        (await owner.SendAsync(anonymous)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await tool.SendAsync(plain)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await tool.SendAsync(anonymous)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Test]
@@ -138,7 +145,7 @@ public class McpGateTests
         var (_, key) = await McpApi.CreateTokenAsync(owner);
         using var tool = _factory!.CreateClient();
 
-        for (var call = 0; call < McpDefaults.CallsPerMinute; call++)
+        for (var call = 0; call < KcMcpLimits.DefaultCallsPerToken; call++)
         {
             (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
         }
@@ -156,7 +163,7 @@ public class McpGateTests
         (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
         var unknown = McpDefaults.TokenPrefix + new string('A', 43);
 
-        for (var attempt = 0; attempt < McpDefaults.UnauthorizedFailuresPerWindow; attempt++)
+        for (var attempt = 0; attempt < KcMcpLimits.DefaultFailedSignInsPerAddress; attempt++)
         {
             (await tool.SendAsync(McpApi.RawPost(unknown, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
@@ -168,7 +175,7 @@ public class McpGateTests
 
         (await tool.SendAsync(McpApi.RawPost(unknown, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        (await tool.SendAsync(notJson)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await tool.SendAsync(notJson)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         lookups.Value.ShouldBe(before);
     }
 

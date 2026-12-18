@@ -1,14 +1,18 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json;
+using Klacks.Common.Api.Mcp.Tools;
+using Klacks.Pennino.Api.Domain.Constants;
 
 namespace Klacks.Pennino.Api.Application.Mcp;
 
 /// <summary>
-/// The five MCP tools with their descriptions and argument schemas (no other property is accepted). Every token sees the same tools.
-/// The writing tools are not read-only and call the configured model (open world); create_draft only adds an order, revise_draft is
-/// destructive because its new draft replaces the draft awaiting release and deletes that draft's files. The reading tools are
-/// read-only.
+/// The five MCP tools with their descriptions, argument schemas (no other property is accepted) and annotations, as descriptors of the
+/// library's MCP area. The writing tools are not read-only and call the configured model (open world); create_draft only adds an order,
+/// revise_draft is destructive because its new draft replaces the draft awaiting release and deletes that draft's files; both name the
+/// two scopes (the library refuses a write tool without them once scopes are declared). The reading tools are read-only and
+/// idempotent and name no scope, so every token with a declared scope may call them; what a token sees is filtered by its scope in the
+/// tools. A token whose scope Pennino no longer declares gets no tool at all, reading tools included.
 /// </summary>
 public static class McpToolCatalog
 {
@@ -52,14 +56,29 @@ public static class McpToolCatalog
         "draftId":{"type":"string","format":"uuid","description":"A draft of this order (default: the latest)"}}}
         """;
 
-    public static IReadOnlyList<McpToolDescriptor> All { get; } =
-    [
-        new(McpToolNames.CreateDraft, McpServerTexts.CreateDraftDescription, Schema(CreateDraftSchema), ReadOnly: false, Destructive: false, OpenWorld: true),
-        new(McpToolNames.ReviseDraft, McpServerTexts.ReviseDraftDescription, Schema(ReviseDraftSchema), ReadOnly: false, Destructive: true, OpenWorld: true),
-        new(McpToolNames.GetWritingResult, McpServerTexts.GetWritingResultDescription, Schema(GetWritingResultSchema), ReadOnly: true, Destructive: false, OpenWorld: false),
-        new(McpToolNames.ListDrafts, McpServerTexts.ListDraftsDescription, Schema(ListDraftsSchema), ReadOnly: true, Destructive: false, OpenWorld: false),
-        new(McpToolNames.GetDraft, McpServerTexts.GetDraftDescription, Schema(GetDraftSchema), ReadOnly: true, Destructive: false, OpenWorld: false),
-    ];
+    private static readonly IReadOnlyList<string> WritingScopes = McpScopes.All;
+
+    public static McpToolDescriptor CreateDraft { get; } = new(
+        McpToolNames.CreateDraft, McpServerTexts.CreateDraftDescription, Schema(CreateDraftSchema),
+        new McpToolHints(ReadOnly: false, Destructive: false, Idempotent: false, OpenWorld: true), WritingScopes);
+
+    public static McpToolDescriptor ReviseDraft { get; } = new(
+        McpToolNames.ReviseDraft, McpServerTexts.ReviseDraftDescription, Schema(ReviseDraftSchema),
+        new McpToolHints(ReadOnly: false, Destructive: true, Idempotent: false, OpenWorld: true), WritingScopes);
+
+    public static McpToolDescriptor GetWritingResult { get; } = new(
+        McpToolNames.GetWritingResult, McpServerTexts.GetWritingResultDescription, Schema(GetWritingResultSchema),
+        new McpToolHints(ReadOnly: true, Destructive: false, Idempotent: true, OpenWorld: false));
+
+    public static McpToolDescriptor ListDrafts { get; } = new(
+        McpToolNames.ListDrafts, McpServerTexts.ListDraftsDescription, Schema(ListDraftsSchema),
+        new McpToolHints(ReadOnly: true, Destructive: false, Idempotent: true, OpenWorld: false));
+
+    public static McpToolDescriptor GetDraft { get; } = new(
+        McpToolNames.GetDraft, McpServerTexts.GetDraftDescription, Schema(GetDraftSchema),
+        new McpToolHints(ReadOnly: true, Destructive: false, Idempotent: true, OpenWorld: false));
+
+    public static IReadOnlyList<McpToolDescriptor> All { get; } = [CreateDraft, ReviseDraft, GetWritingResult, ListDrafts, GetDraft];
 
     private static JsonElement Schema(string json) => JsonDocument.Parse(json).RootElement.Clone();
 }

@@ -1,5 +1,11 @@
 # Security review of the MCP interface (2026-12-18) and its fixes
 
+**Note (later on 2026-12-18):** the code named below (`McpWritingJobs`, `RevokeMcpTokenCommandHandler`, `McpGateMiddleware`,
+the own token handler and throttle) was replaced by the MCP area of Klacks.Common. The properties stay and are tested again on the
+composed host (`McpRevocationApiTests`, `McpGateTests`, `McpSchemeIsolationTests`, `McpTokenMigrationTests`); see `docs/api.md`,
+section "External AI tools (MCP)", for the current behaviour and the differences (`405` vs. `401` without a session, `413` only
+after sign-in).
+
 An independent review of the MCP interface for external AI tools (`/mcp`, tokens, writing jobs) found no critical or high issue.
 All findings below are fixed. The commits are on `main`; the whole test suite is green (535 tests), and the live check is listed at
 the end.

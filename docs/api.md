@@ -12,6 +12,10 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
   cross-site (`Sec-Fetch-Site: cross-site`): `403`, empty body. **One exception:** a `POST` to exactly `/mcp` (ordinal; `/MCP`,
   `/mcp/`, `//mcp` are not exempt) needs no header, because MCP clients send none; the cross-site rule stays, and a request to an
   MCP path with an `Origin` header is `403` (a browser always sends `Origin` on a POST, MCP clients never do).
+- **Origin rule of Klacks.Common (Local mode, since 2026-12-18):** a write that carries the session cookie and no `Origin`, or an
+  `Origin` other than the page's own address (`http://127.0.0.1:5090`, also `http://localhost:5090`), is `403` before Pennino's own
+  checks. Host names other than `localhost`, `127.0.0.1` and `[::1]` are `400`. No `tauri://` origin is allowed: the shell's windows
+  write from `http://127.0.0.1:5090` or not at all.
 - **Refusals** carry `{"code": "<code>"}` with these statuses:
 
 | Code | Status | Meaning |
@@ -34,8 +38,6 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
-| `labelInvalid` | 400 | MCP token: the label is empty, longer than 60 characters or has a control or format character |
-| `tooManyTokens` | 409 | MCP token: ten tokens are already active |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
 for `modelFailed` one of the failure kinds
@@ -439,31 +441,39 @@ tables, LLM on with the `llm_` tables: `ApplyKlacksCommonConfigurations(KlacksCo
 ## External AI tools (MCP)
 
 Pennino offers a Model Context Protocol server so a local AI tool (Claude Code, Claude Desktop through `mcp-remote`) can write
-drafts. Decisions D0–D8 of 2026-12-17 (`docs/plans/2026-12-17-mcp.md`, `HANDOFF.md`). Without a token the interface is off.
+drafts. Decisions D0–D8 of 2026-12-17 (`docs/plans/2026-12-17-mcp.md`, `HANDOFF.md`). Without a token the interface is off. Since
+2026-12-18 tokens, sign-in, brakes, call limits and jobs are the MCP area of Klacks.Common (`common/Klacks.Common/README.md`,
+section 8; single owner, `Mcp.SingleOwner`); Pennino adds its five tools, its scopes and its limits. Tool names, arguments, results,
+the address and existing tokens did not change.
 
 ### Tokens (owner session, `X-Pennino-Request: 1` on writes)
 
-`GET api/mcp/tokens` → `200`, newest first, the key itself is never in it:
+`GET api/mcp/settings` → `200` `{ route, serverName, tokenPrefix, scopes, defaultScope, tokenLifetimeDays, maxActiveTokensPerOwner }`.
+
+`GET api/mcp/tokens` → `200`, newest first, at most 200, the token itself is never in it:
 
 ```json
-[{ "id": "…", "label": "Claude Code", "displaySuffix": "abcd", "visibility": "OwnOrders", "state": "Active",
-   "createdUtc": "…", "lastUsedUtc": null, "expiresUtc": "…", "revokedUtc": null }]
+[{ "id": "…", "label": "Claude Code", "prefix": "pennino_mcp_", "displaySuffix": "abcd", "scope": "own-orders",
+   "state": "Active", "createdUtc": "…", "expiresUtc": "…", "lastUsedUtc": null, "revokedUtc": null }]
 ```
 
 `state`: `Active` | `Expired` | `Revoked` (revocation wins). `lastUsedUtc` is written at most once a minute.
 
-`POST api/mcp/tokens` `{ "label": "Claude Code", "visibility": "OwnOrders" }` → `201`, the only answer that carries the key:
+`POST api/mcp/tokens` `{ "label": "Claude Code", "scope": "own-orders" }` (at most 4 KB) → `201`, the only answer that carries the
+token:
 
 ```json
-{ "id": "…", "label": "Claude Code", "displaySuffix": "abcd", "visibility": "OwnOrders", "createdUtc": "…", "expiresUtc": "…",
-  "plainKey": "pennino_mcp_…" }
+{ "id": "…", "label": "Claude Code", "prefix": "pennino_mcp_", "displaySuffix": "abcd", "scope": "own-orders", "createdUtc": "…",
+  "expiresUtc": "…", "token": "pennino_mcp_…" }
 ```
 
-- `label`: trimmed, 1–60 characters, no control or format characters, else `400 labelInvalid`.
-- `visibility`: `OwnOrders` (default; the tool sees only orders it created, with their whole conversation, also the owner's later
-  rounds in them) or `AllOrders` (every order, also those from the UI).
+- `label`: 1–60 characters without control characters, else `400` (validation problem with the key `Label`).
+- `scope`: `own-orders` (default; the tool sees only orders it created, with their whole conversation, also the owner's later
+  rounds in them) or `all-orders` (every order, also those from the UI); anything else `400` with the key `Scope`. The former
+  `visibility` `OwnOrders`/`AllOrders` became these two scopes in the migration `LibraryMcpTokens`.
 - A token is `pennino_mcp_` + 43 Base64url characters (256 random bits); only its SHA-256 is stored. It is valid 90 days; at
-  most 10 are active at once (`409 tooManyTokens`). Rows of expired or revoked tokens are kept (label, suffix, times), not deleted.
+  most 10 are active at once (`409`, problem details). Rows of expired or revoked tokens are deleted 30 days after expiry or
+  revocation; the origin marker on messages (label and suffix copied at the time) stays.
 
 `DELETE api/mcp/tokens/{id}` → `204` (also when already revoked), `404` unknown id. Takes effect on the next call of the tool
 (`401`). A writing job of the token that still runs is cancelled; a round that got past the cancellation is not saved (the token is
@@ -476,24 +486,27 @@ job answers `tokenRevoked` instead of the draft. Left open: a save that is alrea
 `ModelContextProtocol.AspNetCore` 2.4.0, the current one and `2025-06-18`. Answers may be SSE-framed (`text/event-stream`).
 
 - Sign-in: `Authorization: Bearer pennino_mcp_…` only; the session cookie does not open `/mcp`, and the token opens nothing else.
-  A missing, malformed, unknown, expired or revoked token, or two `Authorization` headers: `401`, empty body,
-  `WWW-Authenticate: Bearer`. After 20 failed sign-ins in a window of 60 s from one address, every request from that address is
-  `429` (no `Retry-After`) until the window ends, answered before the sign-in (no hash, no lookup). All local tools share
-  `127.0.0.1`, so a valid token waits too. The key of the brake comes from `IMcpBrakeKeySource` (remote address; a server mode
-  behind a proxy would plug in a trusted forwarded address there). Failed sign-ins are not logged (the handler's log category is
-  raised to Warning).
-- `Origin` header present (any value): `403`. Other methods than `POST` on `/mcp`, `/MCP`, `/mcp/`: `405`, `Allow: POST`.
-  Body over 64 KB: `413`. More than 60 calls a minute per token: `429`. Every answer has `Cache-Control: no-store`.
+  A malformed, unknown, expired or revoked token, or two `Authorization` headers: `401`, empty body, `WWW-Authenticate: Bearer`.
+  After 20 failed sign-ins in a window of 60 s from one address, every request from that address is `429` (no `Retry-After`)
+  until the window ends, answered before the sign-in (no hash, no lookup). All local tools share `127.0.0.1`, so a valid token
+  waits too. A request without any `Authorization` header is not counted. Failed sign-ins are not logged (the library raises the
+  handler's log category to Warning; Pennino also silences the SDK's category for the Windows event log).
+- `Origin` header present (any value): `403`, before anything is counted or looked up. Other methods than `POST` on the route
+  (any letter case, with or without a trailing slash): `405`, `Allow: POST`, for the signed-in owner; without the session the
+  app's fallback policy answers `401` first. A body that is not JSON matches no MCP endpoint and gets the same `401`.
+- Body over 64 KB with a valid token: `413` (without one: `401`, no body read). More than 60 calls a minute per token (120 per
+  owner, 1200 in all): `429`. Every answer has `Cache-Control: no-store`.
 - One JSON-RPC message per POST: a batch (JSON array) is refused by the SDK with `400` and `-32600`, so the call limit counts every
   message (checked with a test against 2.4.0, `McpGateTests`).
-- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino`; the instructions tell the
-  tool that release, filing, discarding and sending stay with the owner.
+- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino` (the version is the library's);
+  the instructions tell the tool that release, filing, discarding and sending stay with the owner.
 
 ### Tools
 
 Annotations: `create_draft` and `revise_draft` are not read-only and open-world (they call the model); `revise_draft` is also
 destructive (its new draft replaces the draft awaiting release and deletes that draft's files); the three reading tools are
-read-only.
+read-only and idempotent. Both writing tools need the scope `own-orders` or `all-orders` (a token whose scope Pennino does not
+declare sees no tool; a call outside the scope is `scope_not_allowed`).
 
 | Tool | Arguments | Result |
 |---|---|---|
@@ -508,15 +521,16 @@ id, round, state, template, format, subject, fields and body (body cut at 40000 
 2000, with a `truncated` flag), never `sha256`, size, filing or preview. For a PowerPoint draft `body` is a plain-text outline
 built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- ` / `  - `, column headings, table rows as
 `cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 25 s; a longer round answers
-`{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two per process, kept
+`{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two in all, kept
 30 minutes); `get_writing_result` waits again. Each tool result is JSON text inside
-`{"untrustedExternalContent":true,"notice":"…","data":…}`, cut at 60000 characters.
+`{"untrustedExternalContent":true,"notice":"…","data":…}` (the library's notice), cut at 60000 characters with the notice
+` [result truncated]`.
 
 Refusals are tool results with `isError: true` and `{"code":"…","reason":…}`: the codes of the table above (`notFound`,
 `unknownTemplate`, `emptyText`, `orderReleased`, `roundConflict`, `noModel`, `modelFailed` with its kind) and `busy` (a job of
-this token runs, `jobId` given; or both process slots are taken), `writeLimit` (20 writing calls per token and hour),
+this token runs, `jobId` given while Pennino still knows it; or both slots are taken), `writeLimit` (20 job starts per token and hour),
 `unknownJob`, `invalidInput`, `failed`, `tokenRevoked` (the token was revoked while its job ran). An empty or blank instruction is
-`emptyText` before a job starts and costs no writing budget. An order outside the token's visibility is `notFound`. An unknown tool name, for example
+`emptyText` before a job starts and costs no writing budget. An order outside the token's scope is `notFound`. An unknown tool name, for example
 `release_draft`, is a protocol error (`-32602`).
 
 An owner text written by a tool carries `viaTool` (label and last four characters of the token) in `GET api/orders*`; the UI shows

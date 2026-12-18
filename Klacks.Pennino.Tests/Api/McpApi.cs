@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Pennino.Api.Domain.Constants;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Shouldly;
@@ -26,12 +27,12 @@ internal static class McpApi
     private const string BearerPrefix = "Bearer ";
 
     internal static async Task<(string Id, string PlainKey)> CreateTokenAsync(
-        HttpClient owner, string label = "Claude Code", string visibility = "OwnOrders")
+        HttpClient owner, string label = "Claude Code", string scope = McpScopes.OwnOrders)
     {
-        var response = await owner.PostAsJsonAsync(TokensPath, new { label, visibility });
+        var response = await owner.PostAsJsonAsync(TokensPath, new { label, scope });
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return (created.GetProperty("id").GetString()!, created.GetProperty("plainKey").GetString()!);
+        return (created.GetProperty("id").GetString()!, created.GetProperty("token").GetString()!);
     }
 
     internal static async Task<McpClient> ConnectAsync(PenninoApiFactory factory, string plainKey, string? protocolVersion = ModernProtocolVersion)

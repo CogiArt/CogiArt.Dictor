@@ -49,12 +49,14 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 ## Externe KI-Werkzeuge (MCP)
 
 Ein KI-Werkzeug auf deinem Computer, zum Beispiel Claude Code oder Claude Desktop, kann Pennino über das Model Context Protocol
-Entwürfe schreiben lassen. Unter Einstellungen › Externe KI-Werkzeuge erzeugst du einen Schlüssel (er wird nur einmal angezeigt,
-gilt 90 Tage und lässt sich jederzeit widerrufen). Ohne Schlüssel ist der Zugang aus. Eine Anweisung des Werkzeugs geht wie dein
+Entwürfe schreiben lassen. Unter Einstellungen › Externe KI-Werkzeuge erstellst du ein Token (es wird nur einmal angezeigt,
+gilt 90 Tage und lässt sich jederzeit widerrufen). Ohne Token ist der Zugang aus. Eine Anweisung des Werkzeugs geht wie dein
 eigener Auftrag an das eingerichtete Sprachmodell; was das Werkzeug liest, geht an den Anbieter des Werkzeugs (bei Claude an
-Anthropic). Standardmässig sieht ein Schlüssel nur die Aufträge, die er selbst angelegt hat. Was ein Werkzeug geschrieben hat,
+Anthropic). Standardmässig (Bereich `own-orders`) sieht ein Token nur die Aufträge, die es selbst angelegt hat; `all-orders` sieht alle. Was ein Werkzeug geschrieben hat,
 trägt im Auftragsfenster das Zeichen «via <Name> (…abcd)». ChatGPT und claude.ai können sich nicht verbinden, weil Pennino nur
-auf diesem Computer läuft. Einrichtung: [`docs/mcp-setup.md`](docs/mcp-setup.md); Vertrag: [`docs/api.md`](docs/api.md).
+auf diesem Computer läuft. Tokens, Anmeldung, Bremsen und Aufträge kommen seit 2026-12-18 aus dem MCP-Bereich von Klacks.Common
+(Abschnitt 8 der Bibliotheks-README); Pennino liefert die fünf Werkzeuge. Einrichtung: [`docs/mcp-setup.md`](docs/mcp-setup.md);
+Vertrag: [`docs/api.md`](docs/api.md).
 
 ## Was an das Sprachmodell geht
 
@@ -85,7 +87,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
 | Diktat (Klacks.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |
 | Sprachausgabe (Klacks.Common: Stimme, Rückfragen im Antwortfenster vorlesen) | Tests grün; mit echter Stimme und hörbar nicht geprüft |
-| MCP-Schnittstelle für KI-Werkzeuge (Entwürfe erstellen, lesen, überarbeiten; Schlüssel in den Einstellungen) | Tests grün, mit `curl` lokal geprüft; mit echtem Claude Code und Claude Desktop nicht geprüft |
+| MCP-Schnittstelle für KI-Werkzeuge (Entwürfe erstellen, lesen, überarbeiten; Tokens in den Einstellungen, MCP-Bereich von Klacks.Common seit 2026-12-18) | Tests grün, mit rohem HTTP lokal geprüft; mit echtem Claude Code und Claude Desktop nicht geprüft |
 | Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 

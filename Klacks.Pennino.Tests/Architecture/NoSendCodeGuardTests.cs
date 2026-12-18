@@ -15,7 +15,8 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// ModelContextProtocol.Core ships the MCP client side too: <c>McpClient</c>, <c>HttpClientTransport</c> (HTTP out) and
 /// <c>StdioClientTransport</c> (starts a process). Pennino uses only the server side, so its own code must never name these client
 /// types (second test), nor the SDK's <c>SendMessageAsync</c>/<c>SendNotificationAsync</c> (send tokens of the first test): a later
-/// need for progress notifications is a guard decision, not a silent change of these lists.
+/// need for progress notifications is a guard decision, not a silent change of these lists. Three server-side files of the library's MCP
+/// area are exempt by exact path: they name <c>McpClientAddress</c>, the client address the sign-in brake counts, not the SDK's client.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
@@ -24,6 +25,7 @@ public class NoSendCodeGuardTests
     private const string CommonApiProjectFile = "Klacks.Common.Api.csproj";
     private const string PackageReferenceElement = "PackageReference";
     private const string IncludeAttribute = "Include";
+    private const string CommonMcpAuth = "../common/Klacks.Common/Klacks.Common.Api/Mcp/Auth/";
 
     private static readonly string[] ForbiddenTokens =
     [
@@ -44,6 +46,13 @@ public class NoSendCodeGuardTests
         "HttpClientTransport",
         "StdioClientTransport",
         "ModelContextProtocol.Client",
+    ];
+
+    private static readonly string[] ServerSideAddressFiles =
+    [
+        CommonMcpAuth + "McpClientAddress.cs",
+        CommonMcpAuth + "McpFailureBrake.cs",
+        CommonMcpAuth + "McpTokenAuthenticationHandler.cs",
     ];
 
     private static readonly string[] AllowedPackages =
@@ -71,7 +80,7 @@ public class NoSendCodeGuardTests
     [Test]
     public void No_api_source_file_names_the_mcp_client_side_of_the_sdk()
     {
-        SourceTokenScan.ScanApi(ForbiddenMcpClientTokens, []).ShouldBeEmpty();
+        SourceTokenScan.ScanApi(ForbiddenMcpClientTokens, ServerSideAddressFiles).ShouldBeEmpty();
     }
 
     [TestCase("await using var client = await McpClient.CreateAsync(transport);", "McpClient")]

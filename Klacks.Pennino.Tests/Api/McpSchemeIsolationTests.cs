@@ -2,13 +2,15 @@
 
 using System.Net;
 using System.Text.RegularExpressions;
-using Klacks.Pennino.Api.Presentation.Constants;
-using Klacks.Pennino.Api.Presentation.Mcp;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Auth;
+using Klacks.Common.Api.Mcp.Endpoints;
 using Klacks.Pennino.Tests.Integration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Api;
@@ -17,7 +19,8 @@ namespace Klacks.Pennino.Tests.Api;
 /// The MCP token and the owner session never stand in for each other: a valid MCP token (no cookie, with the request header so the
 /// request guard lets writes through) gets 401 on every endpoint that needs the session, the same sweep as
 /// <c>AnonymousEndpointGuardTests</c>, release and settings routes included (the LLM routes of Klacks.Common among them); and a signed-in owner session gets 401 on <c>/mcp</c>, with
-/// or without a bearer header of another kind. One factory per test keeps the failure throttle of the shared test address apart.
+/// or without a bearer header of another kind. The sweep leaves out the MCP route itself (its token endpoint and the library's 405
+/// endpoint for other methods there). One factory per test keeps the failure brake of the shared test address apart.
 /// </summary>
 [TestFixture]
 public partial class McpSchemeIsolationTests
@@ -48,7 +51,8 @@ public partial class McpSchemeIsolationTests
         tokenClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + key);
         var endpoints = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
-            .Where(endpoint => endpoint.Metadata.GetMetadata<PenninoMcpEndpointMetadata>() is null)
+            .Where(endpoint => endpoint.Metadata.GetMetadata<McpEndpointMetadata>() is null)
+            .Where(endpoint => !string.Equals('/' + endpoint.RoutePattern.RawText!.TrimStart('/'), KcMcpOptions.DefaultRoute, StringComparison.Ordinal))
             .ToList();
         endpoints.ShouldNotBeEmpty();
         var checkedRoutes = new List<string>();
@@ -77,6 +81,7 @@ public partial class McpSchemeIsolationTests
     {
         _factory = new PenninoApiFactory();
         using var owner = await _factory.CreateSignedInClientAsync();
+        owner.DefaultRequestHeaders.Remove(HeaderNames.Origin);
 
         var cookieOnly = McpApi.RawPost(string.Empty, InitializeBody);
         cookieOnly.Headers.Remove("Authorization");
@@ -84,7 +89,7 @@ public partial class McpSchemeIsolationTests
         var withForeignBearer = await owner.SendAsync(McpApi.RawPost("pennino_session_value", InitializeBody));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        response.Headers.WwwAuthenticate.ToString().ShouldBe(McpRoutes.BearerChallenge);
+        response.Headers.WwwAuthenticate.ToString().ShouldBe(KcMcpAuthentication.BearerScheme);
         withForeignBearer.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 

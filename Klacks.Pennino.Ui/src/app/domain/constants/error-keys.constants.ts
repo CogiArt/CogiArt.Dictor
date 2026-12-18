@@ -34,8 +34,6 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   attachmentEmpty: 'errors.attachment-empty',
   attachmentsNeedModel: 'errors.attachments-need-model',
   attachmentBusy: 'errors.attachment-busy',
-  labelInvalid: 'errors.mcp-label-invalid',
-  tooManyTokens: 'errors.mcp-too-many-keys',
 };
 
 export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {

@@ -11,7 +11,6 @@ export const ApiRoutes = {
   DRAFTS: '/api/drafts',
   FILINGS: '/api/filings',
   SETTINGS_PROFILE: '/api/settings/profile',
-  MCP_KEYS: '/api/mcp/tokens',
 } as const;
 
 export const ORDER_MESSAGES_SEGMENT = 'messages';

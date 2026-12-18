@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Net;
+using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Pennino.Api.Domain.Constants;
-using Klacks.Pennino.Api.Presentation.Mcp;
 using Klacks.Pennino.Tests.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,15 +12,15 @@ namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
 /// Bad tokens do not grow the log: the framework base of the token sign-in logs every failed sign-in and every challenge at Information
-/// under the handler's type name (shown by the control run with that category opened to Trace), and the host raises that category to
-/// Warning, so the same requests leave no entry of it.
+/// under the handler's type name (shown by the control run with that category opened to Trace), and the MCP area of Klacks.Common
+/// raises that category to Warning, so the same requests leave no entry of it on Pennino's host.
 /// </summary>
 [TestFixture]
 public class McpSignInLogTests
 {
     private const int BadRequests = 5;
 
-    private static readonly string HandlerCategory = typeof(PenninoMcpTokenAuthenticationHandler).FullName!;
+    private static readonly string HandlerCategory = typeof(McpTokenAuthenticationHandler).FullName!;
 
     [SetUp]
     public Task SetUp() => TestDatabase.ResetAsync();

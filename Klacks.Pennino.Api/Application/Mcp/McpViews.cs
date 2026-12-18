@@ -120,7 +120,7 @@ public static class McpViews
 
     private static JsonObject Message(OrderMessageResponse message)
     {
-        var text = McpResultCap.CutAtParagraph(message.Text, McpDefaults.MaxMessageChars, out var truncated);
+        var text = McpTextCut.AtParagraph(message.Text, McpDefaults.MaxMessageChars, out var truncated);
         var node = new JsonObject
         {
             [RoundKey] = message.Round,
@@ -142,7 +142,7 @@ public static class McpViews
         var isDeck = draft.Format == DraftFormat.Pptx && draft.Fields.Slides is not null;
         var text = isDeck ? SlideOutline.Write(draft.Fields.Slides!) : draft.Body;
         var fields = isDeck ? draft.Fields with { Slides = null } : draft.Fields;
-        var body = McpResultCap.CutAtParagraph(text, McpDefaults.MaxBodyChars, out var truncated);
+        var body = McpTextCut.AtParagraph(text, McpDefaults.MaxBodyChars, out var truncated);
         return new JsonObject
         {
             [DraftIdKey] = draft.Id,

@@ -16,13 +16,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Net.Http.Headers;
 
 namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
 /// Starts the real application in memory against the test database, with a temporary key ring and a binding URL on a dynamic
 /// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>), and a temporary file store
-/// folder, an instance secret file and an upload buffer folder that are deleted with the factory (unless the settings name others).
+/// folder, an instance secret file and an upload buffer folder that are deleted with the factory (unless the settings name others). A
+/// guarded client sends the request header and the page's own <c>Origin</c>, as the browser does on every write.
 /// </summary>
 /// <param name="uiRootPath">Optional folder with a built UI; without it the UI root is a folder that does not exist</param>
 /// <param name="settings">Further configuration values, applied after the defaults</param>
@@ -51,16 +53,26 @@ internal sealed class PenninoApiFactory(
 
     internal string InstanceSecretPath => Path.Combine(_keyRingPath, "instance-secret");
 
-    internal HttpClient CreateGuardedClient(bool allowAutoRedirect = true)
+    /// <param name="allowAutoRedirect">False to see redirects</param>
+    /// <param name="baseAddress">The page's address; null for the factory's default <c>http://localhost</c></param>
+    internal HttpClient CreateGuardedClient(bool allowAutoRedirect = true, Uri? baseAddress = null)
     {
-        var client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = allowAutoRedirect });
+        var options = new WebApplicationFactoryClientOptions { AllowAutoRedirect = allowAutoRedirect };
+        if (baseAddress is not null)
+        {
+            options.BaseAddress = baseAddress;
+        }
+
+        var client = CreateClient(options);
         client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+        client.DefaultRequestHeaders.Add(HeaderNames.Origin, client.BaseAddress!.GetLeftPart(UriPartial.Authority));
         return client;
     }
 
-    internal async Task<HttpClient> CreateSignedInClientAsync()
+    /// <param name="baseAddress">The page's address; null for the factory's default <c>http://localhost</c></param>
+    internal async Task<HttpClient> CreateSignedInClientAsync(Uri? baseAddress = null)
     {
-        var client = CreateGuardedClient();
+        var client = CreateGuardedClient(baseAddress: baseAddress);
         var state = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
         if (state.GetProperty(SignedInProperty).GetBoolean())
         {

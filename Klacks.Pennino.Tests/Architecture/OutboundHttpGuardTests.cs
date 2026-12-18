@@ -12,7 +12,8 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// path, never by a suffix or a folder: <see cref="LibraryCallers"/> build or send a request (the model clients of the LLM area, the
 /// provider discovery and model list, the model sync observer, the answer size cap of the model client, the provider factory that creates the named clients, the cloud speech
 /// bridge over the stored keys, and the four speech clients with the Klacks.Stt key handler), <see cref="LibraryTypeNamers"/> only name
-/// HTTP types. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
+/// HTTP types (at 2384c72 also the hosting start check and the MCP client address, which name <c>System.Net.Sockets</c> only for
+/// <c>AddressFamily</c> and open no connection). Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
 /// recognition, a text to be read to the configured Klacks.Stt, never to a person; Pennino still never sends a message to third
 /// parties (<c>NoSendCodeGuardTests</c>). Only the callers may make a call (<c>SendAsync</c>, <c>CreateClient</c>). A new library file
 /// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it.
@@ -53,12 +54,14 @@ public class OutboundHttpGuardTests
     private static readonly string[] LibraryTypeNamers =
     [
         CommonApi + "Core/Http/CappedContentReader.cs",
+        CommonApi + "Hosting/KcHostingConfigurationCheck.cs",
         CommonApi + "Llm/Clients/ILlmHttpClientCustomizer.cs",
         CommonApi + "Llm/Clients/LlmHttpClientLimits.cs",
         CommonApi + "Llm/Clients/LlmHttpClientNames.cs",
         CommonApi + "Llm/Clients/LlmHttpClientSetup.cs",
         CommonApi + "Llm/Clients/NoLlmHttpClientCustomizer.cs",
         CommonApi + "Llm/LlmServiceCollectionExtensions.cs",
+        CommonApi + "Mcp/Auth/McpClientAddress.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupContract.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupHttpClientSetup.cs",
         CommonApi + "Speech/Cloud/ICloudSpeechProviderSource.cs",

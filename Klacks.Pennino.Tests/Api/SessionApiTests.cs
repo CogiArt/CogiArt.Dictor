@@ -6,6 +6,7 @@ using System.Text.Json;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Tests.Integration;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Net.Http.Headers;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Api;
@@ -193,6 +194,7 @@ public class SessionApiTests
         await SetUpOwnerAsync();
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+        client.DefaultRequestHeaders.Add(HeaderNames.Origin, client.BaseAddress!.GetLeftPart(UriPartial.Authority));
         var login = await client.PostAsJsonAsync(LoginPath, new { password = PenninoApiFactory.TestOwnerPassword });
         var cookie = login.Headers.GetValues(SetCookieHeader)
             .Single(value => value.StartsWith(SessionCookie.Name + "=", StringComparison.Ordinal))

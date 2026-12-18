@@ -293,6 +293,13 @@ yet tested at all [doc: HANDOFF]. Part of the live test; if WebView2 asks nothin
 
 ## 7. MCP in server mode
 
+**Update 2026-12-18:** Pennino's own MCP code is gone; tokens, sign-in, the Origin refusal, brakes, call limits and jobs are now the
+MCP area of Klacks.Common (`common/Klacks.Common/README.md`, section 8). `McpGateMiddleware`, `IMcpBrakeKeySource` and the token
+table named below no longer exist in Pennino; the brake keys on the remote address inside the library (`McpFailureBrake`), so A13's
+forwarded-address condition is now a library question (forwarded headers, hosting section 10). Hosting is the library's Local mode
+with the Origin rule on the session cookie; server mode would switch `Hosting.Mode` there. The facts below are the state of
+2026-12-17.
+
 ### 7.1 Facts
 
 - The MCP plan (`docs/plans/2026-12-17-mcp.md`, being built now) puts `POST /mcp` on the loopback listener with an own bearer token

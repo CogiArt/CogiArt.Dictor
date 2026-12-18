@@ -10,9 +10,9 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// <see cref="McpErrorCodes.InvalidInput"/>.
 /// </summary>
 /// <param name="values">The arguments the tool sent; null means none</param>
-public sealed class McpArguments(IDictionary<string, JsonElement>? values)
+public sealed class McpArguments(IReadOnlyDictionary<string, JsonElement>? values)
 {
-    private readonly IDictionary<string, JsonElement> _values = values ?? new Dictionary<string, JsonElement>();
+    private readonly IReadOnlyDictionary<string, JsonElement> _values = values ?? new Dictionary<string, JsonElement>();
 
     /// <param name="known">The argument names of the tool</param>
     public bool HasOnly(params string[] known) => _values.Keys.All(key => known.Contains(key, StringComparer.Ordinal));

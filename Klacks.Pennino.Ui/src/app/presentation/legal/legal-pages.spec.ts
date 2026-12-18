@@ -92,7 +92,7 @@ describe('legal pages', () => {
     expect(text).toContain('If you connect an external AI tool (section 6), that tool can read order texts and drafts');
     expect(text).toContain('of attachments, only the file name');
     expect(text).toContain('fingerprint (SHA-256)');
-    expect(text).toContain('Pennino does not delete them automatically');
+    expect(text).toContain('30 days after their expiry or revocation');
     expect(text).toContain('the tool connects to Pennino, and only on this computer');
   });
 });

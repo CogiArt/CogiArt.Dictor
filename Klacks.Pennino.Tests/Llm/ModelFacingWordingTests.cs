@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.RegularExpressions;
+using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Pennino.Api.Application.Mcp;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Application.Services;
@@ -87,7 +88,7 @@ public partial class ModelFacingWordingTests
             McpServerTexts.GetWritingResultDescription,
             McpServerTexts.ListDraftsDescription,
             McpServerTexts.GetDraftDescription,
-            McpServerTexts.UntrustedContentNotice,
+            McpToolTexts.UntrustedContentNotice,
         ];
 
         foreach (var text in texts)

@@ -7,7 +7,9 @@
  * Pennino's prefix: the theme and the language (copies of the server values), and since the speech area (F3, 2026-12-17) the speech
  * input preferences of this device (microphone id and name, speech pause, talk mode; since the voice, S2, the speech interruption
  * switch "barge-in", on or off) and which explanations are open. None of them is
- * a secret or a session; they are per device by design (the microphone differs per computer).
+ * a secret or a session; they are per device by design (the microphone differs per computer). The one file that names the bearer
+ * header is the connection example of the MCP token card of Klacks.Common: it builds the text the owner copies into an AI tool, with
+ * the placeholder <TOKEN> in place of a token, and sends nothing.
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -21,6 +23,7 @@ const KNOWN_FILE = 'src/app/app.config.ts';
 const COMMON_UI_SOURCES = '../common/Klacks.Common/Klacks.Common.Ui/src';
 const PREFERENCE_STORE = `${COMMON_UI_SOURCES}/core/preference-storage.service.ts`;
 const STORAGE_KEY_TYPE = `${COMMON_UI_SOURCES}/core/kc-storage-key.type.ts`;
+const MCP_SNIPPET_HELPER = `${COMMON_UI_SOURCES}/mcp/shared/mcp-connection-snippets.helper.ts`;
 const STORAGE_KEY_UNION = /=\s*([^;]+);/;
 const ALLOWED_STORAGE_KEYS: readonly string[] = [
   'pennino.language',
@@ -87,9 +90,15 @@ describe('cookie-only session', () => {
   it('never sets an Authorization header, names a token or touches other browser storage', () => {
     const offenders = files
       .map((file) => ({ path: file.path, found: findForbidden(file.source) }))
-      .filter((file) => file.found.length > 0)
+      .filter((file) => file.found.length > 0 && file.path !== MCP_SNIPPET_HELPER)
       .map((file) => `${file.path}: ${file.found.join(', ')}`);
     expect(offenders).toEqual([]);
+  });
+
+  it('lets only the MCP connection example name the bearer header, as text with the token placeholder', () => {
+    const helper = files.find((file) => file.path === MCP_SNIPPET_HELPER);
+    expect(helper?.source).toContain('<TOKEN>');
+    expect(helper?.source).not.toMatch(/\bHttpClient\b|\bfetch\(|setHeader|headers\.set/);
   });
 
   it('uses localStorage only in the preference store of Klacks.Common', () => {

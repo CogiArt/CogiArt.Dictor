@@ -1,7 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json;
+using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Application.Mcp;
 using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Tests.Integration;
@@ -18,13 +22,13 @@ namespace Klacks.Pennino.Tests.Api;
 /// tools; a verbatim and a model draft; a question answered by revise_draft; a slow round answers working and then done through
 /// get_writing_result; reading a draft gives text and fields but never its hash, size, filing or preview; the visibility of a token;
 /// the origin marker in the owner's API; the refusals busy, writeLimit, unknownJob, notFound, orderReleased and invalidInput; an
-/// unknown tool name (release_draft, discard_draft, download) is a protocol error; each tool carries its read-only, destructive and
-/// open-world hints; the list filters by token and state before its limit; and blank instructions cost no writing budget.
+/// unknown tool name (release_draft, discard_draft, download) is a protocol error; each tool carries its read-only, destructive,
+/// idempotent and open-world hints; the list filters by token and state before its limit; and blank instructions cost no writing budget.
 /// </summary>
 [TestFixture]
 public class McpToolsApiTests
 {
-    private static readonly TimeSpan ShortWait = TimeSpan.FromMilliseconds(300);
+    private const int ShortWaitSeconds = 1;
 
     private PenninoApiFactory? _factory;
 
@@ -53,12 +57,12 @@ public class McpToolsApiTests
         client.ServerCapabilities.Prompts.ShouldBeNull();
     }
 
-    [TestCase("create_draft", false, false, true)]
-    [TestCase("revise_draft", false, true, true)]
-    [TestCase("get_writing_result", true, false, false)]
-    [TestCase("list_drafts", true, false, false)]
-    [TestCase("get_draft", true, false, false)]
-    public async Task Each_tool_carries_its_annotations(string name, bool readOnly, bool destructive, bool openWorld)
+    [TestCase("create_draft", false, false, false, true)]
+    [TestCase("revise_draft", false, true, false, true)]
+    [TestCase("get_writing_result", true, false, true, false)]
+    [TestCase("list_drafts", true, false, true, false)]
+    [TestCase("get_draft", true, false, true, false)]
+    public async Task Each_tool_carries_its_annotations(string name, bool readOnly, bool destructive, bool idempotent, bool openWorld)
     {
         var owner = await StartAsync();
         var (_, key) = await McpApi.CreateTokenAsync(owner);
@@ -68,6 +72,7 @@ public class McpToolsApiTests
 
         annotations.ReadOnlyHint.ShouldBe(readOnly);
         annotations.DestructiveHint.ShouldBe(destructive);
+        annotations.IdempotentHint.ShouldBe(idempotent);
         annotations.OpenWorldHint.ShouldBe(openWorld);
     }
 
@@ -95,7 +100,7 @@ public class McpToolsApiTests
     [Test]
     public async Task Empty_instructions_cost_no_writing_budget()
     {
-        var owner = await StartAsync(limits: new McpWritingLimits(ShortWait, TimeSpan.FromMinutes(30), 1, TimeSpan.FromHours(1), 1, 2));
+        var owner = await StartAsync(startsPerHour: 1);
         var (_, key) = await McpApi.CreateTokenAsync(owner);
         await using var client = await McpApi.ConnectAsync(_factory!, key);
 
@@ -130,7 +135,7 @@ public class McpToolsApiTests
 
         var error = await Should.ThrowAsync<McpProtocolException>(() => client.CallToolAsync(name).AsTask());
 
-        error.Message.ShouldContain(McpServerTexts.UnknownTool);
+        error.Message.ShouldContain(McpToolTexts.UnknownTool);
     }
 
     [Test]
@@ -293,7 +298,7 @@ public class McpToolsApiTests
         var uiOrder = (await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(owner, "Aus der Oberfläche."))).GetProperty("orderId").GetString()!;
         var (_, own) = await McpApi.CreateTokenAsync(owner);
         var (_, other) = await McpApi.CreateTokenAsync(owner, "Other");
-        var (_, all) = await McpApi.CreateTokenAsync(owner, "All", "AllOrders");
+        var (_, all) = await McpApi.CreateTokenAsync(owner, "All", McpScopes.AllOrders);
         await using var ownClient = await McpApi.ConnectAsync(_factory!, own);
         await using var otherClient = await McpApi.ConnectAsync(_factory!, other);
         await using var allClient = await McpApi.ConnectAsync(_factory!, all);
@@ -320,7 +325,7 @@ public class McpToolsApiTests
     public async Task A_draft_of_another_order_is_not_found()
     {
         var owner = await StartAsync();
-        var (_, key) = await McpApi.CreateTokenAsync(owner, visibility: "AllOrders");
+        var (_, key) = await McpApi.CreateTokenAsync(owner, scope: McpScopes.AllOrders);
         await using var client = await McpApi.ConnectAsync(_factory!, key);
         var first = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(owner, "Erster."));
         var second = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(owner, "Zweiter."));
@@ -357,7 +362,7 @@ public class McpToolsApiTests
     [Test]
     public async Task The_writing_budget_of_a_token_ends_in_writeLimit()
     {
-        var owner = await StartAsync(limits: new McpWritingLimits(ShortWait, TimeSpan.FromMinutes(30), 2, TimeSpan.FromHours(1), 1, 2));
+        var owner = await StartAsync(startsPerHour: 2);
         var (_, key) = await McpApi.CreateTokenAsync(owner);
         await using var client = await McpApi.ConnectAsync(_factory!, key);
         var arguments = Args(("instruction", "Notiz."), ("template", "note"), ("verbatim", true));
@@ -423,13 +428,16 @@ public class McpToolsApiTests
     private static Dictionary<string, object?> Args(params (string Name, object? Value)[] values) =>
         values.ToDictionary(value => value.Name, value => value.Value);
 
-    private async Task<HttpClient> StartAsync(ILLMProvider? provider = null, McpWritingLimits? limits = null)
+    private async Task<HttpClient> StartAsync(ILLMProvider? provider = null, int startsPerHour = KcMcpLimits.DefaultJobStartsPerTokenPerHour)
     {
         _factory = new PenninoApiFactory(services: services =>
         {
             OrderApi.Preview(new StubPreviewConverter())(services);
-            services.RemoveAll<McpWritingLimits>();
-            services.AddSingleton(limits ?? new McpWritingLimits(ShortWait, TimeSpan.FromMinutes(30), 20, TimeSpan.FromHours(1), 1, 2));
+            services.Configure<KlacksCommonOptions>(options =>
+            {
+                options.Mcp.Limits.JobWaitSeconds = ShortWaitSeconds;
+                options.Mcp.Limits.JobStartsPerTokenPerHour = startsPerHour;
+            });
             if (provider is not null)
             {
                 services.RemoveAll<ILlmProviderFactory>();

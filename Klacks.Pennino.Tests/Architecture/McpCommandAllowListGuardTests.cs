@@ -2,10 +2,15 @@
 
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Klacks.Common.Api.Mcp.Guards;
+using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Pennino.Api.Application.Commands;
 using Klacks.Pennino.Api.Application.Mcp;
 using Klacks.Pennino.Api.Application.Queries;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
+using Klacks.Pennino.Tests.Api;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Architecture;
@@ -15,8 +20,9 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// takes the mediator is <see cref="McpDraftGateway"/>, the MCP folders name exactly five request types (create, revise, list orders,
 /// read an order, read a draft; every request type of the API is taken by reflection, so a new command is covered at once), the
 /// mediator is named only in the gateway's file (a service lookup would bypass the constructor check), the MCP folders name no
-/// repository, store, release, filing or preview service except the token store the sign-in needs, and the tool catalogue has exactly
-/// the five tools. Each scan is proven by a bad sample.
+/// repository, store, release, filing or preview service except the library's token store (for the origin marker and the token check),
+/// the tool catalogue has exactly the five tools, and exactly these five are registered with the MCP area of Klacks.Common (so no tool
+/// of the library or another source joins them). Each scan is proven by a bad sample.
 /// </summary>
 [TestFixture]
 public partial class McpCommandAllowListGuardTests
@@ -86,6 +92,18 @@ public partial class McpCommandAllowListGuardTests
     {
         McpToolNames.All.ShouldBe(Expected);
         McpToolCatalog.All.Select(tool => tool.Name).ShouldBe(Expected);
+    }
+
+    [Test]
+    public void Exactly_the_five_tools_are_registered_with_the_library()
+    {
+        using var factory = new PenninoApiFactory();
+        using var scope = factory.Services.CreateScope();
+
+        scope.ServiceProvider.GetServices<IKcMcpTool>().Select(tool => tool.Descriptor.Name).ShouldBe(Expected, ignoreOrder: true);
+        McpGuards.ToolViolations(factory.Services).ShouldBeEmpty();
+        McpGuards.EndpointViolations(factory.Services, CookieAuthenticationDefaults.AuthenticationScheme).ShouldBeEmpty();
+        McpGuards.LogFilterViolations(factory.Services).ShouldBeEmpty();
     }
 
     [Test]

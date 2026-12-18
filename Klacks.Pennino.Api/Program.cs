@@ -46,12 +46,14 @@ builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
 builder.Services.AddPenninoLlm();
-builder.Services.AddPenninoMcpServer();
+builder.Services.AddPenninoMcpTools();
 builder.Services.AddKlacksCommon<PenninoDbContext>(options =>
 {
     options.SupportedUiLanguages = PenninoUiLanguages.All;
     PenninoLlmSettings.Apply(options.Llm);
     PenninoSpeechSettings.Bind(builder.Configuration, options.Speech);
+    PenninoHostingSettings.Apply(options.Hosting);
+    PenninoMcpSetup.Apply(options.Mcp);
 });
 
 var app = builder.Build();
@@ -74,11 +76,9 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseMiddleware<CanonicalLocalHostMiddleware>();
 app.UseMiddleware<RequestGuardMiddleware>();
-app.UseMiddleware<McpGateMiddleware>();
 app.UsePenninoUiFiles(uiFiles);
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
 app.MapPenninoMcp();
 app.MapControllers();
 app.MapPenninoPreferences();

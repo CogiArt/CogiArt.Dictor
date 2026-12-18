@@ -1,31 +1,13 @@
 :host {
   display: block;
+  margin-bottom: var(--space3xl);
 }
 
-.mcp-head {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceMd);
+.settings-section-heading {
+  text-transform: uppercase;
 }
 
-.mcp-part-title {
-  margin: var(--spaceXl) 0 var(--spaceMd);
-  font-size: var(--fontSizeLabel);
-  font-weight: 600;
-  color: var(--colorLabel);
-}
-
-.mcp-table-wrap {
-  overflow-x: auto;
-}
-
-.mcp-key-inactive {
-  color: var(--colorInactive);
-}
-
-.mcp-confirm {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceMd);
-  margin-top: var(--spaceLg);
+.mcp-tile {
+  display: block;
+  margin-bottom: var(--spaceLg);
 }

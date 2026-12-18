@@ -3,7 +3,7 @@
 namespace Klacks.Pennino.Api.Domain.Constants;
 
 /// <summary>
-/// Maximum lengths of stored text columns, including the label, hash and shown suffix of an MCP access token.
+/// Maximum lengths of stored text columns, including the label and the shown suffix of an MCP access token that the origin marker of a message copies.
 /// </summary>
 public static class FieldLimits
 {
