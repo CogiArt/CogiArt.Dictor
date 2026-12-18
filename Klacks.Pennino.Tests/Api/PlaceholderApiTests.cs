@@ -155,6 +155,17 @@ public class PlaceholderApiTests
     }
 
     [Test]
+    public async Task The_order_list_shows_the_filled_subject()
+    {
+        var draft = await OrderApi.CreateDraftAsync(_client, "Notiz für NAME-0001\n\nText", "note");
+
+        await FillAsync(draft, ("NAME-0001", FullName));
+
+        var orders = await OrderApi.GetJsonAsync(_client, OrderApi.OrdersPath);
+        orders.EnumerateArray().Single().Text("subject").ShouldBe($"Notiz für {FullName}");
+    }
+
+    [Test]
     public async Task No_value_reaches_the_log()
     {
         var draft = await OrderApi.CreateDraftAsync(_client, LetterText);

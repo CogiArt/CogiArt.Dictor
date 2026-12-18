@@ -63,6 +63,13 @@ public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
             return null;
         }
 
+        if (!string.Equals(read.Subject, draft.Subject, StringComparison.Ordinal))
+        {
+            await context.Orders
+                .Where(order => order.Id == read.OrderId && order.Subject == read.Subject)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.Subject, draft.Subject), cancellationToken);
+        }
+
         var replacedKeys = await context.DraftFiles.AsNoTracking()
             .Where(file => file.DraftId == read.Id)
             .Select(file => file.StorageKey)

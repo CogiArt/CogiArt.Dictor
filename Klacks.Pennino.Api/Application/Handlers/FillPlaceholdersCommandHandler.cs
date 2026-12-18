@@ -15,7 +15,8 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// model: notFound for an unknown draft, notFillable when it does not await release (or changed meanwhile), hashMismatch when the
 /// shown SHA-256 is not the one of its file, placeholderValueInvalid when a placeholder is not open or a value is not acceptable
 /// (<see cref="PlaceholderFill"/>). The draft keeps its id and round; its files are replaced in one transaction, the old ones are
-/// deleted from disk after the commit, the new ones when the draft could not be stored. The values stay only in the draft; the log
+/// deleted from disk after the commit, the new ones when the draft could not be stored. A failed render is logged by its exception type
+/// only and rethrown without its message, because a validation message could quote document text. The values stay only in the draft; the log
 /// names the draft id and the refusal code, never a value or a placeholder.
 /// </summary>
 /// <param name="drafts">Reads the draft and replaces its content</param>
@@ -73,7 +74,16 @@ public sealed class FillPlaceholdersCommandHandler(
             return Outcome<DraftResponse>.Fail(ErrorCodes.PlaceholderValueInvalid);
         }
 
-        var built = await pipeline.RebuildAsync(draft.Id, plan, profile, cancellationToken);
+        BuiltDraft built;
+        try
+        {
+            built = await pipeline.RebuildAsync(draft.Id, plan, profile, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError("Making the files of draft {DraftId} again failed: {Kind}", draft.Id, exception.GetType().Name);
+            throw new InvalidOperationException("The files of a draft with filled-in placeholders could not be made.");
+        }
         List<string>? replacedKeys;
         try
         {

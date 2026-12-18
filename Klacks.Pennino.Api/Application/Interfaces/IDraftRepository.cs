@@ -26,7 +26,7 @@ public interface IDraftRepository
 
     /// <summary>
     /// Replaces subject, fields, body, preview flag and files of a draft in one transaction, but only while it awaits release and
-    /// still has the fields and body that were read.
+    /// still has the fields and body that were read; the order takes the new subject when it showed the old one.
     /// </summary>
     /// <param name="read">The draft as it was read</param>
     /// <param name="rebuilt">The same draft made again, with its new files on disk</param>

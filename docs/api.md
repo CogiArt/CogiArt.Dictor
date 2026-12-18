@@ -39,7 +39,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
 | `notFillable` | 409 | Placeholders: the draft is not `AwaitingRelease`, or it changed between reading and storing (reload) |
-| `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, a value that is blank, longer than 200 characters, has a line break or control character or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
+| `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, more than 50 values, a value that is blank, longer than 200 characters, has a line break, a control character, an invisible or bidi character (`SafeText`) or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
@@ -418,7 +418,8 @@ is never searched again. Values go into the fields as typed (trimmed) and into t
 dialect (`\ * _ |` always, a leading `#`/`-` and the dot after leading digits), so a value never becomes formatting, a table cell, a
 heading or a list item; a Markdown draft takes them as typed. The draft keeps its id and round; the files are made again through the
 normal render path (Word/Excel/PowerPoint with a new preview), the draft row and its file rows are replaced in one transaction
-(only while `AwaitingRelease` and unchanged since reading), the old files are deleted from disk after the commit. The answer has the
+(only while `AwaitingRelease` and unchanged since reading), the old files are deleted from disk after the commit; the order takes the new subject when it showed the old one. A release that read
+the draft's file row before a fill replaced it answers `notReleasable`. The answer has the
 new `sha256`, so a release with the old hash answers `hashMismatch`. The values are stored only in the draft text; the log names the
 draft id and the refusal code, never a value or a placeholder. Errors: `notFound` (404), `hashMismatch` (409), `notFillable` (409),
 `placeholderValueInvalid` (400). A later model revision sends the latest draft, values included, to the model (see the help topic).
