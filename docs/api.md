@@ -358,7 +358,9 @@ the model on a revision):
   at the same time give the same bytes.
 - The PDF preview (LibreOffice) has one page per slide and no speaker notes; the UI shows the notes in an outline under the preview.
 - A deck cannot be a verbatim order (`verbatimAllowed: false`). The planning call allows 8000 output tokens (was 4000) for all
-  providers.
+  providers. A model that refuses that with a 400 the library does not classify (key, credits, context length, rate limit and model
+  errors are classified) gets exactly one more call with 4096; when it works, 4096 is kept for that provider and model until the
+  server restarts. The library hides the provider's words, so any unclassified 400 costs one extra call.
 
 `GET api/drafts/{id}/preview.pdf` → `200 application/pdf`, or `404` (unknown draft, discarded or superseded draft, or no preview
 because the conversion failed: `previewAvailable: false`, which is also what a discarded or superseded draft reports).

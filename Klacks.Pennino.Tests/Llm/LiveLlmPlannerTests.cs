@@ -38,7 +38,7 @@ public class LiveLlmPlannerTests
         using var http = new HttpClient();
         var provider = new DeepSeekLlmProviderClient(http, NullLogger<DeepSeekLlmProviderClient>.Instance, Options.Create(new KlacksCommonOptions()));
         provider.Configure(new LLMProvider { ProviderId = ProviderId, ProviderName = ProviderId, BaseUrl = BaseUrl, ApiKey = key, IsEnabled = true, RequiresApiKey = true });
-        var planner = new LlmOrderPlanner(new FakeLlmProviderFactory(provider, Model), NullLogger<LlmOrderPlanner>.Instance);
+        var planner = new LlmOrderPlanner(new FakeLlmProviderFactory(provider, Model), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance);
 
         var plan = await planner.PlanAsync(
             new PlanningRequest(

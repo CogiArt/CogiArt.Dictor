@@ -37,7 +37,7 @@ public class LlmOrderPlannerTests
     {
         var capture = new CapturingLogger();
         using var factory = LoggerFactory.Create(builder => builder.AddProvider(capture));
-        var planner = new LlmOrderPlanner(new FakeLlmProviderFactory(new ScriptedLlmProvider(PlanAnswers.ProductSheet)), factory.CreateLogger<LlmOrderPlanner>());
+        var planner = new LlmOrderPlanner(new FakeLlmProviderFactory(new ScriptedLlmProvider(PlanAnswers.ProductSheet)), new OutputTokenCaps(), factory.CreateLogger<LlmOrderPlanner>());
 
         var plan = await planner.PlanAsync(Request("Offerte Möbel"), CancellationToken.None);
 
@@ -75,7 +75,7 @@ public class LlmOrderPlannerTests
     {
         var factory = new FakeLlmProviderFactory(new ScriptedLlmProvider(PlanAnswers.Letter));
 
-        await new LlmOrderPlanner(factory, NullLogger<LlmOrderPlanner>.Instance).PlanAsync(Request("x"), CancellationToken.None);
+        await new LlmOrderPlanner(factory, new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance).PlanAsync(Request("x"), CancellationToken.None);
 
         factory.TaskKeys.ShouldBe([PenninoLlmTasks.Writing]);
     }
@@ -86,7 +86,7 @@ public class LlmOrderPlannerTests
         var provider = new FakeLlmProvider(new LLMProviderResponse { Success = false, Error = "DeepSeek: " + LlmProviderErrorTexts.InvalidApiKey });
 
         var failure = await Should.ThrowAsync<ModelCallFailedException>(
-            () => new LlmOrderPlanner(new FakeLlmProviderFactory(provider), NullLogger<LlmOrderPlanner>.Instance).PlanAsync(Request("x"), CancellationToken.None));
+            () => new LlmOrderPlanner(new FakeLlmProviderFactory(provider), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance).PlanAsync(Request("x"), CancellationToken.None));
 
         failure.Kind.ShouldBe(LlmFailureKind.Unauthorized);
         provider.Requests.Count.ShouldBe(1);
@@ -97,7 +97,7 @@ public class LlmOrderPlannerTests
     {
         var provider = new SwallowingLlmProvider();
         using var cancellation = new CancellationTokenSource();
-        var planning = new LlmOrderPlanner(new FakeLlmProviderFactory(provider), NullLogger<LlmOrderPlanner>.Instance)
+        var planning = new LlmOrderPlanner(new FakeLlmProviderFactory(provider), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance)
             .PlanAsync(Request("x"), cancellation.Token);
 
         await provider.Started;
@@ -110,7 +110,7 @@ public class LlmOrderPlannerTests
     public async Task Without_a_model_the_planner_throws_not_configured()
     {
         await Should.ThrowAsync<ModelNotConfiguredException>(
-            () => new LlmOrderPlanner(new FakeLlmProviderFactory(null), NullLogger<LlmOrderPlanner>.Instance)
+            () => new LlmOrderPlanner(new FakeLlmProviderFactory(null), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance)
                 .PlanAsync(Request("x"), CancellationToken.None));
     }
 
@@ -140,7 +140,7 @@ public class LlmOrderPlannerTests
     }
 
     private static LlmOrderPlanner Planner(ScriptedLlmProvider provider) =>
-        new(new FakeLlmProviderFactory(provider), NullLogger<LlmOrderPlanner>.Instance);
+        new(new FakeLlmProviderFactory(provider), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance);
 
     private static PlanningRequest Request(string text) =>
         new([new ConversationEntry(MessageAuthor.Owner, text)], null, null, "de", Today, []);

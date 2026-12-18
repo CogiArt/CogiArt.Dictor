@@ -16,12 +16,16 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// validation error; still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No usable model (none chosen, switched off, no
 /// key or a key that no longer opens) throws <see cref="ModelNotConfiguredException"/>, a failed call
 /// <see cref="ModelCallFailedException"/> with the kind of <see cref="LlmFailureKinds"/>. Each call has Pennino's own time limit of
-/// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure.
+/// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure. A call
+/// the model refuses with an unclassified 400 (<see cref="OutputLimitRejection"/>) while it asked for more than
+/// <see cref="LlmPlanDefaults.FallbackMaxTokens"/> output tokens is sent once more with that limit (its own time limit, not counted as
+/// a retry of an invalid answer); when that works, <paramref name="caps"/> keeps the lower limit for the model.
 /// </summary>
 /// <param name="providers">Resolves the model of the writing task and its provider client</param>
+/// <param name="caps">The output-token limit per provider and model, learned for the process lifetime</param>
 /// <param name="logger">Records refused answers by kind and length only (the validation error can quote strings the model chose) and the
 /// number of model values the server replaced in computed sheet cells, never their content</param>
-public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
+public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenCaps caps, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
     private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body, fewer rows or fewer or shorter slides.";
     private const string EmptyError = "The answer was empty.";
@@ -76,7 +80,27 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
     private static string ErrorKind(string error) =>
         error == TruncatedError ? TruncatedKind : error == EmptyError ? EmptyKind : InvalidKind;
 
-    private static async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string message, CancellationToken cancellationToken)
+    private async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string message, CancellationToken cancellationToken)
+    {
+        var maxTokens = caps.For(llm.Provider.ProviderId, llm.ApiModelId);
+        var response = await CallModelAsync(llm, message, maxTokens, cancellationToken);
+        if (!response.Success && maxTokens > LlmPlanDefaults.FallbackMaxTokens && OutputLimitRejection.Matches(response.Error))
+        {
+            logger.LogWarning(
+                "The model refused the call with {MaxTokens} output tokens; one more call with {FallbackMaxTokens}",
+                maxTokens,
+                LlmPlanDefaults.FallbackMaxTokens);
+            response = await CallModelAsync(llm, message, LlmPlanDefaults.FallbackMaxTokens, cancellationToken);
+            if (response.Success)
+            {
+                caps.Remember(llm.Provider.ProviderId, llm.ApiModelId, LlmPlanDefaults.FallbackMaxTokens);
+            }
+        }
+
+        return response.Success ? response : throw new ModelCallFailedException(LlmFailureKinds.Of(response.Error));
+    }
+
+    private static async Task<LLMProviderResponse> CallModelAsync(ConfiguredLlm llm, string message, int maxTokens, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(LlmPlanDefaults.CallTimeoutSeconds));
@@ -86,7 +110,7 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
                 ModelId = llm.ApiModelId,
                 SystemPrompt = PlanPrompt.Text,
                 Message = message,
-                MaxTokens = LlmPlanDefaults.MaxTokens,
+                MaxTokens = maxTokens,
                 Temperature = LlmPlanDefaults.Temperature,
             },
             deadline.Token);
@@ -96,6 +120,6 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
             throw new ModelCallFailedException(LlmFailureKind.Timeout);
         }
 
-        return response.Success ? response : throw new ModelCallFailedException(LlmFailureKinds.Of(response.Error));
+        return response;
     }
 }
