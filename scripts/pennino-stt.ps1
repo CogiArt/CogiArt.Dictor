@@ -13,7 +13,6 @@ A failure never stops Pennino: every problem ends in a warning.
 
 $PenninoSttModelId = 'parakeet-tdt-0.6b-v3-int8'
 $PenninoSttModelSizeMb = 466
-$PenninoSttDefaultUrl = 'http://127.0.0.1:5095/'
 $PenninoSttProvisionalModels = 'C:\KlacksStt\models'
 $PenninoSttRoot = Join-Path $env:LOCALAPPDATA 'Klacks.Pennino\stt'
 $PenninoSttPidFile = Join-Path $PenninoSttRoot 'stt.pid'
@@ -21,7 +20,7 @@ $PenninoSttExe = 'Klacks.Stt.exe'
 
 function Get-PenninoSttUrl {
     param([string]$ApiDir, [string]$Environment)
-    $value = $PenninoSttDefaultUrl
+    $value = $null
     foreach ($name in @('appsettings.json', "appsettings.$Environment.json")) {
         $file = Join-Path $ApiDir $name
         if (-not (Test-Path $file)) { continue }
@@ -46,7 +45,8 @@ function Test-PenninoSttHealth {
 
 function Get-PenninoSttOwnProcess {
     if (-not (Test-Path $PenninoSttPidFile)) { return $null }
-    $processId = [int](Get-Content $PenninoSttPidFile)
+    $processId = 0
+    if (-not [int]::TryParse([string](Get-Content $PenninoSttPidFile -Raw).Trim(), [ref]$processId)) { return $null }
     $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
     $expected = Join-Path $PenninoSttRoot 'app-'
     if ($process -and $process.Name -eq $PenninoSttExe -and $process.CommandLine -and
@@ -102,10 +102,11 @@ function Install-PenninoSttModel {
         param($url, $timeout)
         (Invoke-WebRequest -Uri $url -Method Post -UseBasicParsing -TimeoutSec $timeout).StatusCode
     } -ArgumentList $installUrl, $timeoutSeconds
-    $before = (Get-ChildItem $ModelDirectory -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+    $before = if (-not $ModelDirectory) { 0 } else { (Get-ChildItem $ModelDirectory -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum }
     $deadline = (Get-Date).AddSeconds($timeoutSeconds + 30)
     while ($job.State -in 'NotStarted', 'Running' -and (Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 5
+        if (-not $ModelDirectory) { Write-Host '  still loading...'; continue }
         $now = (Get-ChildItem $ModelDirectory -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
         Write-Host ("  {0:N0} MB written so far" -f ([Math]::Max(0, $now - $before) / 1MB))
     }
@@ -116,7 +117,7 @@ function Install-PenninoSttModel {
         Write-Host "Speech model $PenninoSttModelId installed."
         return
     }
-    $reason = if ($installError) { $installError[0].ToString() } else { "no answer within $TimeoutMinutes min" }
+    $reason = if ($installError) { $installError[0].ToString() -replace '\s+', ' ' } else { "no answer within $TimeoutMinutes min" }
     Write-Warning "The speech model could not be installed ($reason). Dictation works only with a cloud model until the next start retries it."
 }
 

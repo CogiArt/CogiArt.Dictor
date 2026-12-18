@@ -7,7 +7,7 @@ Klacks.Stt that start-pennino.ps1 started itself (never one that already ran, e.
 #>
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'pennino-stt.ps1')
-Stop-PenninoStt
+try { Stop-PenninoStt } catch { Write-Warning "Klacks.Stt could not be stopped: $($_.Exception.Message)" }
 $pidFile = Join-Path $PSScriptRoot '.pennino.pid'
 if (-not (Test-Path $pidFile)) {
     Write-Host 'Pennino is not running (no PID file).'
