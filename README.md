@@ -79,7 +79,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Desktop-Hülle (Tauri): schwebender Kreis und Textfenster | erste Version, läuft unter Windows |
 | Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | läuft |
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
-| PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nicht geprüft |
+| PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nur automatisch geöffnet (ohne Fehler), von Auge nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |

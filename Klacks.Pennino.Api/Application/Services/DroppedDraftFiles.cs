@@ -5,7 +5,7 @@ using Klacks.Pennino.Api.Application.Interfaces;
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// Deletes from disk the files (Word, Excel, PDF preview, Markdown) of the discarded and superseded drafts of one order, after the state change
+/// Deletes from disk the files (Word, Excel, PowerPoint, PDF preview, Markdown) of the discarded and superseded drafts of one order, after the state change
 /// was stored. Bytes a filing or a live draft still names are never touched; filings keep their own copy anyway. The rows of the
 /// draft files (hash, size) stay, and so do the draft's body and fields in the database and the attachments of the order (a later
 /// revision still needs their text). Deleting is idempotent: a file already gone is skipped.

@@ -172,6 +172,8 @@ public class McpToolsApiTests
         }
 
         isError.ShouldBeFalse(created.ToString());
+        created.GetProperty("turn").GetProperty("draft").GetProperty("fields").TryGetProperty("slides", out _).ShouldBeFalse();
+        created.GetProperty("turn").GetProperty("draft").GetProperty("body").GetString()!.ShouldStartWith("1. Ergebnisse Q4 2026");
         var orderId = created.GetProperty("turn").GetProperty("orderId").GetString()!;
         var (_, read) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
         var draft = read.GetProperty("draft");
