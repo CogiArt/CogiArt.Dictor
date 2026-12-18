@@ -13,24 +13,37 @@ namespace Klacks.Pennino.Api.Infrastructure.Security;
 public static class DataProtectionSetup
 {
     public const string KeyRingPathKey = "Security:KeyRingPath";
+    public const string CertificatePathKey = "Security:KeyRingCertificatePath";
+    public const string CertificatePasswordKey = "Security:KeyRingCertificatePassword";
     public const string SecretPurpose = "Klacks.Pennino.Secrets.v1";
 
     private const string ApplicationName = "Klacks.Pennino";
 
     /// <summary>
     /// Registers the key ring in the folder from <c>Security:KeyRingPath</c>, or in <c>keyring</c> below the data root
-    /// (<see cref="PenninoDataRoot"/>; by default <c>%LOCALAPPDATA%\Klacks.Pennino\keyring</c> of the current user). On Windows the keys are encrypted with DPAPI for the current user; on other systems the folder itself is the
-    /// protection.
+    /// (<see cref="PenninoDataRoot"/>; by default <c>%LOCALAPPDATA%\Klacks.Pennino\keyring</c> of the current user). With a certificate in
+    /// <see cref="CertificatePathKey"/> (a PKCS#12 file with an RSA private key, its password in <see cref="CertificatePasswordKey"/>)
+    /// every new key is encrypted with that certificate and read back with it, so the key ring does not depend on a user profile and a
+    /// copy of the folder alone opens nothing; an installed Windows service must use this (<c>WindowsServiceStartCheck</c>). A configured
+    /// certificate that cannot be used stops the start; there is no silent fallback. Without a certificate (development), on Windows the
+    /// keys are encrypted with DPAPI for the current user; on other systems the folder itself is the protection.
     /// </summary>
     /// <param name="services">The service collection that receives Data Protection</param>
-    /// <param name="configuration">Application configuration; supplies the key ring folder</param>
+    /// <param name="configuration">Application configuration; supplies the key ring folder and the optional certificate</param>
     public static IServiceCollection AddPenninoDataProtection(this IServiceCollection services, IConfiguration configuration)
     {
+        var certificatePath = configuration[CertificatePathKey];
         var builder = services.AddDataProtection()
             .SetApplicationName(ApplicationName)
             .PersistKeysToFileSystem(new DirectoryInfo(ResolveKeyRingPath(configuration)));
 
-        if (OperatingSystem.IsWindows())
+        if (!string.IsNullOrWhiteSpace(certificatePath))
+        {
+            var certificate = KeyRingCertificate.Load(certificatePath, configuration[CertificatePasswordKey])
+                ?? throw new InvalidOperationException(KeyRingCertificate.UnusableProblem);
+            builder.ProtectKeysWithCertificate(certificate).UnprotectKeysWithAnyCertificate(certificate);
+        }
+        else if (OperatingSystem.IsWindows())
         {
             builder.ProtectKeysWithDpapi();
         }

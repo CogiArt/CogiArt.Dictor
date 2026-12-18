@@ -17,6 +17,7 @@ public class WindowsServiceStartCheckTests
 {
     private const string AbsoluteRoot = @"C:\ProgramData\KlacksPennino\data";
     private const string RelativeValue = @"relative\secret-place";
+    private const string AbsoluteCertificate = @"C:\ProgramData\KlacksPennino\config\keyring.pfx";
 
     [Test]
     public void A_console_start_is_never_checked()
@@ -29,16 +30,27 @@ public class WindowsServiceStartCheckTests
     [Test]
     public void A_service_without_a_data_root_is_refused()
     {
-        var problems = WindowsServiceStartCheck.FindProblems(Configuration([]), isWindowsService: true);
+        var problems = WindowsServiceStartCheck.FindProblems(
+            Configuration(new() { [DataProtectionSetup.CertificatePathKey] = AbsoluteCertificate }), isWindowsService: true);
 
         problems.ShouldHaveSingleItem().ShouldContain(PenninoDataRoot.Key);
     }
 
     [Test]
-    public void A_service_with_an_absolute_data_root_starts()
+    public void A_service_without_a_key_ring_certificate_is_refused()
+    {
+        var problems = WindowsServiceStartCheck.FindProblems(
+            Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot }), isWindowsService: true);
+
+        problems.ShouldHaveSingleItem().ShouldContain(DataProtectionSetup.CertificatePathKey);
+    }
+
+    [Test]
+    public void A_service_with_an_absolute_data_root_and_a_certificate_starts()
     {
         WindowsServiceStartCheck.FindProblems(
-            Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot }), isWindowsService: true).ShouldBeEmpty();
+            Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot, [DataProtectionSetup.CertificatePathKey] = AbsoluteCertificate }),
+            isWindowsService: true).ShouldBeEmpty();
     }
 
     [TestCaseSource(nameof(PathKeys))]
