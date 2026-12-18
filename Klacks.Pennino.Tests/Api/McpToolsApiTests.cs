@@ -158,6 +158,46 @@ public class McpToolsApiTests
     }
 
     [Test]
+    public async Task A_deck_is_read_as_a_text_outline_without_slides_in_the_fields_and_cannot_be_verbatim()
+    {
+        var owner = await StartAsync(new ScriptedLlmProvider(PlanAnswers.Slides));
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+
+        var (isError, created) = await McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(
+            ("instruction", "Präsentation Ergebnisse Q4"), ("template", "slides")));
+        if (!isError && created.GetProperty("status").GetString() == "working")
+        {
+            (isError, created) = await PollAsync(client, created.GetProperty("jobId").GetString()!);
+        }
+
+        isError.ShouldBeFalse(created.ToString());
+        var orderId = created.GetProperty("turn").GetProperty("orderId").GetString()!;
+        var (_, read) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
+        var draft = read.GetProperty("draft");
+        var verbatim = await McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(("instruction", "x"), ("template", "slides"), ("verbatim", true)));
+
+        draft.GetProperty("format").GetString().ShouldBe("Pptx");
+        var body = draft.GetProperty("body").GetString()!;
+        body.ShouldStartWith("1. Ergebnisse Q4 2026\n   Team-Meeting");
+        body.ShouldContain("\n\n3. Was gut lief\n   - Umsatz über Plan\n     - +8 % gegenüber Q3\n   - Zwei neue Kunden\n   Notes: Zahlen aus dem Monatsbericht nennen.");
+        body.ShouldContain("   Vorher:\n   - Manuelle Planung\n   Nachher:\n   - Automatische Vorschläge");
+        body.ShouldContain("   Monat | Umsatz | Kunden\n   Oktober | CHF 120'000 | 41\n   November | CHF 131'500 | ");
+        body.ShouldEndWith("6. Danke\n   Fragen?");
+        draft.GetProperty("truncated").GetBoolean().ShouldBeFalse();
+        var fields = draft.GetProperty("fields");
+        fields.TryGetProperty("slides", out _).ShouldBeFalse();
+        fields.GetProperty("title").GetString().ShouldBe("Ergebnisse Q4 2026");
+        fields.GetProperty("subtitle").GetString().ShouldBe("Team-Meeting, 12. Januar 2027");
+        ShouldHaveNoReleaseData(draft);
+        verbatim.IsError.ShouldBeTrue();
+        verbatim.Json.GetProperty("code").GetString().ShouldBe("unknownTemplate");
+        var owners = await OrderApi.GetJsonAsync(owner, $"{OrderApi.DraftsPath}{draft.GetProperty("draftId").GetString()}");
+        owners.GetProperty("fields").GetProperty("slides").GetArrayLength().ShouldBe(6);
+        owners.GetProperty("body").GetString().ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task The_owner_sees_the_origin_marker_on_the_message_and_in_the_list()
     {
         var owner = await StartAsync();

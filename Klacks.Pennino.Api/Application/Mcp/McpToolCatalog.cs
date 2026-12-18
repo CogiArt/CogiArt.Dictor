@@ -26,7 +26,7 @@ public static class McpToolCatalog
     private const string CreateDraftSchema = """
         {"type":"object","additionalProperties":false,"required":["instruction"],"properties":{
         "instruction":{"type":"string","minLength":1,"maxLength":20000,"description":"What to write, in your own words; with verbatim true the finished text"},
-        "template":{"type":"string","enum":["letter","offer","note","markdown","sheet"],"description":"Preferred template; required with verbatim true (letter, note or markdown)"},
+        "template":{"type":"string","enum":["letter","offer","note","markdown","sheet","slides"],"description":"Preferred template; required with verbatim true (letter, note or markdown)"},
         "verbatim":{"type":"boolean","description":"Take the instruction as the finished text, without the model (default false)"}}}
         """;
 

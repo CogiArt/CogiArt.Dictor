@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
 
@@ -11,7 +12,8 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 
 /// <summary>
 /// Turns Pennino's answers into what an MCP tool sees: orders, messages, drafts and turns as JSON in camelCase with enums as names. A
-/// draft is text only (Markdown body, fields without empty members; an Excel draft has its sheets in the fields), cut at
+/// draft is text only (Markdown body, fields without empty members; an Excel draft has its sheets in the fields; a PowerPoint draft has
+/// a plain-text outline of its slides built by <see cref="SlideOutline"/> as body and its fields without the slides), cut at
 /// <see cref="McpDefaults.MaxBodyChars"/>; it never carries the SHA-256 of its file, its size, its filing or its preview, so a tool sees
 /// nothing that belongs to a release. A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
 /// <see cref="McpDefaults.MaxMessages"/> messages are shown, and of attachments only the file names.
@@ -137,7 +139,10 @@ public static class McpViews
 
     private static JsonObject Draft(DraftResponse draft)
     {
-        var body = McpResultCap.CutAtParagraph(draft.Body, McpDefaults.MaxBodyChars, out var truncated);
+        var isDeck = draft.Format == DraftFormat.Pptx && draft.Fields.Slides is not null;
+        var text = isDeck ? SlideOutline.Write(draft.Fields.Slides!) : draft.Body;
+        var fields = isDeck ? draft.Fields with { Slides = null } : draft.Fields;
+        var body = McpResultCap.CutAtParagraph(text, McpDefaults.MaxBodyChars, out var truncated);
         return new JsonObject
         {
             [DraftIdKey] = draft.Id,
@@ -147,7 +152,7 @@ public static class McpViews
             [FormatKey] = draft.Format.ToString(),
             [SubjectKey] = draft.Subject,
             [CreatedUtcKey] = draft.CreatedUtc,
-            [FieldsKey] = JsonSerializer.SerializeToNode(draft.Fields, Options),
+            [FieldsKey] = JsonSerializer.SerializeToNode(fields, Options),
             [BodyKey] = body,
             [TruncatedKey] = truncated,
         };
