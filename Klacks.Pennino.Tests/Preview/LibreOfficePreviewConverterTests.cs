@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Text;
 using Klacks.Pennino.Api.Domain.Exceptions;
 using Klacks.Pennino.Api.Application.Constants;
+using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Tests.Documents;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -79,6 +81,60 @@ public class LibreOfficePreviewConverterTests
         using var document = UglyToad.PdfPig.PdfDocument.Open(pdf);
         document.NumberOfPages.ShouldBe(1);
         document.GetPage(1).Text.ShouldContain("Ergebnisse");
+    }
+
+    [Test]
+    public async Task A_rendered_deck_converts_to_one_page_per_slide_in_calibri_metrics_without_link_annotations()
+    {
+        var converter = Converter(RequireSoffice());
+        List<SlidePlan> slides = [.. SampleDecks.Ordinary()];
+        slides.Insert(slides.Count - 1, new SlidePlan(SlideLayout.Bullets, "Links", Bullets: [new SlideBullet("Mehr unter https://example.com und www.example.org", 0)]));
+        var deck = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", slides, "de");
+
+        var pdf = await converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, CancellationToken.None);
+
+        using var document = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        document.NumberOfPages.ShouldBe(slides.Count);
+        var pages = document.GetPages().ToList();
+        for (var index = 0; index < slides.Count; index++)
+        {
+            pages[index].Text.ShouldContain(slides[index].Title, Case.Sensitive);
+        }
+
+        pages.SelectMany(page => page.Letters).Where(letter => letter.Value is not ("•" or "–")).Select(letter => letter.FontName).Distinct()
+            .ShouldAllBe(font => font.Contains("Calibri", StringComparison.Ordinal) || font.Contains("Carlito", StringComparison.Ordinal));
+        pages.SelectMany(page => page.GetAnnotations())
+            .ShouldNotContain(annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link);
+        Encoding.Latin1.GetString(pdf).ShouldNotContain("/Link");
+    }
+
+    [Test]
+    public async Task The_worst_case_deck_stays_inside_every_page_at_the_chosen_font_steps()
+    {
+        var converter = Converter(RequireSoffice());
+        var deck = SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), "de");
+
+        var pdf = await converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, CancellationToken.None);
+
+        using var document = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        document.NumberOfPages.ShouldBe(SampleDecks.WorstCase().Count);
+        foreach (var page in document.GetPages())
+        {
+            foreach (var letter in page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)))
+            {
+                letter.GlyphRectangle.Left.ShouldBeGreaterThanOrEqualTo(0);
+                letter.GlyphRectangle.Right.ShouldBeLessThanOrEqualTo(page.Width);
+                letter.GlyphRectangle.Bottom.ShouldBeGreaterThanOrEqualTo(0);
+                letter.GlyphRectangle.Top.ShouldBeLessThanOrEqualTo(page.Height);
+            }
+
+            TestContext.Out.WriteLine(
+                $"Page {page.Number}: sizes {string.Join(", ", page.Letters.Select(letter => Math.Round(letter.PointSize)).Distinct().Order())}");
+        }
+
+        var bulletSizes = document.GetPage(3).Letters.Select(letter => Math.Round(letter.PointSize)).Distinct().ToList();
+        bulletSizes.ShouldContain(18);
+        bulletSizes.ShouldContain(14);
     }
 
     [Test]
