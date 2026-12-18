@@ -1,6 +1,12 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { SessionState } from './session-state.type';
+
 export interface SessionInfo {
-  readonly setupDone: boolean;
-  readonly signedIn: boolean;
+  readonly state: SessionState;
+  readonly passwordMinLength: number;
+  readonly passwordMaxLength: number;
+  readonly setupCodeRequired: boolean;
+  readonly secondFactorRequired: boolean;
+  readonly serverMode: boolean;
 }

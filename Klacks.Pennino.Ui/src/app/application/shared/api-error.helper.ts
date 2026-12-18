@@ -2,7 +2,7 @@
 
 /**
  * Turns a failed API call into the i18n key of its message: the code of a {code, reason} refusal (and for modelFailed its failure
- * kind), a validation answer (400 with ProblemDetails), a body over the limit (413), an empty 404 of a plain GET, no answer at all,
+ * kind), a refusal to a session opened with a recovery code (403 with X-Kc-Restricted: recovery, the library's text), a validation answer (400 with ProblemDetails), a body over the limit (413), an empty 404 of a plain GET, no answer at all,
  * or else the generic message.
  * Also tells whether a refusal is roundConflict (or, for a draft, any stale-draft refusal), so a page can reload the order, whether a
  * revision waits for the owner's consent to send values typed in for placeholders to the model, and gives the file name of a refused attachment
@@ -10,6 +10,7 @@
  * @param error - What the HTTP call failed with
  */
 import { HttpErrorResponse } from '@angular/common/http';
+import { isRecoveryRestricted, RECOVERY_RESTRICTED_ERROR_KEY } from '@klacks/common/core';
 import {
   GENERIC_ERROR_KEY,
   MODEL_FAILED_ERROR_KEY,
@@ -50,6 +51,7 @@ export function apiErrorKey(error: unknown): string {
     return REFUSAL_CODE_KEYS[refusal.code] ?? GENERIC_ERROR_KEY;
   }
   if (!(error instanceof HttpErrorResponse)) return GENERIC_ERROR_KEY;
+  if (isRecoveryRestricted(error)) return RECOVERY_RESTRICTED_ERROR_KEY;
   if (error.status === HttpStatus.UNREACHABLE) return UNREACHABLE_ERROR_KEY;
   if (error.status === HttpStatus.BAD_REQUEST) return VALIDATION_ERROR_KEY;
   if (error.status === HttpStatus.NOT_FOUND) return NOT_FOUND_ERROR_KEY;

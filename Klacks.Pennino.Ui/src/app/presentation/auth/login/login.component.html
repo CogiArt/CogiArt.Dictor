@@ -23,9 +23,24 @@
         [ngModel]="password()"
         (ngModelChange)="password.set($event)"
       />
+      @if (secondFactorRequired()) {
+        <label class="form-label mt-3" for="login-code">{{ 'login.code' | translate }}</label>
+        <input
+          id="login-code"
+          class="form-control"
+          type="text"
+          name="code"
+          inputmode="text"
+          autocomplete="one-time-code"
+          [maxlength]="secondFactorMaxLength"
+          aria-describedby="login-error"
+          [ngModel]="secondFactor()"
+          (ngModelChange)="secondFactor.set($event)"
+        />
+      }
       <div class="field-error" id="login-error" role="alert" aria-live="assertive">
         @if (errorKey(); as key) {
-          {{ key | translate: { seconds: retryAfterSeconds() } }}
+          {{ key | translate: { minutes: retryAfterMinutes() } }}
         }
       </div>
       <button type="submit" class="btn btn-primary save-btn mt-3" id="login-submit" [disabled]="busy()">

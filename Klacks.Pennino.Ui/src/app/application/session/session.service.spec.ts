@@ -21,15 +21,21 @@ describe('SessionService', () => {
     TestBed.resetTestingModule();
   });
 
-  it.each([
-    [{ setupDone: false, signedIn: false }, 'SetupRequired'],
-    [{ setupDone: true, signedIn: false }, 'SignedOut'],
-    [{ setupDone: true, signedIn: true }, 'SignedIn'],
-  ])('maps %o of GET /api/session to %s', (answer, expected) => {
+  const answer = (state: string, secondFactorRequired = false) => ({
+    state,
+    passwordMinLength: 12,
+    passwordMaxLength: 128,
+    setupCodeRequired: false,
+    secondFactorRequired,
+    passkeysEnabled: false,
+    serverMode: false,
+  });
+
+  it.each(['SetupRequired', 'SignedOut', 'SignedIn'])('takes the state %s of GET /api/session', (expected) => {
     let result: string | null | undefined;
     session.refresh().subscribe((state) => (result = state));
 
-    http.expectOne('/api/session').flush(answer);
+    http.expectOne('/api/session').flush(answer(expected));
 
     expect(result).toBe(expected);
     expect(session.state()).toBe(expected);
@@ -45,7 +51,7 @@ describe('SessionService', () => {
     expect(session.checkFailed()).toBe(true);
 
     session.refresh().subscribe((state) => results.push(state));
-    http.expectOne('/api/session').flush({ setupDone: true, signedIn: false });
+    http.expectOne('/api/session').flush(answer('SignedOut'));
 
     expect(results).toEqual([null, 'SignedOut']);
     expect(session.checkFailed()).toBe(false);
@@ -88,6 +94,25 @@ describe('SessionService', () => {
     session.logout().subscribe();
     http.expectOne('/api/session/logout').flush(null, noContent);
     expect(session.state()).toBe('SignedOut');
+  });
+
+  it('takes the password rules and whether a code is needed from the API', () => {
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ ...answer('SignedOut', true), passwordMinLength: 14, passwordMaxLength: 100 });
+
+    expect(session.passwordMinLength()).toBe(14);
+    expect(session.passwordMaxLength()).toBe(100);
+    expect(session.secondFactorRequired()).toBe(true);
+  });
+
+  it('sends the authenticator code or a recovery code with the password', () => {
+    session.login('a long first password', '123 456').subscribe();
+    http.expectOne('/api/session/login').flush(null, noContent);
+    session.login('a long first password', 'abcde-fghij').subscribe();
+    const recovery = http.expectOne('/api/session/login');
+
+    expect(recovery.request.body).toEqual({ password: 'a long first password', recoveryCode: 'abcde-fghij' });
+    recovery.flush(null, noContent);
   });
 
   it('uses the password rules of the API', () => {

@@ -38,6 +38,13 @@ describe('apiErrorKey', () => {
     expect(apiErrorKey(new Error('x'))).toBe('errors.generic');
   });
 
+  it('maps the refusal to a session opened with a recovery code to the library text, and a plain 403 to the generic one', () => {
+    const restricted = new HttpErrorResponse({ status: 403, headers: new HttpHeaders({ 'X-Kc-Restricted': 'recovery' }) });
+
+    expect(apiErrorKey(restricted)).toBe('errors.recovery-restricted');
+    expect(apiErrorKey(new HttpErrorResponse({ status: 403 }))).toBe('errors.generic');
+  });
+
   it('recognises a round conflict', () => {
     expect(isRoundConflict(refusal(409, 'roundConflict'))).toBe(true);
     expect(isRoundConflict(refusal(409, 'hashMismatch'))).toBe(false);

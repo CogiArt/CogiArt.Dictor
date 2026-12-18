@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiRoutes } from '../../domain/constants/api-routes.constants';
+import { LoginRequest } from '../../domain/models/session/login-request.interface';
 import { PasswordRequest } from '../../domain/models/session/password-request.interface';
 import { SessionInfo } from '../../domain/models/session/session-info.interface';
 
@@ -22,7 +23,7 @@ export class DataSessionService {
     return this.http.post<void>(ApiRoutes.SESSION_SETUP, body);
   }
 
-  login(body: PasswordRequest): Observable<void> {
+  login(body: LoginRequest): Observable<void> {
     return this.http.post<void>(ApiRoutes.SESSION_LOGIN, body);
   }
 
