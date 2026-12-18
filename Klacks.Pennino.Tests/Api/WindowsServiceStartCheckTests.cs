@@ -22,16 +22,16 @@ public class WindowsServiceStartCheckTests
     [Test]
     public void A_console_start_is_never_checked()
     {
-        WindowsServiceStartCheck.FindProblems(Configuration([]), isWindowsService: false).ShouldBeEmpty();
+        WindowsServiceStartCheck.FindProblems(Configuration([]), secretsDirectory: null, isWindowsService: false).ShouldBeEmpty();
         WindowsServiceStartCheck.FindProblems(
-            Configuration(new() { [PenninoDataRoot.Key] = RelativeValue }), isWindowsService: false).ShouldBeEmpty();
+            Configuration(new() { [PenninoDataRoot.Key] = RelativeValue }), secretsDirectory: null, isWindowsService: false).ShouldBeEmpty();
     }
 
     [Test]
     public void A_service_without_a_data_root_is_refused()
     {
         var problems = WindowsServiceStartCheck.FindProblems(
-            Configuration(new() { [DataProtectionSetup.CertificatePathKey] = AbsoluteCertificate }), isWindowsService: true);
+            Configuration(new() { [DataProtectionSetup.CertificatePathKey] = AbsoluteCertificate }), secretsDirectory: null, isWindowsService: true);
 
         problems.ShouldHaveSingleItem().ShouldContain(PenninoDataRoot.Key);
     }
@@ -40,7 +40,7 @@ public class WindowsServiceStartCheckTests
     public void A_service_without_a_key_ring_certificate_is_refused()
     {
         var problems = WindowsServiceStartCheck.FindProblems(
-            Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot }), isWindowsService: true);
+            Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot }), secretsDirectory: null, isWindowsService: true);
 
         problems.ShouldHaveSingleItem().ShouldContain(DataProtectionSetup.CertificatePathKey);
     }
@@ -50,7 +50,7 @@ public class WindowsServiceStartCheckTests
     {
         WindowsServiceStartCheck.FindProblems(
             Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot, [DataProtectionSetup.CertificatePathKey] = AbsoluteCertificate }),
-            isWindowsService: true).ShouldBeEmpty();
+            secretsDirectory: null, isWindowsService: true).ShouldBeEmpty();
     }
 
     [TestCaseSource(nameof(PathKeys))]
@@ -62,10 +62,20 @@ public class WindowsServiceStartCheckTests
             configuration = Configuration(new() { [key] = RelativeValue });
         }
 
-        var problems = WindowsServiceStartCheck.FindProblems(configuration, isWindowsService: true);
+        var problems = WindowsServiceStartCheck.FindProblems(configuration, secretsDirectory: null, isWindowsService: true);
 
         problems.ShouldContain(problem => problem.Contains(key));
         problems.ShouldAllBe(problem => !problem.Contains(RelativeValue));
+    }
+
+    [Test]
+    public void A_service_refuses_a_relative_secrets_folder()
+    {
+        var configuration = Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot, [DataProtectionSetup.CertificatePathKey] = AbsoluteCertificate });
+
+        var problems = WindowsServiceStartCheck.FindProblems(configuration, secretsDirectory: RelativeValue, isWindowsService: true);
+
+        problems.ShouldHaveSingleItem().ShouldContain(SecretFilesConfiguration.DirectoryVariable);
     }
 
     [Test]
@@ -73,7 +83,7 @@ public class WindowsServiceStartCheckTests
     {
         var configuration = Configuration(new() { [DataProtectionSetup.KeyRingPathKey] = RelativeValue });
 
-        var exception = Should.Throw<InvalidOperationException>(() => WindowsServiceStartCheck.ThrowIfUnfit(configuration, isWindowsService: true));
+        var exception = Should.Throw<InvalidOperationException>(() => WindowsServiceStartCheck.ThrowIfUnfit(configuration, secretsDirectory: null, isWindowsService: true));
 
         exception.Message.ShouldContain(PenninoDataRoot.Key);
         exception.Message.ShouldContain(DataProtectionSetup.KeyRingPathKey);

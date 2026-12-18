@@ -11,7 +11,8 @@ namespace Klacks.Pennino.Api.Presentation.Hosting;
 /// Refuses the start of a Windows service whose data would land in the wrong place. The service control manager starts a service in
 /// <c>C:\Windows\System32</c> under its own account, so a relative folder would point into the system folder and the
 /// <c>%LOCALAPPDATA%</c> default into the service profile. As a service the data root (<see cref="PenninoDataRoot.Key"/>) and the key ring
-/// certificate (<see cref="DataProtectionSetup.CertificatePathKey"/>) must be set, and every path setting that is set must be absolute.
+/// certificate (<see cref="DataProtectionSetup.CertificatePathKey"/>) must be set, and every path setting that is set must be absolute,
+/// also the secrets folder (<see cref="SecretFilesConfiguration.DirectoryVariable"/>).
 /// Outside a Windows service (console, <c>dotnet run</c>, tests)
 /// nothing is checked, so development keeps its defaults. The message names the settings, never their values.
 /// </summary>
@@ -39,8 +40,9 @@ public static class WindowsServiceStartCheck
 
     /// <summary>One sentence per problem; empty outside a Windows service or when everything is in order.</summary>
     /// <param name="configuration">The application configuration</param>
+    /// <param name="secretsDirectory">The value of <see cref="SecretFilesConfiguration.DirectoryVariable"/>, if any</param>
     /// <param name="isWindowsService">True when the process was started by the service control manager</param>
-    public static IReadOnlyList<string> FindProblems(IConfiguration configuration, bool isWindowsService)
+    public static IReadOnlyList<string> FindProblems(IConfiguration configuration, string? secretsDirectory, bool isWindowsService)
     {
         if (!isWindowsService)
         {
@@ -61,15 +63,21 @@ public static class WindowsServiceStartCheck
         problems.AddRange(PathKeys
             .Where(key => IsRelative(configuration[key]))
             .Select(key => string.Format(CultureInfo.InvariantCulture, RelativePathProblemFormat, key)));
+        if (IsRelative(secretsDirectory))
+        {
+            problems.Add(string.Format(CultureInfo.InvariantCulture, RelativePathProblemFormat, SecretFilesConfiguration.DirectoryVariable));
+        }
+
         return problems;
     }
 
     /// <summary>Stops the start with an exception when <see cref="FindProblems"/> names a problem.</summary>
     /// <param name="configuration">The application configuration</param>
+    /// <param name="secretsDirectory">The value of <see cref="SecretFilesConfiguration.DirectoryVariable"/>, if any</param>
     /// <param name="isWindowsService">True when the process was started by the service control manager</param>
-    public static void ThrowIfUnfit(IConfiguration configuration, bool isWindowsService)
+    public static void ThrowIfUnfit(IConfiguration configuration, string? secretsDirectory, bool isWindowsService)
     {
-        var problems = FindProblems(configuration, isWindowsService);
+        var problems = FindProblems(configuration, secretsDirectory, isWindowsService);
         if (problems.Count > 0)
         {
             throw new InvalidOperationException(StartRefusedPrefix + string.Join(ProblemSeparator, problems));
