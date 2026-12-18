@@ -112,6 +112,22 @@ public class InstancePingTests
     }
 
     [Test]
+    public async Task A_real_round_counts_as_running_while_it_runs_and_not_after()
+    {
+        PenninoApiFactory? factory = null;
+        var converter = new ProbingPreviewConverter(() => factory!.Services.GetRequiredService<RunningRounds>().Any);
+        factory = new PenninoApiFactory(services: OrderApi.Preview(converter));
+        using var owned = factory;
+        using var client = await factory.CreateSignedInClientAsync();
+
+        await OrderApi.CreateDraftAsync(client, "Protokoll Sitzung\n\nText", "note");
+
+        converter.Observed.ShouldNotBeEmpty();
+        converter.Observed.ShouldAllBe(running => running);
+        factory.Services.GetRequiredService<RunningRounds>().Any.ShouldBeFalse();
+    }
+
+    [Test]
     public async Task Busy_answers_404_to_a_caller_that_is_not_on_this_computer()
     {
         using var factory = new PenninoApiFactory(services: RemoteAddress(IPAddress.Parse("192.168.1.20")));
