@@ -10,7 +10,8 @@ namespace Klacks.Pennino.Api.Presentation.Security;
 /// The cookie keeps Pennino's name <c>pennino_session</c> (the privacy page names it); scheme and session claim are the library's, so a
 /// browser signed in before the switch signs in once more. The authenticator secret gets its own Data Protection purpose (no secret of
 /// this kind existed before). In the local mode the sign-in stays password-only until the owner sets up an authenticator, and no setup
-/// code is asked for. Creating an MCP token needs no fresh sign-in, as before the switch: the UI has no step-up form yet.
+/// code is asked for. Creating an MCP token needs a fresh sign-in (the library default): the settings page opens a step-up panel when the
+/// API asks for it.
 /// </summary>
 public static class PenninoAuthSettings
 {
@@ -24,6 +25,6 @@ public static class PenninoAuthSettings
         auth.SecretPurpose = SecretPurpose;
         auth.TotpIssuer = TotpIssuer;
         auth.CookieName = SessionCookie.Name;
-        auth.FreshSignInForMcpTokens = false;
+        auth.FreshSignInForMcpTokens = true;
     }
 }

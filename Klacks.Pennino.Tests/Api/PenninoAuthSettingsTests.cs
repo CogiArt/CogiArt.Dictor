@@ -8,14 +8,14 @@ using Shouldly;
 namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
-/// Pennino's settings of the Auth area. The MCP token route needs no fresh sign-in only until the UI has a step-up form (package P3 of
-/// the server-mode plan); this test keeps that exception visible, so it is switched back on deliberately and not forgotten.
+/// Pennino's settings of the Auth area. Since package P3 of the server-mode plan the settings page has a step-up panel, so creating an
+/// MCP token needs a fresh sign-in again (the temporary exception of P1 is gone; McpTokenFreshSignInApiTests proves the flow).
 /// </summary>
 [TestFixture]
 public class PenninoAuthSettingsTests
 {
     [Test]
-    public void The_auth_area_is_on_with_pennino_names_and_the_mcp_freshness_exception_until_the_step_up_form_exists()
+    public void The_auth_area_is_on_with_pennino_names_and_a_token_creation_needs_a_fresh_sign_in()
     {
         var auth = new KcAuthOptions();
 
@@ -26,6 +26,6 @@ public class PenninoAuthSettingsTests
         auth.SecretPurpose.ShouldBe(PenninoAuthSettings.SecretPurpose);
         auth.TotpIssuer.ShouldBe(PenninoAuthSettings.TotpIssuer);
         auth.RequireSetupCode.ShouldBeFalse();
-        auth.FreshSignInForMcpTokens.ShouldBeFalse("switch it on together with the step-up form of the token card (P3)");
+        auth.FreshSignInForMcpTokens.ShouldBeTrue();
     }
 }
