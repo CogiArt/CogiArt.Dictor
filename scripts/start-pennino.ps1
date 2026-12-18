@@ -4,14 +4,19 @@
 .SYNOPSIS
 Starts Pennino locally on http://127.0.0.1:5090: builds the UI if wwwroot is missing, starts the API in the background
 and waits until GET /api/session answers. Writes the API process id to scripts/.pennino.pid for stop-pennino.ps1.
+Before that it makes sure the local speech service Klacks.Stt runs (pennino-stt.ps1): an existing one on Speech:LocalSttUrl is
+used, otherwise it builds and starts its own and installs the speech model once. A speech problem only warns.
 .PARAMETER RebuildUi
 Build the UI even when wwwroot already exists.
 .PARAMETER TimeoutSeconds
 How long to wait for the API to answer.
+.PARAMETER SttRepo
+Folder of the Klacks.Stt source, used only when no Klacks.Stt answers yet.
 #>
 param(
     [switch]$RebuildUi,
-    [int]$TimeoutSeconds = 120
+    [int]$TimeoutSeconds = 120,
+    [string]$SttRepo = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Klacks.Stt')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +27,10 @@ $wwwroot = Join-Path $apiDir 'wwwroot'
 $pidFile = Join-Path $PSScriptRoot '.pennino.pid'
 $logFile = Join-Path $root 'pennino-api.log'
 $url = 'http://127.0.0.1:5090'
+$environment = 'Development'
+
+. (Join-Path $PSScriptRoot 'pennino-stt.ps1')
+Start-PenninoStt -ApiDir $apiDir -Environment $environment -SttRepo $SttRepo
 
 if (Test-Path $pidFile) {
     $oldPid = Get-Content $pidFile
@@ -42,7 +51,7 @@ if ($RebuildUi -or -not (Test-Path (Join-Path $wwwroot 'index.html'))) {
     } finally { Pop-Location }
 }
 
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ASPNETCORE_ENVIRONMENT = $environment
 $process = Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--project', $apiDir, '--no-launch-profile') `
     -RedirectStandardOutput $logFile -RedirectStandardError "$logFile.err" -WindowStyle Hidden -PassThru
 Set-Content -Path $pidFile -Value $process.Id

@@ -1,0 +1,63 @@
+# Windows installer: plan (2026-12-18)
+
+Status: **plan, not started.** The design spec (super repo `docs/superpowers/specs/2026-12-16-pennino-design.md`, line 59) defers the
+Windows installer; server mode lists it as slice C6 (`docs/plans/2026-12-17-server-mode.md`). This file collects what the installer
+must do once it is built. Until then `scripts/start-pennino.ps1` sets up the speech service for development (see README, "Starten").
+
+**Owner (2026-12-18):** "Es sollte doch so sein, dass die Sprachbibliotheken automatisch mit Pennino eingerichtet werden. Sonst macht
+alles keinen Sinn." The local speech service is part of a Pennino installation, not a separate step for the person.
+
+## Speech service (Klacks.Stt)
+
+### Same as Distill's installer
+
+Distill's Windows installer (`Klacks.Distill/deploy/windows`) is the template [read 2026-12-18]:
+
+- The bundle carries `stt\Klacks.Stt.exe`, published framework-dependent for the target rid from Klacks.Stt at the tag
+  `v<deploy/stt-version>`, which must be exactly the commit in `deploy/stt-commit` (a moved tag stops the build;
+  `build-windows-bundle.ps1`). Pennino gets the same two pin files (`deploy/stt-version`, `deploy/stt-commit`) and the same check.
+- Klacks.Stt runs as a Windows service (Distill: `KlacksDistillStt`, virtual account `NT SERVICE\<name>`) on `127.0.0.1:5095`,
+  with `ASPNETCORE_URLS=http://127.0.0.1:5095`, `AllowedHosts=127.0.0.1;localhost`, `Stt__ModelDirectory=<DataRoot>\stt-models`
+  (only the Stt account may write there), `Stt__NumThreads=2`, `Stt__IdleUnloadSeconds=300` (`Install-Distill.ps1`, section 7).
+- Parakeet (`parakeet-tdt-0.6b-v3-int8`, about 466 MB, SHA-256 checked by Klacks.Stt) is installed by the installer or on the first
+  start, never left to the person. The voice model (Supertonic) stays opt-in because of its licence consent.
+- Pennino's API gets `Speech__LocalSttUrl=http://127.0.0.1:5095/`.
+
+### Exactly one Klacks.Stt per PC
+
+Each instance costs about 1.45 GiB RAM with a model loaded (measured on the Distill host, server-mode plan section 4). So:
+
+- **Before installing**, the installer looks for a Klacks.Stt on this PC: a service `KlacksDistillStt` (or a later shared name),
+  or anything that answers `GET http://127.0.0.1:5095/health` with 200.
+- **One exists (e.g. Distill's):** Pennino uses it and installs no second instance. It points `Speech:LocalSttUrl` at it and uses
+  **its own client key** (`Speech:ApiKey`), never the admin key of the other app. The client key goes into the service's
+  `Stt:ClientKeyFile` (a hash per line, read again about once per second, so no restart; Klacks.Stt README "Several clients").
+- **None exists:** Pennino installs its own service as above.
+- **The same rule for Distill installed after Pennino:** Distill's setup must find Pennino's Stt and use it with a client key of
+  its own instead of installing `KlacksDistillStt`.
+- **Uninstall:** the app that installed the service removes it only when no other app still uses it (check the client key file or a
+  shared registration), otherwise it removes only its own client key.
+
+### Open points (must be settled before the installer is built)
+
+- **Distill's Windows service has no key today:** `Install-Distill.ps1` sets neither `Stt__ApiKey` nor `Stt__ClientKeyFile`; the
+  service is open on loopback. "Own client key" therefore needs a change on Distill's side first (admin key plus client key file,
+  and the Distill API sending its key). Until then Pennino can use the open service without a key, which is no worse than today.
+- **Distill's setup refuses a taken port:** `Test-DistillSetupPorts.ps1` reports 5095 as "in use" when any program other than
+  Distill holds it. Installed after Pennino, Distill's setup would stop. Its check must accept a Klacks.Stt that answers `/health`
+  and switch to the "use it" path.
+- **Service name and ownership:** a neutral shared name (e.g. `KlacksStt`, which Klacks.Stt already uses as its default Windows
+  service name) would make "who owns the service" independent of which app came first. To be decided together with Distill.
+- **Versions:** two apps may pin different Stt versions. The service keeps the higher version; an app with a lower pin must not
+  downgrade it. The API contract of Klacks.Stt has to stay backwards compatible for this to work.
+
+### Unaffected
+
+**Server mode** does not change: on the Distill host Pennino shares `distill-stt` with its own client key
+(`docs/plans/2026-12-17-server-mode.md`, section 4).
+
+### Development (today)
+
+`scripts/start-pennino.ps1` already follows the one-Stt rule: it uses any Klacks.Stt that answers on the configured loopback address
+and otherwise builds and starts its own from `C:\SourceCode\Klacks.Stt` into `%LOCALAPPDATA%\Klacks.Pennino\stt`, installs Parakeet
+once, and `stop-pennino.ps1` stops only that process.

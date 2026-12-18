@@ -132,13 +132,30 @@ eigenen Paketen hätte die Oberfläche Angular zweimal. Neuen Stand des Baustein
 
 Dann:
 
-1. `pwsh -File scripts\start-pennino.ps1`: baut die Oberfläche, falls sie fehlt, startet den Server und wartet, bis er antwortet.
+1. `pwsh -File scripts\start-pennino.ps1`: richtet zuerst den Sprachdienst ein (siehe unten), baut dann die Oberfläche, falls sie
+   fehlt, startet den Server und wartet, bis er antwortet.
 2. Im Browser `http://127.0.0.1:5090` öffnen. Beim ersten Mal legst du ein Passwort fest (mindestens 12 Zeichen). Eine E-Mail zum
    Zurücksetzen gibt es nicht.
 3. Unter «Einstellungen» → «KI-Modelle» einen Anbieter mit Schlüssel einschalten und ein Modell als Standard wählen (oder ohne
    Modell arbeiten: dann wird dein Text wörtlich übernommen).
 4. Für den schwebenden Kreis: `pwsh -File scripts\start-shell.ps1`. Beenden über das Symbol im Infobereich der Taskleiste.
-5. Anhalten mit `pwsh -File scripts\stop-pennino.ps1`.
+5. Anhalten mit `pwsh -File scripts\stop-pennino.ps1`. Das hält auch den Sprachdienst an, aber nur, wenn das Startskript ihn selbst
+   gestartet hat.
+
+Sprachdienst beim Start (Skript `scripts\pennino-stt.ps1`, von Start und Stopp mitbenutzt):
+
+- Das Startskript liest `Speech:LocalSttUrl` wie der Server (`appsettings.json`, `appsettings.Development.json`, dann die
+  Umgebungsvariable `Speech__LocalSttUrl`). Ist der Wert leer, startet es keinen Sprachdienst. Zeigt er auf einen anderen Rechner,
+  startet es nichts und gibt nur einen Hinweis aus.
+- Antwortet unter der Adresse schon ein Klacks.Stt auf `/health` (zum Beispiel der Dienst `KlacksDistillStt` von Distill auf
+  Port 5095), nutzt Pennino diesen und startet keinen zweiten: ein Sprachdienst pro PC.
+- Sonst baut das Skript Klacks.Stt aus `C:\SourceCode\Klacks.Stt` (Parameter `-SttRepo`), nur beim ersten Mal und nach einem
+  neuen Commit dort, nach `%LOCALAPPDATA%\Klacks.Pennino\stt\app-<commit>`. Es startet ihn unsichtbar, nur auf dieser Adresse
+  dieses Rechners, ohne Schlüssel. Protokoll: `%LOCALAPPDATA%\Klacks.Pennino\stt\stt.log`.
+- Die Modelle liegen in `C:\KlacksStt\models`, falls es den Ordner gibt, sonst in `%LOCALAPPDATA%\Klacks.Pennino\stt\models`.
+  Fehlt das Erkennungsmodell Parakeet, lädt das Skript es einmal herunter (etwa 466 MB, Klacks.Stt prüft die Prüfsumme) und zeigt
+  den Fortschritt. Nach 20 Minuten gibt es auf; der nächste Start versucht es wieder.
+- Klappt beim Sprachdienst etwas nicht, startet Pennino trotzdem; bis dahin geht Diktat nur mit einem Cloud-Modell.
 
 Diktat einrichten (Abschnitt `Speech` in `Klacks.Pennino.Api/appsettings.json`, oder als Umgebungsvariable `Speech__LocalSttUrl`):
 

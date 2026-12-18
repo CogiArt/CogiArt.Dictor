@@ -2,9 +2,12 @@
 
 <#
 .SYNOPSIS
-Stops the Pennino API started by start-pennino.ps1, using only the process id in scripts/.pennino.pid and its children.
+Stops the Pennino API started by start-pennino.ps1, using only the process id in scripts/.pennino.pid and its children, and the
+Klacks.Stt that start-pennino.ps1 started itself (never one that already ran, e.g. Distill's).
 #>
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'pennino-stt.ps1')
+Stop-PenninoStt
 $pidFile = Join-Path $PSScriptRoot '.pennino.pid'
 if (-not (Test-Path $pidFile)) {
     Write-Host 'Pennino is not running (no PID file).'
