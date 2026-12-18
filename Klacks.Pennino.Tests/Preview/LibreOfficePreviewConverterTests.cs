@@ -68,7 +68,21 @@ public class LibreOfficePreviewConverterTests
     }
 
     [Test]
-    public async Task Only_Word_and_Excel_files_are_converted()
+    public async Task A_rendered_title_slide_deck_converts_to_a_one_page_pdf()
+    {
+        var converter = Converter(RequireSoffice());
+        var deck = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), "de");
+
+        var pdf = await converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, CancellationToken.None);
+
+        Encoding.ASCII.GetString(pdf, 0, PdfMagic.Length).ShouldBe(PdfMagic);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        document.NumberOfPages.ShouldBe(1);
+        document.GetPage(1).Text.ShouldContain("Ergebnisse");
+    }
+
+    [Test]
+    public async Task Only_Word_Excel_and_PowerPoint_files_are_converted()
     {
         var converter = Converter(Path.Combine(Path.GetTempPath(), "no-libreoffice-here", "soffice.exe"));
 

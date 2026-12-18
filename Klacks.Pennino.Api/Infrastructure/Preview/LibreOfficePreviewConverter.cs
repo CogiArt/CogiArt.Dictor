@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace Klacks.Pennino.Api.Infrastructure.Preview;
 
 /// <summary>
-/// Converts a Word document or an Excel workbook to PDF with LibreOffice headless, the only place in Pennino that starts a process. One conversion at a
+/// Converts a Word document, an Excel workbook or a PowerPoint deck (one page per slide) to PDF with LibreOffice headless, the only place in Pennino that starts a process. One conversion at a
 /// time; LibreOffice runs with Pennino's own profile, in a fresh temporary folder that is deleted afterwards; after
 /// <see cref="TimeoutSeconds"/> seconds or on cancellation only the started process tree is killed.
 /// </summary>
@@ -33,12 +33,12 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
     private const string PdfFilter = "pdf";
     private static readonly string[] FixedArguments = ["--headless", "--norestore", "--nologo", "--convert-to", PdfFilter, "--outdir"];
 
-    private static readonly string[] ConvertibleExtensions = [FileExtensions.Docx, FileExtensions.Xlsx];
+    private static readonly string[] ConvertibleExtensions = [FileExtensions.Docx, FileExtensions.Xlsx, FileExtensions.Pptx];
 
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
-    /// <param name="document">The bytes of a .docx or .xlsx file</param>
-    /// <param name="extension">The extension of the document with its dot (<c>.docx</c> or <c>.xlsx</c>); LibreOffice picks its import
+    /// <param name="document">The bytes of a .docx, .xlsx or .pptx file</param>
+    /// <param name="extension">The extension of the document with its dot (<c>.docx</c>, <c>.xlsx</c> or <c>.pptx</c>); LibreOffice picks its import
     /// filter by it</param>
     /// <returns>The bytes of the PDF</returns>
     public async Task<byte[]> ConvertToPdfAsync(byte[] document, string extension, CancellationToken cancellationToken)

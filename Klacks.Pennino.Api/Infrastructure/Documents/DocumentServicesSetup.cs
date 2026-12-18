@@ -6,7 +6,7 @@ using Klacks.Pennino.Api.Infrastructure.Preview;
 namespace Klacks.Pennino.Api.Infrastructure.Documents;
 
 /// <summary>
-/// Registers the document pipeline: Markdown parser, Word and Excel renderers with their validation gate and the LibreOffice preview
+/// Registers the document pipeline: Markdown parser, Word, Excel and PowerPoint renderers with their validation gate and the LibreOffice preview
 /// converter
 /// (a singleton, so its one-at-a-time lock covers the whole process).
 /// </summary>
@@ -22,6 +22,7 @@ public static class DocumentServicesSetup
         services.AddSingleton<OpenXmlValidationGate>();
         services.AddSingleton<IDocumentRenderer, WordLetterRenderer>();
         services.AddSingleton<IWorkbookRenderer, ExcelWorkbookRenderer>();
+        services.AddSingleton<IDeckRenderer, PowerPointDeckRenderer>();
         services.AddSingleton<IPreviewConverter, LibreOfficePreviewConverter>();
         return services;
     }

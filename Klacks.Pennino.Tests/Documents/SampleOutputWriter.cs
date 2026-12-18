@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Klacks.Pennino.Tests.Documents;
 
 /// <summary>
-/// Writes the sample letter, the sample workbook and their PDF previews to <c>docs/samples</c>. Run by hand only (it changes checked-in files):
+/// Writes the sample letter, the sample workbook, the sample decks (worst case and ordinary) and their PDF previews to <c>docs/samples</c>. Run by hand only (it changes checked-in files):
 /// <c>dotnet test --filter FullyQualifiedName~SampleOutputWriter</c>.
 /// </summary>
 [TestFixture]
@@ -38,5 +38,20 @@ public class SampleOutputWriter
 
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-sheet.xlsx"), workbook);
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-sheet.pdf"), await converter.ConvertToPdfAsync(workbook, FileExtensions.Xlsx, CancellationToken.None));
+    }
+
+    [Test]
+    public async Task Write_the_sample_decks_and_their_previews()
+    {
+        var folder = Path.Combine(RepositoryPaths.RepositoryRoot(), "docs", "samples");
+        Directory.CreateDirectory(folder);
+        var converter = new LibreOfficePreviewConverter(Options.Create(new PreviewSettings()), NullLogger<LibreOfficePreviewConverter>.Instance);
+        var worstCase = SampleDecks.Renderer().Render("Grenzfall aller Folien", SampleDecks.WorstCase(), "de");
+        var ordinary = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.Ordinary(), "de");
+
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-slides.pptx"), worstCase);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-slides.pdf"), await converter.ConvertToPdfAsync(worstCase, FileExtensions.Pptx, CancellationToken.None));
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-slides-ordinary.pptx"), ordinary);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "sample-slides-ordinary.pdf"), await converter.ConvertToPdfAsync(ordinary, FileExtensions.Pptx, CancellationToken.None));
     }
 }

@@ -12,4 +12,5 @@ public static class FileExtensions
     public const string Markdown = ".md";
     public const string Text = ".txt";
     public const string Xlsx = ".xlsx";
+    public const string Pptx = ".pptx";
 }
