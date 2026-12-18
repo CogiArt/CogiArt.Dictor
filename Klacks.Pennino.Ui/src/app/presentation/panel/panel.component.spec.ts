@@ -1,0 +1,228 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
+import { DraftsService } from '../../application/drafts/drafts.service';
+import { OrderPostingService } from '../../application/orders/order-posting.service';
+import { OrdersService } from '../../application/orders/orders.service';
+import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { Draft } from '../../domain/models/orders/draft.interface';
+import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
+import { englishTranslation, useEnglish } from '../../testing/translation.testing';
+import { PanelComponent } from './panel.component';
+
+const orderOf = (id: string, changes: Partial<OrderDetail> = {}): OrderDetail => ({
+  id,
+  createdUtc: '2026-12-18T08:00:00Z',
+  subject: 'Offerte',
+  templateKey: '',
+  verbatim: false,
+  state: 'AwaitingAnswer',
+  currentRound: 1,
+  messages: [
+    { round: 1, author: 'Owner', text: `Auftrag ${id}`, createdUtc: '2026-12-18T08:00:00Z', attachments: [], viaTool: null },
+    { round: 1, author: 'Pennino', text: `Rückfrage ${id}`, createdUtc: '2026-12-18T08:00:01Z', attachments: [], viaTool: null },
+  ],
+  drafts: [],
+  ...changes,
+});
+
+const draft: Draft = {
+  id: 'd1',
+  orderId: 'o2',
+  round: 2,
+  state: 'AwaitingRelease',
+  createdUtc: '2026-12-18T08:01:00Z',
+  composedBy: 'Model',
+  templateKey: 'letter',
+  format: 'Docx',
+  subject: 'Brief an Frau Muster',
+  fields: { subject: 'Brief an Frau Muster' },
+  body: 'Text',
+  sha256: 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
+  sizeBytes: 100,
+  previewAvailable: true,
+  filingId: null,
+  placeholders: [],
+  insertedValues: false,
+};
+
+describe('PanelComponent', () => {
+  let fixture: ComponentFixture<PanelComponent>;
+  let elsewhere: Subject<string>;
+  let queryOrder: string | null;
+  let byId: Record<string, OrderDetail>;
+  const orders = { get: vi.fn() };
+  const drafts = { get: vi.fn() };
+  const posting = { touchedElsewhere: of<string>() };
+  const conversation = { startNew: vi.fn(), reportClosed: vi.fn() };
+  const shell = { closePanel: vi.fn(), openOrderInWindow: vi.fn(), inShellWindow: vi.fn(() => true) };
+
+  const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const query = (selector: string): HTMLElement | null => element().querySelector(selector);
+  const texts = (): string[] => Array.from(element().querySelectorAll('.line-text')).map((node) => node.textContent?.trim() ?? '');
+
+  const create = async (): Promise<void> => {
+    fixture = TestBed.createComponent(PanelComponent);
+    fixture.detectChanges();
+    await settle();
+  };
+
+  const settle = async (): Promise<void> => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    shell.inShellWindow.mockReturnValue(true);
+    queryOrder = null;
+    byId = { o1: orderOf('o1'), o2: orderOf('o2') };
+    elsewhere = new Subject<string>();
+    posting.touchedElsewhere = elsewhere.asObservable();
+    orders.get.mockImplementation((id: string) => of(byId[id]));
+    drafts.get.mockReturnValue(of(draft));
+    TestBed.configureTestingModule({
+      imports: [PanelComponent],
+      providers: [
+        provideRouter([]),
+        englishTranslation(),
+        { provide: ActivatedRoute, useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryOrder ? { order: queryOrder } : {}) } }) },
+        { provide: OrdersService, useValue: orders },
+        { provide: DraftsService, useValue: drafts },
+        { provide: OrderPostingService, useValue: posting },
+        { provide: ConversationChannelService, useValue: conversation },
+        { provide: ShellSignalService, useValue: shell },
+      ],
+    });
+    useEnglish();
+  });
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('shows the head with the title, the bin and the cross, and an empty conversation with a hint to type into the bar', async () => {
+    await create();
+
+    expect(query('#panel-title')?.textContent).toContain('Pennino');
+    expect(query('#panel-clear')?.getAttribute('title')).toContain('New conversation');
+    expect((query('#panel-clear') as HTMLButtonElement).disabled).toBe(true);
+    expect(query('#panel-close')).not.toBeNull();
+    expect(query('#panel-empty')?.textContent).toContain('into the bar');
+    expect(query('app-order-input')).toBeNull();
+    expect(document.documentElement.classList.contains('pennino-panel-page')).toBe(true);
+  });
+
+  it('shows the owner on the right and Pennino on the left for every order the bar sends, newest at the bottom', async () => {
+    await create();
+
+    elsewhere.next('o1');
+    elsewhere.next('o2');
+    await settle();
+
+    expect(texts()).toEqual(['Auftrag o1', 'Rückfrage o1', 'Auftrag o2', 'Rückfrage o2']);
+    const lines = element().querySelectorAll('.line');
+    expect(lines[0].classList.contains('line-owner')).toBe(true);
+    expect(lines[1].classList.contains('line-pennino')).toBe(true);
+    expect(query('#panel-empty')).toBeNull();
+  });
+
+  it('moves an order that got a new turn to the bottom and shows its turn', async () => {
+    await create();
+    elsewhere.next('o1');
+    elsewhere.next('o2');
+    await settle();
+    byId['o1'] = orderOf('o1', {
+      messages: [...byId['o1'].messages, { round: 2, author: 'Owner', text: 'An Frau Muster', createdUtc: '2026-12-18T08:02:00Z', attachments: [], viaTool: null }],
+    });
+
+    elsewhere.next('o1');
+    await settle();
+
+    expect(texts()).toEqual(['Auftrag o2', 'Rückfrage o2', 'Auftrag o1', 'Rückfrage o1', 'An Frau Muster']);
+  });
+
+  it('shows the draft of an order as a compact card in the conversation and opens its full page through the shell', async () => {
+    byId['o2'] = orderOf('o2', {
+      drafts: [{ id: 'd1', round: 2, state: 'AwaitingRelease', createdUtc: '2026-12-18T08:01:00Z', templateKey: 'letter', format: 'Docx', previewAvailable: true }],
+    });
+    await create();
+
+    elsewhere.next('o2');
+    await settle();
+
+    expect(query('#draft-compact-title')?.textContent).toContain('Brief an Frau Muster');
+    query('#draft-open')?.click();
+    expect(shell.openOrderInWindow).toHaveBeenCalledWith('o2');
+  });
+
+  it('opens the full page in the same tab in a plain browser', async () => {
+    shell.inShellWindow.mockReturnValue(false);
+    await create();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    fixture.componentInstance.open('o2');
+
+    expect(navigate).toHaveBeenCalledWith(['/orders', 'o2']);
+    expect(shell.openOrderInWindow).not.toHaveBeenCalled();
+  });
+
+  it('starts on the order the shell names in the query', async () => {
+    queryOrder = 'o2';
+    await create();
+
+    expect(orders.get).toHaveBeenCalledWith('o2');
+    expect(texts()).toEqual(['Auftrag o2', 'Rückfrage o2']);
+  });
+
+  it('starts a new conversation with the bin: hides the history and tells the bar', async () => {
+    await create();
+    elsewhere.next('o1');
+    await settle();
+
+    query('#panel-clear')?.click();
+    fixture.detectChanges();
+
+    expect(texts()).toEqual([]);
+    expect(query('#panel-empty')).not.toBeNull();
+    expect(conversation.startNew).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores an order that arrives after the bin from a load that started before it', async () => {
+    const late = new Subject<OrderDetail>();
+    orders.get.mockReturnValueOnce(late.asObservable());
+    await create();
+    elsewhere.next('o1');
+
+    fixture.componentInstance.clear();
+    late.next(byId['o1']);
+    late.complete();
+    await settle();
+
+    expect(texts()).toEqual([]);
+  });
+
+  it('closes through the shell and tells the bar, with the cross and with Escape', async () => {
+    await create();
+
+    query('#panel-close')?.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(shell.closePanel).toHaveBeenCalledTimes(2);
+    expect(conversation.reportClosed).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows why an order could not be loaded', async () => {
+    orders.get.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    await create();
+
+    elsewhere.next('o1');
+    await settle();
+
+    expect(query('#panel-error')).not.toBeNull();
+  });
+});

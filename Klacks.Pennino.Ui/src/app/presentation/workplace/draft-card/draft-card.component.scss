@@ -63,3 +63,44 @@
     margin-right: var(--spaceXs);
   }
 }
+
+.draft-compact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spaceSm);
+  padding: var(--spaceSm) var(--spaceMd);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusLg);
+  background-color: var(--backgroundColorCard);
+}
+
+.draft-compact-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spaceSm);
+  min-width: 0;
+}
+
+.draft-compact-icon {
+  color: var(--colorLabel);
+}
+
+.draft-compact-text {
+  min-width: 0;
+}
+
+.draft-compact-title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.draft-compact-meta {
+  margin: 0;
+  color: var(--colorLabel);
+  font-size: var(--fontSizeSmall);
+}
+
+.draft-compact .confirm-box {
+  margin-top: 0;
+}

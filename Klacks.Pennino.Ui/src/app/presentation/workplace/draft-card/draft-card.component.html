@@ -3,10 +3,52 @@
 } @else if (!loaded()) {
   <p class="load-state">{{ 'common.loading' | translate }}</p>
 } @else if (draft() === null) {
-  @if (!embedded()) {
+  @if (!embedded() && !compact()) {
     <p id="draft-none">{{ 'draft.none' | translate }}</p>
     <a [routerLink]="windowUrl" [queryParams]="windowQuery()" id="draft-open-window">{{ 'draft.open-window' | translate }}</a>
   }
+} @else if (compact()) {
+  @let current = draft()!;
+  <article class="draft-compact" id="draft-compact">
+    <div class="draft-compact-head">
+      <fa-icon class="draft-compact-icon" [icon]="formatIcons[current.format]" aria-hidden="true" />
+      <div class="draft-compact-text">
+        <p class="draft-compact-title" id="draft-compact-title">{{ current.subject || ('drafts.no-subject' | translate) }}</p>
+        <p class="draft-compact-meta" id="draft-format">
+          @if (templateNameKey(); as nameKey) {
+            {{ nameKey | translate }} ·
+          }
+          {{ formatKeys[current.format] | translate }} · <span id="draft-state">{{ stateKeys[current.state] | translate }}</span>
+        </p>
+      </div>
+    </div>
+    <div class="command-row">
+      <button type="button" appIconCommand id="draft-open" [label]="'draft.open' | translate" (click)="openRequested.emit(id())">
+        <fa-icon [icon]="icons.open" aria-hidden="true" />
+      </button>
+      @if (awaitingRelease() && mode() === 'view') {
+        <button type="button" appIconCommand id="draft-release" tone="attention" [disabled]="busy()"
+                [label]="'draft.release' | translate: { hash: hash() }" (click)="release()">
+          <fa-icon [icon]="icons.release" aria-hidden="true" />
+        </button>
+      }
+      @if (current.filingId) {
+        <button type="button" appIconCommand id="draft-download" [label]="'draft.download' | translate" (click)="downloadFiling()">
+          <fa-icon [icon]="icons.download" aria-hidden="true" />
+        </button>
+      }
+      @if (busy()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span role="status">{{ 'draft.busy' | translate }}</span>
+      }
+    </div>
+    <ng-container [ngTemplateOutlet]="placeholderChecks" />
+    <div class="field-error" id="draft-error" role="alert" aria-live="assertive">
+      @if (errorKey(); as key) {
+        {{ key | translate }}
+      }
+    </div>
+  </article>
 } @else {
   @let current = draft()!;
   @if (embedded()) {
@@ -93,28 +135,7 @@
       <p class="page-note">{{ 'draft.release-hint' | translate }}</p>
     }
 
-    @if (hasPlaceholders() && (awaitingRelease() || current.state === 'Released')) {
-      <app-placeholder-fill [placeholders]="openPlaceholders()" [editable]="awaitingRelease() && mode() === 'view'"
-                            [busy]="busy()" (fill)="fillPlaceholders($event)" />
-    }
-
-    @if (mode() === 'confirm-release' || mode() === 'confirm-download') {
-      <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="draft-placeholders-question">
-        <span id="draft-placeholders-question">
-          {{ (mode() === 'confirm-release' ? 'draft.placeholders-release-question' : 'draft.placeholders-download-question') | translate }}
-        </span>
-        <span class="filler"></span>
-        <button type="button" appIconCommand id="draft-placeholders-confirm" tone="attention" [disabled]="busy()"
-                [label]="(mode() === 'confirm-release' ? 'draft.placeholders-release-confirm' : 'draft.placeholders-download-confirm') | translate"
-                (click)="confirmDespitePlaceholders()">
-          <fa-icon [icon]="icons.confirm" aria-hidden="true" />
-        </button>
-        <button type="button" appIconCommand id="draft-placeholders-cancel" [disabled]="busy()"
-                [label]="'common.cancel' | translate" (click)="cancel()">
-          <fa-icon [icon]="icons.cancel" aria-hidden="true" />
-        </button>
-      </div>
-    }
+    <ng-container [ngTemplateOutlet]="placeholderChecks" />
 
     @if (mode() === 'confirm-discard') {
       <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="draft-discard-question">
@@ -187,3 +208,28 @@
     </section>
   }
 }
+
+<ng-template #placeholderChecks>
+  @if (hasPlaceholders() && (awaitingRelease() || draft()?.state === 'Released')) {
+    <app-placeholder-fill [placeholders]="openPlaceholders()" [editable]="awaitingRelease() && mode() === 'view'"
+                          [busy]="busy()" (fill)="fillPlaceholders($event)" />
+  }
+
+  @if (mode() === 'confirm-release' || mode() === 'confirm-download') {
+    <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="draft-placeholders-question">
+      <span id="draft-placeholders-question">
+        {{ (mode() === 'confirm-release' ? 'draft.placeholders-release-question' : 'draft.placeholders-download-question') | translate }}
+      </span>
+      <span class="filler"></span>
+      <button type="button" appIconCommand id="draft-placeholders-confirm" tone="attention" [disabled]="busy()"
+              [label]="(mode() === 'confirm-release' ? 'draft.placeholders-release-confirm' : 'draft.placeholders-download-confirm') | translate"
+              (click)="confirmDespitePlaceholders()">
+        <fa-icon [icon]="icons.confirm" aria-hidden="true" />
+      </button>
+      <button type="button" appIconCommand id="draft-placeholders-cancel" [disabled]="busy()"
+              [label]="'common.cancel' | translate" (click)="cancel()">
+        <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+      </button>
+    </div>
+  }
+</ng-template>

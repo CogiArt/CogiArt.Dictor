@@ -1,9 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 //! The text window: loads the configured server URL as remote content with no Tauri commands, stays on the server's
-//! origin (other web links go to the default browser), opens beside the circle (or above the input bar) and hides instead
-//! of closing. It grants the microphone (dictation) and nothing else, defines the shell marker before any page script and
-//! understands the shell signals (`shell_signal`): reset the microphone permission, open the Windows microphone settings.
+//! origin (other web links go to the default browser), opens beside the circle (tray menu "Alle Aufträge",
+//! "Einstellungen", a draft opened from the chat panel) or above the input bar (sign-in, settings) and hides instead of
+//! closing. The bar's conversation lives in the chat panel (`panel_window`), not here. It grants the microphone (dictation)
+//! and nothing else, defines the shell marker before any page script and understands the shell signals (`shell_signal`): reset the microphone permission, open the Windows microphone settings.
 //! The native drag-and-drop handler is off, so files dropped onto the page reach it as HTML drop events (attachments); a
 //! drop the page does not take would navigate to `file://`, which is blocked (never opened, not even in the browser).
 
@@ -26,9 +27,8 @@ const TEXT_HEIGHT: f64 = 640.0;
 const TEXT_MIN_WIDTH: f64 = 320.0;
 const TEXT_MIN_HEIGHT: f64 = 400.0;
 const GAP_LOGICAL: f64 = 8.0;
-const WINDOW_PATH: &str = "/w";
-const ORDER_QUERY_PARAMETER: &str = "order";
 const LOGIN_PATH: &str = "login";
+const ORDERS_PATH: &str = "orders/";
 
 /// Shows the text window and, when given, loads the target (which must be on the server's origin).
 pub fn open(app: &AppHandle, target: Option<Url>) -> tauri::Result<()> {
@@ -41,11 +41,9 @@ pub fn open_settings(app: &AppHandle) -> tauri::Result<()> {
     open(app, Some(settings_url(&server(app))))
 }
 
-/// The answer page of one order: `/w?order=<id>` on the server.
-pub fn order_url(server: &Url, order_id: &str) -> Url {
-    let mut url = server.join(WINDOW_PATH).unwrap_or_else(|_| server.clone());
-    url.query_pairs_mut().clear().append_pair(ORDER_QUERY_PARAMETER, order_id);
-    url
+/// The full draft page of one order: `/orders/<id>` on the server (opened from a draft card in the chat panel).
+pub fn order_page_url(server: &Url, order_id: &str) -> Url {
+    server.join(&format!("{ORDERS_PATH}{order_id}")).unwrap_or_else(|_| server.clone())
 }
 
 /// The sign-in page on the server.
@@ -53,39 +51,11 @@ pub fn login_url(server: &Url) -> Url {
     server.join(LOGIN_PATH).unwrap_or_else(|_| server.clone())
 }
 
-/// Shows the answer window on the given order above (or below) the bar, without taking the focus from the bar. The page is
-/// only reloaded when the window is missing or not on that order already (an open /w follows the order through the
-/// BroadcastChannel 'pennino').
-pub fn show_order_above(app: &AppHandle, bar: &WebviewWindow, order_id: &str) -> tauri::Result<()> {
-    let target = order_url(&server(app), order_id);
-    let window = match app.get_webview_window(TEXT_LABEL) {
-        Some(window) => {
-            if window.url().ok().as_ref() != Some(&target) {
-                window.navigate(target)?;
-            }
-            window
-        }
-        None => create(app, target)?,
-    };
-    show_above(&window, bar, false)
-}
-
 /// Shows the answer window above (or below) the bar; when a target is given it is loaded first. `focus` moves the keyboard
 /// focus into the answer window (the sign-in page needs it).
 pub fn show_target_above(app: &AppHandle, bar: &WebviewWindow, target: Option<Url>, focus: bool) -> tauri::Result<()> {
     let window = load(app, target)?;
     show_above(&window, bar, focus)
-}
-
-/// Shows the answer window above the bar when it is hidden or missing (on its last page, or on the server start page, which
-/// opens the newest open order), hides it when it is visible. Returns whether it is visible afterwards.
-pub fn toggle_above(app: &AppHandle, bar: &WebviewWindow) -> tauri::Result<bool> {
-    if is_visible(app) {
-        hide(app)?;
-        return Ok(false);
-    }
-    show_target_above(app, bar, None, false)?;
-    Ok(true)
 }
 
 /// Moves a visible answer window along with the bar (the owner dragged the bar), keeping its size.

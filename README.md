@@ -87,6 +87,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
 | PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nur automatisch geöffnet (ohne Fehler), von Auge nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
+| Gesprächsfenster an der Leiste (Sprechblase; wie Distills Assistentenpanel, über der Leiste in der unteren Bildschirmhälfte, sonst darunter) | Tests grün, in der Hülle gestartet; Ziehen mit der Maus, mehrere Bildschirme und Download aus dem Panel von Hand nicht geprüft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
 | Diktat (Klacks.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |
@@ -102,7 +103,10 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word, Excel und PowerPoint (
 - `Klacks.Pennino.Api`: der Server. Er hört nur auf dem eigenen Rechner (`127.0.0.1`) und verweigert den Start mit einer anderen
   Adresse oder einer Datenbank, deren Name nicht mit `pennino` beginnt.
 - `Klacks.Pennino.Ui`: die Weboberfläche (Angular). Sie wird in den Server gebaut.
-- `Klacks.Pennino.Shell`: die Desktop-Hülle (Tauri 2). Ein Klick auf den schwebenden Kreis öffnet die Eingabeleiste; das Antwortfenster darüber lädt die Seite des Servers.
+- `Klacks.Pennino.Shell`: die Desktop-Hülle (Tauri 2). Ein Klick auf den schwebenden Kreis öffnet die Eingabeleiste; die Sprechblase am
+  rechten Ende zeigt oder verbirgt das Gesprächsfenster, das an der Leiste hängt (Eingabe bleibt in der Leiste; der Papierkorb beginnt ein neues
+  Gespräch und löscht nichts). Das grosse Fenster mit allen Aufträgen öffnet nur noch das Tray-Menü «Alle Aufträge». Alle Fenster laden die
+  Seite des Servers.
   Die Seite des Servers bekommt keinen Zugriff auf Funktionen der Hülle.
 - `Klacks.Pennino.Tests`: die Tests, darunter die Wächter-Tests (kein Sende-Code, keine fremden Netzaufrufe, nur LibreOffice als
   Fremdprozess, keine anonymen Schnittstellen ausser der Anmeldung).

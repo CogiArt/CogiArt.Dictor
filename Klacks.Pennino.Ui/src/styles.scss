@@ -11,7 +11,9 @@
 @import "@fontsource/roboto/700.css";
 
 html.pennino-bar-page,
-html.pennino-bar-page body {
+html.pennino-bar-page body,
+html.pennino-panel-page,
+html.pennino-panel-page body {
   background: transparent;
 }
 

@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
+import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
@@ -38,6 +39,8 @@ const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
 describe('BarComponent', () => {
   let fixture: ComponentFixture<BarComponent>;
   let elsewhere: Subject<string>;
+  let cleared: Subject<void>;
+  let panelClosed: Subject<void>;
   let sessionAnswer: SessionState | null;
   const state = signal<SessionState | null>(null);
   const checkFailed = signal(false);
@@ -53,8 +56,10 @@ describe('BarComponent', () => {
   const orders = { templates: vi.fn(), get: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
+  const conversation = { clearedElsewhere: of<void>(), closedElsewhere: of<void>() };
   const shell = {
     close: vi.fn(),
+    escape: vi.fn(),
     sent: vi.fn(),
     login: vi.fn(),
     toggleAnswer: vi.fn(),
@@ -90,6 +95,10 @@ describe('BarComponent', () => {
     sessionAnswer = 'SignedIn';
     elsewhere = new Subject<string>();
     posting.touchedElsewhere = elsewhere.asObservable();
+    cleared = new Subject<void>();
+    panelClosed = new Subject<void>();
+    conversation.clearedElsewhere = cleared.asObservable();
+    conversation.closedElsewhere = panelClosed.asObservable();
     orders.templates.mockReturnValue(of([]));
     orders.get.mockReturnValue(of(orderOf()));
     llm.get.mockReturnValue(of({ configured: true, modelName: 'deepseek-chat', local: false }));
@@ -103,6 +112,7 @@ describe('BarComponent', () => {
         { provide: SessionService, useValue: session },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
+        { provide: ConversationChannelService, useValue: conversation },
         { provide: WritingModelService, useValue: llm },
         { provide: ShellSignalService, useValue: shell },
         { provide: SpeechSettingsOpenerService, useValue: speechSettings },
@@ -133,7 +143,7 @@ describe('BarComponent', () => {
     expect(fixture.componentInstance.files().map((file) => file.name)).toEqual(['alt.pdf']);
   });
 
-  it('posts the first text as a new order and tells the shell to show the answer window', async () => {
+  it('posts the first text as a new order and tells the shell to show the chat panel', async () => {
     posting.post.mockReturnValue(of(questionTurn));
     await create();
 
@@ -272,7 +282,7 @@ describe('BarComponent', () => {
     expect(query('#bar-settings')).toBeNull();
   });
 
-  it('asks the shell to open the settings from the gear and marks the answer window as shown', async () => {
+  it('asks the shell to open the settings from the gear without touching the state of the chat panel', async () => {
     await create();
 
     expect(query('#bar-settings')?.getAttribute('title')).toBe('Settings');
@@ -280,7 +290,7 @@ describe('BarComponent', () => {
     fixture.detectChanges();
 
     expect(shell.openSettings).toHaveBeenCalledTimes(1);
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
   });
 
   it('opens the settings like the gear from the hint that the local speech service does not answer, inside the shell', async () => {
@@ -292,7 +302,6 @@ describe('BarComponent', () => {
 
     expect(shell.openSettings).toHaveBeenCalledTimes(1);
     expect(speechSettings.open).not.toHaveBeenCalled();
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
   });
 
   it('opens the speech section of the settings from that hint in a plain browser, where the gear signal would end on the start page', async () => {
@@ -306,7 +315,7 @@ describe('BarComponent', () => {
     expect(shell.openSettings).not.toHaveBeenCalled();
   });
 
-  it('toggles the answer window through the shell and flips its tooltip', async () => {
+  it('toggles the chat panel through the shell and flips its tooltip', async () => {
     await create();
 
     expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
@@ -320,16 +329,51 @@ describe('BarComponent', () => {
     expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
   });
 
-  it('folds back on Escape and on the close command', async () => {
+  it('folds back on the close command and leaves Escape to the shell, which hides a visible chat panel first', async () => {
     await create();
+    query('#bar-answer')?.click();
+    fixture.detectChanges();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    query('#bar-close')?.click();
+    fixture.detectChanges();
+    expect(shell.escape).toHaveBeenCalledTimes(1);
+    expect(shell.close).not.toHaveBeenCalled();
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
 
-    expect(shell.close).toHaveBeenCalledTimes(2);
+    query('#bar-close')?.click();
+    expect(shell.close).toHaveBeenCalledTimes(1);
   });
 
-  it('drops a recording on Escape and folds only on the next Escape', async () => {
+  it('shows its speech-bubbles command as show again when the chat panel reports that it was closed', async () => {
+    await create();
+    query('#bar-answer')?.click();
+    fixture.detectChanges();
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
+
+    panelClosed.next();
+    fixture.detectChanges();
+
+    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
+  });
+
+  it('starts a new order after the owner started a new conversation in the chat panel', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+    fixture.componentInstance.submit({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
+    await settle();
+    expect(fixture.componentInstance.revising()).toBe(true);
+
+    cleared.next();
+    await settle();
+    fixture.componentInstance.submit({ text: 'Ein Brief an Frau Muster', verbatim: false, templateKey: null, files: [] });
+    await settle();
+
+    expect(fixture.componentInstance.orderId()).toBe('o1');
+    expect(posting.post).toHaveBeenCalledTimes(2);
+    expect(posting.revise).not.toHaveBeenCalled();
+  });
+
+  it('drops a recording on Escape and hands only the next Escape to the shell', async () => {
     localStorage.setItem('pennino.talk-mode', 'on');
     await create();
     query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
@@ -338,9 +382,9 @@ describe('BarComponent', () => {
     expect(query('#order-input-meter')).not.toBeNull();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(shell.close).not.toHaveBeenCalled();
+    expect(shell.escape).not.toHaveBeenCalled();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(shell.close).toHaveBeenCalledTimes(1);
+    expect(shell.escape).toHaveBeenCalledTimes(1);
   });
 
   it('asks to sign in without a session and opens the sign-in page through the shell', async () => {

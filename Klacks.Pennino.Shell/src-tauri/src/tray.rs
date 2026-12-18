@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Tray icon with the menu "Fenster öffnen", "Einstellungen", "Beenden". "Beenden" quits Pennino as a whole (`quit`), like the
+//! Tray icon with the menu "Alle Aufträge" (the text window with all orders; the bar no longer opens it), "Einstellungen",
+//! "Beenden". "Beenden" quits Pennino as a whole (`quit`), like the
 //! × badge of the circle.
 
 use crate::quit;
@@ -14,7 +15,7 @@ const TRAY_TOOLTIP: &str = "Pennino";
 const MENU_OPEN: &str = "open";
 const MENU_SETTINGS: &str = "settings";
 const MENU_QUIT: &str = "quit";
-const LABEL_OPEN: &str = "Fenster öffnen";
+const LABEL_OPEN: &str = "Alle Aufträge";
 const LABEL_SETTINGS: &str = "Einstellungen";
 const LABEL_QUIT: &str = "Beenden";
 

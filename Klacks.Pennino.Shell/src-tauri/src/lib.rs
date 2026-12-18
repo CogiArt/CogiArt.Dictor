@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Pennino desktop shell: a floating circle (local page, four commands), a text window (the answer window) and an input
-//! bar, both loading the server URL without any Tauri commands (the bar's grip asks the shell by a reserved navigation).
-//! Both remote windows grant the microphone and nothing else (`permission`), carry the shell marker and understand the
+//! Pennino desktop shell: a floating circle (local page, four commands), an input bar, the chat panel docked to the bar and a
+//! text window (all orders, settings, sign-in), all three loading the server URL without any Tauri commands (the pages ask the
+//! shell by reserved navigations). The bar and the text window grant the microphone and nothing else (`permission`), carry the shell marker and understand the
 //! shell signals for the microphone (`shell_signal`, `mic_permission`). Start argument `--open` shows the text window right away.
 
 mod bar_signal;
@@ -10,6 +10,8 @@ mod bar_window;
 mod circle;
 mod mic_permission;
 mod native_drag;
+mod panel_signal;
+mod panel_window;
 mod permission;
 mod placement;
 mod quit;
@@ -44,6 +46,7 @@ pub fn run() {
             }
             tray::create(app.handle())?;
             bar_window::prepare(app.handle());
+            panel_window::prepare(app.handle());
             if std::env::args().any(|argument| argument == OPEN_ARGUMENT) {
                 text_window::open(app.handle(), None)?;
             }

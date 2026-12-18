@@ -13,12 +13,18 @@
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. An order without a draft yet (Pennino asked a question)
  * shows no card.
+ * In the chat panel the card is compact: format symbol, title, type and state, and the commands open (the full page in the normal window),
+ * release and download, plus the placeholder inputs and the in-page questions before release and download; revise and discard stay on the
+ * full page, a revision is typed into the bar.
  * @param id - The order (route parameter on the page)
  * @param embedded - Shown inside the answer window: smaller title, revisions are typed into the window's input
+ * @param compact - Shown inside the chat panel (see above)
  * @param revision - Changed by the window after each turn, so the card loads the order again
  * @param reviseRequested - Embedded only: the owner wants to revise; carries the current body, the window focuses its input
  * @param changed - The draft was released or discarded
+ * @param openRequested - Compact only: the owner wants the full draft page; carries the order id
  */
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -61,6 +67,7 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
   selector: 'app-draft-card',
   imports: [
     TranslateModule,
+    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     FaIconComponent,
@@ -86,9 +93,11 @@ export class DraftCardComponent {
 
   readonly id = input.required<string>();
   readonly embedded = input(false);
+  readonly compact = input(false);
   readonly revision = input(0);
   readonly reviseRequested = output<string>();
   readonly changed = output<void>();
+  readonly openRequested = output<string>();
   readonly formatKeys = FORMAT_LABEL_KEYS;
   readonly formatIcons = FORMAT_ICONS;
   readonly previewNoteKeys = PREVIEW_NOTE_KEYS;

@@ -1,0 +1,102 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: var(--spaceSm);
+  overflow: hidden;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: calc(2 * var(--radiusXl));
+  background-color: var(--backgroundColorCard);
+  box-shadow: var(--shadowRaised);
+  overflow: hidden;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
+  padding: var(--spaceSm) var(--spaceMd) var(--spaceXs) var(--spaceLg);
+}
+
+.panel-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fontSizeCardHeader);
+  font-weight: 600;
+}
+
+.panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spaceSm);
+  min-height: 0;
+  padding: var(--spaceXs) var(--spaceLg) var(--spaceMd);
+  overflow-y: auto;
+}
+
+.line {
+  display: flex;
+}
+
+.line-owner {
+  justify-content: flex-end;
+}
+
+.line-bubble {
+  max-width: 85%;
+  padding: var(--spaceSm) var(--spaceMd);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusLg);
+  background-color: var(--backgroundColorWorkplace);
+}
+
+.line-owner .line-bubble {
+  border-color: var(--assistantOwnBubbleBackground);
+  background-color: var(--assistantOwnBubbleBackground);
+  color: var(--assistantOwnBubbleText);
+}
+
+.line-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.line-via-tool {
+  display: block;
+  margin-top: var(--spaceXs);
+}
+
+.line-attachments {
+  margin: var(--spaceXs) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fontSizeSmall);
+}
+
+.line-attachment-cut {
+  font-style: italic;
+}
+
+.line-card {
+  display: block;
+  max-width: 85%;
+}
+
+.panel-empty {
+  margin: auto 0 0;
+  color: var(--colorLabel);
+}
+
+.panel-error {
+  margin: 0;
+  color: var(--colorInvalid);
+}

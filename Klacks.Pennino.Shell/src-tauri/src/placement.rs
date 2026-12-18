@@ -2,6 +2,7 @@
 
 //! Pure placement math in physical pixels of the virtual desktop (monitors left of or above the primary have negative
 //! coordinates): keep a window inside a work area, put the text window beside the circle or above (else below) the input bar,
+//! dock the chat panel to the bar (above it in the lower half of the screen, below it in the upper half),
 //! centre the bar on the circle, restore a saved position and pick a default circle position. `anchor` is the circle or the
 //! bar, `area` the work area (screen without the taskbar) of the monitor that holds the anchor, never just the primary one.
 //! Monitors can have different scale factors, so a window's physical size is computed for the monitor it goes to.
@@ -149,6 +150,18 @@ pub fn above_or_below(anchor: Rect, width: i32, height: i32, min_height: i32, ar
     Placement { x, y, height }
 }
 
+/// The chat panel docked to the anchor (the bar), with the bar's left edge and width: above the bar when the bar's centre lies
+/// in the lower half of the area (or exactly in the middle), else below it. As tall as asked when that fits on that side, else
+/// shortened to the room there (never below `min_height`); kept inside the area.
+pub fn docked(anchor: Rect, height: i32, min_height: i32, area: Rect, gap: i32) -> Placement {
+    let above = anchor.centre_y() >= area.centre_y();
+    let room = if above { anchor.y - gap - area.y } else { area.bottom() - (anchor.bottom() + gap) };
+    let height = height.min(room).max(min_height);
+    let y = if above { anchor.y - gap - height } else { anchor.bottom() + gap };
+    let (x, y) = clamp_into(anchor.x, y, anchor.width, height, area);
+    Placement { x, y, height }
+}
+
 /// Default circle position: bottom right of the work area with a margin.
 pub fn default_corner(size: i32, area: Rect, margin: i32) -> (i32, i32) {
     clamp_into(area.right() - size - margin, area.y + area.height - size - margin, size, size, area)
@@ -266,6 +279,53 @@ mod tests {
     #[test]
     fn default_corner_on_the_scaled_primary_excludes_the_taskbar() {
         assert_eq!(default_corner(physical(64.0, 2.0), PRIMARY.area, physical(24.0, 2.0)), (2704, 1648));
+    }
+
+    #[test]
+    fn panel_docks_above_a_bar_in_the_lower_half_and_below_a_bar_in_the_upper_half() {
+        let low = Rect { x: 1280, y: 948, width: 640, height: 72 };
+        assert_eq!(docked(low, 480, 200, AREA, GAP), Placement { x: 1280, y: 460, height: 480 });
+        let high = Rect { x: 600, y: 10, width: 640, height: 72 };
+        assert_eq!(docked(high, 480, 200, AREA, GAP), Placement { x: 600, y: 90, height: 480 });
+    }
+
+    #[test]
+    fn panel_docks_above_when_the_bar_sits_exactly_in_the_middle() {
+        let middle = Rect { x: 600, y: 484, width: 640, height: 72 };
+        assert_eq!(docked(middle, 480, 200, AREA, GAP), Placement { x: 600, y: 0, height: 476 });
+    }
+
+    #[test]
+    fn panel_is_shortened_to_the_room_on_its_side_but_not_below_the_minimum() {
+        let just_low = Rect { x: 600, y: 500, width: 640, height: 72 };
+        assert_eq!(docked(just_low, 800, 200, AREA, GAP), Placement { x: 600, y: 0, height: 492 });
+        let just_high = Rect { x: 600, y: 400, width: 640, height: 72 };
+        assert_eq!(docked(just_high, 800, 200, AREA, GAP), Placement { x: 600, y: 480, height: 560 });
+        let flat = Rect { x: 0, y: 0, width: 1920, height: 300 };
+        let bar = Rect { x: 600, y: 200, width: 640, height: 72 };
+        assert_eq!(docked(bar, 480, 240, flat, GAP), Placement { x: 600, y: 0, height: 240 });
+    }
+
+    #[test]
+    fn panel_keeps_the_bar_width_and_stays_inside_the_area() {
+        let over_the_edge = Rect { x: 1400, y: 948, width: 640, height: 72 };
+        assert_eq!(docked(over_the_edge, 480, 200, AREA, 0), Placement { x: 1280, y: 468, height: 480 });
+    }
+
+    #[test]
+    fn panel_stays_on_the_monitor_of_the_bar_with_negative_coordinates() {
+        let low = Rect { x: -700, y: 1300, width: 640, height: 72 };
+        assert_eq!(docked(low, 480, 200, LEFT.area, GAP), Placement { x: -700, y: 812, height: 480 });
+        let top_left = Rect { x: -2560, y: 10, width: 640, height: 72 };
+        assert_eq!(docked(top_left, 480, 200, LEFT.area, GAP), Placement { x: -2560, y: 90, height: 480 });
+    }
+
+    #[test]
+    fn panel_on_the_scaled_primary_uses_physical_sizes() {
+        let scale = PRIMARY.scale;
+        let bar = Rect { x: 1600, y: 1680, width: physical(640.0, scale), height: physical(72.0, scale) };
+        let placement = docked(bar, physical(480.0, scale), physical(200.0, scale), PRIMARY.area, physical(8.0, scale));
+        assert_eq!(placement, Placement { x: 1600, y: 704, height: 960 });
     }
 
     #[test]

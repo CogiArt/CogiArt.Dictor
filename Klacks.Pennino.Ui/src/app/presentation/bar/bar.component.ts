@@ -5,17 +5,20 @@
  * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the right-pointing chevron that folds the bar back into
  * the circle, the shared order input in its one-line layout (text, microphone for dictation into the field, paperclip with the number of attached
  * files, which can also be dropped anywhere onto the bar, send), the gear that opens
- * the settings in the answer window above the bar, and the speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
+ * the settings in the text window above the bar, and the speech-bubbles command that shows or hides the chat panel /panel docked to the bar (the
+ * conversation; the input stays here); a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). When the latest draft holds values typed in for placeholders, the server asks for consent before a
- * revision of a model order: the bar asks once in its row and sends the same text again with the consent. After each turn the bar tells the shell, which shows the answer window above the bar.
- * Escape and the chevron fold bar and answer window back into the circle; Escape during a recording only drops the recording. The bar does not know whether the answer window is visible
- * (it has its own close button); answerShown is what the bar last asked for or caused, so its tooltip can be one step behind. Without a session the bar shows a short sign-in
- * hint whose command opens the answer window on the sign-in page; the session is checked again when the bar gets the focus.
+ * revision of a model order: the bar asks once in its row and sends the same text again with the consent. After each turn the bar tells the shell, which shows the chat panel.
+ * The chevron folds bar, chat panel and text window back into the circle; Escape hides a visible chat panel, else folds like the chevron (the
+ * shell decides); Escape during a recording only drops the recording. answerShown is what the bar last asked for or caused, and it turns off when the
+ * panel reports that it was closed (its cross or Escape there). When the owner starts a new conversation in the panel (the bin), the bar forgets its
+ * current order, so the next text starts a new order. Without a session the bar shows a short sign-in
+ * hint whose command opens the text window on the sign-in page; the session is checked again when the bar gets the focus.
  * The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is transparent so that only the
  * rounded bar shows. When the shell loaded the page it reports ready at once (the shell shows the bar only then). The hint of
  * Klacks.Common that the local speech service does not answer (KC_SPEECH_SETTINGS_OPENER, provided here) opens the settings like
- * the gear inside a shell window (marking the answer window as shown) and the speech section of /settings in a plain browser.
+ * the gear inside a shell window and the speech section of /settings in a plain browser.
  */
 import { DOCUMENT } from '@angular/common';
 import {
@@ -38,6 +41,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
+import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
@@ -80,6 +84,7 @@ export class BarComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
+  private readonly conversation = inject(ConversationChannelService);
   private readonly writingModel = inject(WritingModelService);
   private readonly shell = inject(ShellSignalService);
   private readonly speechSettings = inject(SpeechSettingsOpenerService);
@@ -132,6 +137,8 @@ export class BarComponent implements OnInit {
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
       if (!this.busy()) this.follow(orderId);
     });
+    this.conversation.clearedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.forgetOrder());
+    this.conversation.closedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.answerShown.set(false));
   }
 
   submit(order: OrderInput, confirmInsertedValues = false): void {
@@ -190,7 +197,6 @@ export class BarComponent implements OnInit {
   }
 
   openSettings(): void {
-    this.answerShown.set(true);
     this.shell.openSettings();
   }
 
@@ -200,7 +206,6 @@ export class BarComponent implements OnInit {
   }
 
   signIn(): void {
-    this.answerShown.set(true);
     this.shell.login();
   }
 
@@ -220,7 +225,8 @@ export class BarComponent implements OnInit {
     if (event.key !== ESCAPE_KEY) return;
     event.preventDefault();
     if (this.input()?.cancelSpeech()) return;
-    this.close();
+    this.answerShown.set(false);
+    this.shell.escape();
   }
 
   onFocus(): void {
@@ -251,6 +257,15 @@ export class BarComponent implements OnInit {
       },
     });
     this.writingModel.get().subscribe((model) => this.modelConfigured.set(model.configured));
+  }
+
+  private forgetOrder(): void {
+    this.orderId.set(null);
+    this.orderState.set(null);
+    this.orderVerbatim.set(false);
+    this.awaitingConsent.set(null);
+    this.errorKey.set(null);
+    this.errorName.set(null);
   }
 
   private follow(orderId: string): void {

@@ -6,9 +6,11 @@
 //! the place the owner last dragged it to (else centred on the circle). If the server does not answer, or the page does not
 //! report ready in time, the bar stays hidden (or folds) and the circle shows "server unreachable"; so the owner never
 //! faces a browser error page without a way out. The page talks back only by navigating to reserved paths (`bar_signal`),
-//! which this window cancels and turns into actions: start a drag of the bar (grip), show the answer window above the bar (after an order, or toggled by the
-//! speech-bubbles command), open the sign-in page or (gear command) the settings page there, or fold bar and answer window back into the circle. Folding
-//! reloads the bar page while it is hidden, so the next open starts a fresh order. The actions run on the async runtime,
+//! which this window cancels and turns into actions: start a drag of the bar (grip), show the chat panel docked to the bar
+//! (`panel_window`; after every turn, or toggled by the speech-bubbles command), hide it again (Escape), open the sign-in page
+//! or (gear command) the settings page in the text window above the bar, or fold bar, chat panel and text window back into the
+//! circle. Folding reloads the bar page and the chat panel while they are hidden, so the next open starts a fresh order with an
+//! empty conversation. The actions run on the async runtime,
 //! never inside the navigation callback (creating the answer window on the main thread there blocks the event loop), except
 //! the drag, which must start on the main thread at once while the mouse button is still held.
 //! Like the answer window it grants the microphone (dictation) and nothing else, defines the shell marker before any page
@@ -20,6 +22,7 @@
 use crate::bar_signal::{classify, BarNavigation, BarSignal, BAR_PATH, BAR_SHELL_PARAMETER, BAR_SHELL_VALUE};
 use crate::mic_permission;
 use crate::native_drag;
+use crate::panel_window;
 use crate::permission;
 use crate::shell_signal::{self, SHELL_MARKER_SCRIPT};
 use crate::circle::{self, CircleState, CIRCLE_LABEL};
@@ -100,6 +103,7 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
 /// Hides bar and answer window, shows the circle again and reloads the hidden bar page for the next order.
 pub fn fold(app: &AppHandle) -> tauri::Result<()> {
     text_window::hide(app)?;
+    panel_window::reset(app)?;
     if let Some(bar) = app.get_webview_window(BAR_LABEL) {
         bar.hide()?;
         reload(app, &bar)?;
@@ -116,6 +120,7 @@ fn open_when_ready(app: &AppHandle) -> tauri::Result<()> {
         Some(bar) => {
             if !app.state::<BarState>().ready.load(Ordering::SeqCst) {
                 reload(app, &bar)?;
+                panel_window::reset(app)?;
             }
             bar
         }
@@ -160,6 +165,7 @@ fn show(app: &AppHandle, bar: &WebviewWindow) -> tauri::Result<()> {
         text_window::show_target_above(app, bar, None, false)?;
         bar.set_focus()?;
     }
+    panel_window::follow_bar(app, bar)?;
     Ok(())
 }
 
@@ -203,6 +209,18 @@ fn fold_unreachable(app: &AppHandle) {
     circle::set_state(app, CircleState::Unreachable);
 }
 
+/// Escape in the bar: hides a visible chat panel (the focus stays in the bar), else folds everything.
+fn escape(app: &AppHandle) -> tauri::Result<()> {
+    if !panel_window::is_visible(app) {
+        return fold(app);
+    }
+    panel_window::hide(app)?;
+    match app.get_webview_window(BAR_LABEL) {
+        Some(bar) => bar.set_focus(),
+        None => Ok(()),
+    }
+}
+
 async fn reachable(app: &AppHandle) -> bool {
     let server = server(app);
     tauri::async_runtime::spawn_blocking(move || server_reachable(&server, PROBE_TIMEOUT)).await.unwrap_or(false)
@@ -216,6 +234,7 @@ fn reload(app: &AppHandle, bar: &WebviewWindow) -> tauri::Result<()> {
 async fn act(app: &AppHandle, signal: BarSignal) -> tauri::Result<()> {
     match signal {
         BarSignal::Close => return fold(app),
+        BarSignal::Escape => return escape(app),
         BarSignal::Ready => return on_ready(app),
         _ => {}
     }
@@ -229,17 +248,11 @@ async fn act(app: &AppHandle, signal: BarSignal) -> tauri::Result<()> {
         return Ok(());
     }
     match signal {
-        BarSignal::Sent(order_id) => {
-            text_window::show_order_above(app, &bar, &order_id)?;
-            bar.set_focus()
-        }
+        BarSignal::Sent(order_id) => panel_window::show_docked(app, &bar, Some(&order_id)),
         BarSignal::Login => text_window::show_target_above(app, &bar, Some(login_url(&server(app))), true),
-        BarSignal::ToggleAnswer => {
-            text_window::toggle_above(app, &bar)?;
-            bar.set_focus()
-        }
+        BarSignal::ToggleAnswer => panel_window::toggle(app, &bar),
         BarSignal::Settings => text_window::show_target_above(app, &bar, Some(settings_url(&server(app))), true),
-        BarSignal::Close | BarSignal::Ready | BarSignal::Drag => Ok(()),
+        BarSignal::Close | BarSignal::Escape | BarSignal::Ready | BarSignal::Drag => Ok(()),
     }
 }
 
@@ -272,6 +285,9 @@ fn on_moved(app: &AppHandle, position: PhysicalPosition<i32>) {
         if let Err(error) = text_window::follow_bar(&handle, &bar) {
             eprintln!("the answer window could not follow the bar: {error}");
         }
+        if let Err(error) = panel_window::follow_bar(&handle, &bar) {
+            eprintln!("the chat panel could not follow the bar: {error}");
+        }
     });
 }
 
@@ -282,6 +298,9 @@ fn on_scale_changed(app: &AppHandle, scale: f64) {
         let Some(bar) = handle.get_webview_window(BAR_LABEL) else { return };
         if let Ok(position) = bar.outer_position() {
             handle.state::<Arc<SettingsStore>>().correct_bar_scale(position.x, position.y, scale);
+        }
+        if let Err(error) = panel_window::follow_bar(&handle, &bar) {
+            eprintln!("the chat panel could not follow the bar: {error}");
         }
     });
 }

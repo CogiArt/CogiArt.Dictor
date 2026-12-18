@@ -565,4 +565,72 @@ describe('DraftCardComponent', () => {
     query('#draft-placeholders-confirm')?.click();
     expect(drafts.downloadFiling).toHaveBeenCalledWith('f1');
   });
+
+  describe('compact (in the chat panel)', () => {
+    const createCompact = async (): Promise<void> => {
+      orders.get.mockImplementation(() => of(order));
+      drafts.get.mockImplementation(() => of(draft));
+      fixture = TestBed.createComponent(DraftCardComponent);
+      fixture.componentRef.setInput('id', 'o1');
+      fixture.componentRef.setInput('compact', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('shows title, type and state with open and release, but no preview, facts, revise or discard', async () => {
+      await createCompact();
+
+      expect(query('#draft-compact-title')?.textContent).toContain('Kündigung');
+      expect(query('#draft-format')?.textContent).toContain('Word');
+      expect(query('#draft-state')).not.toBeNull();
+      expect(query('#draft-open')).not.toBeNull();
+      expect(query('#draft-release')).not.toBeNull();
+      expect(query('#draft-revise')).toBeNull();
+      expect(query('#draft-discard')).toBeNull();
+      expect(query('#draft-hash')).toBeNull();
+      expect(preview.open).not.toHaveBeenCalled();
+    });
+
+    it('asks for the full page with the order id when open is pressed', async () => {
+      await createCompact();
+      const opened: string[] = [];
+      fixture.componentInstance.openRequested.subscribe((id) => opened.push(id));
+
+      query('#draft-open')?.click();
+
+      expect(opened).toEqual(['o1']);
+    });
+
+    it('offers the download of a filed draft', async () => {
+      draft = draftOf({ state: 'Released', filingId: 'f1' });
+      order = orderOf({ state: 'Released' });
+      await createCompact();
+
+      query('#draft-download')?.click();
+
+      expect(drafts.downloadFiling).toHaveBeenCalledWith('f1');
+      expect(query('#draft-release')).toBeNull();
+    });
+
+    it('offers the inputs for open placeholders and asks once before the release', async () => {
+      draft = draftOf({ placeholders: ['NAME-0001'] });
+      await createCompact();
+
+      expect(query('#placeholder-fill')).not.toBeNull();
+      query('#draft-release')?.click();
+      fixture.detectChanges();
+
+      expect(drafts.releaseAndDownload).not.toHaveBeenCalled();
+      expect(query('#draft-placeholders-question')).not.toBeNull();
+    });
+
+    it('shows nothing while the order has no draft yet', async () => {
+      order = orderOf({ drafts: [] });
+      await createCompact();
+
+      expect(query('#draft-compact')).toBeNull();
+      expect(query('#draft-none')).toBeNull();
+    });
+  });
 });

@@ -41,6 +41,34 @@ describe('ShellSignalService', () => {
     ]);
   });
 
+  it('sends Escape of the bar as its own signal, so the shell can hide the chat panel first', () => {
+    service().escape();
+
+    expect(assign).toHaveBeenCalledWith('/bar/__escape');
+  });
+
+  it('signals the chat panel paths only inside a shell window', () => {
+    marked = true;
+    const signals = service();
+
+    signals.closePanel();
+    signals.openOrderInWindow('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual([
+      '/panel/__close',
+      '/panel/__open?orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff7788',
+    ]);
+  });
+
+  it('never leaves the chat panel page in a plain browser', () => {
+    const signals = service();
+
+    signals.closePanel();
+    signals.openOrderInWindow('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('reports ready and asks for a drag only when the shell loaded the page', () => {
     search = '?shell=1';
     const signals = service();

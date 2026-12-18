@@ -13,6 +13,7 @@
  * - add: a plus; creates a new entry (a key for an external AI tool)
  * - copy: two sheets; copies a text to the clipboard
  * - revoke: a ban sign; revokes a key for an external AI tool (after an in-page confirm)
+ * - open: a square with an arrow out of it; opens the full draft page of an order in the normal window (from the chat panel)
  */
 import {
   faBan,
@@ -26,6 +27,7 @@ import {
   faPlug,
   faPlus,
   faTrash,
+  faUpRightFromSquare,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -42,4 +44,5 @@ export const COMMAND_ICONS = {
   add: faPlus,
   copy: faCopy,
   revoke: faBan,
+  open: faUpRightFromSquare,
 } as const;
