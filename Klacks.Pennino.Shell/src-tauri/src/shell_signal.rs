@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Reserved navigations every shell window with a remote page (the bar and the answer window) understands, besides the bar's
+//! Reserved navigations every shell window with a remote page (the bar and the text window) understands, besides the bar's
 //! own signals (`bar_signal`). The page has no Tauri IPC; it navigates to a reserved same-origin path, the window cancels the
 //! navigation and the shell acts. The paths are mirrored in the UI constants
 //! `Klacks.Pennino.Ui/src/app/domain/constants/shell-signal.constants.ts` and must stay equal.

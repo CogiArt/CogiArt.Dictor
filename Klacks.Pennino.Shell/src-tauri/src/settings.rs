@@ -1,7 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Shell settings in one JSON file in the app config dir: the server URL, the last circle position and the last place the
-//! owner dragged the input bar to (kept apart, so folding the bar never moves the circle).
+//! Shell settings in one JSON file in the app config dir: the server URL, the last circle position, the last place the
+//! owner dragged the input bar to (kept apart, so folding the bar never moves the circle) and the last place and size of the
+//! text window (a normal window of its own, independent of circle and bar).
 //! An invalid stored server URL is never used; the default applies and the file text is kept for the owner to fix.
 
 use crate::server_url::{default_server_url, parse_server_url, DEFAULT_SERVER_URL};
@@ -29,6 +30,17 @@ pub struct SavedPosition {
     pub scale: Option<f64>,
 }
 
+/// The text window's outer top-left corner in physical pixels of the virtual desktop, its inner size in logical pixels and
+/// the scale factor of the monitor it was on.
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
+pub struct SavedBounds {
+    pub x: i32,
+    pub y: i32,
+    pub width: f64,
+    pub height: f64,
+    pub scale: f64,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ShellSettings {
@@ -36,11 +48,13 @@ pub struct ShellSettings {
     pub circle_position: Option<SavedPosition>,
     #[serde(default)]
     pub bar_position: Option<SavedPosition>,
+    #[serde(default)]
+    pub text_window_bounds: Option<SavedBounds>,
 }
 
 impl Default for ShellSettings {
     fn default() -> Self {
-        Self { server_url: DEFAULT_SERVER_URL.to_string(), circle_position: None, bar_position: None }
+        Self { server_url: DEFAULT_SERVER_URL.to_string(), circle_position: None, bar_position: None, text_window_bounds: None }
     }
 }
 
@@ -87,6 +101,10 @@ impl SettingsStore {
         self.lock().bar_position
     }
 
+    pub fn text_window_bounds(&self) -> Option<SavedBounds> {
+        self.lock().text_window_bounds
+    }
+
     /// Remembers the circle position and writes the file once the position stays unchanged for a moment.
     pub fn remember_circle_position(self: &Arc<Self>, position: SavedPosition) {
         let changed = {
@@ -106,6 +124,19 @@ impl SettingsStore {
             let mut settings = self.lock();
             let changed = settings.bar_position != Some(position);
             settings.bar_position = Some(position);
+            changed
+        };
+        if changed {
+            self.save_later();
+        }
+    }
+
+    /// Remembers the text window's place and size (the owner moved or resized it), written like the circle position.
+    pub fn remember_text_window_bounds(self: &Arc<Self>, bounds: SavedBounds) {
+        let changed = {
+            let mut settings = self.lock();
+            let changed = settings.text_window_bounds != Some(bounds);
+            settings.text_window_bounds = Some(bounds);
             changed
         };
         if changed {
@@ -208,6 +239,7 @@ mod tests {
         assert_eq!(store.circle_position(), Some(SavedPosition { x: 10, y: 20, scale: None }));
         assert_eq!(store.lock().server_url, "http://192.168.1.5:5090");
         assert_eq!(store.bar_position(), None);
+        assert_eq!(store.text_window_bounds(), None);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -221,6 +253,18 @@ mod tests {
         let reloaded = SettingsStore::load(dir.clone());
         assert_eq!(reloaded.circle_position(), Some(SavedPosition { x: 1, y: 2, scale: Some(2.0) }));
         assert_eq!(reloaded.bar_position(), Some(SavedPosition { x: -300, y: 400, scale: Some(1.0) }));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn text_window_bounds_are_written_and_read_back() {
+        let dir = temp_dir("text");
+        let store = Arc::new(SettingsStore::load(dir.clone()));
+        let bounds = SavedBounds { x: -1490, y: 400, width: 520.5, height: 700.0, scale: 1.25 };
+        store.remember_text_window_bounds(bounds);
+        thread::sleep(SAVE_DELAY * 3);
+        let reloaded = SettingsStore::load(dir.clone());
+        assert_eq!(reloaded.text_window_bounds(), Some(bounds));
         let _ = fs::remove_dir_all(&dir);
     }
 

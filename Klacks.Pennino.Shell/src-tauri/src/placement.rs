@@ -1,10 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 //! Pure placement math in physical pixels of the virtual desktop (monitors left of or above the primary have negative
-//! coordinates): keep a window inside a work area, put the text window beside the circle or above (else below) the input bar,
-//! dock the chat panel to the bar (above it in the lower half of the screen, below it in the upper half),
-//! centre the bar on the circle, restore a saved position and pick a default circle position. `anchor` is the circle or the
-//! bar, `area` the work area (screen without the taskbar) of the monitor that holds the anchor, never just the primary one.
+//! coordinates): keep a window inside a work area, dock the chat panel to the bar (above it in the lower half of the screen,
+//! below it in the upper half), centre the bar on the circle, restore a saved position, restore or centre the text window
+//! (a normal window with its own place and size) and pick a default circle position. `anchor` is the circle or the bar,
+//! `area` the work area (screen without the taskbar) of the monitor that holds the anchor, never just the primary one.
 //! Monitors can have different scale factors, so a window's physical size is computed for the monitor it goes to.
 
 const HALF_DIVISOR: i32 = 2;
@@ -35,7 +35,7 @@ impl Rect {
     }
 }
 
-/// Where and how tall the answer window opens next to the bar.
+/// Where and how tall the chat panel opens next to the bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
     pub x: i32,
@@ -68,14 +68,6 @@ pub fn physical(logical: f64, scale: f64) -> i32 {
     (logical * scale).round() as i32
 }
 
-/// A physical length measured on a monitor with one scale, as it will be on a monitor with another scale.
-pub fn rescale(length: i32, from_scale: f64, to_scale: f64) -> i32 {
-    if from_scale <= 0.0 {
-        return length;
-    }
-    (f64::from(length) / from_scale * to_scale).round() as i32
-}
-
 /// A saved physical top-left position of a window whose size is given in logical pixels, restored into the work area of the
 /// monitor the window overlaps most (Windows picks a window's monitor the same way), then clamped there with the size it
 /// gets at that monitor's scale. `saved_scale` is the scale of the monitor the position was saved on; it fixes the window's
@@ -89,6 +81,65 @@ pub fn restore_saved(
     logical_height: f64,
     areas: &[ScaledArea],
 ) -> Option<(i32, i32)> {
+    best_area(x, y, saved_scale, logical_width, logical_height, areas).map(|scaled| {
+        let width = physical(logical_width, scaled.scale);
+        let height = physical(logical_height, scaled.scale);
+        clamp_into(x, y, width, height, scaled.area)
+    })
+}
+
+/// A window rectangle in physical pixels and the scale of the monitor it lies on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fitted {
+    pub rect: Rect,
+    pub scale: f64,
+}
+
+/// A saved window (physical top-left, outer size in logical pixels, scale of the monitor it was saved on) restored onto the
+/// monitor it overlaps most: its size taken at that monitor's scale and shrunk to the work area when larger, then moved fully
+/// inside. None when it overlaps no connected monitor any more (the caller centres it instead).
+pub fn restore_bounds(
+    x: i32,
+    y: i32,
+    saved_scale: f64,
+    logical_width: f64,
+    logical_height: f64,
+    areas: &[ScaledArea],
+) -> Option<Fitted> {
+    best_area(x, y, Some(saved_scale), logical_width, logical_height, areas)
+        .map(|scaled| fit_at(x, y, logical_width, logical_height, *scaled))
+}
+
+/// A window of the given logical outer size centred in a work area, shrunk to it when larger.
+pub fn centred_in(logical_width: f64, logical_height: f64, scaled: ScaledArea) -> Fitted {
+    let (width, height) = shrunk(logical_width, logical_height, scaled);
+    let area = scaled.area;
+    fit_at(area.centre_x() - width / HALF_DIVISOR, area.centre_y() - height / HALF_DIVISOR, logical_width, logical_height, scaled)
+}
+
+fn fit_at(x: i32, y: i32, logical_width: f64, logical_height: f64, scaled: ScaledArea) -> Fitted {
+    let (width, height) = shrunk(logical_width, logical_height, scaled);
+    let (x, y) = clamp_into(x, y, width, height, scaled.area);
+    Fitted { rect: Rect { x, y, width, height }, scale: scaled.scale }
+}
+
+fn shrunk(logical_width: f64, logical_height: f64, scaled: ScaledArea) -> (i32, i32) {
+    (
+        physical(logical_width, scaled.scale).min(scaled.area.width),
+        physical(logical_height, scaled.scale).min(scaled.area.height),
+    )
+}
+
+/// The connected monitor a window at this place overlaps most (Windows picks a window's monitor the same way); its physical
+/// size is taken at `saved_scale`, else at each monitor's own scale.
+fn best_area(
+    x: i32,
+    y: i32,
+    saved_scale: Option<f64>,
+    logical_width: f64,
+    logical_height: f64,
+    areas: &[ScaledArea],
+) -> Option<&ScaledArea> {
     areas
         .iter()
         .map(|scaled| {
@@ -98,11 +149,7 @@ pub fn restore_saved(
         })
         .filter(|(shared, _)| *shared > 0)
         .max_by_key(|(shared, _)| *shared)
-        .map(|(_, scaled)| {
-            let width = physical(logical_width, scaled.scale);
-            let height = physical(logical_height, scaled.scale);
-            clamp_into(x, y, width, height, scaled.area)
-        })
+        .map(|(_, scaled)| scaled)
 }
 
 fn overlap(a: &Rect, b: &Rect) -> i64 {
@@ -111,43 +158,9 @@ fn overlap(a: &Rect, b: &Rect) -> i64 {
     i64::from(width) * i64::from(height)
 }
 
-/// Position for a window beside the anchor: left of it when there is room, else right, top aligned, kept inside.
-pub fn beside(anchor: Rect, width: i32, height: i32, area: Rect, gap: i32) -> (i32, i32) {
-    let left_x = anchor.x - gap - width;
-    let right_x = anchor.right() + gap;
-    let x = if left_x >= area.x {
-        left_x
-    } else if right_x + width <= area.right() {
-        right_x
-    } else {
-        left_x
-    };
-    clamp_into(x, anchor.y, width, height, area)
-}
-
 /// Position for a window centred on the anchor's centre (the bar at the circle's place), kept inside the area.
 pub fn centred_on(anchor: Rect, width: i32, height: i32, area: Rect) -> (i32, i32) {
     clamp_into(anchor.centre_x() - width / HALF_DIVISOR, anchor.centre_y() - height / HALF_DIVISOR, width, height, area)
-}
-
-/// The answer window above the anchor (the bar) when its full height fits there, else below when it fits there, else on
-/// the side with more room, shortened to that room (never below `min_height`). Horizontally centred on the anchor, kept
-/// inside the area.
-pub fn above_or_below(anchor: Rect, width: i32, height: i32, min_height: i32, area: Rect, gap: i32) -> Placement {
-    let room_above = anchor.y - gap - area.y;
-    let room_below = area.bottom() - (anchor.bottom() + gap);
-    let (above, height) = if room_above >= height {
-        (true, height)
-    } else if room_below >= height {
-        (false, height)
-    } else if room_above >= room_below {
-        (true, room_above.max(min_height))
-    } else {
-        (false, room_below.max(min_height))
-    };
-    let y = if above { anchor.y - gap - height } else { anchor.bottom() + gap };
-    let (x, y) = clamp_into(anchor.centre_x() - width / HALF_DIVISOR, y, width, height, area);
-    Placement { x, y, height }
 }
 
 /// The chat panel docked to the anchor (the bar), with the bar's left edge and width: above the bar when the bar's centre lies
@@ -175,28 +188,9 @@ mod tests {
     const GAP: i32 = 8;
 
     #[test]
-    fn opens_left_of_circle_when_room() {
-        let circle = Rect { x: 1800, y: 900, width: 64, height: 64 };
-        assert_eq!(beside(circle, 420, 640, AREA, GAP), (1372, 400));
-    }
-
-    #[test]
-    fn opens_right_of_circle_at_left_edge() {
-        let circle = Rect { x: 10, y: 100, width: 64, height: 64 };
-        assert_eq!(beside(circle, 420, 640, AREA, GAP), (82, 100));
-    }
-
-    #[test]
     fn too_large_window_starts_at_area_origin() {
         let small = Rect { x: 100, y: 50, width: 300, height: 300 };
         assert_eq!(clamp_into(500, 500, 420, 640, small), (100, 50));
-    }
-
-    #[test]
-    fn second_monitor_with_negative_coordinates() {
-        let area = Rect { x: -1280, y: 0, width: 1280, height: 984 };
-        let circle = Rect { x: -100, y: 10, width: 64, height: 64 };
-        assert_eq!(beside(circle, 420, 640, area, GAP), (-528, 10));
     }
 
     #[test]
@@ -205,26 +199,6 @@ mod tests {
         assert_eq!(centred_on(circle, 640, 72, AREA), (612, 496));
         let corner = Rect { x: 1832, y: 952, width: 64, height: 64 };
         assert_eq!(centred_on(corner, 640, 72, AREA), (1280, 948));
-    }
-
-    #[test]
-    fn answer_window_opens_above_bar_when_room() {
-        let bar = Rect { x: 1280, y: 948, width: 640, height: 72 };
-        assert_eq!(above_or_below(bar, 420, 640, 400, AREA, GAP), Placement { x: 1390, y: 300, height: 640 });
-    }
-
-    #[test]
-    fn answer_window_opens_below_bar_at_top_edge() {
-        let bar = Rect { x: 600, y: 10, width: 640, height: 72 };
-        assert_eq!(above_or_below(bar, 420, 640, 400, AREA, GAP), Placement { x: 710, y: 90, height: 640 });
-    }
-
-    #[test]
-    fn answer_window_is_shortened_when_neither_side_fits() {
-        let bar = Rect { x: 600, y: 500, width: 640, height: 72 };
-        assert_eq!(above_or_below(bar, 420, 640, 400, AREA, GAP), Placement { x: 710, y: 0, height: 492 });
-        let low = Rect { x: 600, y: 300, width: 640, height: 72 };
-        assert_eq!(above_or_below(low, 420, 640, 400, AREA, GAP), Placement { x: 710, y: 380, height: 640 });
     }
 
     /// The owner's layout on 2026-12-17: primary 2880x1920 at 200 % (work area without the taskbar 2880x1824), a 2560x1440
@@ -255,17 +229,40 @@ mod tests {
     fn lengths_follow_the_scale_of_the_target_monitor() {
         assert_eq!(physical(640.0, 2.0), 1280);
         assert_eq!(physical(420.0, 1.25), 525);
-        assert_eq!(rescale(840, 2.0, 1.0), 420);
-        assert_eq!(rescale(420, 1.0, 1.5), 630);
-        assert_eq!(rescale(100, 0.0, 2.0), 100);
     }
 
     #[test]
-    fn bar_on_left_monitor_keeps_answer_window_on_that_monitor() {
-        let bar = Rect { x: -700, y: 1300, width: 640, height: 72 };
-        assert_eq!(above_or_below(bar, 420, 640, 400, LEFT.area, GAP), Placement { x: -590, y: 652, height: 640 });
-        let at_left_edge = Rect { x: -2560, y: 10, width: 640, height: 72 };
-        assert_eq!(above_or_below(at_left_edge, 420, 640, 400, LEFT.area, GAP), Placement { x: -2450, y: 90, height: 640 });
+    fn text_window_is_restored_with_its_size_on_its_monitor() {
+        let restored = restore_bounds(-900, 100, 1.0, 500.0, 700.0, &LAYOUT);
+        assert_eq!(restored, Some(Fitted { rect: Rect { x: -900, y: 100, width: 500, height: 700 }, scale: 1.0 }));
+        let on_primary = restore_bounds(400, 200, 2.0, 500.0, 700.0, &LAYOUT);
+        assert_eq!(on_primary, Some(Fitted { rect: Rect { x: 400, y: 200, width: 1000, height: 1400 }, scale: 2.0 }));
+    }
+
+    #[test]
+    fn text_window_half_off_its_monitor_is_moved_fully_inside() {
+        let restored = restore_bounds(-400, 1000, 1.0, 500.0, 700.0, &LAYOUT);
+        assert_eq!(restored, Some(Fitted { rect: Rect { x: -500, y: 740, width: 500, height: 700 }, scale: 1.0 }));
+    }
+
+    #[test]
+    fn text_window_larger_than_its_monitor_is_shrunk_to_the_work_area() {
+        let restored = restore_bounds(-2000, 50, 1.0, 3000.0, 2000.0, &LAYOUT);
+        assert_eq!(restored, Some(Fitted { rect: Rect { x: -2560, y: 0, width: 2560, height: 1440 }, scale: 1.0 }));
+    }
+
+    #[test]
+    fn text_window_on_an_unplugged_monitor_is_not_restored() {
+        assert_eq!(restore_bounds(5000, 100, 1.0, 500.0, 700.0, &LAYOUT), None);
+        assert_eq!(restore_bounds(-100, 3000, 2.0, 500.0, 700.0, &LAYOUT), None);
+    }
+
+    #[test]
+    fn text_window_opens_centred_on_the_monitor_at_its_scale() {
+        assert_eq!(centred_in(420.0, 640.0, LEFT), Fitted { rect: Rect { x: -1490, y: 400, width: 420, height: 640 }, scale: 1.0 });
+        assert_eq!(centred_in(420.0, 640.0, PRIMARY), Fitted { rect: Rect { x: 1020, y: 272, width: 840, height: 1280 }, scale: 2.0 });
+        let flat = ScaledArea { area: Rect { x: 0, y: 0, width: 1920, height: 500 }, scale: 1.0 };
+        assert_eq!(centred_in(420.0, 640.0, flat), Fitted { rect: Rect { x: 750, y: 0, width: 420, height: 500 }, scale: 1.0 });
     }
 
     #[test]

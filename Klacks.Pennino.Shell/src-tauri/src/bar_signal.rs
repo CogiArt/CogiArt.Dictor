@@ -8,7 +8,7 @@
 //! - `/bar/__sent?orderId=<uuid>`: an order was created or answered; show the chat panel docked to the bar.
 //! - `/bar/__login`: the owner is not signed in; show the text window on the sign-in page.
 //! - `/bar/__toggle-answer`: show or hide the chat panel (the speech-bubbles command).
-//! - `/bar/__settings`: open the settings page in the answer window above the bar (the gear command).
+//! - `/bar/__settings`: open the settings page in the text window (the gear command).
 //! - `/bar/__drag`: the primary button went down on the grip; the shell starts the system move loop of the bar window while
 //!   the button is still held (`native_drag`). The bar page has no Tauri IPC at all, not even for dragging.
 //! - `/bar/__ready`: the bar page has started (sent only when loaded by the shell, marked by `?shell=1`); until then the shell

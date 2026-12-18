@@ -21,6 +21,7 @@ mod settings;
 mod shell_signal;
 mod text_window;
 mod tray;
+mod window_geometry;
 
 use settings::SettingsStore;
 use std::sync::Arc;

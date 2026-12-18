@@ -11,7 +11,8 @@ use crate::native_drag;
 use crate::placement::{default_corner, physical, restore_saved, ScaledArea};
 use crate::quit;
 use crate::settings::{SavedPosition, SettingsStore};
-use crate::text_window::{self, scaled_work_area, work_area};
+use crate::text_window;
+use crate::window_geometry::{scaled_work_area, work_area};
 use std::sync::Arc;
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, Webview, WebviewWindow, WindowEvent};
 

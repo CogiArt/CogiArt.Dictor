@@ -8,12 +8,12 @@
 //! faces a browser error page without a way out. The page talks back only by navigating to reserved paths (`bar_signal`),
 //! which this window cancels and turns into actions: start a drag of the bar (grip), show the chat panel docked to the bar
 //! (`panel_window`; after every turn, or toggled by the speech-bubbles command), hide it again (Escape), open the sign-in page
-//! or (gear command) the settings page in the text window above the bar, or fold bar, chat panel and text window back into the
-//! circle. Folding reloads the bar page and the chat panel while they are hidden, so the next open starts a fresh order with an
-//! empty conversation. The actions run on the async runtime,
-//! never inside the navigation callback (creating the answer window on the main thread there blocks the event loop), except
+//! or (gear command) the settings page in the text window (a normal window of its own, which the bar never moves, resizes or
+//! hides), or fold bar and chat panel back into the circle. Folding reloads the bar page and the chat panel while they are
+//! hidden, so the next open starts a fresh order with an empty conversation. The actions run on the async runtime,
+//! never inside the navigation callback (creating the text window on the main thread there blocks the event loop), except
 //! the drag, which must start on the main thread at once while the mouse button is still held.
-//! Like the answer window it grants the microphone (dictation) and nothing else, defines the shell marker before any page
+//! Like the text window it grants the microphone (dictation) and nothing else, defines the shell marker before any page
 //! script and understands the shell signals (`shell_signal`): reset the microphone permission, open the Windows microphone
 //! settings.
 //! The native drag-and-drop handler is off, so files dropped onto the bar reach the page as HTML drop events (attachments);
@@ -28,9 +28,9 @@ use crate::shell_signal::{self, SHELL_MARKER_SCRIPT};
 use crate::circle::{self, CircleState, CIRCLE_LABEL};
 use crate::placement::{centred_on, physical, restore_saved, ScaledArea};
 use crate::reachability::{server_reachable, PROBE_TIMEOUT};
-use crate::server_url::settings_url;
 use crate::settings::{SavedPosition, SettingsStore};
-use crate::text_window::{self, login_url, scaled_work_area, window_rect, work_area};
+use crate::text_window::{self, login_url};
+use crate::window_geometry::{scaled_work_area, window_rect, work_area};
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -100,9 +100,8 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Hides bar and answer window, shows the circle again and reloads the hidden bar page for the next order.
+/// Hides bar and chat panel, shows the circle again and reloads the hidden bar page for the next order.
 pub fn fold(app: &AppHandle) -> tauri::Result<()> {
-    text_window::hide(app)?;
     panel_window::reset(app)?;
     if let Some(bar) = app.get_webview_window(BAR_LABEL) {
         bar.hide()?;
@@ -145,7 +144,7 @@ fn on_ready(app: &AppHandle) -> tauri::Result<()> {
     }
 }
 
-/// Places and shows the bar with the focus, hides the circle; an open answer window moves above the bar.
+/// Places and shows the bar with the focus, hides the circle; a visible chat panel docks to the bar.
 fn show(app: &AppHandle, bar: &WebviewWindow) -> tauri::Result<()> {
     let state = app.state::<BarState>();
     state.pending_open.store(false, Ordering::SeqCst);
@@ -161,10 +160,6 @@ fn show(app: &AppHandle, bar: &WebviewWindow) -> tauri::Result<()> {
     circle::set_state(app, CircleState::Idle);
     bar.show()?;
     bar.set_focus()?;
-    if text_window::is_visible(app) {
-        text_window::show_target_above(app, bar, None, false)?;
-        bar.set_focus()?;
-    }
     panel_window::follow_bar(app, bar)?;
     Ok(())
 }
@@ -249,9 +244,9 @@ async fn act(app: &AppHandle, signal: BarSignal) -> tauri::Result<()> {
     }
     match signal {
         BarSignal::Sent(order_id) => panel_window::show_docked(app, &bar, Some(&order_id)),
-        BarSignal::Login => text_window::show_target_above(app, &bar, Some(login_url(&server(app))), true),
+        BarSignal::Login => text_window::open(app, Some(login_url(&server(app)))),
         BarSignal::ToggleAnswer => panel_window::toggle(app, &bar),
-        BarSignal::Settings => text_window::show_target_above(app, &bar, Some(settings_url(&server(app))), true),
+        BarSignal::Settings => text_window::open_settings(app),
         BarSignal::Close | BarSignal::Escape | BarSignal::Ready | BarSignal::Drag => Ok(()),
     }
 }
@@ -266,8 +261,8 @@ fn bar_url(server: &Url) -> Url {
     url
 }
 
-/// A move of the visible bar to a place the shell did not set is the owner's drag: remember it and take the answer window
-/// along. Runs on the async runtime, not in the window event callback.
+/// A move of the visible bar to a place the shell did not set is the owner's drag: remember it and take the chat panel along
+/// (the text window stays where it is). Runs on the async runtime, not in the window event callback.
 fn on_moved(app: &AppHandle, position: PhysicalPosition<i32>) {
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -282,9 +277,6 @@ fn on_moved(app: &AppHandle, position: PhysicalPosition<i32>) {
         state.set_placed(position);
         let scale = bar.scale_factor().ok();
         handle.state::<Arc<SettingsStore>>().remember_bar_position(SavedPosition { x: position.x, y: position.y, scale });
-        if let Err(error) = text_window::follow_bar(&handle, &bar) {
-            eprintln!("the answer window could not follow the bar: {error}");
-        }
         if let Err(error) = panel_window::follow_bar(&handle, &bar) {
             eprintln!("the chat panel could not follow the bar: {error}");
         }
