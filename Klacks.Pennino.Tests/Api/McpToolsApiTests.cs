@@ -163,6 +163,25 @@ public class McpToolsApiTests
     }
 
     [Test]
+    public async Task Create_revise_and_read_report_the_open_placeholders_count()
+    {
+        var owner = await StartAsync();
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+
+        var (_, created) = await McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(
+            ("instruction", "Liebe NAME-0001-1, NAME-0001 und MAIL-0001 und NAME-0001 wieder."), ("template", "note"), ("verbatim", true)));
+        var orderId = created.GetProperty("turn").GetProperty("orderId").GetString()!;
+        var (_, revised) = await McpApi.CallAsync(client, McpToolNames.ReviseDraft, Args(
+            ("orderId", orderId), ("instruction", "Danke NAME-0002. EMAIL-0001 ist keiner.")));
+        var (_, read) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
+
+        created.GetProperty("turn").GetProperty("draft").GetProperty("openPlaceholders").GetInt32().ShouldBe(3);
+        revised.GetProperty("turn").GetProperty("draft").GetProperty("openPlaceholders").GetInt32().ShouldBe(1);
+        read.GetProperty("draft").GetProperty("openPlaceholders").GetInt32().ShouldBe(1);
+    }
+
+    [Test]
     public async Task A_deck_is_read_as_a_text_outline_without_slides_in_the_fields_and_cannot_be_verbatim()
     {
         var owner = await StartAsync(new ScriptedLlmProvider(PlanAnswers.Slides));

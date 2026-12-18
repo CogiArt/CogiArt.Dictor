@@ -32,6 +32,7 @@ const draftOf = (changes: Partial<Draft> = {}): Draft => ({
   sizeBytes: 6543,
   previewAvailable: true,
   filingId: null,
+  placeholders: [],
   ...changes,
 });
 
@@ -63,7 +64,7 @@ describe('DraftCardComponent', () => {
   let draft: Draft;
   let order: OrderDetail;
   const orders = { get: vi.fn(), revise: vi.fn() };
-  const drafts = { get: vi.fn(), releaseAndDownload: vi.fn(), discard: vi.fn(), downloadFiling: vi.fn() };
+  const drafts = { get: vi.fn(), releaseAndDownload: vi.fn(), discard: vi.fn(), downloadFiling: vi.fn(), fillPlaceholders: vi.fn() };
   const renderPage = vi.fn().mockResolvedValue(undefined);
   const destroy = vi.fn();
   const preview = { open: vi.fn() };
@@ -410,6 +411,94 @@ describe('DraftCardComponent', () => {
     expect(query('#draft-revise')).toBeNull();
     expect(query('#draft-discard')).toBeNull();
     query('#draft-download')?.click();
+    expect(drafts.downloadFiling).toHaveBeenCalledWith('f1');
+  });
+
+  it('shows no placeholder warning and releases at once when the draft holds none', async () => {
+    drafts.releaseAndDownload.mockReturnValue(of({ id: 'f1' }));
+    await create();
+
+    expect(query('#draft-placeholder-warning')).toBeNull();
+    query('#draft-release')?.click();
+    expect(drafts.releaseAndDownload).toHaveBeenCalledWith(draft);
+  });
+
+  it('warns about open placeholders and offers one input per placeholder labelled with it', async () => {
+    draft = draftOf({ placeholders: ['NAME-0001', 'MAIL-0001'] });
+    await create();
+
+    expect(query('#draft-placeholder-warning')?.textContent).toContain('2');
+    const labels = Array.from(element().querySelectorAll('.placeholder-label')).map((label) => label.textContent?.trim());
+    expect(labels).toEqual(['NAME-0001', 'MAIL-0001']);
+    expect(query('#placeholder-value-0')?.getAttribute('autocomplete')).toBe('off');
+  });
+
+  it('sends the typed values bound to the shown draft, shows the filled draft and empties the form', async () => {
+    draft = draftOf({ placeholders: ['NAME-0001', 'MAIL-0001'] });
+    const filled = draftOf({ sha256: SHA.replace('a', 'b'), placeholders: ['MAIL-0001'], body: 'Anna' });
+    drafts.fillPlaceholders.mockImplementation(() => {
+      draft = filled;
+      return of(filled);
+    });
+    await create();
+
+    const input = query('#placeholder-value-0') as HTMLInputElement;
+    input.value = '  Anna Muster ';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    query('#placeholder-fill-insert')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(drafts.fillPlaceholders).toHaveBeenCalledWith(draftOf({ placeholders: ['NAME-0001', 'MAIL-0001'] }), { 'NAME-0001': 'Anna Muster' });
+    expect(orders.get).toHaveBeenCalledTimes(2);
+    expect(Array.from(element().querySelectorAll('.placeholder-label')).map((label) => label.textContent?.trim())).toEqual(['MAIL-0001']);
+    expect((query('#placeholder-value-0') as HTMLInputElement).value).toBe('');
+    expect(preview.open).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks once before it releases a draft with open placeholders', async () => {
+    draft = draftOf({ placeholders: ['NAME-0001'] });
+    drafts.releaseAndDownload.mockReturnValue(of({ id: 'f1' }));
+    await create();
+
+    query('#draft-release')?.click();
+    fixture.detectChanges();
+    expect(drafts.releaseAndDownload).not.toHaveBeenCalled();
+    expect(query('#draft-placeholders-question')?.textContent).toContain('Release anyway?');
+
+    query('#draft-placeholders-confirm')?.click();
+    expect(drafts.releaseAndDownload).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the release question without releasing', async () => {
+    draft = draftOf({ placeholders: ['NAME-0001'] });
+    await create();
+
+    query('#draft-release')?.click();
+    fixture.detectChanges();
+    query('#draft-placeholders-cancel')?.click();
+    fixture.detectChanges();
+
+    expect(drafts.releaseAndDownload).not.toHaveBeenCalled();
+    expect(query('#draft-placeholders-question')).toBeNull();
+    expect(query('#draft-release')).not.toBeNull();
+  });
+
+  it('asks once before it downloads a released draft with placeholders and offers no inputs any more', async () => {
+    draft = draftOf({ state: 'Released', filingId: 'f1', placeholders: ['NAME-0001'] });
+    order = orderOf({ state: 'Released' });
+    await create();
+
+    expect(query('#draft-placeholder-warning')).not.toBeNull();
+    expect(query('#placeholder-fill')).toBeNull();
+    query('#draft-download')?.click();
+    fixture.detectChanges();
+    expect(drafts.downloadFiling).not.toHaveBeenCalled();
+    expect(query('#draft-placeholders-question')?.textContent).toContain('Download anyway?');
+
+    query('#draft-placeholders-confirm')?.click();
     expect(drafts.downloadFiling).toHaveBeenCalledWith('f1');
   });
 });

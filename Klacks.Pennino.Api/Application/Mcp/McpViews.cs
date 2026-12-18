@@ -15,7 +15,8 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// draft is text only (Markdown body, fields without empty members; an Excel draft has its sheets in the fields; a PowerPoint draft has
 /// a plain-text outline of its slides built by <see cref="SlideOutline"/> as body and its fields without the slides), cut at
 /// <see cref="McpDefaults.MaxBodyChars"/>; it never carries the SHA-256 of its file, its size, its filing or its preview, so a tool sees
-/// nothing that belongs to a release. A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
+/// nothing that belongs to a release. Every draft carries <c>openPlaceholders</c>, the number of distinct Distill placeholders still
+/// open in its whole text (counted before any cut), so the calling tool can tell the person to fill them in. A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
 /// <see cref="McpDefaults.MaxMessages"/> messages are shown, and of attachments only the file names.
 /// </summary>
 public static class McpViews
@@ -36,6 +37,7 @@ public static class McpViews
     private const string LatestDraftKey = "latestDraft";
     private const string MessagesKey = "messages";
     private const string MessagesOmittedKey = "messagesOmitted";
+    private const string OpenPlaceholdersKey = "openPlaceholders";
     private const string OrderIdKey = "orderId";
     private const string PendingQuestionKey = "pendingQuestion";
     private const string QuestionKey = "question";
@@ -155,6 +157,7 @@ public static class McpViews
             [FieldsKey] = JsonSerializer.SerializeToNode(fields, Options),
             [BodyKey] = body,
             [TruncatedKey] = truncated,
+            [OpenPlaceholdersKey] = draft.Placeholders.Count,
         };
     }
 }

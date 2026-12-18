@@ -12,8 +12,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Klacks.Pennino.Api.Presentation.Controllers;
 
 /// <summary>
-/// Drafts (owner session required; writes need the request header): detail, PDF preview, release bound to the shown SHA-256, and
-/// discard. There is deliberately no route that hands out the Word bytes of a draft: they leave Pennino only as a filing, after the
+/// Drafts (owner session required; writes need the request header): detail, PDF preview, release bound to the shown SHA-256,
+/// filling in Distill placeholders bound to the same SHA-256 (no model involved), and discard. There is deliberately no route that hands out the Word bytes of a draft: they leave Pennino only as a filing, after the
 /// release. A refused request answers <c>{"code": "..."}</c>.
 /// </summary>
 /// <param name="mediator">Dispatches the commands and queries</param>
@@ -36,6 +36,14 @@ public sealed class DraftsController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Release(Guid id, [FromBody] ReleaseDraftInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new ReleaseDraftCommand(id, input.Sha256 ?? string.Empty), cancellationToken);
+        return outcome.Succeeded ? Ok(outcome.Value) : ErrorResults.From(outcome.ErrorCode!);
+    }
+
+    [HttpPost("{id:guid}/placeholders")]
+    public async Task<IActionResult> FillPlaceholders(Guid id, [FromBody] FillPlaceholdersInput input, CancellationToken cancellationToken)
+    {
+        var outcome = await mediator.Send(
+            new FillPlaceholdersCommand(id, input.Sha256 ?? string.Empty, input.Values ?? []), cancellationToken);
         return outcome.Succeeded ? Ok(outcome.Value) : ErrorResults.From(outcome.ErrorCode!);
     }
 

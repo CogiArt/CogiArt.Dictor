@@ -5,6 +5,7 @@
  * page; once they exist, each page is drawn at the width of the preview column. When the preview cannot be loaded or drawn, the
  * component says so (the draft can still be released). The opened document is closed when the draft changes or the card ends.
  * @param draftId - The draft whose preview is shown
+ * @param version - Changes when the draft's files were made again (its SHA-256), so the preview is loaded again
  */
 import {
   ChangeDetectionStrategy,
@@ -39,12 +40,14 @@ export class DraftPreviewComponent {
   private loadNumber = 0;
 
   readonly draftId = input.required<string>();
+  readonly version = input('');
   readonly phase = signal<PreviewPhase>('loading');
   readonly pages = signal<number[]>([]);
 
   constructor() {
     effect(() => {
       const draftId = this.draftId();
+      this.version();
       untracked(() => this.load(draftId));
     });
     effect(() => {

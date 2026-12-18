@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Models.Orders;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
@@ -10,7 +11,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
 /// Reads drafts and their files and discards a draft with one conditional update, so a discard never overwrites a release or a
-/// revision that came first. Lists the files of dropped drafts that nothing else names any more.
+/// revision that came first. Replaces the content and files of a draft awaiting release the same way (filled-in placeholders). Lists
+/// the files of dropped drafts that nothing else names any more.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
@@ -38,6 +40,40 @@ public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
         await context.Drafts
             .Where(draft => draft.Id == id && draft.State == DraftState.AwaitingRelease)
             .ExecuteUpdateAsync(setters => setters.SetProperty(draft => draft.State, DraftState.Discarded), cancellationToken) == 1;
+
+    public async Task<List<string>?> TryReplaceContentAsync(Draft read, BuiltDraft rebuilt, CancellationToken cancellationToken)
+    {
+        var draft = rebuilt.Draft;
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var updated = await context.Drafts
+            .Where(stored => stored.Id == read.Id
+                && stored.State == DraftState.AwaitingRelease
+                && stored.FieldsJson == read.FieldsJson
+                && stored.Body == read.Body)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(stored => stored.Subject, draft.Subject)
+                    .SetProperty(stored => stored.FieldsJson, draft.FieldsJson)
+                    .SetProperty(stored => stored.Body, draft.Body)
+                    .SetProperty(stored => stored.PreviewAvailable, draft.PreviewAvailable),
+                cancellationToken);
+        if (updated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        var replacedKeys = await context.DraftFiles.AsNoTracking()
+            .Where(file => file.DraftId == read.Id)
+            .Select(file => file.StorageKey)
+            .ToListAsync(cancellationToken);
+        await context.DraftFiles.Where(file => file.DraftId == read.Id).ExecuteDeleteAsync(cancellationToken);
+        context.DraftFiles.AddRange(rebuilt.Files);
+        await context.SaveChangesAsync(CancellationToken.None);
+        await transaction.CommitAsync(CancellationToken.None);
+        context.ChangeTracker.Clear();
+        return replacedKeys;
+    }
 
     public async Task<List<string>> ListDroppedFileKeysAsync(Guid orderId, CancellationToken cancellationToken)
     {

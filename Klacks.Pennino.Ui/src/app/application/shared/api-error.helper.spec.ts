@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { apiErrorKey, isRoundConflict, modelFailureKey, retryAfterSeconds } from './api-error.helper';
+import { apiErrorKey, isRoundConflict, isStaleDraft, modelFailureKey, retryAfterSeconds } from './api-error.helper';
 
 const refusal = (status: number, code: string, reason: string | null = null): HttpErrorResponse =>
   new HttpErrorResponse({ status, error: { code, reason } });
@@ -41,6 +41,15 @@ describe('apiErrorKey', () => {
   it('recognises a round conflict', () => {
     expect(isRoundConflict(refusal(409, 'roundConflict'))).toBe(true);
     expect(isRoundConflict(refusal(409, 'hashMismatch'))).toBe(false);
+  });
+});
+
+describe('isStaleDraft', () => {
+  it('is true for the refusals after which the shown draft is out of date', () => {
+    expect(isStaleDraft(refusal(409, 'roundConflict'))).toBe(true);
+    expect(isStaleDraft(refusal(409, 'hashMismatch'))).toBe(true);
+    expect(isStaleDraft(refusal(409, 'notFillable'))).toBe(true);
+    expect(isStaleDraft(refusal(400, 'placeholderValueInvalid'))).toBe(false);
   });
 });
 

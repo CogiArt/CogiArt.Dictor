@@ -21,4 +21,5 @@ export interface Draft {
   readonly sizeBytes: number;
   readonly previewAvailable: boolean;
   readonly filingId: string | null;
+  readonly placeholders: readonly string[];
 }

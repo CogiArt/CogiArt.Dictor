@@ -39,14 +39,24 @@ public sealed class DraftPipeline(
 {
     /// <param name="plan">The validated plan</param>
     /// <param name="profile">The owner's details (sender, place, signature, country of the date and number format)</param>
-    public async Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken)
+    public Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken) =>
+        BuildAsync(Guid.NewGuid(), plan, profile, cancellationToken);
+
+    /// <summary>Makes the files of a stored draft again from its changed plan; the draft keeps its id.</summary>
+    /// <param name="draftId">The id of the stored draft</param>
+    /// <param name="plan">The changed plan</param>
+    /// <param name="profile">The owner's details</param>
+    public Task<BuiltDraft> RebuildAsync(Guid draftId, DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken) =>
+        BuildAsync(draftId, plan, profile, cancellationToken);
+
+    private async Task<BuiltDraft> BuildAsync(Guid draftId, DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken)
     {
         var template = TemplateCatalog.Find(plan.TemplateKey)
             ?? throw new InvalidOperationException($"The plan names the unknown template '{plan.TemplateKey}'.");
         var culture = DocumentCultures.For(plan.Language, profile.Country);
         var draft = new Draft
         {
-            Id = Guid.NewGuid(),
+            Id = draftId,
             State = DraftState.AwaitingRelease,
             CreatedUtc = time.GetUtcNow().UtcDateTime,
             ComposedBy = plan.ComposedBy,

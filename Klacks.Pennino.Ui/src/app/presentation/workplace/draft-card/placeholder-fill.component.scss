@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  margin-top: var(--spaceLg);
+}
+
+.placeholder-warning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spaceSm);
+}
+
+.placeholder-row {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: var(--spaceMd);
+  margin-bottom: var(--spaceSm);
+}
+
+.placeholder-label {
+  margin: 0;
+  font-family: var(--fontFamilyMono);
+}

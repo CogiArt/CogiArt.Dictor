@@ -15,8 +15,10 @@ public static class OrderResponses
     /// <param name="draft">The draft</param>
     /// <param name="document">Its primary file (Word or Markdown)</param>
     /// <param name="filingId">Its filing after the release; null before</param>
-    public static DraftResponse ToDraft(Draft draft, DraftFile document, Guid? filingId) =>
-        new(
+    public static DraftResponse ToDraft(Draft draft, DraftFile document, Guid? filingId)
+    {
+        var fields = DraftFieldsJson.Read(draft.FieldsJson);
+        return new DraftResponse(
             draft.Id,
             draft.OrderId,
             draft.Round,
@@ -26,12 +28,14 @@ public static class OrderResponses
             draft.TemplateKey,
             draft.Format,
             draft.Subject,
-            DraftFieldsJson.Read(draft.FieldsJson),
+            fields,
             draft.Body,
             document.Sha256,
             document.SizeBytes,
             HasPreview(draft),
-            filingId);
+            filingId,
+            DraftPlaceholders.Find(draft.Subject, fields, draft.Body));
+    }
 
     public static DraftSummaryResponse ToSummary(Draft draft) =>
         new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, HasPreview(draft));

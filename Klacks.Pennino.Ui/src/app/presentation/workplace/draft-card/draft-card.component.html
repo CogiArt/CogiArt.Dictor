@@ -93,6 +93,29 @@
       <p class="page-note">{{ 'draft.release-hint' | translate }}</p>
     }
 
+    @if (hasPlaceholders() && (awaitingRelease() || current.state === 'Released')) {
+      <app-placeholder-fill [placeholders]="openPlaceholders()" [editable]="awaitingRelease() && mode() === 'view'"
+                            [busy]="busy()" (fill)="fillPlaceholders($event)" />
+    }
+
+    @if (mode() === 'confirm-release' || mode() === 'confirm-download') {
+      <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="draft-placeholders-question">
+        <span id="draft-placeholders-question">
+          {{ (mode() === 'confirm-release' ? 'draft.placeholders-release-question' : 'draft.placeholders-download-question') | translate }}
+        </span>
+        <span class="filler"></span>
+        <button type="button" appIconCommand id="draft-placeholders-confirm" tone="attention" [disabled]="busy()"
+                [label]="(mode() === 'confirm-release' ? 'draft.placeholders-release-confirm' : 'draft.placeholders-download-confirm') | translate"
+                (click)="confirmDespitePlaceholders()">
+          <fa-icon [icon]="icons.confirm" aria-hidden="true" />
+        </button>
+        <button type="button" appIconCommand id="draft-placeholders-cancel" [disabled]="busy()"
+                [label]="'common.cancel' | translate" (click)="cancel()">
+          <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+        </button>
+      </div>
+    }
+
     @if (mode() === 'confirm-discard') {
       <div class="alert alert-warning confirm-box" role="alertdialog" aria-labelledby="draft-discard-question">
         <span id="draft-discard-question">{{ 'draft.discard-question' | translate }}</span>
@@ -147,7 +170,7 @@
       @if (previewNoteKeys[current.format]; as noteKey) {
         <p class="page-note preview-note" id="draft-preview-note">{{ noteKey | translate }}</p>
       }
-      <app-draft-preview [draftId]="current.id" />
+      <app-draft-preview [draftId]="current.id" [version]="current.sha256" />
     } @else {
       <div class="alert alert-warning" role="alert" id="draft-no-preview">{{ 'draft.no-preview' | translate }}</div>
     }

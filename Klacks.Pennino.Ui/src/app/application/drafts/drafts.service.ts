@@ -2,7 +2,8 @@
 
 /**
  * Page service of the draft card: one draft, its release bound to the SHA-256 shown to the owner (then the download of the filed
- * bytes starts), its discard, and the download of an already filed draft.
+ * bytes starts), its discard, the values for its open placeholders (bound to the shown SHA-256; nothing is kept here), and the
+ * download of an already filed draft.
  */
 import { inject, Injectable } from '@angular/core';
 import { Observable, tap } from 'rxjs';
@@ -28,6 +29,10 @@ export class DraftsService {
 
   discard(id: string): Observable<Draft> {
     return this.api.discard(id);
+  }
+
+  fillPlaceholders(draft: Draft, values: Readonly<Record<string, string>>): Observable<Draft> {
+    return this.api.fillPlaceholders(draft.id, { sha256: draft.sha256, values });
   }
 
   downloadFiling(filingId: string): void {

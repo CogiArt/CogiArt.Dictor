@@ -28,4 +28,6 @@ public static class ErrorCodes
     public const string AttachmentsNeedModel = "attachmentsNeedModel";
     public const string AttachmentBusy = "attachmentBusy";
     public const string TokenRevoked = "tokenRevoked";
+    public const string NotFillable = "notFillable";
+    public const string PlaceholderValueInvalid = "placeholderValueInvalid";
 }

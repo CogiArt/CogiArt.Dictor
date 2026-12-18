@@ -17,6 +17,7 @@ export const ORDER_MESSAGES_SEGMENT = 'messages';
 export const DRAFT_PREVIEW_SEGMENT = 'preview.pdf';
 export const DRAFT_RELEASE_SEGMENT = 'release';
 export const DRAFT_DISCARD_SEGMENT = 'discard';
+export const DRAFT_PLACEHOLDERS_SEGMENT = 'placeholders';
 export const FILING_DOWNLOAD_SEGMENT = 'download';
 
 export const ANONYMOUS_SESSION_ROUTES: readonly string[] = [

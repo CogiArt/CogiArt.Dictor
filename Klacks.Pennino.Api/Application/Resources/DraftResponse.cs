@@ -6,7 +6,9 @@ namespace Klacks.Pennino.Api.Application.Resources;
 
 /// <summary>
 /// The answer of <c>GET api/drafts/{id}</c> and the draft of a new round: template, format, fields, body, the SHA-256 of the file
-/// the owner can release (Word or Markdown), and whether a preview exists. The file itself is never downloadable before the release.
+/// the owner can release (Word or Markdown), whether a preview exists and the Distill placeholders still open in it (distinct, in the
+/// order of their first appearance; the values typed in for others are only in the draft text). The file itself is never
+/// downloadable before the release.
 /// </summary>
 public sealed record DraftResponse(
     Guid Id,
@@ -23,4 +25,5 @@ public sealed record DraftResponse(
     string Sha256,
     long SizeBytes,
     bool PreviewAvailable,
-    Guid? FilingId);
+    Guid? FilingId,
+    IReadOnlyList<string> Placeholders);

@@ -38,6 +38,8 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentUnreadable` | 400 | Damaged, encrypted, not text, or extraction over 10 s (`reason`: file name) |
 | `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
+| `notFillable` | 409 | Placeholders: the draft is not `AwaitingRelease`, or it changed between reading and storing (reload) |
+| `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, a value that is blank, longer than 200 characters, has a line break or control character or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
@@ -288,9 +290,15 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
               "positions": [{ "description": "Beratungstag", "quantity": 3, "unit": "Tag", "unitPrice": 1200, "lineTotal": 3600 }],
               "total": 3600, "language": "de" },
   "body": "<Markdown>", "sha256": "<64 lower-case hex>", "sizeBytes": 3662,
-  "previewAvailable": true, "filingId": null
+  "previewAvailable": true, "filingId": null, "placeholders": ["NAME-0001", "MAIL-0001"]
 }
 ```
+
+- `placeholders`: the Distill pseudonymisation placeholders still open in the draft (subject, every text field, sheets, slides,
+  body), distinct, in the order of their first appearance; `[]` when there are none. Shape (`PlaceholderFormat`, same as Distill's
+  `PseudonymTokenShape`): `NAME|MAIL|TEL|URL|IBAN|AHV|REF`, ASCII hyphen, four ASCII digits, optional `-<digit>` name part, no letter or
+  digit on either side; after a name a possessive `s` may follow (`NAME-0001s`), it is not part of the placeholder. Other prefixes
+  (`EMAIL-`) and lower case are no placeholder.
 
 - `state`: `AwaitingRelease` | `Released` | `Superseded` | `Discarded`. `composedBy`: `Verbatim` | `Model`.
 - `format`: `Docx` (Word, with a PDF preview) | `Xlsx` (Excel workbook, with a PDF preview; `body` is `""`, the content is in
@@ -398,6 +406,22 @@ because the conversion failed: `previewAvailable: false`, which is also what a d
 ```
 
 Errors: `notFound` (404), `notReleasable` (409), `hashMismatch` (409). A release marks the draft and its order `Released`.
+
+`POST api/drafts/{id}/placeholders` → `200`, body = **Draft** made again:
+
+```json
+{ "sha256": "<the hash shown with the draft>", "values": { "NAME-0001": "Anna Muster", "MAIL-0001": "anna@example.ch" } }
+```
+
+Puts the typed values in place of open placeholders, without any model call: one pass per text, so the result is exact and a value
+is never searched again. Values go into the fields as typed (trimmed) and into the body of a Word draft escaped for the Markdown
+dialect (`\ * _ |` always, a leading `#`/`-` and the dot after leading digits), so a value never becomes formatting, a table cell, a
+heading or a list item; a Markdown draft takes them as typed. The draft keeps its id and round; the files are made again through the
+normal render path (Word/Excel/PowerPoint with a new preview), the draft row and its file rows are replaced in one transaction
+(only while `AwaitingRelease` and unchanged since reading), the old files are deleted from disk after the commit. The answer has the
+new `sha256`, so a release with the old hash answers `hashMismatch`. The values are stored only in the draft text; the log names the
+draft id and the refusal code, never a value or a placeholder. Errors: `notFound` (404), `hashMismatch` (409), `notFillable` (409),
+`placeholderValueInvalid` (400). A later model revision sends the latest draft, values included, to the model (see the help topic).
 
 `POST api/drafts/{id}/discard` (no body) → `200`, body = **Draft** with `state: "Discarded"`. Errors: `notFound`, `notDiscardable`.
 The order stays `Open`; a revision makes a new draft.
@@ -544,7 +568,8 @@ declare sees no tool; a call outside the scope is `scope_not_allowed`).
 
 Unknown arguments are `invalidInput`. A Turn is `{"status":"done","turn":{orderId,state,round,question,draft}}`; a draft view has
 id, round, state, template, format, subject, fields and body (body cut at 40000 characters on a paragraph boundary, messages at
-2000, with a `truncated` flag), never `sha256`, size, filing or preview. For a PowerPoint draft `body` is a plain-text outline
+2000, with a `truncated` flag), never `sha256`, size, filing or preview, and `openPlaceholders`: the number of distinct Distill placeholders still open in the whole
+draft (counted before any cut; the values the owner filled in are plain draft text, there is no separate field). For a PowerPoint draft `body` is a plain-text outline
 built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- ` / `  - `, column headings, table rows as
 `cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 25 s; a longer round answers
 `{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two in all, kept

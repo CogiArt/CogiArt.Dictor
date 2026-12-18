@@ -6,7 +6,9 @@
  * drafts format it here), a note when the recipient's language is not offered and the draft is English, the
  * number of sheets and rows of a table, the number of slides of a deck, its preview (pages of the PDF for Word, Excel and PowerPoint, a
  * safe block view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
- * then downloads the filed file), revise and discard (after an in-page confirm). On the page, revise opens a text field (a new text
+ * then downloads the filed file), revise and discard (after an in-page confirm). While the draft holds Distill placeholders (NAME-0001 …)
+ * the card warns, offers one input per placeholder (the server puts the values in and makes the files again, no model involved), and
+ * the release and the download ask once in the page before they go on. On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. An order without a draft yet (Pennino asked a question)
  * shows no card.
@@ -25,7 +27,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrdersService } from '../../../application/orders/orders.service';
-import { apiErrorKey, isRoundConflict } from '../../../application/shared/api-error.helper';
+import { apiErrorKey, isStaleDraft } from '../../../application/shared/api-error.helper';
 import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
 import { ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
@@ -44,12 +46,14 @@ import { DraftPreviewComponent } from './draft-preview.component';
 import { FORMAT_ICONS } from './format-icons.constants';
 import { FORMAT_LABEL_KEYS } from './format-label-keys.constants';
 import { MarkdownPreviewComponent } from './markdown-preview.component';
+import { PlaceholderFillComponent } from './placeholder-fill.component';
 import { PREVIEW_NOTE_KEYS } from './preview-note-keys.constants';
 import { SlideOutlineComponent } from './slide-outline.component';
 
 const RELEASED_KEY = 'draft.released';
 const DISCARDED_KEY = 'draft.discarded';
 const REVISED_KEY = 'draft.revised';
+const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
 
 @Component({
   selector: 'app-draft-card',
@@ -62,6 +66,7 @@ const REVISED_KEY = 'draft.revised';
     DraftPreviewComponent,
     MarkdownPreviewComponent,
     SlideOutlineComponent,
+    PlaceholderFillComponent,
   ],
   templateUrl: './draft-card.component.html',
   styleUrl: './draft-card.component.scss',
@@ -141,6 +146,8 @@ export class DraftCardComponent {
   readonly orderOpen = computed(() => this.order() !== null && this.order()?.state !== 'Released');
   readonly canRevise = computed(() => this.orderOpen() && this.draft() !== null);
   readonly modelOrder = computed(() => !(this.order()?.verbatim ?? true));
+  readonly openPlaceholders = computed<readonly string[]>(() => this.draft()?.placeholders ?? []);
+  readonly hasPlaceholders = computed(() => this.openPlaceholders().length > 0);
 
   constructor() {
     effect(() => {
@@ -153,7 +160,23 @@ export class DraftCardComponent {
   release(): void {
     const draft = this.draft();
     if (!draft || this.busy()) return;
+    if (this.hasPlaceholders() && this.mode() !== 'confirm-release') {
+      this.errorKey.set(null);
+      this.mode.set('confirm-release');
+      return;
+    }
     this.run(this.drafts.releaseAndDownload(draft), RELEASED_KEY, true);
+  }
+
+  confirmDespitePlaceholders(): void {
+    if (this.mode() === 'confirm-release') this.release();
+    else if (this.mode() === 'confirm-download') this.downloadFiling();
+  }
+
+  fillPlaceholders(values: Record<string, string>): void {
+    const draft = this.draft();
+    if (!draft || this.busy()) return;
+    this.run(this.drafts.fillPlaceholders(draft, values), PLACEHOLDERS_FILLED_KEY, false);
   }
 
   startRevision(): void {
@@ -196,7 +219,13 @@ export class DraftCardComponent {
 
   downloadFiling(): void {
     const filingId = this.draft()?.filingId;
-    if (filingId) this.drafts.downloadFiling(filingId);
+    if (!filingId) return;
+    if (this.hasPlaceholders() && this.mode() !== 'confirm-download') {
+      this.mode.set('confirm-download');
+      return;
+    }
+    this.mode.set('view');
+    this.drafts.downloadFiling(filingId);
   }
 
   private run(action: Observable<unknown>, doneKey: string, notify: boolean): void {
@@ -211,7 +240,7 @@ export class DraftCardComponent {
       },
       error: (error: unknown) => {
         this.errorKey.set(apiErrorKey(error));
-        if (isRoundConflict(error)) this.reload(this.id());
+        if (isStaleDraft(error)) this.reload(this.id());
       },
     });
   }

@@ -1,0 +1,21 @@
+<div class="alert alert-warning placeholder-warning" role="alert" id="draft-placeholder-warning">
+  <strong>{{ 'draft.placeholders-title' | translate }}</strong>
+  <span>{{ 'draft.placeholders-warning' | translate: { count: placeholders().length } }}</span>
+</div>
+
+@if (editable()) {
+  <form class="placeholder-form" id="placeholder-fill" (submit)="submit($event)" novalidate>
+    @for (placeholder of placeholders(); track placeholder; let index = $index) {
+      <div class="placeholder-row">
+        <label class="form-label placeholder-label" [for]="inputId(index)">{{ placeholder }}</label>
+        <input type="text" class="form-control" [id]="inputId(index)" [name]="inputId(index)" autocomplete="off"
+               spellcheck="false" [maxlength]="valueMaxLength" [disabled]="busy()" [ngModel]="valueOf(placeholder)"
+               (ngModelChange)="setValue(placeholder, $event)" />
+      </div>
+    }
+    <p class="page-note">{{ 'draft.placeholders-note' | translate }}</p>
+    <button type="submit" class="btn btn-primary" id="placeholder-fill-insert" [disabled]="busy() || !hasValue()">
+      {{ 'draft.placeholders-insert' | translate }}
+    </button>
+  </form>
+}

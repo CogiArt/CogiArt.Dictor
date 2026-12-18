@@ -55,7 +55,9 @@ public sealed class FilingWriter(PenninoDbContext context, IFileStore files) : I
             .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.State, OrderState.Released), cancellationToken);
         var draftUpdated = orderUpdated == 1
             ? await context.Drafts
-                .Where(stored => stored.Id == draft.Id && stored.State == DraftState.AwaitingRelease)
+                .Where(stored => stored.Id == draft.Id
+                    && stored.State == DraftState.AwaitingRelease
+                    && context.DraftFiles.Any(file => file.Id == document.Id && file.DraftId == draft.Id))
                 .ExecuteUpdateAsync(setters => setters.SetProperty(stored => stored.State, DraftState.Released), cancellationToken)
             : 0;
         if (draftUpdated == 0)

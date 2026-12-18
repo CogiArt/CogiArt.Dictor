@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Models.Orders;
 
@@ -22,6 +23,15 @@ public interface IDraftRepository
     /// <summary>Marks the draft discarded, but only while it awaits release.</summary>
     /// <returns>False when the draft does not exist or does not await release</returns>
     Task<bool> TryDiscardAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replaces subject, fields, body, preview flag and files of a draft in one transaction, but only while it awaits release and
+    /// still has the fields and body that were read.
+    /// </summary>
+    /// <param name="read">The draft as it was read</param>
+    /// <param name="rebuilt">The same draft made again, with its new files on disk</param>
+    /// <returns>The storage keys of the replaced files; null when the draft changed meanwhile or no longer awaits release</returns>
+    Task<List<string>?> TryReplaceContentAsync(Draft read, BuiltDraft rebuilt, CancellationToken cancellationToken);
 
     /// <summary>
     /// The storage keys of the files of the discarded and superseded drafts of one order, without every key that a filing or a file of
