@@ -6,6 +6,7 @@ using System.Text.Json;
 using Klacks.Pennino.Api.Infrastructure.Files;
 using Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
+using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Api.Infrastructure.Security;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Api.Presentation.Hosting;
@@ -24,7 +25,7 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// Starts the real application in memory against the test database, with a temporary key ring and a binding URL on a dynamic
 /// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>), and a temporary file store
-/// folder, an instance secret file and an upload buffer folder that are deleted with the factory (unless the settings name others). The
+/// folder, an instance secret file, an upload buffer folder and a preview work folder that are deleted with the factory (unless the settings name others). The
 /// local speech address points to a closed loopback port (unless the settings name another), so no test host ever reaches the owner's
 /// running Klacks.Stt on the address of <c>appsettings.json</c>. A guarded client sends the request header and the page's own
 /// <c>Origin</c>, as the browser does on every write.
@@ -42,6 +43,7 @@ internal sealed class PenninoApiFactory(
 
     private const string LoopbackAnyPortUrl = "http://127.0.0.1:0";
     private const string UnusedLocalSttUrl = "http://127.0.0.1:9/";
+    private const string PreviewWorkPathKey = PreviewSettings.SectionName + ":" + nameof(PreviewSettings.WorkPath);
     private const string ConnectionStringKey = "ConnectionStrings:" + PenninoDatabaseSetup.ConnectionStringName;
     private const string SessionPath = "/api/session";
     private const string SetupPath = "/api/session/setup";
@@ -53,6 +55,7 @@ internal sealed class PenninoApiFactory(
     private readonly string _keyRingPath = Path.Combine(Path.GetTempPath(), $"pennino-api-tests-{Guid.NewGuid():N}");
     private readonly string _filesRoot = Path.Combine(Path.GetTempPath(), $"pennino-api-files-{Guid.NewGuid():N}");
     private readonly string _uploadTemp = Path.Combine(Path.GetTempPath(), $"pennino-api-upload-{Guid.NewGuid():N}");
+    private readonly string _previewWork = Path.Combine(Path.GetTempPath(), $"pennino-api-preview-{Guid.NewGuid():N}");
 
     internal string FilesRoot => _filesRoot;
 
@@ -104,6 +107,7 @@ internal sealed class PenninoApiFactory(
         builder.UseSetting(FileStoreSettings.RootKey, _filesRoot);
         builder.UseSetting(InstanceSecret.PathKey, InstanceSecretPath);
         builder.UseSetting(UploadTempSetup.PathKey, _uploadTemp);
+        builder.UseSetting(PreviewWorkPathKey, _previewWork);
         builder.UseSetting(PenninoSpeechSettings.LocalSttUrlKey, UnusedLocalSttUrl);
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
@@ -127,7 +131,7 @@ internal sealed class PenninoApiFactory(
             return;
         }
 
-        foreach (var folder in new[] { _keyRingPath, _filesRoot, _uploadTemp }.Where(Directory.Exists))
+        foreach (var folder in new[] { _keyRingPath, _filesRoot, _uploadTemp, _previewWork }.Where(Directory.Exists))
         {
             Directory.Delete(folder, recursive: true);
         }

@@ -59,7 +59,7 @@ builder.Services.AddKlacksCommon<PenninoDbContext>(options =>
     PenninoLlmSettings.Apply(options.Llm);
     PenninoSpeechSettings.Bind(builder.Configuration, options.Speech);
     PenninoHostingSettings.Apply(options.Hosting);
-    PenninoMcpSetup.Apply(options.Mcp);
+    PenninoMcpSetup.Apply(options.Mcp, builder.Configuration);
     PenninoAuthSettings.Apply(options.Auth);
 });
 

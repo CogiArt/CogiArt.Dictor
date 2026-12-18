@@ -2,10 +2,8 @@
 
 using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Application.Constants;
-using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Tests.Architecture;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
+using Klacks.Pennino.Tests.Preview;
 
 namespace Klacks.Pennino.Tests.Documents;
 
@@ -23,7 +21,7 @@ public class SampleOutputWriter
         var folder = Path.Combine(RepositoryPaths.RepositoryRoot(), "docs", "samples");
         Directory.CreateDirectory(folder);
         var letter = SampleLetters.Renderer().Render(SampleLetters.FullParsed());
-        var converter = new LibreOfficePreviewConverter(Options.Create(new PreviewSettings()), NullLogger<LibreOfficePreviewConverter>.Instance);
+        var converter = PreviewTestFolders.Converter(PreviewTestFolders.NewRoot());
 
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.docx"), letter);
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-letter.pdf"), await converter.ConvertToPdfAsync(letter, FileExtensions.Docx, CancellationToken.None));
@@ -35,7 +33,7 @@ public class SampleOutputWriter
         var folder = Path.Combine(RepositoryPaths.RepositoryRoot(), "docs", "samples");
         Directory.CreateDirectory(folder);
         var workbook = SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), DocumentCultures.For("de", "CH"));
-        var converter = new LibreOfficePreviewConverter(Options.Create(new PreviewSettings()), NullLogger<LibreOfficePreviewConverter>.Instance);
+        var converter = PreviewTestFolders.Converter(PreviewTestFolders.NewRoot());
 
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-sheet.xlsx"), workbook);
         await File.WriteAllBytesAsync(Path.Combine(folder, "sample-sheet.pdf"), await converter.ConvertToPdfAsync(workbook, FileExtensions.Xlsx, CancellationToken.None));
@@ -46,7 +44,7 @@ public class SampleOutputWriter
     {
         var folder = Path.Combine(RepositoryPaths.RepositoryRoot(), "docs", "samples");
         Directory.CreateDirectory(folder);
-        var converter = new LibreOfficePreviewConverter(Options.Create(new PreviewSettings()), NullLogger<LibreOfficePreviewConverter>.Instance);
+        var converter = PreviewTestFolders.Converter(PreviewTestFolders.NewRoot());
         var worstCase = SampleDecks.Renderer().Render("Grenzfall aller Folien", SampleDecks.WorstCase(), DocumentCultures.For("de", "CH"));
         var ordinary = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.Ordinary(), DocumentCultures.For("de", "CH"));
 

@@ -14,7 +14,7 @@ using Shouldly;
 namespace Klacks.Pennino.Tests.Files;
 
 /// <summary>
-/// The five local storage places follow <c>Pennino:DataRoot</c> under fixed names; without it they stay where they were
+/// The six local storage places follow <c>Pennino:DataRoot</c> under fixed names; without it they stay where they were
 /// (<c>%LOCALAPPDATA%\Klacks.Pennino\…</c>), and a specific setting of a place still wins. Paths are only compared, never created, so no
 /// test touches the owner's real folders.
 /// </summary>
@@ -49,6 +49,7 @@ public class PenninoDataRootTests
         UploadTempSetup.ResolveFolder(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "upload-temp"));
         FileStoreRoot(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "files"));
         ProfilePath(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "lo-profile"));
+        WorkPath(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "preview-work"));
     }
 
     [Test]
@@ -61,6 +62,7 @@ public class PenninoDataRootTests
         UploadTempSetup.ResolveFolder(configuration).ShouldBe(Path.Combine(DataRoot, PenninoDataRoot.UploadTempFolder));
         FileStoreRoot(configuration).ShouldBe(Path.Combine(DataRoot, PenninoDataRoot.FilesFolder));
         ProfilePath(configuration).ShouldBe(Path.Combine(DataRoot, PenninoDataRoot.LibreOfficeProfileFolder));
+        WorkPath(configuration).ShouldBe(Path.Combine(DataRoot, PenninoDataRoot.PreviewWorkFolder));
     }
 
     [Test]
@@ -74,6 +76,7 @@ public class PenninoDataRootTests
             [UploadTempSetup.PathKey] = Specific,
             [FileStoreSettings.RootKey] = Specific,
             ["Preview:ProfilePath"] = Specific,
+            ["Preview:WorkPath"] = Specific,
         });
 
         DataProtectionSetup.ResolveKeyRingPath(configuration).ShouldBe(Specific);
@@ -81,6 +84,7 @@ public class PenninoDataRootTests
         UploadTempSetup.ResolveFolder(configuration).ShouldBe(Specific);
         FileStoreRoot(configuration).ShouldBe(Specific);
         ProfilePath(configuration).ShouldBe(Specific);
+        WorkPath(configuration).ShouldBe(Specific);
     }
 
     private static IConfiguration Configuration(Dictionary<string, string?> values) =>
@@ -90,7 +94,11 @@ public class PenninoDataRootTests
         new ServiceCollection().AddPenninoOrders(configuration).BuildServiceProvider()
             .GetRequiredService<IOptions<FileStoreSettings>>().Value.Root;
 
-    private static string ProfilePath(IConfiguration configuration) =>
+    private static string ProfilePath(IConfiguration configuration) => Preview(configuration).ProfilePath;
+
+    private static string WorkPath(IConfiguration configuration) => Preview(configuration).WorkPath;
+
+    private static PreviewSettings Preview(IConfiguration configuration) =>
         new ServiceCollection().AddPenninoDocuments(configuration).BuildServiceProvider()
-            .GetRequiredService<IOptions<PreviewSettings>>().Value.ProfilePath;
+            .GetRequiredService<IOptions<PreviewSettings>>().Value;
 }

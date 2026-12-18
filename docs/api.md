@@ -112,9 +112,13 @@ Unset, every setting below keeps the development behaviour. Plan: `docs/plans/20
   then). As a service it refuses to start without an absolute `Pennino:DataRoot`, without `Security:KeyRingCertificatePath`, or with a
   relative path setting or secrets folder; the message names the settings, never their values.
 - **`Pennino:DataRoot`:** folder below which the key ring (`keyring`), the instance secret (`instance-secret`), the file store (`files`),
-  the upload buffer (`upload-temp`) and LibreOffice's profile (`lo-profile`) live; default `%LOCALAPPDATA%\Klacks.Pennino`. The specific
-  settings `Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`, `Files:UploadTempRoot`, `Preview:ProfilePath` still win.
-  LibreOffice's work folder stays `Path.GetTempPath()`.
+  the upload buffer (`upload-temp`), LibreOffice's profile (`lo-profile`) and the preview work folders (`preview-work`) live; default
+  `%LOCALAPPDATA%\Klacks.Pennino`. The specific settings `Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`,
+  `Files:UploadTempRoot`, `Preview:ProfilePath`, `Preview:WorkPath` still win. Each conversion gets its own folder
+  `pennino-preview-<32 hex>` below the work root, deleted afterwards (after LibreOffice's process tree was killed on a cancel or timeout,
+  with retries while a file is still locked); at the start and every 15 minutes the API deletes leftovers older than one hour. The sweep
+  touches only direct children with exactly that name, never a link or junction (removed as a link, never followed), and nothing when
+  the work root itself is one. Old leftovers in `%TEMP%\pennino-preview-*` from before 2026-12-19 are not removed.
 - **Key ring certificate:** `Security:KeyRingCertificatePath` (PKCS#12 with an RSA private key) and `Security:KeyRingCertificatePassword`
   → every new key is encrypted with the certificate (`ProtectKeysWithCertificate`, read back with it). A configured certificate that
   cannot be used stops the start. Without it, DPAPI for the current user (Windows). The password belongs only into the secrets folder (file `Security__KeyRingCertificatePassword`), never into `appsettings.json` or the service environment. An installed service must use the certificate;
@@ -648,7 +652,7 @@ order carries `insertedValues: true`; `list_drafts` leaves out `subject` and `pe
 and shows `insertedValues` on the order and its `latestDraft`. `revise_draft` on such an order is refused with `insertedValues` before
 anything goes to a model. For a PowerPoint draft `body` is a plain-text outline
 built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- ` / `  - `, column headings, table rows as
-`cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 25 s; a longer round answers
+`cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 15 s for its job (`Mcp:Limits:JobWaitMilliseconds`, default 15000, so the answer reaches a client with a 30 s call deadline in time); a longer round answers
 `{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two in all, kept
 30 minutes); `get_writing_result` waits again. Each tool result is JSON text inside
 `{"untrustedExternalContent":true,"notice":"…","data":…}` (the library's notice), cut at 60000 characters with the notice

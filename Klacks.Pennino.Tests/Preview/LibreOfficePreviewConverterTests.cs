@@ -8,8 +8,6 @@ using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Tests.Documents;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Klacks.Pennino.Api.Application.Services;
 using Shouldly;
 
@@ -20,6 +18,14 @@ namespace Klacks.Pennino.Tests.Preview;
 public class LibreOfficePreviewConverterTests
 {
     private const string PdfMagic = "%PDF";
+
+    private string _workRoot = string.Empty;
+
+    [SetUp]
+    public void SetUp() => _workRoot = PreviewTestFolders.NewRoot();
+
+    [TearDown]
+    public void TearDown() => PreviewTestFolders.DeleteRoot(_workRoot);
 
     [Test]
     public async Task A_rendered_letter_converts_to_a_pdf_with_its_pages()
@@ -37,6 +43,22 @@ public class LibreOfficePreviewConverterTests
         Encoding.ASCII.GetString(pdf, 0, PdfMagic.Length).ShouldBe(PdfMagic);
         PdfPages.Count(pdf).ShouldBe(2);
         Encoding.ASCII.GetString(again, 0, PdfMagic.Length).ShouldBe(PdfMagic);
+        Directory.EnumerateFileSystemEntries(_workRoot).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task A_cancelled_conversion_kills_LibreOffice_and_leaves_no_work_folder()
+    {
+        var converter = Converter(RequireSoffice());
+        var deck = SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), DocumentCultures.For("de", "CH"));
+        using var cancel = new CancellationTokenSource();
+
+        var conversion = converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, cancel.Token);
+        await WaitForWorkFolderAsync();
+        cancel.Cancel();
+
+        await Should.ThrowAsync<OperationCanceledException>(() => conversion);
+        Directory.EnumerateFileSystemEntries(_workRoot).ShouldBeEmpty();
     }
 
     [Test]
@@ -175,6 +197,21 @@ public class LibreOfficePreviewConverterTests
         return path;
     }
 
-    private static LibreOfficePreviewConverter Converter(string sofficePath) =>
-        new(Options.Create(new PreviewSettings { SofficePath = sofficePath }), NullLogger<LibreOfficePreviewConverter>.Instance);
+    private LibreOfficePreviewConverter Converter(string sofficePath) => PreviewTestFolders.Converter(_workRoot, sofficePath);
+
+    private async Task WaitForWorkFolderAsync()
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!(Directory.Exists(_workRoot) && Directory.EnumerateFiles(_workRoot, "document.*", SearchOption.AllDirectories).Any()))
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                Assert.Fail("The conversion never wrote its input file.");
+            }
+
+            await Task.Delay(20);
+        }
+
+        await Task.Delay(300);
+    }
 }

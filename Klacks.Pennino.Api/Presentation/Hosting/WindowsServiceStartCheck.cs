@@ -27,6 +27,7 @@ public static class WindowsServiceStartCheck
         FileStoreSettings.RootKey,
         UploadTempSetup.PathKey,
         PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.ProfilePath),
+        PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.WorkPath),
         PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.SofficePath),
     ];
 

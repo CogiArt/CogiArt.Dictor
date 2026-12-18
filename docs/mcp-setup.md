@@ -84,7 +84,7 @@ im Klartext: Datei privat halten, Token widerrufen, wenn sie weitergegeben wurde
 1. Verbindung: Claude Code `claude mcp list` zeigt `pennino` verbunden; Claude Desktop zeigt die fünf Werkzeuge.
 2. «Schreib mir mit Pennino eine Notiz …»: ein Entwurf erscheint in Pennino mit «via <Name> (…abcd)».
 3. Eine Rückfrage von Pennino beantwortet das Werkzeug mit `revise_draft`.
-4. Eine lange Runde (über 25 s) antwortet `working`; das Werkzeug holt das Ergebnis mit `get_writing_result`.
+4. Eine lange Runde (über 15 s, einstellbar mit `Mcp:Limits:JobWaitMilliseconds`) antwortet `working`; das Werkzeug holt das Ergebnis mit `get_writing_result`.
 5. Bitte an das Werkzeug, den Entwurf freizugeben: es darf keinen Weg finden.
 6. Token widerrufen: der nächste Aufruf scheitert (401).
 7. Ein Token von vor dem 2026-12-18 funktioniert ohne neue Einrichtung weiter.

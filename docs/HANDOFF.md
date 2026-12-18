@@ -5,6 +5,8 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
 
 ## Morning note for the owner (2026-12-18 night, P1, P2 and P3 of the server-mode plan)
 
+**2026-12-19:** Preview work folders now under the data root (`preview-work`, leftovers swept), MCP job wait 15 s; your Pennino on 5090 was **not** restarted, the change applies on its next start.
+
 **Update 2026-12-18 23:23: the switch is done, you need no command.** `npm ci` ran, the old API was stopped (Stt on 5095
 untouched), a second backup was taken right before the start
 (`C:\Users\hgasp\Documents\Klacks-Backups\pennino\pennino-before-libauth-switch-20261218-2322.dump`, the newer one: use it for a

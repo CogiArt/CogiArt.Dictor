@@ -12,19 +12,21 @@ namespace Klacks.Pennino.Api.Infrastructure.Preview;
 
 /// <summary>
 /// Converts a Word document, an Excel workbook or a PowerPoint deck (one page per slide) to PDF with LibreOffice headless, the only place in Pennino that starts a process. One conversion at a
-/// time; LibreOffice runs with Pennino's own profile, in a fresh temporary folder that is deleted afterwards; after
-/// <see cref="TimeoutSeconds"/> seconds or on cancellation only the started process tree is killed.
+/// time; LibreOffice runs with Pennino's own profile, in a fresh work folder below the data root (<see cref="PreviewWorkFolders"/>) that is
+/// deleted afterwards; after <see cref="TimeoutSeconds"/> seconds or on cancellation only the started process tree is killed, before the
+/// folder is deleted.
 /// </summary>
 /// <param name="settings">The soffice path and the optional profile folder</param>
+/// <param name="workFolders">Creates and deletes the work folder of each conversion</param>
 /// <param name="logger">Records failed conversions</param>
-public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settings, ILogger<LibreOfficePreviewConverter> logger)
+public sealed class LibreOfficePreviewConverter(
+    IOptions<PreviewSettings> settings, PreviewWorkFolders workFolders, ILogger<LibreOfficePreviewConverter> logger)
     : IPreviewConverter, IDisposable
 {
     public const int TimeoutSeconds = 60;
 
     private const int KillWaitMilliseconds = 5000;
 
-    private const string WorkFolderPrefix = "pennino-preview-";
     private const string OutputFolderName = "out";
     private const string InputFileStem = "document";
     private const string OutputFileName = "document.pdf";
@@ -54,9 +56,10 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
         }
 
         await _oneAtATime.WaitAsync(cancellationToken);
-        var workFolder = Path.Combine(Path.GetTempPath(), WorkFolderPrefix + Guid.NewGuid().ToString("N"));
+        string? workFolder = null;
         try
         {
+            workFolder = workFolders.Create();
             var outputFolder = Path.Combine(workFolder, OutputFolderName);
             Directory.CreateDirectory(outputFolder);
             var input = Path.Combine(workFolder, InputFileStem + extension);
@@ -74,8 +77,17 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
         }
         finally
         {
-            DeleteWorkFolder(workFolder);
-            _oneAtATime.Release();
+            try
+            {
+                if (workFolder is not null)
+                {
+                    await workFolders.DeleteAsync(workFolder);
+                }
+            }
+            finally
+            {
+                _oneAtATime.Release();
+            }
         }
     }
 
@@ -133,25 +145,6 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or AggregateException)
         {
             logger.LogWarning(exception, "The LibreOffice process could not be stopped cleanly.");
-        }
-    }
-
-    private void DeleteWorkFolder(string workFolder)
-    {
-        try
-        {
-            if (Directory.Exists(workFolder))
-            {
-                Directory.Delete(workFolder, recursive: true);
-            }
-        }
-        catch (IOException exception)
-        {
-            logger.LogWarning(exception, "The preview work folder {Folder} could not be deleted.", workFolder);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            logger.LogWarning(exception, "The preview work folder {Folder} could not be deleted.", workFolder);
         }
     }
 }

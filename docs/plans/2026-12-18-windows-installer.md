@@ -43,9 +43,12 @@ models, spec O9), then `atrium register-app`.
 - A secrets-folder file wins over the environment and over appsettings; a trailing line break of a file is removed; a named folder
   that does not exist stops the start. The database name must still start with `pennino` (Atrium's default database name is the app
   id, so `pennino`).
-- Five storage places follow `Pennino:DataRoot` (subfolders `keyring`, `instance-secret`, `files`, `upload-temp`, `lo-profile`); a
-  specific setting (`Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`, `Files:UploadTempRoot`,
-  `Preview:ProfilePath`) still wins. LibreOffice's work folder stays `Path.GetTempPath()` of the service account (not moved).
+- Six storage places follow `Pennino:DataRoot` (subfolders `keyring`, `instance-secret`, `files`, `upload-temp`, `lo-profile`,
+  `preview-work`); a specific setting (`Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`, `Files:UploadTempRoot`,
+  `Preview:ProfilePath`, `Preview:WorkPath`) still wins. LibreOffice's work folders live in `preview-work` (moved from
+  `Path.GetTempPath()` on 2026-12-19), leftovers older than one hour are swept. The sweep runs as the service account; it is only
+  safe while nobody else can write to `preview-work` (a swapped-in junction between check and delete would be followed), so the
+  `data` ACLs below are a must for it too.
 - **As a Windows service the API refuses to start** without an absolute `Pennino:DataRoot`, without a key ring certificate, or with a
   relative path or secrets folder (also `Preview:SofficePath`): under `NT SERVICE\KlacksPennino` the `%LOCALAPPDATA%` defaults would land silently in the service
   profile, DPAPI for the current user would bind every stored secret to that profile, and the working folder is `C:\Windows\System32`.
@@ -63,8 +66,9 @@ models, spec O9), then `atrium register-app`.
   or in the service's environment (registry, readable beyond administrators).
 - The service's security descriptor must keep `SERVICE_QUERY_STATUS` for interactive users, otherwise the shell cannot read the
   service's process id and treats Pennino as unreachable (fail closed).
-- Not handled by the API: UNC paths are accepted as "absolute"; LibreOffice's work folder is `Path.GetTempPath()` of the service
-  account (for a virtual account below its own profile, for LocalSystem `C:\Windows\Temp`); the setup must not run the API as
+- Not handled by the API: UNC paths are accepted as "absolute"; LibreOffice's work folders are below the data root (`preview-work`) since
+  2026-12-19, but LibreOffice itself may still write temporary files to `Path.GetTempPath()` of the service account (for a virtual
+  account below its own profile, for LocalSystem `C:\Windows\Temp`); the setup must not run the API as
   LocalSystem.
 
 ## 3. Still open for the installer (not built)

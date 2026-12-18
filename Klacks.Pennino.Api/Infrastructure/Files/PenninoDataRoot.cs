@@ -5,9 +5,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Files;
 /// <summary>
 /// The one folder below which Pennino keeps its local data: <see cref="Key"/> (an installation sets an absolute folder such as
 /// <c>C:\ProgramData\KlacksPennino\data</c>) or, when it is not set, <c>%LOCALAPPDATA%\Klacks.Pennino</c> of the running account (the
-/// development default). Five places live below it under fixed names: the key ring (<see cref="KeyRingFolder"/>), the instance secret
-/// (<see cref="InstanceSecretFile"/>), the file store (<see cref="FilesFolder"/>), the upload buffer (<see cref="UploadTempFolder"/>) and
-/// LibreOffice's profile (<see cref="LibreOfficeProfileFolder"/>). The specific setting of a place still wins over the data root.
+/// development default). Six places live below it under fixed names: the key ring (<see cref="KeyRingFolder"/>), the instance secret
+/// (<see cref="InstanceSecretFile"/>), the file store (<see cref="FilesFolder"/>), the upload buffer (<see cref="UploadTempFolder"/>),
+/// LibreOffice's profile (<see cref="LibreOfficeProfileFolder"/>) and the preview work folders (<see cref="PreviewWorkFolder"/>). The specific setting of a place still wins over the data root.
 /// </summary>
 public static class PenninoDataRoot
 {
@@ -17,6 +17,7 @@ public static class PenninoDataRoot
     public const string FilesFolder = "files";
     public const string UploadTempFolder = "upload-temp";
     public const string LibreOfficeProfileFolder = "lo-profile";
+    public const string PreviewWorkFolder = "preview-work";
 
     private const string ApplicationFolderName = "Klacks.Pennino";
 

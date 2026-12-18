@@ -297,4 +297,4 @@ Source: Klacks.Distill `3cec6cd1`. Plan: `docs/plans/2026-12-18-windows-installe
 | Presentation/Hosting/WindowsServicePathCheck.cs | Presentation/Hosting/WindowsServiceStartCheck.cs | also requires `Pennino:DataRoot` and the certificate as a service |
 | deploy/windows/Open-Distill.ps1 (port owner = service PID) | Shell `src/service_identity.rs` | native Rust (`GetExtendedTcpTable`, `QueryServiceStatusEx`), service `KlacksPennino` |
 
-New in Pennino: `Infrastructure/Files/PenninoDataRoot.cs` (one data root for five places; Distill configures each place separately).
+New in Pennino: `Infrastructure/Files/PenninoDataRoot.cs` (one data root for six places; Distill configures each place separately).
