@@ -17,6 +17,9 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// types (second test), nor the SDK's <c>SendMessageAsync</c>/<c>SendNotificationAsync</c> (send tokens of the first test): a later
 /// need for progress notifications is a guard decision, not a silent change of these lists. Three server-side files of the library's MCP
 /// area are exempt by exact path: they name <c>McpClientAddress</c>, the client address the sign-in brake counts, not the SDK's client.
+/// Since bae8ae1 the library has an McpClient area (an app as MCP client of other servers): its folder and the library files that
+/// wire the area flag are exempt, because Pennino keeps that area off (<c>McpClientAreaOffTests</c>); Pennino's own files still may
+/// never name the client side.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
@@ -25,7 +28,8 @@ public class NoSendCodeGuardTests
     private const string CommonApiProjectFile = "Klacks.Common.Api.csproj";
     private const string PackageReferenceElement = "PackageReference";
     private const string IncludeAttribute = "Include";
-    private const string CommonMcpAuth = "../common/Klacks.Common/Klacks.Common.Api/Mcp/Auth/";
+    private const string CommonApi = "../common/Klacks.Common/Klacks.Common.Api/";
+    private const string CommonMcpAuth = CommonApi + "Mcp/Auth/";
 
     private static readonly string[] ForbiddenTokens =
     [
@@ -55,6 +59,18 @@ public class NoSendCodeGuardTests
         CommonMcpAuth + "McpTokenAuthenticationHandler.cs",
     ];
 
+    private static readonly string[] LibraryMcpClientAreaFiles =
+    [
+        CommonApi + "McpClient/",
+        CommonApi + "Auth/Maintenance/OwnerReset.cs",
+        CommonApi + "Core/KlacksCommonAreas.cs",
+        CommonApi + "Core/KlacksCommonModelBuilderExtensions.cs",
+        CommonApi + "Core/KlacksCommonModelCheck.cs",
+        CommonApi + "Core/KlacksCommonModelCheckService.cs",
+        CommonApi + "Core/KlacksCommonOptions.cs",
+        CommonApi + "Core/KlacksCommonServiceCollectionExtensions.cs",
+    ];
+
     private static readonly string[] AllowedPackages =
     [
         "DocumentFormat.OpenXml",
@@ -80,7 +96,17 @@ public class NoSendCodeGuardTests
     [Test]
     public void No_api_source_file_names_the_mcp_client_side_of_the_sdk()
     {
-        SourceTokenScan.ScanApi(ForbiddenMcpClientTokens, ServerSideAddressFiles).ShouldBeEmpty();
+        SourceTokenScan.ScanApi(ForbiddenMcpClientTokens, [.. ServerSideAddressFiles, .. LibraryMcpClientAreaFiles]).ShouldBeEmpty();
+    }
+
+    [Test]
+    public void The_listed_library_mcp_client_area_files_exist()
+    {
+        foreach (var file in LibraryMcpClientAreaFiles)
+        {
+            var path = Path.Combine(RepositoryPaths.ApiRoot(), file);
+            (file.EndsWith('/') ? Directory.Exists(path) : File.Exists(path)).ShouldBeTrue(file);
+        }
     }
 
     [TestCase("await using var client = await McpClient.CreateAsync(transport);", "McpClient")]

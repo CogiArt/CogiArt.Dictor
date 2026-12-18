@@ -16,7 +16,11 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// HTTP types (at 2384c72 also the hosting start check, at ecf1f53 also the throttle counters of the Auth area, which Pennino leaves
 /// off, at 8b1dfbf the shared client address key <c>Core/Tokens/KcClientAddress.cs</c> of the MCP and Devices brakes, moved there from
 /// <c>Mcp/Auth/McpClientAddress.cs</c>, which now only forwards to it; all three name <c>System.Net.Sockets</c> only for
-/// <c>AddressFamily</c> and open no connection, which is why the library README's looser list does not name them). Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
+/// <c>AddressFamily</c> and open no connection, which is why the library README's looser list does not name them). At bae8ae1 the
+/// streamed-call idle limit <c>Llm/Clients/LlmStreamDeadline.cs</c> names <c>HttpClient</c> (its timeout) and the library's McpClient
+/// area (an app as MCP client of other servers) brings <c>McpClient/Remote/RemoteMcpServerClient.cs</c> as a caller and four files
+/// that name HTTP types; Pennino keeps that area off (<c>McpClientAreaOffTests</c>), so these files are compiled in but never
+/// registered and never call out. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
 /// recognition, a text to be read to the configured Klacks.Stt, never to a person; Pennino still never sends a message to third
 /// parties (<c>NoSendCodeGuardTests</c>). Only the callers may make a call (<c>SendAsync</c>, <c>CreateClient</c>). A new library file
 /// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it.
@@ -47,6 +51,7 @@ public class OutboundHttpGuardTests
         CommonApi + "Llm/Providers/LlmProviderFactory.cs",
         CommonApi + "Llm/Sync/ModelEndpointLlmProviderClient.cs",
         CommonApi + "LlmSpeech/StoredKeyCloudSpeechProviderClient.cs",
+        CommonApi + "McpClient/Remote/RemoteMcpServerClient.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupClient.cs",
         CommonApi + "Speech/Cloud/CloudSttClient.cs",
         CommonApi + "Speech/Stt/LocalSttApiKeyHandler.cs",
@@ -64,8 +69,13 @@ public class OutboundHttpGuardTests
         CommonApi + "Llm/Clients/LlmHttpClientLimits.cs",
         CommonApi + "Llm/Clients/LlmHttpClientNames.cs",
         CommonApi + "Llm/Clients/LlmHttpClientSetup.cs",
+        CommonApi + "Llm/Clients/LlmStreamDeadline.cs",
         CommonApi + "Llm/Clients/NoLlmHttpClientCustomizer.cs",
         CommonApi + "Llm/LlmServiceCollectionExtensions.cs",
+        CommonApi + "McpClient/Address/McpClientConnectRule.cs",
+        CommonApi + "McpClient/McpClientServiceCollectionExtensions.cs",
+        CommonApi + "McpClient/Remote/McpClientHttpClientNames.cs",
+        CommonApi + "McpClient/Remote/McpClientHttpClientSetup.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupContract.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupHttpClientSetup.cs",
         CommonApi + "Speech/Cloud/ICloudSpeechProviderSource.cs",
