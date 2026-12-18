@@ -23,6 +23,7 @@ var isWindowsService = WindowsServiceHosting.IsWindowsService();
 var builder = WebApplication.CreateBuilder(WindowsServiceHosting.CreateOptions(args, isWindowsService, AppContext.BaseDirectory));
 builder.Services.AddWindowsService();
 var secretsDirectory = Environment.GetEnvironmentVariable(SecretFilesConfiguration.DirectoryVariable);
+WindowsServiceStartCheck.ThrowIfSecretsDirectoryRelative(secretsDirectory, isWindowsService);
 builder.Configuration.AddPenninoSecretFiles(secretsDirectory);
 LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
 WindowsServiceStartCheck.ThrowIfUnfit(builder.Configuration, secretsDirectory, isWindowsService);

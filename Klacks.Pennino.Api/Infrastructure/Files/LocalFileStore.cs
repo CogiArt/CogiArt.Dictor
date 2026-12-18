@@ -15,7 +15,6 @@ namespace Klacks.Pennino.Api.Infrastructure.Files;
 /// <param name="settings">The folder (section <c>Files</c>)</param>
 public sealed partial class LocalFileStore(IOptions<FileStoreSettings> settings) : IFileStore
 {
-
     private const string KeyFormat = "N";
     private const string TemporarySuffix = ".tmp";
 
@@ -60,7 +59,6 @@ public sealed partial class LocalFileStore(IOptions<FileStoreSettings> settings)
 
         return Path.Combine(_root, storageKey);
     }
-
 
     [GeneratedRegex(@"^[0-9a-f]{32}\.(docx|pdf|md|txt|xlsx|pptx)$", RegexOptions.CultureInvariant)]
     private static partial Regex StorageKey();

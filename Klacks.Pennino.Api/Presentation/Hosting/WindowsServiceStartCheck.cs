@@ -27,6 +27,7 @@ public static class WindowsServiceStartCheck
         FileStoreSettings.RootKey,
         UploadTempSetup.PathKey,
         PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.ProfilePath),
+        PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.SofficePath),
     ];
 
     private const string StartRefusedPrefix = "Pennino does not start as a Windows service: ";
@@ -62,13 +63,27 @@ public static class WindowsServiceStartCheck
 
         problems.AddRange(PathKeys
             .Where(key => IsRelative(configuration[key]))
-            .Select(key => string.Format(CultureInfo.InvariantCulture, RelativePathProblemFormat, key)));
+            .Select(RelativeProblem));
         if (IsRelative(secretsDirectory))
         {
-            problems.Add(string.Format(CultureInfo.InvariantCulture, RelativePathProblemFormat, SecretFilesConfiguration.DirectoryVariable));
+            problems.Add(RelativeProblem(SecretFilesConfiguration.DirectoryVariable));
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// Stops the start of a service whose secrets folder is relative, before the folder is read (it would be looked up in the system
+    /// folder, and the later "does not exist" would hide the reason).
+    /// </summary>
+    /// <param name="secretsDirectory">The value of <see cref="SecretFilesConfiguration.DirectoryVariable"/>, if any</param>
+    /// <param name="isWindowsService">True when the process was started by the service control manager</param>
+    public static void ThrowIfSecretsDirectoryRelative(string? secretsDirectory, bool isWindowsService)
+    {
+        if (isWindowsService && IsRelative(secretsDirectory))
+        {
+            throw new InvalidOperationException(StartRefusedPrefix + RelativeProblem(SecretFilesConfiguration.DirectoryVariable));
+        }
     }
 
     /// <summary>Stops the start with an exception when <see cref="FindProblems"/> names a problem.</summary>
@@ -83,6 +98,8 @@ public static class WindowsServiceStartCheck
             throw new InvalidOperationException(StartRefusedPrefix + string.Join(ProblemSeparator, problems));
         }
     }
+
+    private static string RelativeProblem(string key) => string.Format(CultureInfo.InvariantCulture, RelativePathProblemFormat, key);
 
     private static bool IsRelative(string? value) => !string.IsNullOrWhiteSpace(value) && !Path.IsPathFullyQualified(value);
 }

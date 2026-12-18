@@ -79,6 +79,15 @@ public class WindowsServiceStartCheckTests
     }
 
     [Test]
+    public void A_relative_secrets_folder_stops_a_service_before_it_is_read_but_not_a_console_start()
+    {
+        Should.Throw<InvalidOperationException>(() => WindowsServiceStartCheck.ThrowIfSecretsDirectoryRelative(RelativeValue, isWindowsService: true))
+            .Message.ShouldContain(SecretFilesConfiguration.DirectoryVariable);
+        Should.NotThrow(() => WindowsServiceStartCheck.ThrowIfSecretsDirectoryRelative(RelativeValue, isWindowsService: false));
+        Should.NotThrow(() => WindowsServiceStartCheck.ThrowIfSecretsDirectoryRelative(null, isWindowsService: true));
+    }
+
+    [Test]
     public void The_refusal_is_an_exception_with_every_problem()
     {
         var configuration = Configuration(new() { [DataProtectionSetup.KeyRingPathKey] = RelativeValue });

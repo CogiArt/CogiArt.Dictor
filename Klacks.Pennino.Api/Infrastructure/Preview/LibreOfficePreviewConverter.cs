@@ -24,7 +24,6 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
 
     private const int KillWaitMilliseconds = 5000;
 
-
     private const string WorkFolderPrefix = "pennino-preview-";
     private const string OutputFolderName = "out";
     private const string InputFileStem = "document";

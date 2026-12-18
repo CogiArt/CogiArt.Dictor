@@ -21,6 +21,8 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// wire the area flag are exempt, because Pennino keeps that area off (<c>McpClientAreaOffTests</c>); Pennino's own files still may
 /// never name the client side. Since f1e7fc9 <c>Mcp/KcMcpOptions.cs</c> names <c>McpClient.McpClientFieldLimits</c> only for the length
 /// cap of the server version it reports; it opens no client, so it is exempt too.
+/// Microsoft.Extensions.Hosting.WindowsServices 10.0.16 (MIT, Windows service hosting for the installer, 2026-12-18, same version as
+/// Klacks.Distill) depends only on Microsoft.Extensions.Hosting, Logging.EventLog and System.ServiceProcess.ServiceController: no network.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
@@ -81,6 +83,7 @@ public class NoSendCodeGuardTests
         "Microsoft.EntityFrameworkCore.Design",
         "Microsoft.EntityFrameworkCore.Relational",
         "ModelContextProtocol.AspNetCore",
+        "Microsoft.Extensions.Hosting.WindowsServices",
         "Npgsql.EntityFrameworkCore.PostgreSQL",
         "PdfPig",
     ];
