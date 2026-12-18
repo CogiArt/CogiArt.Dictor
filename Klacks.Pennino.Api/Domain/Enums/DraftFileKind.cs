@@ -8,4 +8,5 @@ public enum DraftFileKind
     PdfPreview = 1,
     Markdown = 2,
     Xlsx = 3,
+    Pptx = 4,
 }

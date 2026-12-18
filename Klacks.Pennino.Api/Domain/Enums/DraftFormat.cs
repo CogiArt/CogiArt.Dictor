@@ -7,4 +7,5 @@ public enum DraftFormat
     Docx = 0,
     Markdown = 1,
     Xlsx = 2,
+    Pptx = 3,
 }

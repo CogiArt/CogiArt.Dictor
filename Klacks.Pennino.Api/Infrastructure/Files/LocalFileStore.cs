@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Klacks.Pennino.Api.Infrastructure.Files;
 
 /// <summary>
-/// Keeps files in one folder on the local disk. The store makes every key itself (32 hex digits and <c>.docx</c>, <c>.pdf</c>, <c>.md</c>, <c>.txt</c> or <c>.xlsx</c>);
+/// Keeps files in one folder on the local disk. The store makes every key itself (32 hex digits and <c>.docx</c>, <c>.pdf</c>, <c>.md</c>, <c>.txt</c>, <c>.xlsx</c> or <c>.pptx</c>);
 /// a key of any other form is refused, so no path can leave the folder. A file is written to a temporary name first and then moved
 /// into place, so a key never names half a file.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed partial class LocalFileStore(IOptions<FileStoreSettings> settings)
     private const string KeyFormat = "N";
     private const string TemporarySuffix = ".tmp";
 
-    private static readonly string[] AllowedExtensions = [FileExtensions.Docx, FileExtensions.Pdf, FileExtensions.Markdown, FileExtensions.Text, FileExtensions.Xlsx];
+    private static readonly string[] AllowedExtensions = [FileExtensions.Docx, FileExtensions.Pdf, FileExtensions.Markdown, FileExtensions.Text, FileExtensions.Xlsx, FileExtensions.Pptx];
 
     private readonly string _root = ResolveRoot(settings.Value.Root);
 
@@ -67,6 +67,6 @@ public sealed partial class LocalFileStore(IOptions<FileStoreSettings> settings)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationFolderName, FilesFolderName)
             : configured);
 
-    [GeneratedRegex(@"^[0-9a-f]{32}\.(docx|pdf|md|txt|xlsx)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[0-9a-f]{32}\.(docx|pdf|md|txt|xlsx|pptx)$", RegexOptions.CultureInvariant)]
     private static partial Regex StorageKey();
 }

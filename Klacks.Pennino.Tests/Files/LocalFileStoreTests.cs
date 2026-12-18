@@ -57,5 +57,16 @@ public class LocalFileStoreTests
     public async Task Only_word_and_pdf_files_are_stored()
     {
         await Should.ThrowAsync<ArgumentException>(() => _store.SaveAsync([1], ".exe", CancellationToken.None));
+        await Should.ThrowAsync<ArgumentException>(() => _store.SaveAsync([1], ".pptm", CancellationToken.None));
+    }
+
+    [Test]
+    public async Task A_powerpoint_deck_is_stored_under_a_pptx_key_and_read_back()
+    {
+        var key = await _store.SaveAsync([7, 8, 9], ".pptx", CancellationToken.None);
+
+        key.ShouldMatch("^[0-9a-f]{32}\\.pptx$");
+        (await _store.ReadAsync(key, CancellationToken.None)).ShouldBe(new byte[] { 7, 8, 9 });
+        await Should.ThrowAsync<ArgumentException>(() => _store.ReadAsync(key[..^1] + "m", CancellationToken.None));
     }
 }

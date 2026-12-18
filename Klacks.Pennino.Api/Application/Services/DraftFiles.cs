@@ -6,8 +6,8 @@ using Klacks.Pennino.Api.Domain.Enums;
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// The primary file of a draft, the one its SHA-256 belongs to and a release files: the Word file, the Markdown file or the Excel
-/// workbook. Every format is named explicitly; an unknown one throws instead of falling back to Word.
+/// The primary file of a draft, the one its SHA-256 belongs to and a release files: the Word file, the Markdown file, the Excel
+/// workbook or the PowerPoint deck. Every format is named explicitly; an unknown one throws instead of falling back to Word.
 /// </summary>
 public static class DraftFiles
 {
@@ -17,6 +17,7 @@ public static class DraftFiles
         DraftFormat.Docx => DraftFileKind.Docx,
         DraftFormat.Markdown => DraftFileKind.Markdown,
         DraftFormat.Xlsx => DraftFileKind.Xlsx,
+        DraftFormat.Pptx => DraftFileKind.Pptx,
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown draft format."),
     };
 
@@ -26,9 +27,10 @@ public static class DraftFiles
         DraftFileKind.Docx => FileExtensions.Docx,
         DraftFileKind.Markdown => FileExtensions.Markdown,
         DraftFileKind.Xlsx => FileExtensions.Xlsx,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Only a Word, Markdown or Excel file is a primary file."),
+        DraftFileKind.Pptx => FileExtensions.Pptx,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Only a Word, Markdown, Excel or PowerPoint file is a primary file."),
     };
 
     /// <param name="kind">A file kind</param>
-    public static bool IsPrimary(DraftFileKind kind) => kind is DraftFileKind.Docx or DraftFileKind.Markdown or DraftFileKind.Xlsx;
+    public static bool IsPrimary(DraftFileKind kind) => kind is DraftFileKind.Docx or DraftFileKind.Markdown or DraftFileKind.Xlsx or DraftFileKind.Pptx;
 }
