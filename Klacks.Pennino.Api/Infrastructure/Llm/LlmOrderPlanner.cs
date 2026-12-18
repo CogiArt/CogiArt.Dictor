@@ -25,7 +25,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// <param name="providers">Resolves the model of the writing task and its provider client</param>
 /// <param name="caps">The output-token limit per provider and model, learned for the process lifetime</param>
 /// <param name="logger">Records refused answers by kind and length only (the validation error can quote strings the model chose) and the
-/// number of model values the server replaced in computed sheet cells, never their content</param>
+/// number of model values the server replaced in computed sheet cells, never their content; a draft whose last answer kept another
+/// language than the language rule expected is recorded with the order id and the two language codes only</param>
 public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenCaps caps, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
     private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body, fewer rows or fewer or shorter slides.";
@@ -58,6 +59,15 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
                             "Planning answer {Attempt}: {Count} model values in computed sheet cells were replaced by the server's values",
                             attempt,
                             parsed.IgnoredComputedValues);
+                    }
+
+                    if (plan.Draft?.Fields.LanguageExpected is { } expected)
+                    {
+                        logger.LogWarning(
+                            "Order {OrderId}: the draft keeps the model's language {DraftLanguage}; the language rule expected {ExpectedLanguage}",
+                            request.OrderId,
+                            plan.Draft.Language,
+                            expected);
                     }
 
                     return plan;

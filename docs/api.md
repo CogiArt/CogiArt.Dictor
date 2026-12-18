@@ -206,6 +206,10 @@ the UI names them in the UI language)
   language named in the order wins, then a recipient country with one language (GB English, DE German, FR French, IT Italian, …),
   in a country with several languages the model decides from the address (Lugano Italian), else the default. A language Pennino
   does not offer gives English and the draft field `languageFallback` (for example `"es"`), shown as a note on the draft card.
+  A contradicting language is refused on the first answer; when the model keeps an offered language against the rule also on its
+  last answer, the draft keeps it (the order never fails over the language), the draft field `languageExpected` names the language
+  the rule expected (a note on the draft card beside the draft's language) and the API writes one warning with only the order id
+  and the two language codes.
 - **Adding a document language** is one entry in `Application/Services/DocumentLanguageCatalog.cs` (code and the printed labels);
   `DocumentLanguageCatalogGuardTests` refuses a missing label and checks every language with every country. Names come from .NET
   (model) and from the browser (UI), so no language file needs a new text.

@@ -7,8 +7,10 @@ namespace Klacks.Pennino.Api.Application.Resources;
 /// <see cref="Services.TemplateCatalog"/>. For an offer <see cref="Positions"/> carry the server-computed line totals and
 /// <see cref="Total"/> the server-computed grand total, <see cref="TotalText"/> the same amount as printed in the document (the
 /// draft card shows it). <see cref="LanguageFallback"/> names the language the recipient or the person asked for when Pennino does
-/// not offer it and wrote the document in English instead. An Excel draft has its <see cref="Title"/> and its checked
-/// <see cref="Sheets"/>; a PowerPoint draft its <see cref="Title"/>, optional <see cref="Subtitle"/> and checked <see cref="Slides"/>.
+/// not offer it and wrote the document in English instead. <see cref="LanguageExpected"/> names the language the language rule
+/// expected when the model kept another offered language also on its last answer (the draft card shows both). An Excel draft has
+/// its <see cref="Title"/> and its checked <see cref="Sheets"/>; a PowerPoint draft its <see cref="Title"/>, optional
+/// <see cref="Subtitle"/> and checked <see cref="Slides"/>.
 /// </summary>
 public sealed record DraftFields
 {
@@ -43,4 +45,6 @@ public sealed record DraftFields
     public string? TotalText { get; init; }
 
     public string? LanguageFallback { get; init; }
+
+    public string? LanguageExpected { get; init; }
 }

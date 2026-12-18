@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using Klacks.Pennino.Api.Application.Constants;
+using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Constants;
 
 namespace Klacks.Pennino.Api.Application.Services;
@@ -10,7 +11,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// Reads the document language of a draft answer: <c>language</c>, the optional <c>requestedLanguage</c> (a language the person
 /// explicitly asked for, ISO 639-1) and the optional <c>recipientCountry</c> (ISO 3166-1 alpha-2), and checks them against
 /// <see cref="DocumentLanguageRule"/>. A malformed code or, while <c>strict</c>, a language that contradicts the rule throws
-/// <see cref="FormatException"/> with an English message for the model's retry.
+/// <see cref="FormatException"/> with an English message for the model's retry. On the last answer (not <c>strict</c>) an offered
+/// language that contradicts the rule is kept so the order never fails over the language; the result then names the expected language.
 /// </summary>
 public static class PlanLanguageReader
 {
@@ -19,8 +21,8 @@ public static class PlanLanguageReader
     /// <param name="root">The draft answer</param>
     /// <param name="defaultLanguage">The default language of the person's details</param>
     /// <param name="strict">True refuses a contradicting language; false keeps the model's language when Pennino offers it</param>
-    /// <returns>The document language and the language Pennino could not offer (null when none)</returns>
-    public static (string Language, string? Fallback) Read(JsonElement root, string defaultLanguage, bool strict)
+    /// <returns>The document language, the language Pennino could not offer and the language the rule expected when the draft kept another</returns>
+    public static PlanLanguage Read(JsonElement root, string defaultLanguage, bool strict)
     {
         var language = PlanAnswerParser.OptionalString(root, PlanAnswerKeys.Language, ProfileLimits.LanguageMaxLength);
         var requested = RequestedLanguageCode(root);
@@ -31,15 +33,15 @@ public static class PlanLanguageReader
         {
             if (DocumentLanguageCatalog.IsKnown(language))
             {
-                return (language!, null);
+                return new PlanLanguage(language!, null, null);
             }
 
-            return strict ? throw new FormatException(UnknownLanguageMessage()) : (defaultLanguage, null);
+            return strict ? throw new FormatException(UnknownLanguageMessage()) : new PlanLanguage(defaultLanguage, null, null);
         }
 
         if (language is null || language == expected)
         {
-            return (expected, decision.Fallback);
+            return new PlanLanguage(expected, decision.Fallback, null);
         }
 
         if (strict)
@@ -49,7 +51,9 @@ public static class PlanLanguageReader
                 + $"Write every field and the body in {DocumentLanguageCatalog.EnglishName(expected)}.");
         }
 
-        return DocumentLanguageCatalog.IsKnown(language) ? (language, null) : (expected, decision.Fallback);
+        return DocumentLanguageCatalog.IsKnown(language)
+            ? new PlanLanguage(language, null, expected)
+            : new PlanLanguage(expected, decision.Fallback, null);
     }
 
     private static string Reason(string? requested, string? country, string? fallback)

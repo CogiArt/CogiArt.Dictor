@@ -217,6 +217,23 @@ describe('DraftCardComponent', () => {
     await create();
 
     expect(query('#draft-language-fallback')).toBeNull();
+    expect(query('#draft-language-mismatch')).toBeNull();
+  });
+
+  it('notes in the UI language which language the rule expected when the draft kept another', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'letter',
+      fields: { subject: 'Kündigung', language: 'de', languageExpected: 'en' },
+    });
+    await create();
+
+    expect(query('#draft-language-mismatch')?.textContent?.trim()).toBe('German, although the language rule expected English');
+    expect(query('#draft-language-fallback')).toBeNull();
+
+    TestBed.inject(TranslateService).use('de');
+    fixture.detectChanges();
+    expect(query('#draft-language-mismatch')?.textContent?.trim()).toBe('Deutsch, obwohl die Sprachregel Englisch verlangte');
   });
 
   it('shows no total for a note, even when the server sends one', async () => {

@@ -44,6 +44,10 @@
           <dt>{{ 'draft.language' | translate }}</dt>
           <dd id="draft-language-fallback">{{ 'draft.language-fallback' | translate: { language: language } }}</dd>
         }
+        @if (languageMismatch(); as mismatch) {
+          <dt>{{ 'draft.language' | translate }}</dt>
+          <dd id="draft-language-mismatch">{{ 'draft.language-mismatch' | translate: mismatch }}</dd>
+        }
         @if (sheetSize(); as size) {
           <dt>{{ 'draft.sheet-size' | translate }}</dt>
           <dd id="draft-sheet-size">{{ 'draft.sheet-size-value' | translate: size }}</dd>

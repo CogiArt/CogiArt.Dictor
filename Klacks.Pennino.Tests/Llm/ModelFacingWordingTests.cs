@@ -59,6 +59,7 @@ public partial class ModelFacingWordingTests
     public void A_built_planning_message_and_its_retry_have_no_role_word()
     {
         var request = new PlanningRequest(
+            Guid.NewGuid(),
             [
                 new ConversationEntry(MessageAuthor.Owner, "Brief an die Beispiel AG"),
                 new ConversationEntry(MessageAuthor.Pennino, "Welcher Termin?"),

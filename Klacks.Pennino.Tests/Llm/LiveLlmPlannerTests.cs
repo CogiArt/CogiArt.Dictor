@@ -42,6 +42,7 @@ public class LiveLlmPlannerTests
 
         var plan = await planner.PlanAsync(
             new PlanningRequest(
+                Guid.NewGuid(),
                 [new ConversationEntry(MessageAuthor.Owner, "Offerte an Beispiel AG, Frau Muster: drei Beratungstage à CHF 1200.")],
                 null,
                 null,

@@ -71,6 +71,7 @@ public sealed class OrderRoundService(
             {
                 plan = await planner.PlanAsync(
                     new PlanningRequest(
+                        order.Id,
                         conversation,
                         previousDraft,
                         string.IsNullOrEmpty(order.TemplateKey) ? null : order.TemplateKey,

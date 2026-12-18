@@ -21,4 +21,5 @@ export interface DraftFields {
   readonly language?: string;
   readonly totalText?: string;
   readonly languageFallback?: string;
+  readonly languageExpected?: string;
 }

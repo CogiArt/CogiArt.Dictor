@@ -14,7 +14,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// "...","requestedLanguage":"...","recipientCountry":"..","fields":{...},"body":"..."}</c>. The document language is checked
 /// against <see cref="DocumentLanguageRule"/> (the recipient decides, never the language of the person's text): a contradicting
 /// language is refused for the retry; on the last attempt (<c>strictLanguage</c> false) the model's language is kept when Pennino
-/// offers it, so its text and the printed labels stay in one language. An unknown template, a missing or empty required field, a field of the wrong type, a
+/// offers it, so its text and the printed labels stay in one language, and <see cref="DraftFields.LanguageExpected"/> names the language
+/// the rule expected (a note on the draft card). An unknown template, a missing or empty required field, a field of the wrong type, a
 /// quantity or price that is not a JSON number or out of range, or malformed JSON is refused with an English error that is sent
 /// back to the model on the retry. Fields the template does not use are dropped; offer line totals and the grand total are always
 /// computed here, never taken from the answer. The sheets of an Excel answer are checked by <see cref="SheetAnswerReader"/> (product
@@ -81,7 +82,8 @@ public static class PlanAnswerParser
             ?? throw new FormatException(
                 $"Unknown templateKey \"{key}\". Use one of: {string.Join(", ", TemplateCatalog.All.Select(candidate => candidate.Key))}.");
 
-        var (language, languageFallback) = PlanLanguageReader.Read(root, defaultLanguage, strictLanguage);
+        var planLanguage = PlanLanguageReader.Read(root, defaultLanguage, strictLanguage);
+        var language = planLanguage.Language;
 
         var fieldsElement = root.TryGetProperty(PlanAnswerKeys.Fields, out var found) ? found : default;
         if (fieldsElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Undefined or JsonValueKind.Null))
@@ -118,7 +120,8 @@ public static class PlanAnswerParser
             Sheets = sheets,
             Slides = slides,
             Language = language,
-            LanguageFallback = languageFallback,
+            LanguageFallback = planLanguage.Fallback,
+            LanguageExpected = planLanguage.Expected,
         };
 
         foreach (var required in template.RequiredFields)

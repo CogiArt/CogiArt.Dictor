@@ -115,5 +115,5 @@ public class AttachmentPromptTests
     }
 
     private static PlanningRequest Request(params AttachmentText[] attachments) =>
-        new([new ConversationEntry(MessageAuthor.Owner, "Offerte wie diese, aber für drei Tage")], null, null, "de", "CH", Today, attachments);
+        new(Guid.NewGuid(), [new ConversationEntry(MessageAuthor.Owner, "Offerte wie diese, aber für drei Tage")], null, null, "de", "CH", Today, attachments);
 }

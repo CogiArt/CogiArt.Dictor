@@ -43,6 +43,7 @@
   "draft.hash": "Prüfsumme (SHA-256)",
   "draft.language": "Sprache",
   "draft.language-fallback": "Englisch, weil Pennino {{language}} nicht anbietet",
+  "draft.language-mismatch": "{{actual}}, obwohl die Sprachregel {{expected}} verlangte",
   "draft.no-preview": "Keine Vorschau: Die Umwandlung in PDF ist fehlgeschlagen. Du kannst den Entwurf trotzdem freigeben und die Datei selbst prüfen.",
   "draft.none": "Zu diesem Auftrag gibt es noch keinen Entwurf. Pennino wartet auf deine Antwort.",
   "draft.notes-label": "Sprechernotizen",

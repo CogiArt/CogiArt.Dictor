@@ -45,6 +45,17 @@ public class DocumentLanguageRuleTests
         var draft = PlanAnswerParser.Parse(Answer("de", ",\"recipientCountry\":\"GB\""), "de", strictLanguage: false).Plan!.Draft!;
 
         draft.Language.ShouldBe("de");
+        draft.Fields.LanguageExpected.ShouldBe("en");
+    }
+
+    [TestCase("en", ",\"recipientCountry\":\"GB\"", true)]
+    [TestCase("en", ",\"recipientCountry\":\"GB\"", false)]
+    [TestCase("it", ",\"recipientCountry\":\"CH\"", false)]
+    [TestCase("en", ",\"recipientCountry\":\"ES\"", false)]
+    [TestCase("xx", ",\"recipientCountry\":\"ES\"", false)]
+    public void A_draft_that_follows_the_rule_names_no_expected_language(string language, string extra, bool strict)
+    {
+        PlanAnswerParser.Parse(Answer(language, extra), "de", strict).Plan!.Draft!.Fields.LanguageExpected.ShouldBeNull();
     }
 
     [Test]

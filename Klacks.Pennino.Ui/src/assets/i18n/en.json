@@ -43,6 +43,7 @@
   "draft.hash": "Checksum (SHA-256)",
   "draft.language": "Language",
   "draft.language-fallback": "English, because Pennino does not offer {{language}}",
+  "draft.language-mismatch": "{{actual}}, although the language rule expected {{expected}}",
   "draft.no-preview": "No preview: the conversion to PDF failed. You can still release the draft and check the file yourself.",
   "draft.none": "This order has no draft yet. Pennino is waiting for your answer.",
   "draft.notes-label": "Speaker notes",

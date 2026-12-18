@@ -117,6 +117,15 @@ export class DraftCardComponent {
     const code = this.draft()?.fields?.languageFallback;
     return code ? displayName(code, 'language', this.uiLanguage() || DEFAULT_DOCUMENT_LANGUAGE) : null;
   });
+  readonly languageMismatch = computed(() => {
+    const fields = this.draft()?.fields;
+    if (!fields?.languageExpected || !fields.language) return null;
+    const uiLanguage = this.uiLanguage() || DEFAULT_DOCUMENT_LANGUAGE;
+    return {
+      actual: displayName(fields.language, 'language', uiLanguage),
+      expected: displayName(fields.languageExpected, 'language', uiLanguage),
+    };
+  });
   readonly sheetSize = computed(() => {
     const draft = this.draft();
     const sheets = draft?.fields?.sheets;
