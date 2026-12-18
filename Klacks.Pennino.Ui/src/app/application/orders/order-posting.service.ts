@@ -25,7 +25,8 @@ export class OrderPostingService {
       .pipe(tap((turn) => this.channel.postOrderCreated(turn.orderId)));
   }
 
-  revise(orderId: string, text: string, files: readonly File[] = []): Observable<OrderTurn> {
-    return this.api.revise(orderId, { text }, files).pipe(tap((turn) => this.channel.postOrderChanged(turn.orderId)));
+  revise(orderId: string, text: string, files: readonly File[] = [], confirmInsertedValues = false): Observable<OrderTurn> {
+    const body = confirmInsertedValues ? { text, confirmInsertedValues } : { text };
+    return this.api.revise(orderId, body, files).pipe(tap((turn) => this.channel.postOrderChanged(turn.orderId)));
   }
 }

@@ -131,6 +131,10 @@
       </div>
     }
 
+    @if (mode() === 'confirm-revise') {
+      <app-inserted-values-confirm [busy]="busy()" (confirmed)="confirmRevision()" (cancelled)="cancel()" />
+    }
+
     @if (mode() === 'revise') {
       <form class="revise-form" (submit)="sendRevision($event)" novalidate>
         <label class="form-label" for="draft-revision">

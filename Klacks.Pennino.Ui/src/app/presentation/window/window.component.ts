@@ -13,7 +13,8 @@
  * question), or the greeting when there is none. Pennino's voice (Klacks.Common) reads only Pennino's new question aloud, and only
  * when the owner sent the text here and spoken replies are on (prepare in the send handler, then the question as one answer); a draft,
  * a refusal, the history and orders sent from the bar are never read. A stop command shows while the voice speaks; a new recording
- * stops it too. An owner message an external AI tool wrote carries a badge with the label and the last four characters of the
+ * stops it too. When the latest draft holds values typed in for placeholders, the server asks for consent before a revision of a model
+ * order: the window asks once that the values go to the model and sends the same text again with the consent. An owner message an external AI tool wrote carries a badge with the label and the last four characters of the
  * tool's key.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
@@ -27,7 +28,7 @@ import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
-import { apiErrorKey, isRoundConflict, refusedFileName } from '../../application/shared/api-error.helper';
+import { apiErrorKey, isRoundConflict, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
 import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
@@ -36,6 +37,7 @@ import { OrderState } from '../../domain/models/orders/order-state.type';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { WritingModel } from '../../domain/models/settings/writing-model.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
+import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confirm/inserted-values-confirm.component';
 import { OrderInputComponent } from '../shared/order-input/order-input.component';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
@@ -45,7 +47,16 @@ const RELEASED: OrderState = 'Released';
 
 @Component({
   selector: 'app-window',
-  imports: [TranslateModule, RouterLink, FaIconComponent, IconCommandDirective, OrderInputComponent, DraftCardComponent, ViaToolBadgeComponent],
+  imports: [
+    TranslateModule,
+    RouterLink,
+    FaIconComponent,
+    IconCommandDirective,
+    OrderInputComponent,
+    DraftCardComponent,
+    ViaToolBadgeComponent,
+    InsertedValuesConfirmComponent,
+  ],
   templateUrl: './window.component.html',
   styleUrl: './window.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +96,7 @@ export class WindowComponent implements OnInit {
   readonly errorName = signal<string | null>(null);
   readonly truncatedNote = signal(false);
   readonly cardRevision = signal(0);
+  readonly awaitingConsent = signal<OrderInput | null>(null);
 
   readonly modelConfigured = computed(() => this.settings()?.configured ?? false);
   readonly revising = computed(() => {
@@ -127,11 +139,14 @@ export class WindowComponent implements OnInit {
     if (this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER) === null) this.openLatest();
   }
 
-  submit(order: OrderInput): void {
+  submit(order: OrderInput, confirmInsertedValues = false): void {
     if (this.busy()) return;
+    this.awaitingConsent.set(null);
     const current = this.order();
     const turn: Observable<OrderTurn> =
-      current !== null && this.revising() ? this.posting.revise(current.id, order.text, order.files) : this.posting.post(order);
+      current !== null && this.revising()
+        ? this.posting.revise(current.id, order.text, order.files, confirmInsertedValues)
+        : this.posting.post(order);
     this.voice.prepare();
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
@@ -145,6 +160,10 @@ export class WindowComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.voice.answer({ kind: 'cancel' });
+        if (needsInsertedValuesConsent(error)) {
+          this.awaitingConsent.set(order);
+          return;
+        }
         this.errorKey.set(apiErrorKey(error));
         this.errorName.set(refusedFileName(error));
         if (isRoundConflict(error) && current !== null) this.refresh();
@@ -152,7 +171,18 @@ export class WindowComponent implements OnInit {
     });
   }
 
+  confirmInsertedValues(): void {
+    const order = this.awaitingConsent();
+    this.awaitingConsent.set(null);
+    if (order !== null && this.revising()) this.submit(order, true);
+  }
+
+  cancelInsertedValues(): void {
+    this.awaitingConsent.set(null);
+  }
+
   startNew(): void {
+    this.awaitingConsent.set(null);
     this.errorKey.set(null);
     this.errorName.set(null);
     this.truncatedNote.set(false);
@@ -202,6 +232,7 @@ export class WindowComponent implements OnInit {
   }
 
   private open(orderId: string | null): void {
+    this.awaitingConsent.set(null);
     this.orderId.set(orderId);
     this.order.set(null);
     if (orderId !== null) this.load(orderId);

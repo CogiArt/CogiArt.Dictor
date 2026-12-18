@@ -48,5 +48,17 @@ describe('DataOrdersService', () => {
     const body = http.expectOne(`${ApiRoutes.ORDERS}/o1/messages`).request.body as FormData;
     expect(body.get('text')).toBe('Hier die Liste');
     expect((body.get('files') as File).name).toBe('liste.txt');
+    expect(body.get('confirmInsertedValues')).toBeNull();
+  });
+
+  it('sends the consent for inserted values as JSON field and as form field', () => {
+    service.revise('o1', { text: 'Kürzer', confirmInsertedValues: true }).subscribe();
+    service.revise('o1', { text: 'Kürzer', confirmInsertedValues: true }, [new File(['x'], 'liste.txt')]).subscribe();
+
+    const [json, form] = http.match(`${ApiRoutes.ORDERS}/o1/messages`);
+    expect(json.request.body).toEqual({ text: 'Kürzer', confirmInsertedValues: true });
+    expect((form.request.body as FormData).get('confirmInsertedValues')).toBe('true');
+    json.flush({});
+    form.flush({});
   });
 });

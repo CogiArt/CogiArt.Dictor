@@ -18,6 +18,9 @@
         <span class="bar-status bar-error" id="bar-error" role="alert"
               [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}</span>
       }
+      @if (awaitingConsent() !== null) {
+        <app-inserted-values-confirm layout="bar" [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
+      }
       <app-order-input class="bar-input" layout="bar" [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()"
                        [busy]="busy()" [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
       <button type="button" appIconCommand id="bar-settings" [label]="'bar.settings' | translate" (click)="openSettings()">

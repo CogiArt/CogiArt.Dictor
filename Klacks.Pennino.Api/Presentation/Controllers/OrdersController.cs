@@ -60,7 +60,8 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     [HttpPost("{id:guid}/messages")]
     [Consumes(MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Revise(Guid id, [FromBody] ReviseOrderInput input, CancellationToken cancellationToken) =>
-        ToCreated(await mediator.Send(new ReviseOrderCommand(id, input.Text ?? string.Empty, []), cancellationToken));
+        ToCreated(await mediator.Send(
+            new ReviseOrderCommand(id, input.Text ?? string.Empty, [], ConfirmInsertedValues: input.ConfirmInsertedValues), cancellationToken));
 
     [HttpPost("{id:guid}/messages")]
     [Consumes(MediaTypeNames.Multipart.FormData)]
@@ -74,7 +75,9 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
             return ErrorResults.From(files.ErrorCode!, files.Reason);
         }
 
-        return ToCreated(await mediator.Send(new ReviseOrderCommand(id, input.Text ?? string.Empty, files.Value!), cancellationToken));
+        return ToCreated(await mediator.Send(
+            new ReviseOrderCommand(id, input.Text ?? string.Empty, files.Value!, ConfirmInsertedValues: input.ConfirmInsertedValues),
+            cancellationToken));
     }
 
     private IActionResult ToCreated(Outcome<OrderTurnResponse> outcome) =>

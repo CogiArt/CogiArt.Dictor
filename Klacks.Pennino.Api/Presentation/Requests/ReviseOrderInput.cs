@@ -10,5 +10,7 @@ public sealed class ReviseOrderInput
     [StringLength(OrderLimits.OwnerTextMaxLength)]
     public string? Text { get; init; }
 
+    public bool ConfirmInsertedValues { get; init; }
+
     public override string ToString() => nameof(ReviseOrderInput);
 }

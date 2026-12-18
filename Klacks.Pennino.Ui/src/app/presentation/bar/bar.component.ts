@@ -7,7 +7,8 @@
  * files, which can also be dropped anywhere onto the bar, send), the gear that opens
  * the settings in the answer window above the bar, and the speech-bubbles command that shows or hides the answer window /w; a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
  * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
- * whenever the bar gets the focus back). After each turn the bar tells the shell, which shows the answer window above the bar.
+ * whenever the bar gets the focus back). When the latest draft holds values typed in for placeholders, the server asks for consent before a
+ * revision of a model order: the bar asks once in its row and sends the same text again with the consent. After each turn the bar tells the shell, which shows the answer window above the bar.
  * Escape and the chevron fold bar and answer window back into the circle; Escape during a recording only drops the recording. The bar does not know whether the answer window is visible
  * (it has its own close button); answerShown is what the bar last asked for or caused, so its tooltip can be one step behind. Without a session the bar shows a short sign-in
  * hint whose command opens the answer window on the sign-in page; the session is checked again when the bar gets the focus.
@@ -39,7 +40,7 @@ import { OrderPostingService } from '../../application/orders/order-posting.serv
 import { OrdersService } from '../../application/orders/orders.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
-import { apiErrorKey, refusedFileName } from '../../application/shared/api-error.helper';
+import { apiErrorKey, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
@@ -47,6 +48,7 @@ import { OrderInput } from '../../domain/models/orders/order-input.interface';
 import { OrderState } from '../../domain/models/orders/order-state.type';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
+import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confirm/inserted-values-confirm.component';
 import { OrderInputComponent } from '../shared/order-input/order-input.component';
 
 const SECOND_MS = 1000;
@@ -62,7 +64,7 @@ const barSpeechSettingsOpener = (): (() => void) => {
 
 @Component({
   selector: 'app-bar',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, OrderInputComponent],
+  imports: [TranslateModule, FaIconComponent, IconCommandDirective, OrderInputComponent, InsertedValuesConfirmComponent],
   providers: [{ provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
   templateUrl: './bar.component.html',
   styleUrl: './bar.component.scss',
@@ -103,6 +105,7 @@ export class BarComponent implements OnInit {
   readonly errorKey = signal<string | null>(null);
   readonly errorName = signal<string | null>(null);
   readonly answerShown = signal(false);
+  readonly awaitingConsent = signal<OrderInput | null>(null);
 
   readonly signedIn = computed(() => this.session.state() === 'SignedIn');
   readonly sessionKnown = computed(() => this.session.state() !== null);
@@ -131,11 +134,14 @@ export class BarComponent implements OnInit {
     });
   }
 
-  submit(order: OrderInput): void {
+  submit(order: OrderInput, confirmInsertedValues = false): void {
     if (this.busy()) return;
+    this.awaitingConsent.set(null);
     const current = this.orderId();
     const turn: Observable<OrderTurn> =
-      current !== null && this.revising() ? this.posting.revise(current, order.text, order.files) : this.posting.post(order);
+      current !== null && this.revising()
+        ? this.posting.revise(current, order.text, order.files, confirmInsertedValues)
+        : this.posting.post(order);
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
       next: (result) => {
@@ -148,10 +154,24 @@ export class BarComponent implements OnInit {
         this.shell.sent(result.orderId);
       },
       error: (error: unknown) => {
+        if (needsInsertedValuesConsent(error)) {
+          this.awaitingConsent.set(order);
+          return;
+        }
         this.errorKey.set(apiErrorKey(error));
         this.errorName.set(refusedFileName(error));
       },
     });
+  }
+
+  confirmInsertedValues(): void {
+    const order = this.awaitingConsent();
+    this.awaitingConsent.set(null);
+    if (order !== null && this.revising()) this.submit(order, true);
+  }
+
+  cancelInsertedValues(): void {
+    this.awaitingConsent.set(null);
   }
 
   close(): void {
@@ -236,6 +256,7 @@ export class BarComponent implements OnInit {
   private follow(orderId: string): void {
     this.orders.get(orderId).subscribe({
       next: (order) => {
+        if (order.id !== this.orderId()) this.awaitingConsent.set(null);
         this.orderId.set(order.id);
         this.orderState.set(order.state);
         this.orderVerbatim.set(order.verbatim);

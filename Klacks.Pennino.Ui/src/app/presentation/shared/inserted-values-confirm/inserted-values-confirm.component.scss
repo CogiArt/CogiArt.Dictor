@@ -1,0 +1,33 @@
+:host {
+  display: block;
+}
+
+:host(.layout-bar) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
+}
+
+.inserted-values-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceSm);
+  margin: 0;
+}
+
+:host(:not(.layout-bar)) .inserted-values-confirm {
+  margin-top: var(--spaceLg);
+}
+
+.inserted-values-question {
+  flex: 1;
+  min-width: 0;
+}
+
+:host(.layout-bar) .inserted-values-question {
+  overflow: hidden;
+  color: var(--colorInvalid);
+  font-size: var(--fontSizeSmall);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

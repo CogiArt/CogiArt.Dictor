@@ -16,7 +16,8 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// a plain-text outline of its slides built by <see cref="SlideOutline"/> as body and its fields without the slides), cut at
 /// <see cref="McpDefaults.MaxBodyChars"/>; it never carries the SHA-256 of its file, its size, its filing or its preview, so a tool sees
 /// nothing that belongs to a release. Every draft carries <c>openPlaceholders</c>, the number of distinct Distill placeholders still
-/// open in its whole text (counted before any cut), so the calling tool can tell the person to fill them in. A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
+/// open in its whole text (counted before any cut), so the calling tool can tell the person to fill them in, and <c>insertedValues</c>,
+/// true when the person typed in values for placeholders in Pennino (the order can then no longer be revised over MCP). A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
 /// <see cref="McpDefaults.MaxMessages"/> messages are shown, and of attachments only the file names.
 /// </summary>
 public static class McpViews
@@ -33,6 +34,7 @@ public static class McpViews
     private const string DraftIdKey = "draftId";
     private const string FieldsKey = "fields";
     private const string FormatKey = "format";
+    private const string InsertedValuesKey = "insertedValues";
     private const string JobIdKey = "jobId";
     private const string LatestDraftKey = "latestDraft";
     private const string MessagesKey = "messages";
@@ -158,6 +160,7 @@ public static class McpViews
             [BodyKey] = body,
             [TruncatedKey] = truncated,
             [OpenPlaceholdersKey] = draft.Placeholders.Count,
+            [InsertedValuesKey] = draft.InsertedValues,
         };
     }
 }

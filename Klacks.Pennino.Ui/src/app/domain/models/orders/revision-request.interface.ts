@@ -2,4 +2,5 @@
 
 export interface RevisionRequest {
   readonly text: string;
+  readonly confirmInsertedValues?: boolean;
 }

@@ -8,7 +8,8 @@
  * safe block view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
  * then downloads the filed file), revise and discard (after an in-page confirm). While the draft holds Distill placeholders (NAME-0001 …)
  * the card warns, offers one input per placeholder (the server puts the values in and makes the files again, no model involved), and
- * the release and the download ask once in the page before they go on. On the page, revise opens a text field (a new text
+ * the release and the download ask once in the page before they go on. When the draft holds values typed in for placeholders, a revision
+ * of a model order asks once that they go to the model (also when the server asks for that consent). On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. An order without a draft yet (Pennino asked a question)
  * shows no card.
@@ -27,7 +28,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrdersService } from '../../../application/orders/orders.service';
-import { apiErrorKey, isStaleDraft } from '../../../application/shared/api-error.helper';
+import { apiErrorKey, isStaleDraft, needsInsertedValuesConsent } from '../../../application/shared/api-error.helper';
 import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
 import { ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
@@ -39,6 +40,7 @@ import { Draft } from '../../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../../domain/models/orders/order-detail.interface';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
+import { InsertedValuesConfirmComponent } from '../../shared/inserted-values-confirm/inserted-values-confirm.component';
 import { ToastService } from '../../toast/toast.service';
 import { DRAFT_STATE_KEYS } from '../drafts/draft-state-keys.constants';
 import { DraftCardMode } from './draft-card-mode.type';
@@ -67,6 +69,7 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
     MarkdownPreviewComponent,
     SlideOutlineComponent,
     PlaceholderFillComponent,
+    InsertedValuesConfirmComponent,
   ],
   templateUrl: './draft-card.component.html',
   styleUrl: './draft-card.component.scss',
@@ -98,6 +101,7 @@ export class DraftCardComponent {
   readonly draft = signal<Draft | null>(null);
   readonly mode = signal<DraftCardMode>('view');
   readonly revisionText = signal('');
+  readonly revisionConsent = signal(false);
   readonly busy = signal(false);
   readonly errorKey = signal<string | null>(null);
   readonly loadErrorKey = signal<string | null>(null);
@@ -148,6 +152,7 @@ export class DraftCardComponent {
   readonly modelOrder = computed(() => !(this.order()?.verbatim ?? true));
   readonly openPlaceholders = computed<readonly string[]>(() => this.draft()?.placeholders ?? []);
   readonly hasPlaceholders = computed(() => this.openPlaceholders().length > 0);
+  readonly revisionNeedsConsent = computed(() => this.modelOrder() && (this.draft()?.insertedValues ?? false) && !this.revisionConsent());
 
   constructor() {
     effect(() => {
@@ -187,6 +192,11 @@ export class DraftCardComponent {
     }
     this.revisionText.set(!this.modelOrder() && draft ? draft.body : '');
     this.errorKey.set(null);
+    this.mode.set(this.revisionNeedsConsent() ? 'confirm-revise' : 'revise');
+  }
+
+  confirmRevision(): void {
+    this.revisionConsent.set(true);
     this.mode.set('revise');
   }
 
@@ -198,7 +208,7 @@ export class DraftCardComponent {
       this.errorKey.set('errors.empty-text');
       return;
     }
-    this.run(this.orders.revise(order.id, this.revisionText()), REVISED_KEY, false);
+    this.run(this.orders.revise(order.id, this.revisionText(), this.revisionConsent()), REVISED_KEY, false);
   }
 
   askDiscard(): void {
@@ -214,6 +224,7 @@ export class DraftCardComponent {
 
   cancel(): void {
     this.mode.set('view');
+    this.revisionConsent.set(false);
     this.errorKey.set(null);
   }
 
@@ -239,6 +250,11 @@ export class DraftCardComponent {
         if (notify) this.changed.emit();
       },
       error: (error: unknown) => {
+        if (needsInsertedValuesConsent(error)) {
+          this.revisionConsent.set(false);
+          this.mode.set('confirm-revise');
+          return;
+        }
         this.errorKey.set(apiErrorKey(error));
         if (isStaleDraft(error)) this.reload(this.id());
       },
@@ -247,6 +263,7 @@ export class DraftCardComponent {
 
   private reload(orderId: string): void {
     this.loadErrorKey.set(null);
+    this.revisionConsent.set(false);
     this.orders
       .get(orderId)
       .pipe(

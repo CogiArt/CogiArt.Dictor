@@ -4,7 +4,8 @@
  * Turns a failed API call into the i18n key of its message: the code of a {code, reason} refusal (and for modelFailed its failure
  * kind), a validation answer (400 with ProblemDetails), a body over the limit (413), an empty 404 of a plain GET, no answer at all,
  * or else the generic message.
- * Also tells whether a refusal is roundConflict (or, for a draft, any stale-draft refusal), so a page can reload the order, and gives the file name of a refused attachment
+ * Also tells whether a refusal is roundConflict (or, for a draft, any stale-draft refusal), so a page can reload the order, whether a
+ * revision waits for the owner's consent to send values typed in for placeholders to the model, and gives the file name of a refused attachment
  * (the reason of an attachment refusal), and the seconds of a Retry-After answer (at least 1).
  * @param error - What the HTTP call failed with
  */
@@ -26,6 +27,7 @@ import { ApiRefusal } from '../../domain/models/orders/api-refusal.interface';
 const MODEL_FAILED_CODE = 'modelFailed';
 const HASH_MISMATCH_CODE = 'hashMismatch';
 const NOT_FILLABLE_CODE = 'notFillable';
+const INSERTED_VALUES_CONFIRM_CODE = 'insertedValuesConfirm';
 const RETRY_AFTER_HEADER = 'Retry-After';
 const DEFAULT_RETRY_SECONDS = 1;
 
@@ -62,6 +64,10 @@ export function refusedFileName(error: unknown): string | null {
 
 export function isRoundConflict(error: unknown): boolean {
   return refusalOf(error)?.code === ROUND_CONFLICT_CODE;
+}
+
+export function needsInsertedValuesConsent(error: unknown): boolean {
+  return refusalOf(error)?.code === INSERTED_VALUES_CONFIRM_CODE;
 }
 
 export function isStaleDraft(error: unknown): boolean {

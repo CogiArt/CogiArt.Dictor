@@ -13,7 +13,9 @@ namespace Klacks.Pennino.Api.Application.Commands;
 /// <param name="Text">The owner's text of this round</param>
 /// <param name="Attachments">Files attached to this message (model orders only)</param>
 /// <param name="Via">The external AI tool that sent the text over MCP; null for the owner's own text</param>
-public sealed record ReviseOrderCommand(Guid OrderId, string Text, IReadOnlyList<AttachmentUpload> Attachments, ToolOrigin? Via = null)
+/// <param name="ConfirmInsertedValues">The owner agreed that the values typed in for placeholders of the latest draft go to the model</param>
+public sealed record ReviseOrderCommand(
+    Guid OrderId, string Text, IReadOnlyList<AttachmentUpload> Attachments, ToolOrigin? Via = null, bool ConfirmInsertedValues = false)
     : IRequest<Outcome<OrderTurnResponse>>
 {
     public override string ToString() => $"{nameof(ReviseOrderCommand)} {OrderId}";

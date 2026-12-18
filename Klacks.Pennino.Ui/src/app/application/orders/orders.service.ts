@@ -28,7 +28,7 @@ export class OrdersService {
     return this.api.getOrder(id);
   }
 
-  revise(orderId: string, text: string): Observable<OrderTurn> {
-    return this.api.revise(orderId, { text });
+  revise(orderId: string, text: string, confirmInsertedValues = false): Observable<OrderTurn> {
+    return this.api.revise(orderId, confirmInsertedValues ? { text, confirmInsertedValues } : { text });
   }
 }

@@ -9,7 +9,9 @@ namespace Klacks.Pennino.Api.Domain.Models.Orders;
 /// <summary>
 /// The document made in one round of an order: its template and file format, the subject (or title) used for lists and the file
 /// name, the template fields as JSON (offer totals computed by the server), the Markdown body, who composed it, whether a page
-/// preview exists, and its state. Only a draft awaiting release can be released or discarded.
+/// preview exists, its state, and whether it holds values the owner typed in for Distill placeholders (set by the fill and kept by every
+/// later draft of the order, because a revision hands the latest draft to the model). Only a draft awaiting release can be released
+/// or discarded.
 /// </summary>
 public class Draft
 {
@@ -38,4 +40,6 @@ public class Draft
     public string Body { get; set; } = string.Empty;
 
     public bool PreviewAvailable { get; set; }
+
+    public bool InsertedValues { get; set; }
 }

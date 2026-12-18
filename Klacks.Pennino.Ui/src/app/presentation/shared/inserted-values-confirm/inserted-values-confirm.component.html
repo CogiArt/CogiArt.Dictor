@@ -1,0 +1,14 @@
+<div class="inserted-values-confirm" [class.alert]="layout() === 'box'" [class.alert-warning]="layout() === 'box'" role="alertdialog"
+     aria-labelledby="inserted-values-question">
+  <span class="inserted-values-question" id="inserted-values-question" [title]="'draft.inserted-values-question' | translate">
+    {{ 'draft.inserted-values-question' | translate }}
+  </span>
+  <button type="button" appIconCommand id="inserted-values-confirm" tone="attention" [disabled]="busy()"
+          [label]="'draft.inserted-values-confirm' | translate" (click)="confirmed.emit()">
+    <fa-icon [icon]="icons.confirm" aria-hidden="true" />
+  </button>
+  <button type="button" appIconCommand id="inserted-values-cancel" [disabled]="busy()"
+          [label]="'common.cancel' | translate" (click)="cancelled.emit()">
+    <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+  </button>
+</div>

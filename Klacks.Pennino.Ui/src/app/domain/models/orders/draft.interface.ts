@@ -22,4 +22,5 @@ export interface Draft {
   readonly previewAvailable: boolean;
   readonly filingId: string | null;
   readonly placeholders: readonly string[];
+  readonly insertedValues: boolean;
 }

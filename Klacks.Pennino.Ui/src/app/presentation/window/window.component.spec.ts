@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SpeechAnswerEvent, SpeechOutputController } from '@klacks/common/speech';
@@ -120,8 +121,63 @@ describe('WindowComponent', () => {
     fixture.componentInstance.submit({ text: 'An die Muster AG', verbatim: false, templateKey: null, files: [] });
     await settle();
 
-    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG', []);
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG', [], false);
     expect(posting.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks once before a revision sends values typed in for placeholders to the model, then sends the same text with the consent', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+    fixture.componentInstance.submit(ORDER);
+    await settle();
+    posting.revise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+    posting.revise.mockReturnValueOnce(of({ ...questionTurn, state: 'Open', round: 2 }));
+
+    fixture.componentInstance.submit({ ...ORDER, text: 'Kürzer bitte' });
+    await settle();
+
+    expect(query('#inserted-values-question')?.textContent).toContain('go to the AI model');
+    expect(query('#window-error')?.textContent?.trim()).toBe('');
+    query('#inserted-values-confirm')?.click();
+    await settle();
+
+    expect(posting.revise).toHaveBeenNthCalledWith(1, 'o1', 'Kürzer bitte', [], false);
+    expect(posting.revise).toHaveBeenNthCalledWith(2, 'o1', 'Kürzer bitte', [], true);
+    expect(query('#inserted-values-question')).toBeNull();
+  });
+
+  it('drops the revision when the owner cancels the question about inserted values', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+    fixture.componentInstance.submit(ORDER);
+    await settle();
+    posting.revise.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+    fixture.componentInstance.submit({ ...ORDER, text: 'Kürzer bitte' });
+    await settle();
+
+    query('#inserted-values-cancel')?.click();
+    await settle();
+
+    expect(posting.revise).toHaveBeenCalledTimes(1);
+    expect(query('#inserted-values-question')).toBeNull();
+  });
+
+  it('drops the pending question about inserted values when another order is opened', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+    fixture.componentInstance.submit(ORDER);
+    await settle();
+    posting.revise.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+    fixture.componentInstance.submit({ ...ORDER, text: 'Kürzer bitte' });
+    await settle();
+    orders.get.mockReturnValue(of({ ...questionOrder, id: 'o2' }));
+
+    elsewhere.next('o2');
+    await settle();
+    fixture.componentInstance.confirmInsertedValues();
+
+    expect(query('#inserted-values-question')).toBeNull();
+    expect(posting.revise).toHaveBeenCalledTimes(1);
   });
 
   it('opens an order created in another window', async () => {

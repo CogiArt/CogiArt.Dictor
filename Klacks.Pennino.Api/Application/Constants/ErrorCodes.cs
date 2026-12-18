@@ -30,4 +30,6 @@ public static class ErrorCodes
     public const string TokenRevoked = "tokenRevoked";
     public const string NotFillable = "notFillable";
     public const string PlaceholderValueInvalid = "placeholderValueInvalid";
+    public const string InsertedValues = "insertedValues";
+    public const string InsertedValuesConfirm = "insertedValuesConfirm";
 }

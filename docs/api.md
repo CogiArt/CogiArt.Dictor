@@ -40,6 +40,8 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
 | `notFillable` | 409 | Placeholders: the draft is not `AwaitingRelease`, or it changed between reading and storing (reload) |
 | `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, more than 50 values, a value that is blank, longer than 200 characters, has a line break, a control character, an invisible or bidi character (`SafeText`) or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
+| `insertedValues` | 409 | MCP `revise_draft` only: the latest draft of the order (any state) holds values the owner typed in for placeholders; `reason`: `draft contains owner-inserted values; revise in Pennino or start a new draft`. Nothing is read or sent to a model |
+| `insertedValuesConfirm` | 409 | Owner revision of a model order whose latest draft holds inserted values, sent without `confirmInsertedValues: true`; nothing is sent to the model |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
 
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
@@ -150,13 +152,17 @@ and `viaTool` (`{ "label", "displaySuffix" }` on an owner text an external AI to
 `POST api/orders/{id}/messages` → `201`, body = **Turn** of the new round
 
 ```json
-{ "text": "…" }
+{ "text": "…", "confirmInsertedValues": false }
 ```
 
 - `text` is required (blank = `emptyText`). Verbatim order: `text` is the complete new body (same template). Model order: `text`
   is the answer to the question or the change request; the model gets the whole conversation and the previous draft.
 - A new draft supersedes the one that awaited release. Errors: `notFound`, `orderReleased`, `roundConflict`, `emptyText`,
-  `noModel`, `modelFailed`.
+  `noModel`, `modelFailed`, `insertedValuesConfirm`.
+- `confirmInsertedValues` (optional, default `false`; multipart: field `confirmInsertedValues=true`): the owner agrees that the
+  values typed in for placeholders of the latest draft go to the model. Needed only for a model order whose latest draft has
+  `insertedValues: true`; a verbatim order needs none. The new draft keeps `insertedValues: true`, and so does every later draft of
+  the order: the mark is never cleared, even when a later text no longer holds the values (on purpose, it cannot be told reliably).
 
 ## Attachments (F2)
 
@@ -290,7 +296,8 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
               "positions": [{ "description": "Beratungstag", "quantity": 3, "unit": "Tag", "unitPrice": 1200, "lineTotal": 3600 }],
               "total": 3600, "language": "de" },
   "body": "<Markdown>", "sha256": "<64 lower-case hex>", "sizeBytes": 3662,
-  "previewAvailable": true, "filingId": null, "placeholders": ["NAME-0001", "MAIL-0001"]
+  "previewAvailable": true, "filingId": null, "placeholders": ["NAME-0001", "MAIL-0001"],
+  "insertedValues": false
 }
 ```
 
@@ -299,6 +306,9 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
   `PseudonymTokenShape`): `NAME|MAIL|TEL|URL|IBAN|AHV|REF`, ASCII hyphen, four ASCII digits, optional `-<digit>` name part, no letter or
   digit on either side; after a name a possessive `s` may follow (`NAME-0001s`), it is not part of the placeholder. Other prefixes
   (`EMAIL-`) and lower case are no placeholder.
+- `insertedValues`: the owner typed in values for placeholders of this draft (`POST api/drafts/{id}/placeholders`), or of an
+  earlier draft of the order that a revision handed to the model. Working rule (lead decision 2026-12-18): insert names last, just
+  before the release. Drafts filled before this field existed (migration `DraftInsertedValues`) stay `false`.
 
 - `state`: `AwaitingRelease` | `Released` | `Superseded` | `Discarded`. `composedBy`: `Verbatim` | `Model`.
 - `format`: `Docx` (Word, with a PDF preview) | `Xlsx` (Excel workbook, with a PDF preview; `body` is `""`, the content is in
@@ -422,7 +432,8 @@ normal render path (Word/Excel/PowerPoint with a new preview), the draft row and
 the draft's file row before a fill replaced it answers `notReleasable`. The answer has the
 new `sha256`, so a release with the old hash answers `hashMismatch`. The values are stored only in the draft text; the log names the
 draft id and the refusal code, never a value or a placeholder. Errors: `notFound` (404), `hashMismatch` (409), `notFillable` (409),
-`placeholderValueInvalid` (400). A later model revision sends the latest draft, values included, to the model (see the help topic).
+`placeholderValueInvalid` (400). The draft is marked `insertedValues: true`. A later model revision sends the latest draft, values
+included, to the model, so the owner's revision needs `confirmInsertedValues` and `revise_draft` over MCP is refused (`insertedValues`).
 
 `POST api/drafts/{id}/discard` (no body) → `200`, body = **Draft** with `state: "Discarded"`. Errors: `notFound`, `notDiscardable`.
 The order stays `Open`; a revision makes a new draft.
@@ -570,7 +581,9 @@ declare sees no tool; a call outside the scope is `scope_not_allowed`).
 Unknown arguments are `invalidInput`. A Turn is `{"status":"done","turn":{orderId,state,round,question,draft}}`; a draft view has
 id, round, state, template, format, subject, fields and body (body cut at 40000 characters on a paragraph boundary, messages at
 2000, with a `truncated` flag), never `sha256`, size, filing or preview, and `openPlaceholders`: the number of distinct Distill placeholders still open in the whole
-draft (counted before any cut; the values the owner filled in are plain draft text, there is no separate field). For a PowerPoint draft `body` is a plain-text outline
+draft (counted before any cut; the values the owner filled in are plain draft text), and `insertedValues` (`true` when the owner typed
+values into it in Pennino; the draft is still shown with these values (lead decision: the tool reads them and can warn), but `revise_draft` on that order is refused with
+`insertedValues` before anything goes to a model). For a PowerPoint draft `body` is a plain-text outline
 built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- ` / `  - `, column headings, table rows as
 `cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 25 s; a longer round answers
 `{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two in all, kept

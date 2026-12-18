@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { apiErrorKey, isRoundConflict, isStaleDraft, modelFailureKey, retryAfterSeconds } from './api-error.helper';
+import { apiErrorKey, isRoundConflict, isStaleDraft, modelFailureKey, needsInsertedValuesConsent, retryAfterSeconds } from './api-error.helper';
 
 const refusal = (status: number, code: string, reason: string | null = null): HttpErrorResponse =>
   new HttpErrorResponse({ status, error: { code, reason } });
@@ -50,6 +50,15 @@ describe('isStaleDraft', () => {
     expect(isStaleDraft(refusal(409, 'hashMismatch'))).toBe(true);
     expect(isStaleDraft(refusal(409, 'notFillable'))).toBe(true);
     expect(isStaleDraft(refusal(400, 'placeholderValueInvalid'))).toBe(false);
+  });
+});
+
+describe('needsInsertedValuesConsent', () => {
+  it('is true only for the consent refusal of a revision', () => {
+    expect(needsInsertedValuesConsent(refusal(409, 'insertedValuesConfirm'))).toBe(true);
+    expect(needsInsertedValuesConsent(refusal(409, 'insertedValues'))).toBe(false);
+    expect(needsInsertedValuesConsent(refusal(409, 'roundConflict'))).toBe(false);
+    expect(apiErrorKey(refusal(409, 'insertedValues'))).toBe('errors.inserted-values');
   });
 });
 

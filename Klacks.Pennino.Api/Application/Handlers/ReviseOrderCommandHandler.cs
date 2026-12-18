@@ -18,6 +18,9 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// transaction, and its files are deleted from disk after the commit (<see cref="DroppedDraftFiles"/>); a question leaves it releasable.
 /// A round an external AI tool sent is stored only while the tool's token is still active, checked right before the save; a revoked
 /// token gives tokenRevoked, the new files are deleted and the draft awaiting release stays as it is, files included.
+/// When the latest draft (any state, because that is the draft the model gets) holds values the owner typed in for placeholders, a
+/// round a tool sent is refused with insertedValues before anything is read or sent, and the owner's own round of a model order needs
+/// ConfirmInsertedValues (else insertedValuesConfirm); the new draft then keeps the mark.
 /// </summary>
 /// <param name="orders">Reads the order and its messages, stores the round</param>
 /// <param name="drafts">Reads the latest draft</param>
@@ -61,6 +64,20 @@ public sealed class ReviseOrderCommandHandler(
             return Outcome<OrderTurnResponse>.Fail(ErrorCodes.AttachmentsNeedModel);
         }
 
+        var previous = (await drafts.ListByOrderAsync(order.Id, cancellationToken)).LastOrDefault();
+        if (previous is { InsertedValues: true })
+        {
+            if (request.Via is not null)
+            {
+                return Outcome<OrderTurnResponse>.Fail(ErrorCodes.InsertedValues, ErrorReasons.InsertedValues);
+            }
+
+            if (!order.Verbatim && !request.ConfirmInsertedValues)
+            {
+                return Outcome<OrderTurnResponse>.Fail(ErrorCodes.InsertedValuesConfirm);
+            }
+        }
+
         var read = await attachments.ReadAsync(request.Attachments, cancellationToken);
         if (!read.Succeeded)
         {
@@ -72,7 +89,6 @@ public sealed class ReviseOrderCommandHandler(
         var conversation = OrderRoundService.Conversation(await orders.ListMessagesAsync(order.Id, cancellationToken), request.Text);
         var texts = OrderRoundService.AttachmentTexts(
             await orders.ListAttachmentsAsync(order.Id, cancellationToken), readRound + 1, pending);
-        var previous = (await drafts.ListByOrderAsync(order.Id, cancellationToken)).LastOrDefault();
         var round = await rounds.RunAsync(order, conversation, previous, texts, cancellationToken);
         if (!round.Succeeded)
         {
@@ -80,6 +96,11 @@ public sealed class ReviseOrderCommandHandler(
         }
 
         var result = round.Value!;
+        if (result.Draft is { } carried && previous is { InsertedValues: true })
+        {
+            carried.Draft.InsertedValues = true;
+        }
+
         var messages = OrderTurns.Apply(order, result, request.Text, request.Via, time.GetUtcNow().UtcDateTime);
         RoundAddResult added;
         try

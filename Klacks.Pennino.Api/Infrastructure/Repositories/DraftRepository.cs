@@ -11,7 +11,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 
 /// <summary>
 /// Reads drafts and their files and discards a draft with one conditional update, so a discard never overwrites a release or a
-/// revision that came first. Replaces the content and files of a draft awaiting release the same way (filled-in placeholders). Lists
+/// revision that came first. Replaces the content and files of a draft awaiting release the same way (filled-in placeholders) and marks
+/// it as holding inserted values. Lists
 /// the files of dropped drafts that nothing else names any more.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
@@ -55,7 +56,8 @@ public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
                     .SetProperty(stored => stored.Subject, draft.Subject)
                     .SetProperty(stored => stored.FieldsJson, draft.FieldsJson)
                     .SetProperty(stored => stored.Body, draft.Body)
-                    .SetProperty(stored => stored.PreviewAvailable, draft.PreviewAvailable),
+                    .SetProperty(stored => stored.PreviewAvailable, draft.PreviewAvailable)
+                    .SetProperty(stored => stored.InsertedValues, true),
                 cancellationToken);
         if (updated != 1)
         {

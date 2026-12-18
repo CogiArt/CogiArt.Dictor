@@ -430,6 +430,10 @@ namespace Klacks.Pennino.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("format");
 
+                    b.Property<bool>("InsertedValues")
+                        .HasColumnType("boolean")
+                        .HasColumnName("inserted_values");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");

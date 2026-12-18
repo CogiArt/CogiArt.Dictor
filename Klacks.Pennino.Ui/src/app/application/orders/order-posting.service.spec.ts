@@ -60,6 +60,15 @@ describe('OrderPostingService', () => {
     expect(heard).toEqual([{ type: 'order-changed', orderId: 'o7' }]);
   });
 
+  it('passes the consent for inserted values only when it is given', () => {
+    api.revise.mockReturnValue(of({ ...turn, round: 2 }));
+    const service = TestBed.inject(OrderPostingService);
+
+    service.revise('o7', 'Kürzer', [], true).subscribe();
+
+    expect(api.revise).toHaveBeenCalledWith('o7', { text: 'Kürzer', confirmInsertedValues: true }, []);
+  });
+
   it('reports orders created or changed in another window and ignores other messages', async () => {
     const service = TestBed.inject(OrderPostingService);
     const touched: string[] = [];

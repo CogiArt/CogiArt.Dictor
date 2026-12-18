@@ -9,7 +9,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: 'placeholders',
     titleKey: 'help.placeholders-title',
-    textKeys: ['help.placeholders-1', 'help.placeholders-2', 'help.placeholders-3'],
+    textKeys: ['help.placeholders-1', 'help.placeholders-2', 'help.placeholders-3', 'help.placeholders-4'],
   },
   { id: 'preview', titleKey: 'help.preview-title', textKeys: ['help.preview-1', 'help.preview-2'] },
   { id: 'slides', titleKey: 'help.slides-title', textKeys: ['help.slides-1', 'help.slides-2'] },

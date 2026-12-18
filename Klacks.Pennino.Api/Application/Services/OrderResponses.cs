@@ -34,7 +34,8 @@ public static class OrderResponses
             document.SizeBytes,
             HasPreview(draft),
             filingId,
-            DraftPlaceholders.Find(draft.Subject, fields, draft.Body));
+            DraftPlaceholders.Find(draft.Subject, fields, draft.Body),
+            draft.InsertedValues);
     }
 
     public static DraftSummaryResponse ToSummary(Draft draft) =>

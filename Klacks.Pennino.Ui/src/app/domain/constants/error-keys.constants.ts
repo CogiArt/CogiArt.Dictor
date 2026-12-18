@@ -37,6 +37,8 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   attachmentBusy: 'errors.attachment-busy',
   notFillable: 'errors.not-fillable',
   placeholderValueInvalid: 'errors.placeholder-value-invalid',
+  insertedValues: 'errors.inserted-values',
+  insertedValuesConfirm: 'errors.inserted-values-confirm',
 };
 
 export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {

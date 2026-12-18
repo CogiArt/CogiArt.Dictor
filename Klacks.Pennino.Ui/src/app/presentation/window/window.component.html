@@ -73,6 +73,10 @@
       }
     </div>
 
+    @if (awaitingConsent() !== null) {
+      <app-inserted-values-confirm [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
+    }
+
     @if (truncatedNote()) {
       <p class="window-note" id="window-truncated" role="status">{{ 'window.attach-truncated' | translate }}</p>
     }

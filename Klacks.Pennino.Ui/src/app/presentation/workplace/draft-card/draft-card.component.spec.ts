@@ -1,11 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DraftPreviewService } from '../../../application/drafts/draft-preview.service';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrdersService } from '../../../application/orders/orders.service';
@@ -33,6 +33,7 @@ const draftOf = (changes: Partial<Draft> = {}): Draft => ({
   previewAvailable: true,
   filingId: null,
   placeholders: [],
+  insertedValues: false,
   ...changes,
 });
 
@@ -160,7 +161,70 @@ describe('DraftCardComponent', () => {
 
     fixture.componentInstance.revisionText.set('Neuer Text');
     query('#draft-revision-send')?.click();
-    expect(orders.revise).toHaveBeenCalledWith('o1', 'Neuer Text');
+    expect(orders.revise).toHaveBeenCalledWith('o1', 'Neuer Text', false);
+  });
+
+  it('asks once before a model order with inserted values is revised and sends the consent', async () => {
+    order = orderOf({ verbatim: false });
+    draft = draftOf({ insertedValues: true });
+    orders.revise.mockReturnValue(of({ orderId: 'o1', state: 'Open', round: 2, question: null, draft: draftOf({ id: 'd2', round: 2 }) }));
+    await create();
+
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+    expect(query('#inserted-values-question')?.textContent).toContain('go to the AI model');
+    expect(query('#draft-revision')).toBeNull();
+
+    query('#inserted-values-confirm')?.click();
+    fixture.detectChanges();
+    fixture.componentInstance.revisionText.set('Kürzer');
+    query('#draft-revision-send')?.click();
+
+    expect(orders.revise).toHaveBeenCalledWith('o1', 'Kürzer', true);
+  });
+
+  it('does not ask for a verbatim order with inserted values, because nothing goes to a model', async () => {
+    draft = draftOf({ insertedValues: true });
+    await create();
+
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+
+    expect(query('#inserted-values-question')).toBeNull();
+    expect(query('#draft-revision')).not.toBeNull();
+  });
+
+  it('drops the revision when the question about inserted values is cancelled', async () => {
+    order = orderOf({ verbatim: false });
+    draft = draftOf({ insertedValues: true });
+    await create();
+
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+    query('#inserted-values-cancel')?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.mode()).toBe('view');
+    expect(orders.revise).not.toHaveBeenCalled();
+  });
+
+  it('asks when the server wants the consent and keeps the typed text', async () => {
+    order = orderOf({ verbatim: false });
+    orders.revise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+    await create();
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+    fixture.componentInstance.revisionText.set('Kürzer');
+
+    query('#draft-revision-send')?.click();
+    fixture.detectChanges();
+
+    expect(query('#inserted-values-question')).not.toBeNull();
+    expect(query('#draft-error')?.textContent?.trim()).toBe('');
+    query('#inserted-values-confirm')?.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.revisionText()).toBe('Kürzer');
+    expect(fixture.componentInstance.revisionConsent()).toBe(true);
   });
 
   it('starts an empty change request for a model order', async () => {
