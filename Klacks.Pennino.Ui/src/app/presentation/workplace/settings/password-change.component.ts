@@ -34,6 +34,7 @@ const STEPPED_UP_KEY = 'auth.step-up.done';
   selector: 'app-password-change',
   imports: [TranslateModule, FormsModule, StepUpPanelComponent],
   templateUrl: './password-change.component.html',
+  styleUrl: './password-change.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PasswordChangeComponent {
@@ -71,7 +72,7 @@ export class PasswordChangeComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.toast.showSuccess(this.translate.instant(CHANGED_KEY)),
+        next: () => this.changed(),
         error: (error: unknown) => this.refused(error),
       });
   }
@@ -83,6 +84,11 @@ export class PasswordChangeComponent {
 
   closeStepUp(): void {
     this.stepUp.set(false);
+  }
+
+  private changed(): void {
+    this.stepUp.set(false);
+    this.toast.showSuccess(this.translate.instant(CHANGED_KEY));
   }
 
   private localRefusal(): string | null {

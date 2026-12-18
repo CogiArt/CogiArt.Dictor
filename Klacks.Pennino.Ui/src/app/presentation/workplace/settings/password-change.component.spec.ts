@@ -156,6 +156,30 @@ describe('PasswordChangeComponent', () => {
     expect(query('app-step-up-panel')).toBeNull();
   });
 
+  it('empties the fields and closes the step-up panel when a later attempt succeeds (step-up done in another card)', async () => {
+    await fill(CURRENT, NEXT, NEXT);
+    await submit();
+    await answer(403, new HttpHeaders({ 'X-Kc-Fresh-Sign-In': 'required' }));
+    http.expectOne('/api/session').flush({
+      state: 'SignedIn',
+      passwordMinLength: 12,
+      passwordMaxLength: 128,
+      setupCodeRequired: false,
+      secondFactorRequired: false,
+      serverMode: false,
+    });
+    fixture.detectChanges();
+    expect(query('app-step-up-panel')).not.toBeNull();
+
+    await submit();
+    await answer(204);
+
+    expect(query('app-step-up-panel')).toBeNull();
+    expect(value('#password-change-current')).toBe('');
+    expect(value('#password-change-new')).toBe('');
+    expect(value('#password-change-repeat')).toBe('');
+  });
+
   it('shows the seconds of the brake', async () => {
     await fill(CURRENT, NEXT, NEXT);
     await submit();
