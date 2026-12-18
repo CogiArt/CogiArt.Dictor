@@ -30,7 +30,8 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `roundConflict` | 409 | Another revision of the same order was stored first; reload and try again |
 | `noModel` | 409 | A model order (`verbatim: false`) and no usable model for the task `writing` (nor a default model); nothing was stored |
 | `modelFailed` | 502 | The model call failed; `reason` is the failure kind (below); nothing was stored |
-| `invalidLanguage` | 400 | Owner details: `language` is not `de` or `en` |
+| `invalidLanguage` | 400 | Owner details: `language` is not one of the offered document languages (`de`, `en`, `fr`, `it`) |
+| `invalidCountry` | 400 | Owner details: `country` is not one of the offered countries (`countries` of the GET) |
 | `attachmentType` | 400 | An attachment is not PDF, DOCX, TXT or MD, or its content does not match its extension (`reason`: file name) |
 | `attachmentTooLarge` | 400 | An attachment is over 10 MB, or a DOCX unpacks beyond the limits (`reason`: file name) |
 | `tooManyAttachments` | 400 | More than 5 files in one message |
@@ -188,11 +189,23 @@ which it deletes at the end of the request; Pennino points them to its own folde
 
 ## Owner details
 
-`GET api/settings/profile` → `200` `{ "sender": "…", "place": "…", "signature": "…", "language": "de" }`
+`GET api/settings/profile` → `200` `{ "sender": "…", "place": "…", "country": "CH", "signature": "…", "language": "de",
+"languages": ["de", "en", "fr", "it"], "countries": ["AT", …, "US"] }` (`languages` and `countries` are what the settings offer;
+the UI names them in the UI language)
 
-`PUT api/settings/profile` (same body) → `200`, the stored details. `sender` and `signature` up to 2000 characters (lines with
-`\n`), `place` up to 200, `language` `de` or `en` (else `invalidLanguage`, 400). `language` is the default document language
-(date format, number format, offer labels); the model may choose another language per draft.
+`PUT api/settings/profile` `{ "sender", "place", "country", "signature", "language" }` → `200`, the stored details (same as GET).
+`sender` and `signature` up to 2000 characters (lines with `\n`), `place` up to 200, `country` an ISO 3166-1 alpha-2 code of
+`countries` (empty: `CH`, else `invalidCountry`, 400), `language` one of `languages` (else `invalidLanguage`, 400).
+
+- **Format:** the culture of a document is its language plus `country` (fr + CH gives fr-CH): date pattern and separators from .NET,
+  except that CH and LI write amounts as `3'600.00` in every language. Profiles from before the country existed are `CH`.
+- **Language:** `language` is the default. The document follows its recipient, never the language the person dictates in: a
+  language named in the order wins, then a recipient country with one language (GB English, DE German, FR French, IT Italian, …),
+  in a country with several languages the model decides from the address (Lugano Italian), else the default. A language Pennino
+  does not offer gives English and the draft field `languageFallback` (for example `"es"`), shown as a note on the draft card.
+- **Adding a document language** is one entry in `Application/Services/DocumentLanguageCatalog.cs` (code and the printed labels);
+  `DocumentLanguageCatalogGuardTests` refuses a missing label and checks every language with every country. Names come from .NET
+  (model) and from the browser (UI), so no language file needs a new text.
 
 ## Display preferences (Klacks.Common)
 

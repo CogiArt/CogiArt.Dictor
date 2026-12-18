@@ -27,6 +27,7 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   noModel: 'errors.no-model',
   modelFailed: MODEL_FAILED_ERROR_KEY,
   invalidLanguage: 'errors.invalid-language',
+  invalidCountry: 'errors.invalid-country',
   attachmentType: 'errors.attachment-type',
   attachmentTooLarge: 'errors.attachment-too-large',
   tooManyAttachments: 'errors.too-many-attachments',

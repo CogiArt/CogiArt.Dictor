@@ -41,7 +41,7 @@ public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSetting
         {
             var main = document.AddNewPart<MainDocumentPart>(MainDocumentContentType, MainDocumentPartId);
             main.Document = new Document(body);
-            main.AddNewPart<StyleDefinitionsPart>(StylesPartId).Styles = WordStyleSheet.Build();
+            main.AddNewPart<StyleDefinitionsPart>(StylesPartId).Styles = WordStyleSheet.Build(CultureNameOf(letter));
             main.AddNewPart<NumberingDefinitionsPart>(NumberingPartId).Numbering = numbering.Build();
 
             var core = document.AddNewPart<CoreFilePropertiesPart>(CorePropertiesContentType, CorePropertiesPartId);
@@ -78,11 +78,14 @@ public sealed class WordLetterRenderer(TimeProvider time, IOptions<LetterSetting
 
     private string DateLine(LetterContent letter)
     {
-        var culture = CultureInfo.GetCultureInfo(string.IsNullOrWhiteSpace(letter.CultureName) ? settings.Value.CultureName : letter.CultureName);
+        var culture = CultureInfo.GetCultureInfo(CultureNameOf(letter));
         var format = string.IsNullOrWhiteSpace(letter.DateFormat) ? LetterDateLine.DateFormat : letter.DateFormat;
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         return LetterDateLine.Format(string.IsNullOrWhiteSpace(letter.Place) ? settings.Value.Place : letter.Place, today, culture, format);
     }
+
+    private string CultureNameOf(LetterContent letter) =>
+        string.IsNullOrWhiteSpace(letter.CultureName) ? settings.Value.CultureName : letter.CultureName;
 
     private static void AppendField(Body body, string tag, string alias, int id, IReadOnlyList<OpenXmlElement> content)
     {

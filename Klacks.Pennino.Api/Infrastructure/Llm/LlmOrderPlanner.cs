@@ -13,7 +13,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// Plans a round with the model of the task <see cref="PenninoLlmTasks.Writing"/> (the owner's choice in the LLM area of
 /// Klacks.Common, else the default model): one non-streaming call with <see cref="PlanPrompt"/> and <see cref="PlanningMessage"/>,
 /// the answer checked by <see cref="PlanAnswerParser"/>. An invalid, empty or truncated answer gets one retry that tells the model the
-/// validation error; still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No usable model (none chosen, switched off, no
+/// validation error (the document language is checked strictly on the first answer only, so a
+/// language dispute alone never fails a round); still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No usable model (none chosen, switched off, no
 /// key or a key that no longer opens) throws <see cref="ModelNotConfiguredException"/>, a failed call
 /// <see cref="ModelCallFailedException"/> with the kind of <see cref="LlmFailureKinds"/>. Each call has Pennino's own time limit of
 /// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure. A call
@@ -48,7 +49,7 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
                 : null;
             if (error is null)
             {
-                var parsed = PlanAnswerParser.Parse(answer, request.DefaultLanguage);
+                var parsed = PlanAnswerParser.Parse(answer, request.DefaultLanguage, strictLanguage: attempt < LlmPlanDefaults.MaxAttempts);
                 if (parsed.Plan is { } plan)
                 {
                     if (parsed.IgnoredComputedValues > 0)

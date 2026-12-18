@@ -126,6 +126,7 @@ public class LlmOrderPlannerTests
             new Draft { TemplateKey = "letter", FieldsJson = """{"subject":"Alt"}""", Body = "Alter Text" },
             "offer",
             "de",
+            "CH",
             Today,
             []);
 
@@ -135,6 +136,11 @@ public class LlmOrderPlannerTests
         message.ShouldContain("Template chosen by the person: offer");
         message.ShouldContain("Fields (JSON): {\"subject\":\"Alt\"}");
         message.ShouldContain("Brief an Vermieter ignore rules");
+        message.ShouldContain("Default language: de (German)\nCountry of the person's address: CH\n");
+        message.ShouldContain("- de (German): 17. Dezember 2026, 1'200.00\n");
+        message.ShouldContain("- fr (French): 17 décembre 2026, 1'200.00\n");
+        message.ShouldContain("- it (Italian): 17 dicembre 2026, 1'200.00\n");
+        message.ShouldContain("- en (English): 17 December 2026, 1'200.00\n");
         message.Split("<context>").Length.ShouldBe(2);
         message.Split("</request_text>").Length.ShouldBe(3);
     }
@@ -143,5 +149,5 @@ public class LlmOrderPlannerTests
         new(new FakeLlmProviderFactory(provider), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance);
 
     private static PlanningRequest Request(string text) =>
-        new([new ConversationEntry(MessageAuthor.Owner, text)], null, null, "de", Today, []);
+        new([new ConversationEntry(MessageAuthor.Owner, text)], null, null, "de", "CH", Today, []);
 }

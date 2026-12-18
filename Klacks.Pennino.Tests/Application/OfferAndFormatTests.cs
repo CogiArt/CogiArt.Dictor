@@ -17,20 +17,21 @@ public class OfferAndFormatTests
         OfferCalculator.LineTotal(quantity, unitPrice).ShouldBe(expected);
     }
 
-    [TestCase("de", 3600, "3'600.00")]
-    [TestCase("de", 1234567.5, "1'234'567.50")]
-    [TestCase("en", 3600, "3,600.00")]
-    [TestCase("de", 0.5, "0.50")]
-    public void Money_uses_the_swiss_or_english_format(string language, decimal amount, string expected)
+    [TestCase("de", "CH", 3600, "3'600.00")]
+    [TestCase("de", "CH", 1234567.5, "1'234'567.50")]
+    [TestCase("en", "GB", 3600, "3,600.00")]
+    [TestCase("de", "CH", 0.5, "0.50")]
+    public void Money_follows_language_and_country(string language, string country, decimal amount, string expected)
     {
-        DocumentLanguageFormats.Money(amount, language).ShouldBe(expected);
+        DocumentCultures.Money(amount, DocumentCultures.For(language, country)).ShouldBe(expected);
     }
 
     [Test]
     public void A_quantity_drops_needless_decimals()
     {
-        DocumentLanguageFormats.Quantity(3m, "de").ShouldBe("3");
-        DocumentLanguageFormats.Quantity(1.5m, "de").ShouldBe("1.5");
+        var swiss = DocumentCultures.For("de", "CH");
+        DocumentCultures.Quantity(3m, swiss).ShouldBe("3");
+        DocumentCultures.Quantity(1.5m, swiss).ShouldBe("1.5");
     }
 
     [Test]

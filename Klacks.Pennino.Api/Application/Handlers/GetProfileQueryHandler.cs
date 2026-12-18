@@ -8,7 +8,7 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 namespace Klacks.Pennino.Api.Application.Handlers;
 
 /// <summary>
-/// Reads the owner's own details (empty details in the default language when none are stored).
+/// Reads the owner's own details (empty details in the default language and country when none are stored).
 /// </summary>
 /// <param name="profiles">Reads the details</param>
 public sealed class GetProfileQueryHandler(IOwnerProfileRepository profiles) : IRequestHandler<GetProfileQuery, ProfileResponse>
@@ -16,6 +16,6 @@ public sealed class GetProfileQueryHandler(IOwnerProfileRepository profiles) : I
     public async Task<ProfileResponse> Handle(GetProfileQuery request, CancellationToken cancellationToken)
     {
         var profile = await profiles.GetAsync(cancellationToken);
-        return new ProfileResponse(profile.Sender, profile.Place, profile.Signature, profile.Language);
+        return ProfileResponse.Of(profile);
     }
 }

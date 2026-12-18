@@ -67,6 +67,7 @@ public partial class ModelFacingWordingTests
             new Draft { TemplateKey = "letter", FieldsJson = """{"subject":"Termin"}""", Body = "Text" },
             "letter",
             "de",
+            "CH",
             new DateOnly(2026, 12, 18),
             [new AttachmentText(1, "a.txt", "Inhalt", true)]);
 

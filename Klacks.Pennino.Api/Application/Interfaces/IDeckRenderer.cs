@@ -6,5 +6,5 @@ namespace Klacks.Pennino.Api.Application.Interfaces;
 
 public interface IDeckRenderer
 {
-    byte[] Render(string title, IReadOnlyList<SlidePlan> slides, string language);
+    byte[] Render(string title, IReadOnlyList<SlidePlan> slides, DocumentCulture culture);
 }

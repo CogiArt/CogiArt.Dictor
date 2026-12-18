@@ -31,11 +31,11 @@ public sealed class PowerPointDeckRenderer(TimeProvider time, OpenXmlValidationG
 
     /// <param name="title">The deck title (core properties)</param>
     /// <param name="slides">The checked slides, at least one</param>
-    /// <param name="language">The document language (language tag of the text)</param>
+    /// <param name="culture">The culture of the document (language tag of the text)</param>
     /// <returns>The bytes of a valid .pptx file</returns>
-    public byte[] Render(string title, IReadOnlyList<SlidePlan> slides, string language)
+    public byte[] Render(string title, IReadOnlyList<SlidePlan> slides, DocumentCulture culture)
     {
-        var languageTag = DocumentLanguageFormats.For(language).CultureName;
+        var languageTag = culture.CultureName;
         using var stream = new MemoryStream();
         using (var document = PresentationDocument.Create(stream, DocumentFormat.OpenXml.PresentationDocumentType.Presentation))
         {

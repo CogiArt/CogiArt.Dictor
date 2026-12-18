@@ -15,14 +15,24 @@
                [ngModel]="place()" (ngModelChange)="place.set($event)" />
       </div>
       <div>
-        <label class="form-label" for="profile-language">{{ 'settings.profile-language' | translate }}</label>
-        <select id="profile-language" class="form-select" name="language" [disabled]="busy()"
-                [ngModel]="language()" (ngModelChange)="language.set($event)">
-          @for (language of languages; track language) {
-            <option [value]="language">{{ languageNames[language] }}</option>
+        <label class="form-label" for="profile-country">{{ 'settings.profile-country' | translate }}</label>
+        <select id="profile-country" class="form-select" name="country" [disabled]="busy()"
+                [ngModel]="country()" (ngModelChange)="country.set($event)">
+          @for (option of countries(); track option.code) {
+            <option [value]="option.code">{{ option.name }}</option>
           }
         </select>
       </div>
+      <div>
+        <label class="form-label" for="profile-language">{{ 'settings.profile-language' | translate }}</label>
+        <select id="profile-language" class="form-select" name="language" [disabled]="busy()"
+                [ngModel]="language()" (ngModelChange)="language.set($event)">
+          @for (option of languages(); track option.code) {
+            <option [value]="option.code">{{ option.name }}</option>
+          }
+        </select>
+      </div>
+      <p class="page-note field-wide" id="profile-formats-hint">{{ 'settings.profile-formats-hint' | translate }}</p>
       <div class="field-wide">
         <label class="form-label" for="profile-signature">{{ 'settings.profile-signature' | translate }}</label>
         <textarea id="profile-signature" class="form-control" name="signature" rows="2" [maxlength]="fieldMaxLength" [disabled]="busy()"

@@ -148,5 +148,5 @@ public class OutputTokenCapTests
         new(new FakeLlmProviderFactory(provider), caps, NullLogger<LlmOrderPlanner>.Instance);
 
     private static PlanningRequest Request() =>
-        new([new ConversationEntry(MessageAuthor.Owner, "Kündige meine Wohnung.")], null, null, "de", new DateOnly(2026, 12, 18), []);
+        new([new ConversationEntry(MessageAuthor.Owner, "Kündige meine Wohnung.")], null, null, "de", "CH", new DateOnly(2026, 12, 18), []);
 }

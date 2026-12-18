@@ -8,6 +8,7 @@ using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
 using Klacks.Pennino.Api.Infrastructure.Documents;
+using Klacks.Pennino.Api.Application.Services;
 using Shouldly;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -51,7 +52,7 @@ public class PowerPointDeckRendererTests
     [Test]
     public void A_title_slide_deck_passes_the_validator()
     {
-        var bytes = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), "de");
+        var bytes = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), DocumentCultures.For("de", "CH"));
 
         Should.NotThrow(() => new OpenXmlValidationGate().EnsureValidPresentation(bytes));
     }
@@ -59,7 +60,7 @@ public class PowerPointDeckRendererTests
     [Test]
     public void A_damaged_deck_is_refused_by_the_gate()
     {
-        var bytes = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), "de");
+        var bytes = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), DocumentCultures.For("de", "CH"));
         using var stream = new MemoryStream();
         stream.Write(bytes);
         using (var document = PresentationDocument.Open(stream, isEditable: true))
@@ -73,8 +74,8 @@ public class PowerPointDeckRendererTests
     [Test]
     public void The_ordinary_and_the_worst_case_deck_pass_the_validator()
     {
-        Should.NotThrow(() => SampleDecks.Renderer().Render("Ergebnisse", SampleDecks.Ordinary(), "de"));
-        Should.NotThrow(() => SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), "en"));
+        Should.NotThrow(() => SampleDecks.Renderer().Render("Ergebnisse", SampleDecks.Ordinary(), DocumentCultures.For("de", "CH")));
+        Should.NotThrow(() => SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), DocumentCultures.For("en", "GB")));
     }
 
     [Test]
@@ -168,7 +169,7 @@ public class PowerPointDeckRendererTests
     [Test]
     public void A_deck_without_notes_has_no_notes_master()
     {
-        using var document = Open(SampleDecks.Renderer().Render("T", [new SlidePlan(SlideLayout.Title, "T")], "de"));
+        using var document = Open(SampleDecks.Renderer().Render("T", [new SlidePlan(SlideLayout.Title, "T")], DocumentCultures.For("de", "CH")));
 
         document.PresentationPart!.NotesMasterPart.ShouldBeNull();
         document.PresentationPart.Presentation.NotesMasterIdList.ShouldBeNull();
@@ -188,7 +189,7 @@ public class PowerPointDeckRendererTests
     public void A_short_slide_gets_the_largest_font_step_and_the_worst_case_a_smaller_one_that_fits()
     {
         using var ordinary = Open(Ordinary());
-        using var worst = Open(SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), "de"));
+        using var worst = Open(SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), DocumentCultures.For("de", "CH")));
 
         Sizes(Body(Slides(ordinary)[2], 1)).ShouldBe([2400, 2000, 2400]);
         TitleSize(Slides(ordinary)[2]).ShouldBe(3200);
@@ -207,7 +208,7 @@ public class PowerPointDeckRendererTests
         var bytes = SampleDecks.Renderer().Render(
             "Grenzfall",
             [.. SampleDecks.WorstCase().Take(5), new SlidePlan(SlideLayout.Bullets, "Links", Bullets: [new SlideBullet("https://example.com and mailto:a@b.ch", 0)]), SampleDecks.WorstCase()[^1]],
-            "de");
+            DocumentCultures.For("de", "CH"));
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
 
         foreach (var entry in zip.Entries)
@@ -250,7 +251,7 @@ public class PowerPointDeckRendererTests
         var bytes = SampleDecks.Renderer().Render(
             "Titel\u0001",
             [new SlidePlan(SlideLayout.Title, "A\u0000B\u001Fc", "Unter\uD800titel", Notes: "N\u0002otiz")],
-            "de");
+            DocumentCultures.For("de", "CH"));
         using var document = Open(bytes);
 
         Texts(Slides(document)[0]).ShouldBe(["ABc", "Untertitel"]);
@@ -288,7 +289,7 @@ public class PowerPointDeckRendererTests
         theme.Descendants<A.Dark2Color>().Single().RgbColorModelHex!.Val!.Value.ShouldBe("6A4EAE");
     }
 
-    private static byte[] Ordinary() => SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.Ordinary(), "de");
+    private static byte[] Ordinary() => SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.Ordinary(), DocumentCultures.For("de", "CH"));
 
     private static PresentationDocument Open(byte[] bytes) => PresentationDocument.Open(new MemoryStream(bytes), isEditable: false);
 

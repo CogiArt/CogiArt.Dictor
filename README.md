@@ -27,6 +27,10 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
   PowerPoint-Layouts, einer festen Schrift (Calibri) und Farben, und verkleinert die Schrift stufenweise, wenn viel Text auf einer
   Folie steht. Bilder, Logos, Diagramme und Links gibt es nicht. Die Sprechernotizen stehen auf der Entwurfskarte in der Gliederung
   unter der Vorschau.
+- **Sprachen der Dokumente:** Deutsch, Englisch, Französisch, Italienisch. Die Sprache richtet sich nach dem Empfänger (ein Brief nach
+  England wird englisch, auch wenn du deutsch diktierst), ausser du nennst sie im Auftrag; sonst gilt die Standardsprache aus «Meine
+  Angaben». Datum und Beträge folgen dem Land deiner Adresse (Schweiz: «17. Dezember 2026», «3'600.00»). Eine weitere Sprache ist ein
+  Eintrag in `DocumentLanguageCatalog.cs` (siehe `docs/api.md`, Abschnitt «Owner details»).
 - **Rückfragen**, wenn etwas Wesentliches fehlt, und **Überarbeiten** im gleichen Gespräch.
 - **Anhänge** (PDF, Word, Text) als Material für den Entwurf.
 - **Diktat:** Das Mikrofon in der Eingabeleiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern

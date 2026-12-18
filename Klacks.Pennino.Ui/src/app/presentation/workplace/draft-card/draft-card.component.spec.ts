@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { DraftPreviewService } from '../../../application/drafts/draft-preview.service';
@@ -183,6 +184,39 @@ describe('DraftCardComponent', () => {
     expect(query('#draft-format')?.textContent).toContain('Offer');
     expect(query('#draft-format')?.textContent).toContain('Word');
     expect(query('#draft-total')?.textContent?.trim()).toBe('CHF 3,600.00');
+  });
+
+  it('shows the total as the server printed it in the document', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'offer',
+      fields: { subject: 'Offre', currency: 'CHF', total: 3600, totalText: "3'600.00", language: 'fr' },
+    });
+    await create();
+
+    expect(query('#draft-total')?.textContent?.trim()).toBe("CHF 3'600.00");
+  });
+
+  it('notes in the UI language that the draft is English because the recipient language is not offered', async () => {
+    draft = draftOf({
+      composedBy: 'Model',
+      templateKey: 'letter',
+      fields: { subject: 'Offer', language: 'en', languageFallback: 'es' },
+    });
+    await create();
+
+    expect(query('#draft-language-fallback')?.textContent?.trim()).toBe('English, because Pennino does not offer Spanish');
+
+    TestBed.inject(TranslateService).use('de');
+    fixture.detectChanges();
+    expect(query('#draft-language-fallback')?.textContent?.trim()).toBe('Englisch, weil Pennino Spanisch nicht anbietet');
+  });
+
+  it('shows no language note when the language was offered', async () => {
+    draft = draftOf({ composedBy: 'Model', templateKey: 'letter', fields: { subject: 'Brief', language: 'de' } });
+    await create();
+
+    expect(query('#draft-language-fallback')).toBeNull();
   });
 
   it('shows no total for a note, even when the server sends one', async () => {

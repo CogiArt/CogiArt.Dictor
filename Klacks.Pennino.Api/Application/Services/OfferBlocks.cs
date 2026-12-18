@@ -19,10 +19,10 @@ public static class OfferBlocks
     private const int FirstPositionNumber = 1;
 
     /// <param name="fields">The offer fields with the positions</param>
-    /// <param name="language">The document language</param>
-    public static IReadOnlyList<DocumentBlock> Build(DraftFields fields, string language)
+    /// <param name="culture">The culture of the document (labels, amounts)</param>
+    public static IReadOnlyList<DocumentBlock> Build(DraftFields fields, DocumentCulture culture)
     {
-        var labels = OfferLabelTexts.For(language);
+        var labels = culture.Labels;
         var currency = string.IsNullOrEmpty(fields.Currency) ? OfferLimits.DefaultCurrency : fields.Currency;
         var positions = (fields.Positions ?? [])
             .Select(position => position with { LineTotal = OfferCalculator.LineTotal(position.Quantity, position.UnitPrice) })
@@ -39,10 +39,10 @@ public static class OfferBlocks
             .Select((position, index) => Row(
                 (index + FirstPositionNumber).ToString(CultureInfo.InvariantCulture),
                 position.Description,
-                DocumentLanguageFormats.Quantity(position.Quantity, language),
+                DocumentCultures.Quantity(position.Quantity, culture),
                 position.Unit,
-                DocumentLanguageFormats.Money(position.UnitPrice, language),
-                DocumentLanguageFormats.Money(position.LineTotal, language)))
+                DocumentCultures.Money(position.UnitPrice, culture),
+                DocumentCultures.Money(position.LineTotal, culture)))
             .ToList();
         rows.Add(BoldRow(
             string.Empty,
@@ -50,7 +50,7 @@ public static class OfferBlocks
             string.Empty,
             string.Empty,
             string.Empty,
-            DocumentLanguageFormats.Money(OfferCalculator.Total(positions), language)));
+            DocumentCultures.Money(OfferCalculator.Total(positions), culture)));
 
         var blocks = new List<DocumentBlock> { new TableBlock(header, rows) };
         AddLabelled(blocks, labels.ValidUntil, fields.ValidUntil);

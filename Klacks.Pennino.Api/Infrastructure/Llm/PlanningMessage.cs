@@ -11,7 +11,8 @@ using Klacks.Pennino.Api.Domain.Enums;
 namespace Klacks.Pennino.Api.Infrastructure.Llm;
 
 /// <summary>
-/// Builds the user message of the planning call: the context (date, default language, preferred template), the previous draft, the
+/// Builds the user message of the planning call: the context (date, default language by code and name, the country of the person's
+/// address, every document language with an example date and amount in the format of that country, preferred template), the previous draft, the
 /// texts of the attached files and the whole conversation, each in its own delimited block. Any block tag inside a value (also inside
 /// an attachment text or file name) is removed first, repeated until none is left (a nested tag such as
 /// <c>&lt;attach&lt;attachment&gt;ment&gt;</c> cannot rebuild one); in attachment texts and file names every <c>&lt;</c> left after that is replaced
@@ -45,6 +46,11 @@ public static partial class PlanningMessage
     private const string RefusedClose = "</refused_answer>";
     private const string TodayLabel = "Today: ";
     private const string LanguageLabel = "Default language: ";
+    private const string CountryLabel = "Country of the person's address: ";
+    private const string LanguagesLabel = "Document languages (code, name, how a date and an amount are written in the document):";
+    private const string LanguageEntryFormat = "- {0} ({1}): {2}, {3}";
+    private const string NameFormat = "{0} ({1})";
+    private const decimal ExampleAmount = 1200m;
     private const string PreferredLabel = "Template chosen by the person: ";
     private const string NoPreference = "none (you choose)";
     private const string TemplateLabel = "Template: ";
@@ -60,10 +66,17 @@ public static partial class PlanningMessage
     /// <param name="request">The conversation, the previous draft and the context of the round</param>
     public static string Build(PlanningRequest request)
     {
+        var defaultLanguage = DocumentLanguageCatalog.For(request.DefaultLanguage).Code;
         var message = new StringBuilder();
         message.Append(ContextOpen).Append(NewLine)
             .Append(TodayLabel).Append(request.Today.ToString(IsoDate, CultureInfo.InvariantCulture)).Append(NewLine)
-            .Append(LanguageLabel).Append(request.DefaultLanguage).Append(NewLine)
+            .Append(LanguageLabel)
+            .Append(string.Format(CultureInfo.InvariantCulture, NameFormat, defaultLanguage, DocumentLanguageCatalog.EnglishName(defaultLanguage)))
+            .Append(NewLine)
+            .Append(CountryLabel).Append(request.Country).Append(NewLine)
+            .Append(LanguagesLabel).Append(NewLine);
+        AppendLanguages(message, request);
+        message
             .Append(PreferredLabel).Append(string.IsNullOrEmpty(request.PreferredTemplateKey) ? NoPreference : Clean(request.PreferredTemplateKey))
             .Append(NewLine)
             .Append(ContextClose).Append(NewLine).Append(NewLine);
@@ -87,6 +100,22 @@ public static partial class PlanningMessage
         }
 
         return message.Append(ConversationClose).Append(NewLine).ToString();
+    }
+
+    private static void AppendLanguages(StringBuilder message, PlanningRequest request)
+    {
+        foreach (var language in DocumentLanguageCatalog.All)
+        {
+            var culture = DocumentCultures.For(language.Code, request.Country);
+            message.AppendFormat(
+                CultureInfo.InvariantCulture,
+                LanguageEntryFormat,
+                language.Code,
+                DocumentLanguageCatalog.EnglishName(language.Code),
+                DocumentCultures.Date(request.Today, culture),
+                DocumentCultures.Money(ExampleAmount, culture))
+                .Append(NewLine);
+        }
     }
 
     private static void AppendAttachments(StringBuilder message, IReadOnlyList<AttachmentText> attachments)

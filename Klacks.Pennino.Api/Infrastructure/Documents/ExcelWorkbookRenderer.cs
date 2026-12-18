@@ -60,12 +60,12 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
 
     /// <param name="title">The workbook title (core properties)</param>
     /// <param name="sheets">The checked sheets, at least one</param>
-    /// <param name="language">The document language (date order, label of the total row)</param>
+    /// <param name="culture">The culture of the document (date order, number format, label of the total row)</param>
     /// <returns>The bytes of a valid .xlsx file</returns>
-    public byte[] Render(string title, IReadOnlyList<SheetPlan> sheets, string language)
+    public byte[] Render(string title, IReadOnlyList<SheetPlan> sheets, DocumentCulture culture)
     {
-        var styles = new ExcelStyles(language);
-        var totalLabel = OfferLabelTexts.For(language).Total;
+        var styles = new ExcelStyles(culture);
+        var totalLabel = culture.Labels.Total;
         using var stream = new MemoryStream();
         using (var document = SpreadsheetDocument.Create(stream, SpreadsheetDocumentType.Workbook))
         {
@@ -76,7 +76,7 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
             {
                 var sheet = sheets[index];
                 var partId = SheetPartIdPrefix + (index + 1).ToString(CultureInfo.InvariantCulture);
-                workbookPart.AddNewPart<WorksheetPart>(partId).Worksheet = BuildWorksheet(sheet, styles, language, totalLabel, index == 0);
+                workbookPart.AddNewPart<WorksheetPart>(partId).Worksheet = BuildWorksheet(sheet, styles, culture, totalLabel, index == 0);
                 sheetList.Append(new Sheet { Name = sheet.Name, SheetId = (uint)(index + 1), Id = partId });
                 definedNames.Append(
                     new DefinedName(SheetReference(sheet.Name, ExcelCellReference.AbsoluteRange(
@@ -102,7 +102,7 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
         return bytes;
     }
 
-    private static Worksheet BuildWorksheet(SheetPlan sheet, ExcelStyles styles, string language, string totalLabel, bool selected)
+    private static Worksheet BuildWorksheet(SheetPlan sheet, ExcelStyles styles, DocumentCulture culture, string totalLabel, bool selected)
     {
         var lastColumn = sheet.Columns.Count - 1;
         var lastDataRow = HeaderRow + sheet.Rows.Count;
@@ -141,7 +141,7 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
             view.TabSelected = true;
         }
 
-        var widths = ExcelColumnWidths.Of(sheet, language);
+        var widths = ExcelColumnWidths.Of(sheet, culture);
         return new Worksheet(
             new SheetProperties(new PageSetupProperties { FitToPage = true }),
             new SheetDimension { Reference = ExcelCellReference.Range(FirstColumn, HeaderRow, lastColumn, lastRow) },

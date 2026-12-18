@@ -19,6 +19,7 @@ public static class ErrorCodes
     public const string NoModel = "noModel";
     public const string ModelFailed = "modelFailed";
     public const string InvalidLanguage = "invalidLanguage";
+    public const string InvalidCountry = "invalidCountry";
     public const string AttachmentType = "attachmentType";
     public const string AttachmentTooLarge = "attachmentTooLarge";
     public const string TooManyAttachments = "tooManyAttachments";

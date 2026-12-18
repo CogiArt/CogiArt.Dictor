@@ -14,9 +14,10 @@ internal static class WordStyleSheet
     private const int Heading2OutlineLevel = 1;
     private const int Heading3OutlineLevel = 2;
 
-    internal static Styles Build() =>
+    /// <param name="cultureName">The language tag of the text (spelling check), such as "fr-CH"</param>
+    internal static Styles Build(string cultureName) =>
         new(
-            DocumentDefaults(),
+            DocumentDefaults(cultureName),
             NormalStyle(),
             HeadingStyle(WordStyleIds.Title, WordStyleIds.TitleName, WordLayout.TitleFontHalfPoints, null),
             HeadingStyle(WordStyleIds.Heading1, WordStyleIds.Heading1Name, WordLayout.Heading1FontHalfPoints, Heading1OutlineLevel),
@@ -27,7 +28,7 @@ internal static class WordStyleSheet
             CompactStyle(WordStyleIds.Address, WordStyleIds.AddressName, WordLayout.NoSpacingTwips),
             TableGridStyle());
 
-    private static DocDefaults DocumentDefaults() =>
+    private static DocDefaults DocumentDefaults(string cultureName) =>
         new(
             new RunPropertiesDefault(
                 new RunPropertiesBaseStyle(
@@ -40,7 +41,7 @@ internal static class WordStyleSheet
                     },
                     new FontSize { Val = WordLayout.BodyFontHalfPoints.ToString() },
                     new FontSizeComplexScript { Val = WordLayout.BodyFontHalfPoints.ToString() },
-                    new Languages { Val = WordLayout.Language })),
+                    new Languages { Val = cultureName })),
             new ParagraphPropertiesDefault(
                 new ParagraphPropertiesBaseStyle(
                     new SpacingBetweenLines

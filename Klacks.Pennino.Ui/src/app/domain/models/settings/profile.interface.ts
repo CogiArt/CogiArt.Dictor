@@ -3,6 +3,7 @@
 export interface Profile {
   readonly sender: string;
   readonly place: string;
+  readonly country: string;
   readonly signature: string;
   readonly language: string;
 }

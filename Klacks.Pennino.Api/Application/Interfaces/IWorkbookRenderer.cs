@@ -6,5 +6,5 @@ namespace Klacks.Pennino.Api.Application.Interfaces;
 
 public interface IWorkbookRenderer
 {
-    byte[] Render(string title, IReadOnlyList<SheetPlan> sheets, string language);
+    byte[] Render(string title, IReadOnlyList<SheetPlan> sheets, DocumentCulture culture);
 }

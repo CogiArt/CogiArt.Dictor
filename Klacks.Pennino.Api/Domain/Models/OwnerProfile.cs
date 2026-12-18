@@ -7,7 +7,7 @@ namespace Klacks.Pennino.Api.Domain.Models;
 
 /// <summary>
 /// The owner's own details ("Meine Angaben", table <c>owner_profile</c>, one row): the sender block, the place of the date line, the
-/// signature name and the default language of new documents. Every letter and offer takes them from here, never from the order.
+/// signature name, the country of the address (date and number format of documents) and the default language of new documents. Every letter and offer takes them from here, never from the order.
 /// </summary>
 public class OwnerProfile
 {
@@ -24,6 +24,9 @@ public class OwnerProfile
 
     [MaxLength(ProfileLimits.LanguageMaxLength)]
     public string Language { get; set; } = DocumentLanguages.Default;
+
+    [MaxLength(ProfileLimits.CountryLength)]
+    public string Country { get; set; } = ProfileCountries.Default;
 
     public DateTime UpdatedUtc { get; set; }
 }

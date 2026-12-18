@@ -38,11 +38,12 @@ public sealed class DraftPipeline(
     ILogger<DraftPipeline> logger)
 {
     /// <param name="plan">The validated plan</param>
-    /// <param name="profile">The owner's details (sender, place, signature)</param>
+    /// <param name="profile">The owner's details (sender, place, signature, country of the date and number format)</param>
     public async Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken)
     {
         var template = TemplateCatalog.Find(plan.TemplateKey)
             ?? throw new InvalidOperationException($"The plan names the unknown template '{plan.TemplateKey}'.");
+        var culture = DocumentCultures.For(plan.Language, profile.Country);
         var draft = new Draft
         {
             Id = Guid.NewGuid(),
@@ -52,7 +53,7 @@ public sealed class DraftPipeline(
             TemplateKey = template.Key,
             Format = template.Format,
             Subject = plan.Fields.Subject ?? plan.Fields.Title ?? string.Empty,
-            FieldsJson = DraftFieldsJson.Write(plan.Fields),
+            FieldsJson = DraftFieldsJson.Write(WithTotalText(plan.Fields, culture)),
         };
 
         if (template.Format == DraftFormat.Markdown)
@@ -67,7 +68,7 @@ public sealed class DraftPipeline(
             draft.Body = string.Empty;
             var sheets = plan.Fields.Sheets
                 ?? throw new InvalidOperationException("An Excel plan has no sheets.");
-            var workbook = workbookRenderer.Render(draft.Subject, sheets, plan.Language);
+            var workbook = workbookRenderer.Render(draft.Subject, sheets, culture);
             return await WithPreviewAsync(draft, DraftFileKind.Xlsx, workbook, FileExtensions.Xlsx, cancellationToken);
         }
 
@@ -76,7 +77,7 @@ public sealed class DraftPipeline(
             draft.Body = string.Empty;
             var slides = plan.Fields.Slides
                 ?? throw new InvalidOperationException("A PowerPoint plan has no slides.");
-            var deck = deckRenderer.Render(draft.Subject, slides, plan.Language);
+            var deck = deckRenderer.Render(draft.Subject, slides, culture);
             return await WithPreviewAsync(draft, DraftFileKind.Pptx, deck, FileExtensions.Pptx, cancellationToken);
         }
 
@@ -94,6 +95,9 @@ public sealed class DraftPipeline(
             files.Delete(file.StorageKey);
         }
     }
+
+    private static DraftFields WithTotalText(DraftFields fields, DocumentCulture culture) =>
+        fields.Total is { } total ? fields with { TotalText = DocumentCultures.Money(total, culture) } : fields;
 
     private async Task<BuiltDraft> WithPreviewAsync(
         Draft draft, DraftFileKind kind, byte[] document, string extension, CancellationToken cancellationToken)

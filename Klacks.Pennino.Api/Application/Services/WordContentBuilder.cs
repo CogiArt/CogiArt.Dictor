@@ -18,11 +18,11 @@ namespace Klacks.Pennino.Api.Application.Services;
 public sealed class WordContentBuilder(IContentParser parser)
 {
     /// <param name="plan">The validated plan of a Word template</param>
-    /// <param name="profile">The owner's details</param>
+    /// <param name="profile">The owner's details (with the country of the date and number format)</param>
     public LetterContent Build(DraftPlan plan, OwnerProfile profile)
     {
         var fields = plan.Fields;
-        var format = DocumentLanguageFormats.For(plan.Language);
+        var format = DocumentCultures.For(plan.Language, profile.Country);
         var body = parser.Parse(plan.Body);
         if (plan.TemplateKey == TemplateKeys.Note)
         {
@@ -37,7 +37,7 @@ public sealed class WordContentBuilder(IContentParser parser)
 
         if (plan.TemplateKey == TemplateKeys.Offer)
         {
-            body = [.. body, .. OfferBlocks.Build(fields, plan.Language)];
+            body = [.. body, .. OfferBlocks.Build(fields, format)];
         }
 
         return new LetterContent

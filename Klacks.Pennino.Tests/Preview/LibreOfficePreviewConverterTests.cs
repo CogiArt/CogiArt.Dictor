@@ -10,6 +10,7 @@ using Klacks.Pennino.Api.Infrastructure.Preview;
 using Klacks.Pennino.Tests.Documents;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Klacks.Pennino.Api.Application.Services;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Preview;
@@ -55,7 +56,7 @@ public class LibreOfficePreviewConverterTests
     public async Task A_rendered_workbook_converts_to_a_pdf_that_shows_the_cached_total()
     {
         var converter = Converter(RequireSoffice());
-        var workbook = SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), "de");
+        var workbook = SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), DocumentCultures.For("de", "CH"));
 
         var pdf = await converter.ConvertToPdfAsync(workbook, FileExtensions.Xlsx, CancellationToken.None);
 
@@ -73,7 +74,7 @@ public class LibreOfficePreviewConverterTests
     public async Task A_rendered_title_slide_deck_converts_to_a_one_page_pdf()
     {
         var converter = Converter(RequireSoffice());
-        var deck = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), "de");
+        var deck = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", SampleDecks.TitleOnly(), DocumentCultures.For("de", "CH"));
 
         var pdf = await converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, CancellationToken.None);
 
@@ -89,7 +90,7 @@ public class LibreOfficePreviewConverterTests
         var converter = Converter(RequireSoffice());
         List<SlidePlan> slides = [.. SampleDecks.Ordinary()];
         slides.Insert(slides.Count - 1, new SlidePlan(SlideLayout.Bullets, "Links", Bullets: [new SlideBullet("Mehr unter https://example.com und www.example.org", 0)]));
-        var deck = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", slides, "de");
+        var deck = SampleDecks.Renderer().Render("Ergebnisse Q4 2026", slides, DocumentCultures.For("de", "CH"));
 
         var pdf = await converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, CancellationToken.None);
 
@@ -112,7 +113,7 @@ public class LibreOfficePreviewConverterTests
     public async Task The_worst_case_deck_stays_inside_every_page_at_the_chosen_font_steps()
     {
         var converter = Converter(RequireSoffice());
-        var deck = SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), "de");
+        var deck = SampleDecks.Renderer().Render("Grenzfall", SampleDecks.WorstCase(), DocumentCultures.For("de", "CH"));
 
         var pdf = await converter.ConvertToPdfAsync(deck, FileExtensions.Pptx, CancellationToken.None);
 

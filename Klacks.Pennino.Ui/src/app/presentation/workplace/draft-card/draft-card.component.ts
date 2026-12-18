@@ -2,7 +2,8 @@
 
 /**
  * The draft card of an order (route /orders/:id, and embedded in the answer window /w): the current draft with its format chip
- * and file symbol ("Letter · Word", "Table · Excel", "Presentation · PowerPoint", "Ticket · Markdown"), the server total of an offer, the
+ * and file symbol ("Letter · Word", "Table · Excel", "Presentation · PowerPoint", "Ticket · Markdown"), the server total of an offer (as printed in the document; older
+ * drafts format it here), a note when the recipient's language is not offered and the draft is English, the
  * number of sheets and rows of a table, the number of slides of a deck, its preview (pages of the PDF for Word, Excel and PowerPoint, a
  * safe block view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
  * then downloads the filed file), revise and discard (after an in-page confirm). On the page, revise opens a text field (a new text
@@ -16,11 +17,12 @@
  * @param changed - The draft was released or discarded
  */
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { finalize, Observable, of, switchMap } from 'rxjs';
+import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey, isRoundConflict } from '../../../application/shared/api-error.helper';
@@ -28,6 +30,7 @@ import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-la
 import { ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
 import { OFFER_TEMPLATE_KEY } from '../../../domain/constants/template-keys.constants';
+import { displayName } from '../../../domain/helpers/display-name.helper';
 import { formatMoney } from '../../../domain/helpers/money-format.helper';
 import { shortHash } from '../../../domain/helpers/short-hash.helper';
 import { Draft } from '../../../domain/models/orders/draft.interface';
@@ -69,6 +72,9 @@ export class DraftCardComponent {
   private readonly drafts = inject(DraftsService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
+  private readonly uiLanguage = toSignal(this.translate.onLangChange.pipe(map((change) => change.lang)), {
+    initialValue: this.translate.currentLang,
+  });
 
   readonly id = input.required<string>();
   readonly embedded = input(false);
@@ -104,7 +110,12 @@ export class DraftCardComponent {
     const draft = this.draft();
     const fields = draft?.fields;
     if (draft?.templateKey !== OFFER_TEMPLATE_KEY || typeof fields?.total !== 'number') return null;
+    if (fields.totalText) return `${fields.currency ?? ''} ${fields.totalText}`.trim();
     return formatMoney(fields.total, fields.currency ?? '', fields.language ?? DEFAULT_DOCUMENT_LANGUAGE);
+  });
+  readonly languageFallback = computed(() => {
+    const code = this.draft()?.fields?.languageFallback;
+    return code ? displayName(code, 'language', this.uiLanguage() || DEFAULT_DOCUMENT_LANGUAGE) : null;
   });
   readonly sheetSize = computed(() => {
     const draft = this.draft();

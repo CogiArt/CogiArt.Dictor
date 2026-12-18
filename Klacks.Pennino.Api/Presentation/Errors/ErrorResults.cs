@@ -8,7 +8,7 @@ namespace Klacks.Pennino.Api.Presentation.Errors;
 
 /// <summary>
 /// Turns an error code into the answer <c>{"code": "...", "reason": ...}</c> with its status: notFound 404, unknownTemplate,
-/// emptyText, invalidBaseUrl, invalidModelName, unknownPreset, invalidLanguage and the attachment codes 400,
+/// emptyText, invalidBaseUrl, invalidModelName, unknownPreset, invalidLanguage, invalidCountry and the attachment codes 400,
 /// modelFailed 502, attachmentBusy 503 (all extraction slots taken; try again shortly), every other code
 /// 409.
 /// </summary>
@@ -22,7 +22,7 @@ public static class ErrorResults
     private static int StatusOf(string code) => code switch
     {
         ErrorCodes.NotFound => StatusCodes.Status404NotFound,
-        ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText or ErrorCodes.InvalidLanguage or ErrorCodes.AttachmentType
+        ErrorCodes.UnknownTemplate or ErrorCodes.EmptyText or ErrorCodes.InvalidLanguage or ErrorCodes.InvalidCountry or ErrorCodes.AttachmentType
             or ErrorCodes.AttachmentTooLarge
             or ErrorCodes.TooManyAttachments or ErrorCodes.AttachmentUnreadable or ErrorCodes.AttachmentEmpty
             or ErrorCodes.AttachmentsNeedModel => StatusCodes.Status400BadRequest,

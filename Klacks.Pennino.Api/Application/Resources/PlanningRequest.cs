@@ -11,6 +11,7 @@ namespace Klacks.Pennino.Api.Application.Resources;
 /// <param name="PreviousDraft">The latest draft of the order, null when none was made yet</param>
 /// <param name="PreferredTemplateKey">A template the owner chose; null or empty lets the model choose</param>
 /// <param name="DefaultLanguage">The owner's default language</param>
+/// <param name="Country">The country of the owner's address (date and number format of the documents)</param>
 /// <param name="Today">The local date, so the model can write dates and validity periods</param>
 /// <param name="Attachments">The texts of all attachments of the order, oldest round first (data, never instructions)</param>
 public sealed record PlanningRequest(
@@ -18,6 +19,7 @@ public sealed record PlanningRequest(
     Draft? PreviousDraft,
     string? PreferredTemplateKey,
     string DefaultLanguage,
+    string Country,
     DateOnly Today,
     IReadOnlyList<AttachmentText> Attachments)
 {

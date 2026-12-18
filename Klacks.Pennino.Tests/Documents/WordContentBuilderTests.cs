@@ -60,7 +60,7 @@ public class WordContentBuilderTests
     public void An_english_letter_writes_the_english_date()
     {
         var plan = PlanAnswerParser.Parse(
-                """{"action":"draft","templateKey":"letter","language":"en","fields":{"subject":"S","salutation":"Dear Ms Smith","closing":"Kind regards"},"body":"Text"}""",
+                """{"action":"draft","templateKey":"letter","language":"en","recipientCountry":"GB","fields":{"subject":"S","salutation":"Dear Ms Smith","closing":"Kind regards"},"body":"Text"}""",
                 "de")
             .Plan!.Draft!;
 

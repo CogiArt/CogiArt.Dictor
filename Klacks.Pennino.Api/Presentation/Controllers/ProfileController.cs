@@ -13,7 +13,7 @@ namespace Klacks.Pennino.Api.Presentation.Controllers;
 
 /// <summary>
 /// The owner's own details, "Meine Angaben" (owner session required; writes need the request header): sender block, place,
-/// signature and default language, used for every letter and offer.
+/// country, signature and default language, used for every letter and offer.
 /// </summary>
 /// <param name="mediator">Dispatches the command and the query</param>
 [ApiController]
@@ -27,7 +27,7 @@ public sealed class ProfileController(IMediator mediator) : ControllerBase
     [HttpPut]
     public async Task<IActionResult> Save([FromBody] ProfileInput input, CancellationToken cancellationToken)
     {
-        var outcome = await mediator.Send(new SaveProfileCommand(input.Sender, input.Place, input.Signature, input.Language), cancellationToken);
+        var outcome = await mediator.Send(new SaveProfileCommand(input.Sender, input.Place, input.Country, input.Signature, input.Language), cancellationToken);
         return outcome.Succeeded ? Ok(outcome.Value) : ErrorResults.From(outcome.ErrorCode!);
     }
 }

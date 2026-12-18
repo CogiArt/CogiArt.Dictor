@@ -19,4 +19,6 @@ export interface DraftFields {
   readonly subtitle?: string;
   readonly slides?: readonly Slide[];
   readonly language?: string;
+  readonly totalText?: string;
+  readonly languageFallback?: string;
 }

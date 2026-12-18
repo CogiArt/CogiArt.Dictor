@@ -24,19 +24,19 @@ internal static class ExcelColumnWidths
     private const char LineFeed = '\n';
 
     /// <param name="sheet">A checked sheet</param>
-    /// <param name="language">The document language (number format)</param>
-    internal static IReadOnlyList<double> Of(SheetPlan sheet, string language) =>
+    /// <param name="culture">The culture of the document (number format)</param>
+    internal static IReadOnlyList<double> Of(SheetPlan sheet, DocumentCulture culture) =>
         sheet.Columns
             .Select((column, index) => Math.Clamp(
                 Math.Max(
-                    Math.Max(LongestLine(column.Header), sheet.Rows.Select(row => Length(row[index], column, language)).DefaultIfEmpty(0).Max()),
-                    column.Total ? Length(SheetCell.OfNumber(SheetCalculator.ColumnTotal(sheet, index)), column, language) : 0)
+                    Math.Max(LongestLine(column.Header), sheet.Rows.Select(row => Length(row[index], column, culture)).DefaultIfEmpty(0).Max()),
+                    column.Total ? Length(SheetCell.OfNumber(SheetCalculator.ColumnTotal(sheet, index)), column, culture) : 0)
                 + Padding,
                 MinWidth,
                 MaxWidth))
             .ToList();
 
-    private static int Length(SheetCell? cell, SheetColumn column, string language)
+    private static int Length(SheetCell? cell, SheetColumn column, DocumentCulture culture)
     {
         if (cell is null)
         {
@@ -49,8 +49,8 @@ internal static class ExcelColumnWidths
             SheetColumnType.Date => DateLength,
             SheetColumnType.Boolean => BooleanLength,
             SheetColumnType.Percent => PercentLength,
-            SheetColumnType.Currency => DocumentLanguageFormats.Money(cell.Number ?? 0m, language).Length + CurrencyCodeLength,
-            _ => DocumentLanguageFormats.Quantity(cell.Number ?? 0m, language).Length,
+            SheetColumnType.Currency => DocumentCultures.Money(cell.Number ?? 0m, culture).Length + CurrencyCodeLength,
+            _ => DocumentCultures.Quantity(cell.Number ?? 0m, culture).Length,
         };
     }
 

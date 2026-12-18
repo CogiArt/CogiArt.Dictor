@@ -15,7 +15,6 @@ internal static class WordLayout
     internal const int TextWidthTwips = PageWidthTwips - (2 * MarginTwips);
 
     internal const string FontName = "Calibri";
-    internal const string Language = "de-CH";
     internal const int BodyFontHalfPoints = 22;
     internal const int TitleFontHalfPoints = 26;
     internal const int Heading1FontHalfPoints = 28;

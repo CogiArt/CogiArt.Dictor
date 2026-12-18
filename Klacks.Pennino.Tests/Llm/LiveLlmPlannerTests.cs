@@ -46,6 +46,7 @@ public class LiveLlmPlannerTests
                 null,
                 null,
                 "de",
+                "CH",
                 DateOnly.FromDateTime(DateTime.Today),
                 []),
             CancellationToken.None);

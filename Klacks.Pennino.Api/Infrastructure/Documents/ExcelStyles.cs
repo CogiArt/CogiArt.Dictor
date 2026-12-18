@@ -10,12 +10,12 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 
 /// <summary>
 /// The cell styles of one workbook: a regular and a bold font, one number format per column type (currency with its ISO code, the
-/// date in the order of the document language) and a text style with Excel's quote prefix, so a text that starts like a formula
+/// date in the short date order of the document culture) and a text style with Excel's quote prefix, so a text that starts like a formula
 /// stays text even after the cell is edited. Styles are numbered in the order they are first asked for, so the same workbook gives
 /// the same style sheet.
 /// </summary>
-/// <param name="language">The document language (date order)</param>
-internal sealed class ExcelStyles(string language)
+/// <param name="culture">The culture of the document (date order)</param>
+internal sealed class ExcelStyles(DocumentCulture culture)
 {
     private const uint GeneralFormatId = 0;
     private const uint IntegerFormatId = 3;
@@ -27,8 +27,6 @@ internal sealed class ExcelStyles(string language)
     private const string FontFamilyName = "Calibri";
     private const string NormalStyleName = "Normal";
     private const string CurrencyFormat = "\"{0} \"#,##0.00";
-    private const string GermanDateFormat = "dd.mm.yyyy";
-    private const string EnglishDateFormat = "dd/mm/yyyy";
 
     private readonly Dictionary<string, uint> _customFormats = new(StringComparer.Ordinal);
     private readonly List<(uint FormatId, bool Bold, bool QuotePrefix)> _styles = [(GeneralFormatId, false, false)];
@@ -72,7 +70,7 @@ internal sealed class ExcelStyles(string language)
         SheetColumnType.Percent => PercentFormatId,
         SheetColumnType.Currency => Custom(string.Format(
             System.Globalization.CultureInfo.InvariantCulture, CurrencyFormat, column.Currency ?? OfferLimits.DefaultCurrency)),
-        SheetColumnType.Date => Custom(language == DocumentLanguages.English ? EnglishDateFormat : GermanDateFormat),
+        SheetColumnType.Date => Custom(culture.ExcelDatePattern),
         _ => GeneralFormatId,
     };
 

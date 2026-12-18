@@ -1,8 +1,25 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Pennino.Api.Application.Services;
+using Klacks.Pennino.Api.Domain.Constants;
+using Klacks.Pennino.Api.Domain.Models;
+
 namespace Klacks.Pennino.Api.Application.Resources;
 
 /// <summary>
-/// The owner's own details of <c>GET/PUT api/settings/profile</c>.
+/// The owner's own details of <c>GET/PUT api/settings/profile</c>, with the document languages and the countries the settings offer
+/// (codes only; the UI shows their names in the UI language).
 /// </summary>
-public sealed record ProfileResponse(string Sender, string Place, string Signature, string Language);
+public sealed record ProfileResponse(
+    string Sender,
+    string Place,
+    string Country,
+    string Signature,
+    string Language,
+    IReadOnlyList<string> Languages,
+    IReadOnlyList<string> Countries)
+{
+    /// <param name="profile">The stored details</param>
+    public static ProfileResponse Of(OwnerProfile profile) =>
+        new(profile.Sender, profile.Place, profile.Country, profile.Signature, profile.Language, DocumentLanguageCatalog.Codes, ProfileCountries.All);
+}

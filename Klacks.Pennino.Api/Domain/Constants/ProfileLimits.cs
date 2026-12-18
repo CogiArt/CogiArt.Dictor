@@ -3,7 +3,7 @@
 namespace Klacks.Pennino.Api.Domain.Constants;
 
 /// <summary>
-/// Size limits of the owner's own details: the sender block, the place and the signature, and the length of the language code.
+/// Size limits of the owner's own details: the sender block, the place and the signature, and the length of the language and the country code.
 /// </summary>
 public static class ProfileLimits
 {
@@ -11,4 +11,5 @@ public static class ProfileLimits
     public const int PlaceMaxLength = 200;
     public const int SignatureMaxLength = 2000;
     public const int LanguageMaxLength = 8;
+    public const int CountryLength = 2;
 }

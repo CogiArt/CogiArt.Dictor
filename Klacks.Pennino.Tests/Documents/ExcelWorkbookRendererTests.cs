@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Klacks.Pennino.Api.Domain.Exceptions;
 using Klacks.Pennino.Api.Infrastructure.Documents;
+using Klacks.Pennino.Api.Application.Services;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Documents;
@@ -159,16 +160,16 @@ public class ExcelWorkbookRendererTests
     {
         var answer = """{"action":"draft","templateKey":"sheet","fields":{"title":"T","sheets":[{"name":"S","columns":[{"header":"=HYPERLINK(\"http://x\")","type":"number"},{"header":"P","type":"number"},{"header":"=WEBSERVICE(1)","type":"number","product":["=HYPERLINK(\"http://x\")","P"]}],"rows":[[2,3,"=1+1"]]}]}}""";
         var sheets = Klacks.Pennino.Api.Application.Services.PlanAnswerParser.Parse(answer, "de").Plan!.Draft!.Fields.Sheets!;
-        using var document = Open(SampleSheets.Renderer().Render("T", sheets, "de"));
+        using var document = Open(SampleSheets.Renderer().Render("T", sheets, DocumentCultures.For("de", "CH")));
         var worksheet = Worksheet(document, 0);
 
         worksheet.Descendants<CellFormula>().Select(formula => formula.Text).ShouldBe(["ROUND(A2*B2,2)"]);
         Cell(worksheet, "C2").CellValue!.Text.ShouldBe("6");
         InlineText(Cell(worksheet, "A1")).ShouldBe("=HYPERLINK(\"http://x\")");
-        Should.NotThrow(() => new OpenXmlValidationGate().EnsureValidWorkbook(SampleSheets.Renderer().Render("T", sheets, "de")));
+        Should.NotThrow(() => new OpenXmlValidationGate().EnsureValidWorkbook(SampleSheets.Renderer().Render("T", sheets, DocumentCultures.For("de", "CH"))));
     }
 
-    private static byte[] Render() => SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), "de");
+    private static byte[] Render() => SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), DocumentCultures.For("de", "CH"));
 
     private static SpreadsheetDocument Open(byte[] bytes) => SpreadsheetDocument.Open(new MemoryStream(bytes), isEditable: false);
 

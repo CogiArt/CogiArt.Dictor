@@ -13,6 +13,9 @@ public sealed class ProfileInput
     [StringLength(ProfileLimits.PlaceMaxLength)]
     public string? Place { get; init; }
 
+    [StringLength(ProfileLimits.CountryLength)]
+    public string? Country { get; init; }
+
     [StringLength(ProfileLimits.SignatureMaxLength)]
     public string? Signature { get; init; }
 

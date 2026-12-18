@@ -3,16 +3,13 @@
 namespace Klacks.Pennino.Api.Domain.Constants;
 
 /// <summary>
-/// The languages a document and the owner's default can have.
+/// The document languages the code names on its own: German, the default of a new profile, and English, the language of a document
+/// whose recipient speaks a language Pennino does not offer. The full list is <c>DocumentLanguageCatalog</c>.
 /// </summary>
 public static class DocumentLanguages
 {
     public const string German = "de";
     public const string English = "en";
     public const string Default = German;
-
-    public static IReadOnlyList<string> All { get; } = [German, English];
-
-    /// <param name="language">A language code from a request or a model answer</param>
-    public static bool IsKnown(string? language) => All.Contains(language, StringComparer.Ordinal);
+    public const string Fallback = English;
 }

@@ -40,6 +40,10 @@
           <dt>{{ 'draft.total' | translate }}</dt>
           <dd id="draft-total">{{ amount }}</dd>
         }
+        @if (languageFallback(); as language) {
+          <dt>{{ 'draft.language' | translate }}</dt>
+          <dd id="draft-language-fallback">{{ 'draft.language-fallback' | translate: { language: language } }}</dd>
+        }
         @if (sheetSize(); as size) {
           <dt>{{ 'draft.sheet-size' | translate }}</dt>
           <dd id="draft-sheet-size">{{ 'draft.sheet-size-value' | translate: size }}</dd>

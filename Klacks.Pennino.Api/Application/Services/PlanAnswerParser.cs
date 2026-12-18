@@ -11,7 +11,10 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// <summary>
 /// Checks the model's planning answer strictly against the template catalogue. The answer must be one JSON object (one code fence
 /// around it is removed): <c>{"action":"question","question":"..."}</c> or <c>{"action":"draft","templateKey":"...","language":
-/// "de|en","fields":{...},"body":"..."}</c>. An unknown template, a missing or empty required field, a field of the wrong type, a
+/// "...","requestedLanguage":"...","recipientCountry":"..","fields":{...},"body":"..."}</c>. The document language is checked
+/// against <see cref="DocumentLanguageRule"/> (the recipient decides, never the language of the person's text): a contradicting
+/// language is refused for the retry; on the last attempt (<c>strictLanguage</c> false) the model's language is kept when Pennino
+/// offers it, so its text and the printed labels stay in one language. An unknown template, a missing or empty required field, a field of the wrong type, a
 /// quantity or price that is not a JSON number or out of range, or malformed JSON is refused with an English error that is sent
 /// back to the model on the retry. Fields the template does not use are dropped; offer line totals and the grand total are always
 /// computed here, never taken from the answer. The sheets of an Excel answer are checked by <see cref="SheetAnswerReader"/> (product
@@ -25,8 +28,9 @@ public static class PlanAnswerParser
     private const char LineFeed = '\n';
 
     /// <param name="answer">The model's answer</param>
-    /// <param name="defaultLanguage">The language when the answer names none</param>
-    public static PlanParseResult Parse(string? answer, string defaultLanguage)
+    /// <param name="defaultLanguage">The default language of the person's details</param>
+    /// <param name="strictLanguage">True refuses a language that contradicts the language rule; false keeps an offered one</param>
+    public static PlanParseResult Parse(string? answer, string defaultLanguage, bool strictLanguage = true)
     {
         JsonDocument document;
         try
@@ -42,7 +46,7 @@ public static class PlanAnswerParser
         {
             try
             {
-                var plan = Read(document.RootElement, defaultLanguage, out var ignoredComputedValues);
+                var plan = Read(document.RootElement, defaultLanguage, strictLanguage, out var ignoredComputedValues);
                 return PlanParseResult.Valid(plan, ignoredComputedValues);
             }
             catch (FormatException exception)
@@ -52,7 +56,7 @@ public static class PlanAnswerParser
         }
     }
 
-    private static OrderPlan Read(JsonElement root, string defaultLanguage, out int ignoredComputedValues)
+    private static OrderPlan Read(JsonElement root, string defaultLanguage, bool strictLanguage, out int ignoredComputedValues)
     {
         ignoredComputedValues = 0;
         if (root.ValueKind != JsonValueKind.Object)
@@ -64,12 +68,12 @@ public static class PlanAnswerParser
         return action switch
         {
             PlanAnswerKeys.QuestionAction => OrderPlan.Ask(RequiredString(root, PlanAnswerKeys.Question, PlanLimits.QuestionMaxLength)),
-            PlanAnswerKeys.DraftAction => OrderPlan.Make(ReadDraft(root, defaultLanguage, out ignoredComputedValues)),
+            PlanAnswerKeys.DraftAction => OrderPlan.Make(ReadDraft(root, defaultLanguage, strictLanguage, out ignoredComputedValues)),
             _ => throw new FormatException("\"action\" must be \"draft\" or \"question\"."),
         };
     }
 
-    private static DraftPlan ReadDraft(JsonElement root, string defaultLanguage, out int ignoredComputedValues)
+    private static DraftPlan ReadDraft(JsonElement root, string defaultLanguage, bool strictLanguage, out int ignoredComputedValues)
     {
         ignoredComputedValues = 0;
         var key = OptionalString(root, PlanAnswerKeys.TemplateKey, OrderLimits.TemplateKeyMaxLength);
@@ -77,11 +81,7 @@ public static class PlanAnswerParser
             ?? throw new FormatException(
                 $"Unknown templateKey \"{key}\". Use one of: {string.Join(", ", TemplateCatalog.All.Select(candidate => candidate.Key))}.");
 
-        var language = OptionalString(root, PlanAnswerKeys.Language, ProfileLimits.LanguageMaxLength) ?? defaultLanguage;
-        if (!DocumentLanguages.IsKnown(language))
-        {
-            throw new FormatException($"\"language\" must be one of: {string.Join(", ", DocumentLanguages.All)}.");
-        }
+        var (language, languageFallback) = PlanLanguageReader.Read(root, defaultLanguage, strictLanguage);
 
         var fieldsElement = root.TryGetProperty(PlanAnswerKeys.Fields, out var found) ? found : default;
         if (fieldsElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Undefined or JsonValueKind.Null))
@@ -118,6 +118,7 @@ public static class PlanAnswerParser
             Sheets = sheets,
             Slides = slides,
             Language = language,
+            LanguageFallback = languageFallback,
         };
 
         foreach (var required in template.RequiredFields)

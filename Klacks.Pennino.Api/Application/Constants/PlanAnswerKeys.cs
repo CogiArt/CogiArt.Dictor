@@ -11,6 +11,8 @@ public static class PlanAnswerKeys
     public const string Question = "question";
     public const string TemplateKey = "templateKey";
     public const string Language = "language";
+    public const string RequestedLanguage = "requestedLanguage";
+    public const string RecipientCountry = "recipientCountry";
     public const string Fields = "fields";
     public const string Body = "body";
 
