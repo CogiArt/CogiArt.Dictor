@@ -1,9 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Auth;
 using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Pennino.Api.Presentation.Security;
 using Klacks.Pennino.Tests.Integration;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,11 +73,11 @@ public class AuthorizationSchemePinGuardTests
 
         (await IsPinnedAsync(new AuthorizeAttribute(), policies)).ShouldBeFalse();
         (await IsPinnedAsync(new AuthorizeAttribute(OwnerSessionPolicy.Name), policies)).ShouldBeTrue();
-        (await IsPinnedAsync(new AuthorizeAttribute { AuthenticationSchemes = "Cookies" }, policies)).ShouldBeTrue();
+        (await IsPinnedAsync(new AuthorizeAttribute { AuthenticationSchemes = KcAuthOptions.DefaultSchemeName }, policies)).ShouldBeTrue();
         IsBare(new AuthorizeAttribute()).ShouldBeTrue();
-        PinsOneKnownScheme(new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build()).ShouldBeTrue();
+        PinsOneKnownScheme(new AuthorizationPolicyBuilder(KcAuthOptions.DefaultSchemeName).RequireAuthenticatedUser().Build()).ShouldBeTrue();
         PinsOneKnownScheme(new AuthorizationPolicyBuilder(KcMcpAuthentication.SchemeName).RequireAuthenticatedUser().Build()).ShouldBeTrue();
-        PinsOneKnownScheme(new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme, KcMcpAuthentication.SchemeName)
+        PinsOneKnownScheme(new AuthorizationPolicyBuilder(KcAuthOptions.DefaultSchemeName, KcMcpAuthentication.SchemeName)
             .RequireAuthenticatedUser().Build()).ShouldBeFalse();
         PinsOneKnownScheme(new AuthorizationPolicyBuilder("Other").RequireAuthenticatedUser().Build()).ShouldBeFalse();
         IsBare(new AuthorizeAttribute { Roles = "Admin" }).ShouldBeFalse();
@@ -85,7 +85,7 @@ public class AuthorizationSchemePinGuardTests
 
     private static bool PinsOneKnownScheme(AuthorizationPolicy policy) =>
         policy.AuthenticationSchemes is [var scheme]
-        && (scheme == CookieAuthenticationDefaults.AuthenticationScheme || scheme == KcMcpAuthentication.SchemeName);
+        && (scheme == KcAuthOptions.DefaultSchemeName || scheme == KcMcpAuthentication.SchemeName);
 
     private static bool IsBare(IAuthorizeData data) =>
         string.IsNullOrWhiteSpace(data.Policy) && string.IsNullOrWhiteSpace(data.Roles) && string.IsNullOrWhiteSpace(data.AuthenticationSchemes);

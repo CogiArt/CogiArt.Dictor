@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Auth.Accounts;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Mcp;
 using Klacks.Common.Api.Mcp.Tokens;
@@ -11,16 +12,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Klacks.Pennino.Api.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the owner and its sessions, and the orders with their texts,
-/// attachments, drafts, draft files and filings, the owner's details, the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade), and the speech, LLM and MCP tables of Klacks.Common (providers, models, model sync log, model per task; the access tokens of external AI tools, with Pennino's check that the stored hash is 64 lower-case hex characters). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// EF Core context of Klacks.Pennino (PostgreSQL, snake case names): the orders with their texts,
+/// attachments, drafts, draft files and filings, the owner's details, the owner's display preferences (theme, UI language) of Klacks.Common, tied to the owner row (cascade), and the speech, LLM, MCP and Auth tables of Klacks.Common (the owner, its sessions, recovery codes, sign-in log and brake counters; providers, models, model sync log, model per task; the access tokens of external AI tools, with Pennino's check that the stored hash is 64 lower-case hex characters). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbContext(options)
 {
-    public DbSet<OwnerAccount> OwnerAccounts => Set<OwnerAccount>();
-
-    public DbSet<OwnerSession> OwnerSessions => Set<OwnerSession>();
-
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderMessage> OrderMessages => Set<OrderMessage>();
@@ -37,32 +34,7 @@ public class PenninoDbContext(DbContextOptions<PenninoDbContext> options) : DbCo
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<OwnerAccount>(entity =>
-        {
-            entity.ToTable(
-                OwnerSessionCheckConstraints.OwnerTable,
-                table => table.HasCheckConstraint(OwnerSessionCheckConstraints.OwnerSingleRowName, OwnerSessionCheckConstraints.OwnerSingleRow));
-            entity.Property(owner => owner.Id).ValueGeneratedNever();
-        });
-
-        modelBuilder.Entity<OwnerSession>(entity =>
-        {
-            entity.ToTable(OwnerSessionCheckConstraints.Table, table =>
-            {
-                table.HasCheckConstraint(OwnerSessionCheckConstraints.ExpiryName, OwnerSessionCheckConstraints.Expiry);
-                table.HasCheckConstraint(OwnerSessionCheckConstraints.TokenHashName, OwnerSessionCheckConstraints.TokenHash);
-            });
-            entity.Property(session => session.Id).ValueGeneratedNever();
-            entity.Property(session => session.TokenHash).IsFixedLength();
-            entity.HasIndex(session => session.TokenHash).IsUnique().HasDatabaseName(OwnerSessionCheckConstraints.TokenHashIndexName);
-            entity.HasIndex(session => session.OwnerId).HasDatabaseName(OwnerSessionCheckConstraints.OwnerIndexName);
-            entity.HasOne<OwnerAccount>()
-                .WithMany()
-                .HasForeignKey(session => session.OwnerId)
-                .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm | KlacksCommonAreas.Mcp);
+        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm | KlacksCommonAreas.Mcp | KlacksCommonAreas.Auth);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()

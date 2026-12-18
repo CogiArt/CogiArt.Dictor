@@ -7,6 +7,7 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Api.Presentation.Errors;
 using Klacks.Pennino.Api.Presentation.Requests;
+using Klacks.Pennino.Api.Presentation.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Klacks.Pennino.Api.Presentation.Controllers;
@@ -22,6 +23,7 @@ namespace Klacks.Pennino.Api.Presentation.Controllers;
 public sealed class ProfileController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
+    [AllowRecoveryRestrictedSession]
     public Task<ProfileResponse> Get(CancellationToken cancellationToken) => mediator.Send(new GetProfileQuery(), cancellationToken);
 
     [HttpPut]

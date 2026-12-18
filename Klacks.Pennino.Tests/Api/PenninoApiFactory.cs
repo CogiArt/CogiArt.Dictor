@@ -46,8 +46,9 @@ internal sealed class PenninoApiFactory(
     private const string SessionPath = "/api/session";
     private const string SetupPath = "/api/session/setup";
     private const string LoginPath = "/api/session/login";
-    private const string SetupDoneProperty = "setupDone";
-    private const string SignedInProperty = "signedIn";
+    private const string StateProperty = "state";
+    private const string SignedInState = "SignedIn";
+    private const string SetupRequiredState = "SetupRequired";
 
     private readonly string _keyRingPath = Path.Combine(Path.GetTempPath(), $"pennino-api-tests-{Guid.NewGuid():N}");
     private readonly string _filesRoot = Path.Combine(Path.GetTempPath(), $"pennino-api-files-{Guid.NewGuid():N}");
@@ -77,13 +78,13 @@ internal sealed class PenninoApiFactory(
     internal async Task<HttpClient> CreateSignedInClientAsync(Uri? baseAddress = null)
     {
         var client = CreateGuardedClient(baseAddress: baseAddress);
-        var state = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
-        if (state.GetProperty(SignedInProperty).GetBoolean())
+        var state = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement.GetProperty(StateProperty).GetString();
+        if (state == SignedInState)
         {
             return client;
         }
 
-        var path = state.GetProperty(SetupDoneProperty).GetBoolean() ? LoginPath : SetupPath;
+        var path = state == SetupRequiredState ? SetupPath : LoginPath;
         var response = await client.PostAsJsonAsync(path, new { password = TestOwnerPassword });
         if (response.StatusCode != HttpStatusCode.NoContent)
         {

@@ -3,6 +3,7 @@
 using Klacks.Pennino.Api.Application.Queries;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
+using Klacks.Pennino.Api.Presentation.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Klacks.Pennino.Api.Presentation.Controllers;
@@ -16,6 +17,7 @@ namespace Klacks.Pennino.Api.Presentation.Controllers;
 public sealed class TemplatesController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
+    [AllowRecoveryRestrictedSession]
     public Task<IReadOnlyList<TemplateResponse>> List(CancellationToken cancellationToken) =>
         mediator.Send(new GetTemplatesQuery(), cancellationToken);
 }

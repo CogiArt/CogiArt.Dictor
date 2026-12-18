@@ -7,6 +7,7 @@ using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Api.Presentation.Requests;
 using Klacks.Pennino.Api.Presentation.Errors;
+using Klacks.Pennino.Api.Presentation.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Klacks.Pennino.Api.Presentation.Controllers;
@@ -23,10 +24,12 @@ namespace Klacks.Pennino.Api.Presentation.Controllers;
 public sealed class DraftsController(IMediator mediator) : ControllerBase
 {
     [HttpGet("{id:guid}")]
+    [AllowRecoveryRestrictedSession]
     public async Task<ActionResult<DraftResponse>> Get(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new GetDraftQuery(id), cancellationToken) is { } draft ? draft : NotFound();
 
     [HttpGet("{id:guid}/preview.pdf")]
+    [AllowRecoveryRestrictedSession]
     public async Task<IActionResult> Preview(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new GetDraftPreviewQuery(id), cancellationToken) is { } pdf
             ? File(pdf, DocumentMediaTypes.Pdf)
@@ -40,6 +43,7 @@ public sealed class DraftsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("{id:guid}/placeholders")]
+    [AllowRecoveryRestrictedSession]
     public async Task<IActionResult> FillPlaceholders(Guid id, [FromBody] FillPlaceholdersInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(

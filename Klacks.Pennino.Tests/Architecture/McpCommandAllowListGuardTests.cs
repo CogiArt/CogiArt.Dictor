@@ -2,6 +2,7 @@
 
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Klacks.Common.Api.Auth;
 using Klacks.Common.Api.Mcp.Guards;
 using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Pennino.Api.Application.Commands;
@@ -9,7 +10,6 @@ using Klacks.Pennino.Api.Application.Mcp;
 using Klacks.Pennino.Api.Application.Queries;
 using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Pennino.Tests.Api;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -102,7 +102,7 @@ public partial class McpCommandAllowListGuardTests
 
         scope.ServiceProvider.GetServices<IKcMcpTool>().Select(tool => tool.Descriptor.Name).ShouldBe(Expected, ignoreOrder: true);
         McpGuards.ToolViolations(factory.Services).ShouldBeEmpty();
-        McpGuards.EndpointViolations(factory.Services, CookieAuthenticationDefaults.AuthenticationScheme).ShouldBeEmpty();
+        McpGuards.EndpointViolations(factory.Services, KcAuthOptions.DefaultSchemeName).ShouldBeEmpty();
         McpGuards.LogFilterViolations(factory.Services).ShouldBeEmpty();
     }
 

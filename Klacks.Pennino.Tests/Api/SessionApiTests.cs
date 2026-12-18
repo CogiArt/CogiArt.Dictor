@@ -39,14 +39,32 @@ public class SessionApiTests
     }
 
     [Test]
-    public async Task The_state_says_setup_open_and_signed_out_before_the_setup()
+    public async Task The_state_says_setup_required_before_the_setup_and_asks_for_no_code_in_the_local_mode()
     {
         using var client = _factory.CreateGuardedClient();
 
         var state = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
 
-        state.GetProperty("setupDone").GetBoolean().ShouldBeFalse();
-        state.GetProperty("signedIn").GetBoolean().ShouldBeFalse();
+        state.GetProperty("state").GetString().ShouldBe("SetupRequired");
+        state.GetProperty("setupCodeRequired").GetBoolean().ShouldBeFalse();
+        state.GetProperty("secondFactorRequired").GetBoolean().ShouldBeFalse();
+        state.GetProperty("serverMode").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task An_owner_without_an_authenticator_signs_in_with_the_password_alone()
+    {
+        await SetUpOwnerAsync();
+        using var client = _factory.CreateGuardedClient();
+
+        var before = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
+        var response = await client.PostAsJsonAsync(LoginPath, new { password = PenninoApiFactory.TestOwnerPassword });
+        var after = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
+
+        before.GetProperty("state").GetString().ShouldBe("SignedOut");
+        before.GetProperty("secondFactorRequired").GetBoolean().ShouldBeFalse();
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        after.GetProperty("state").GetString().ShouldBe("SignedIn");
     }
 
     [Test]
@@ -60,8 +78,7 @@ public class SessionApiTests
         first.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var state = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
-        state.GetProperty("setupDone").GetBoolean().ShouldBeTrue();
-        state.GetProperty("signedIn").GetBoolean().ShouldBeTrue();
+        state.GetProperty("state").GetString().ShouldBe("SignedIn");
     }
 
     [TestCase("short")]
@@ -98,7 +115,7 @@ public class SessionApiTests
     }
 
     [Test]
-    public async Task After_five_wrong_passwords_the_sign_in_is_braked_even_for_the_right_one()
+    public async Task After_five_wrong_passwords_the_sign_in_is_braked_for_fifteen_minutes_even_for_the_right_one()
     {
         await SetUpOwnerAsync();
         using var client = _factory.CreateGuardedClient();
@@ -111,7 +128,7 @@ public class SessionApiTests
         var braked = await client.PostAsJsonAsync(LoginPath, new { password = PenninoApiFactory.TestOwnerPassword });
 
         braked.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        braked.Headers.RetryAfter!.Delta.ShouldBe(TimeSpan.FromSeconds(1));
+        braked.Headers.RetryAfter!.Delta!.Value.ShouldBeInRange(TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
         braked.Headers.Contains(SetCookieHeader).ShouldBeFalse();
     }
 
@@ -170,7 +187,7 @@ public class SessionApiTests
         var response = await client.PostAsJsonAsync(SetupPath, new { password = PenninoApiFactory.TestOwnerPassword });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement.GetProperty("setupDone").GetBoolean().ShouldBeFalse();
+        JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement.GetProperty("state").GetString().ShouldBe("SetupRequired");
     }
 
     [Test]

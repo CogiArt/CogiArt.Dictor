@@ -7,8 +7,6 @@ namespace Klacks.Pennino.Api.Domain.Constants;
 /// </summary>
 public static class FieldLimits
 {
-    public const int PasswordHashLength = 500;
-    public const int SessionTokenHashLength = 64;
     public const int McpLabelLength = 60;
     public const int McpTokenHashLength = 64;
     public const int McpDisplaySuffixLength = 4;

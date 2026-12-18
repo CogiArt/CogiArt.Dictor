@@ -9,6 +9,7 @@ using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Api.Presentation.Errors;
 using Klacks.Pennino.Api.Presentation.Filters;
 using Klacks.Pennino.Api.Presentation.Requests;
+using Klacks.Pennino.Api.Presentation.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Klacks.Pennino.Api.Presentation.Controllers;
@@ -28,20 +29,24 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     private const string OrderPathPrefix = "/api/orders/";
 
     [HttpGet]
+    [AllowRecoveryRestrictedSession]
     public Task<IReadOnlyList<OrderSummaryResponse>> List(CancellationToken cancellationToken) =>
         mediator.Send(new GetOrdersQuery(), cancellationToken);
 
     [HttpGet("{id:guid}")]
+    [AllowRecoveryRestrictedSession]
     public async Task<ActionResult<OrderDetailResponse>> Get(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new GetOrderQuery(id), cancellationToken) is { } order ? order : NotFound();
 
     [HttpPost]
+    [AllowRecoveryRestrictedSession]
     [Consumes(MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Create([FromBody] CreateOrderInput input, CancellationToken cancellationToken) =>
         ToCreated(await mediator.Send(
             new CreateOrderCommand(input.Text ?? string.Empty, input.Verbatim, input.TemplateKey, []), cancellationToken));
 
     [HttpPost]
+    [AllowRecoveryRestrictedSession]
     [Consumes(MediaTypeNames.Multipart.FormData)]
     [RequestSizeLimit(AttachmentRequestLimits.MaxBodyBytes)]
     [ReadFormFirst]
@@ -58,12 +63,14 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("{id:guid}/messages")]
+    [AllowRecoveryRestrictedSession]
     [Consumes(MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Revise(Guid id, [FromBody] ReviseOrderInput input, CancellationToken cancellationToken) =>
         ToCreated(await mediator.Send(
             new ReviseOrderCommand(id, input.Text ?? string.Empty, [], ConfirmInsertedValues: input.ConfirmInsertedValues), cancellationToken));
 
     [HttpPost("{id:guid}/messages")]
+    [AllowRecoveryRestrictedSession]
     [Consumes(MediaTypeNames.Multipart.FormData)]
     [RequestSizeLimit(AttachmentRequestLimits.MaxBodyBytes)]
     [ReadFormFirst]

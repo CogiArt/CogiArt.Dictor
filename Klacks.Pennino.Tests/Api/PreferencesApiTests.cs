@@ -98,6 +98,6 @@ public class PreferencesApiTests
     {
         using var scope = _factory.Services.CreateScope();
 
-        scope.ServiceProvider.GetRequiredService<ICurrentOwnerId>().Value.ShouldBe(SingleRowIds.OwnerAccount);
+        scope.ServiceProvider.GetRequiredService<ICurrentOwnerId>().Value.ShouldBe(SingleOwnerId.OwnerId);
     }
 }

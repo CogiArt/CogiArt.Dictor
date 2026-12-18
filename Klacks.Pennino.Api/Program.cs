@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Serialization;
+using Klacks.Common.Api.Auth.Endpoints;
+using Klacks.Common.Api.Auth.Maintenance;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Llm.Settings;
 using Klacks.Pennino.Api.Application.Interfaces;
@@ -42,15 +44,11 @@ builder.Services.AddMediator(typeof(Program).Assembly);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<InstanceSecret>();
 builder.Services.AddSingleton<RunningRounds>();
-builder.Services.AddSingleton<LoginBrake>();
 
 builder.Services.AddPenninoDatabase(builder.Configuration);
 builder.Services.AddPenninoHealth();
 builder.Services.AddPenninoDataProtection(builder.Configuration);
-builder.Services.AddPenninoSession();
-builder.Services.AddSingleton<IOwnerPasswordHasher, AspNetOwnerPasswordHasher>();
-builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
-builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
+builder.Services.AddPenninoOwnerAuthorization();
 builder.Services.AddPenninoDocuments(builder.Configuration);
 builder.Services.AddPenninoOrders(builder.Configuration);
 builder.Services.AddPenninoLlm();
@@ -62,6 +60,7 @@ builder.Services.AddKlacksCommon<PenninoDbContext>(options =>
     PenninoSpeechSettings.Bind(builder.Configuration, options.Speech);
     PenninoHostingSettings.Apply(options.Hosting);
     PenninoMcpSetup.Apply(options.Mcp);
+    PenninoAuthSettings.Apply(options.Auth);
 });
 
 var app = builder.Build();
@@ -71,6 +70,11 @@ if (!EF.IsDesignTime)
     await using var startupScope = app.Services.CreateAsyncScope();
     await startupScope.ServiceProvider.GetRequiredService<PenninoDbContext>().Database.MigrateAsync();
     await startupScope.ServiceProvider.GetRequiredService<LlmProviderPresetSeeder>().SeedAsync(CancellationToken.None);
+}
+
+if (!EF.IsDesignTime && KcOwnerCommandLine.IsRequested(args))
+{
+    return await KcOwnerCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
 }
 
 if (!EF.IsDesignTime)
@@ -87,6 +91,7 @@ app.UseMiddleware<RequestGuardMiddleware>();
 app.UsePenninoUiFiles(uiFiles);
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapKlacksCommonAuth();
 app.MapPenninoMcp();
 app.MapPenninoHealth();
 app.MapControllers();
@@ -95,3 +100,4 @@ app.MapPenninoSpeech();
 app.MapPenninoLlm();
 app.MapPenninoFallbacks(uiFiles);
 app.Run();
+return 0;
