@@ -30,4 +30,5 @@ public static class TemplateFieldNames
     public const string ColumnType = "type";
     public const string ColumnCurrency = "currency";
     public const string ColumnTotal = "total";
+    public const string ColumnProduct = "product";
 }

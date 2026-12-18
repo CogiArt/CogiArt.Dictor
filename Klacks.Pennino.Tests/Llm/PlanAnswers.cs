@@ -16,6 +16,9 @@ internal static class PlanAnswers
     internal const string Sheet =
         """{"action":"draft","templateKey":"sheet","language":"de","fields":{"title":"Kostenaufstellung Sommerfest","sheets":[{"name":"Kosten","columns":[{"header":"Posten","type":"text"},{"header":"Anzahl","type":"integer"},{"header":"Betrag","type":"currency","currency":"chf","total":true},{"header":"Fällig","type":"date"},{"header":"Anteil","type":"percent"},{"header":"Bezahlt","type":"boolean"}],"rows":[["Miete",1,800,"2027-06-30",0.3,true],["Essen",40,1400,null,0.5,false],["=1+1",null,600.5,null,null,null]]}]},"body":"ignored"}""";
 
+    internal const string ProductSheet =
+        """{"action":"draft","templateKey":"sheet","language":"de","fields":{"title":"Offerte Möbel","sheets":[{"name":"Offerte","columns":[{"header":"Posten","type":"text"},{"header":"Menge","type":"number"},{"header":"Preis","type":"currency","currency":"CHF"},{"header":"Betrag","type":"currency","currency":"CHF","product":["Menge","Preis"],"total":true}],"rows":[["Tisch",3,120.5,999],["Stuhl",2,45,null],["Spesen",1.5,33.335,null],["Gutschrift",-3,0.835,-2.5],["Hinweis",null,null,null]]}]},"body":""}""";
+
     internal const string Question = """{"action":"question","question":"An wen geht der Brief?"}""";
 
     internal const string UnknownTemplate = """{"action":"draft","templateKey":"invoice","fields":{},"body":"x"}""";

@@ -14,7 +14,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// "de|en","fields":{...},"body":"..."}</c>. An unknown template, a missing or empty required field, a field of the wrong type, a
 /// quantity or price that is not a JSON number or out of range, or malformed JSON is refused with an English error that is sent
 /// back to the model on the retry. Fields the template does not use are dropped; offer line totals and the grand total are always
-/// computed here, never taken from the answer. The sheets of an Excel answer are checked by <see cref="SheetAnswerReader"/>; an
+/// computed here, never taken from the answer. The sheets of an Excel answer are checked by <see cref="SheetAnswerReader"/> (product
+/// cells computed there, values the model sent into them only counted in <see cref="PlanParseResult.IgnoredComputedValues"/>); an
 /// Excel draft has no body (a body in the answer is ignored).
 /// </summary>
 public static class PlanAnswerParser
@@ -40,7 +41,8 @@ public static class PlanAnswerParser
         {
             try
             {
-                return PlanParseResult.Valid(Read(document.RootElement, defaultLanguage));
+                var plan = Read(document.RootElement, defaultLanguage, out var ignoredComputedValues);
+                return PlanParseResult.Valid(plan, ignoredComputedValues);
             }
             catch (FormatException exception)
             {
@@ -49,8 +51,9 @@ public static class PlanAnswerParser
         }
     }
 
-    private static OrderPlan Read(JsonElement root, string defaultLanguage)
+    private static OrderPlan Read(JsonElement root, string defaultLanguage, out int ignoredComputedValues)
     {
+        ignoredComputedValues = 0;
         if (root.ValueKind != JsonValueKind.Object)
         {
             throw new FormatException("The answer must be one JSON object.");
@@ -60,13 +63,14 @@ public static class PlanAnswerParser
         return action switch
         {
             PlanAnswerKeys.QuestionAction => OrderPlan.Ask(RequiredString(root, PlanAnswerKeys.Question, PlanLimits.QuestionMaxLength)),
-            PlanAnswerKeys.DraftAction => OrderPlan.Make(ReadDraft(root, defaultLanguage)),
+            PlanAnswerKeys.DraftAction => OrderPlan.Make(ReadDraft(root, defaultLanguage, out ignoredComputedValues)),
             _ => throw new FormatException("\"action\" must be \"draft\" or \"question\"."),
         };
     }
 
-    private static DraftPlan ReadDraft(JsonElement root, string defaultLanguage)
+    private static DraftPlan ReadDraft(JsonElement root, string defaultLanguage, out int ignoredComputedValues)
     {
+        ignoredComputedValues = 0;
         var key = OptionalString(root, PlanAnswerKeys.TemplateKey, OrderLimits.TemplateKeyMaxLength);
         var template = TemplateCatalog.Find(key)
             ?? throw new FormatException(
@@ -92,7 +96,7 @@ public static class PlanAnswerParser
 
         var positions = used.Contains(TemplateFieldNames.Positions) ? ReadPositions(fieldsElement) : null;
         var currency = used.Contains(TemplateFieldNames.Currency) ? ReadCurrency(Text(TemplateFieldNames.Currency)) : null;
-        var sheets = used.Contains(TemplateFieldNames.Sheets) ? SheetAnswerReader.Read(fieldsElement) : null;
+        var sheets = used.Contains(TemplateFieldNames.Sheets) ? SheetAnswerReader.Read(fieldsElement, out ignoredComputedValues) : null;
         var fields = new DraftFields
         {
             Subject = Text(TemplateFieldNames.Subject),

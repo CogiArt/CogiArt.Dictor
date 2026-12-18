@@ -18,7 +18,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 - **Tabelle** als Excel-Datei mit PDF-Vorschau, zum Beispiel «Kostenaufstellung Sommerfest: Miete 800, Essen 35 pro Person für 40
   Personen, Getränke 600, Total» oder «Ferientage meiner fünf Leute pro Monat». Das Sprachmodell plant die Tabelle (Spalten mit Typ,
   Zeilen mit Werten), Pennino baut die Datei: fette, fixierte Kopfzeile, Filter, Zahlenformate (Franken, Prozent, Datum) und eine
-  Totalzeile, deren Summe Pennino selbst rechnet und als Formel `SUM` mit fertigem Wert einträgt. Formeln vom Modell gibt es nicht;
+  Totalzeile, deren Summe Pennino selbst rechnet und als Formel `SUM` mit fertigem Wert einträgt. Auch Beträge wie Menge × Preis
+  rechnet Pennino selbst (auf 2 Stellen gerundet, Formel `ROUND` mit fertigem Wert), nie das Modell. Formeln vom Modell gibt es nicht;
   Text, der wie eine Formel aussieht, bleibt Text. Andere Rechnungen (etwa 40 × 35) macht das Modell, Pennino prüft sie nicht.
 - **Rückfragen**, wenn etwas Wesentliches fehlt, und **Überarbeiten** im gleichen Gespräch.
 - **Anhänge** (PDF, Word, Text) als Material für den Entwurf.

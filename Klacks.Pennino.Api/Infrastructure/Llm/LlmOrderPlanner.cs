@@ -19,7 +19,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure.
 /// </summary>
 /// <param name="providers">Resolves the model of the writing task and its provider client</param>
-/// <param name="logger">Records refused answers by kind and length only: the validation error can quote strings the model chose</param>
+/// <param name="logger">Records refused answers by kind and length only (the validation error can quote strings the model chose) and the
+/// number of model values the server replaced in computed sheet cells, never their content</param>
 public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
     private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body or fewer rows.";
@@ -46,6 +47,14 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOr
                 var parsed = PlanAnswerParser.Parse(answer, request.DefaultLanguage);
                 if (parsed.Plan is { } plan)
                 {
+                    if (parsed.IgnoredComputedValues > 0)
+                    {
+                        logger.LogInformation(
+                            "Planning answer {Attempt}: {Count} model values in computed sheet cells were replaced by the server's values",
+                            attempt,
+                            parsed.IgnoredComputedValues);
+                    }
+
                     return plan;
                 }
 

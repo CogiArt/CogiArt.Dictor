@@ -12,9 +12,12 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// <summary>
 /// Checks the <c>sheets</c> field of an Excel answer strictly: typed columns, one JSON value per column in every row matching the
 /// column type or <c>null</c>, the limits of <see cref="SheetLimits"/> and Excel's sheet-name rules. The model never writes a formula:
-/// a column may only ask for a total (<c>"total": true</c>), which the server computes; any text, also one that looks like a formula
-/// (<c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>), stays text. Unknown keys are dropped. A violation throws <see cref="FormatException"/>
-/// with an English message for the model's retry.
+/// a column may only ask for a total (<c>"total": true</c>) or be a product column (<c>"product": ["Menge", "Preis"]</c>, the headers
+/// of two number, integer or currency columns), both computed by the server with <see cref="SheetCalculator"/>; any text, also one that
+/// looks like a formula (<c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>), stays text. In a row where both sources have a value, the product cell
+/// gets the server's value and whatever the model sent there is ignored (only counted); in a row where a source is empty, the product
+/// cell must be <c>null</c> and stays empty. Unknown keys are dropped. A violation throws <see cref="FormatException"/> with an English
+/// message for the model's retry.
 /// </summary>
 public static class SheetAnswerReader
 {
@@ -28,9 +31,11 @@ public static class SheetAnswerReader
         .ToDictionary(type => JsonNamingPolicy.CamelCase.ConvertName(type.ToString()), type => type, StringComparer.Ordinal);
 
     /// <param name="fields">The <c>fields</c> object of the answer</param>
+    /// <param name="ignoredComputedValues">How many values the model sent into product cells that the server computed</param>
     /// <returns>The checked sheets, or null when the answer has none</returns>
-    public static IReadOnlyList<SheetPlan>? Read(JsonElement fields)
+    public static IReadOnlyList<SheetPlan>? Read(JsonElement fields, out int ignoredComputedValues)
     {
+        ignoredComputedValues = 0;
         if (fields.ValueKind != JsonValueKind.Object
             || !fields.TryGetProperty(TemplateFieldNames.Sheets, out var array)
             || array.ValueKind == JsonValueKind.Null)
@@ -52,7 +57,7 @@ public static class SheetAnswerReader
                 throw new FormatException("Every entry of \"sheets\" must be a JSON object.");
             }
 
-            var sheet = ReadSheet(item);
+            var sheet = ReadSheet(item, ref ignoredComputedValues);
             if (!names.Add(sheet.Name))
             {
                 throw new FormatException($"The sheet name \"{sheet.Name}\" is used twice. Every sheet needs its own name.");
@@ -64,7 +69,7 @@ public static class SheetAnswerReader
         return sheets;
     }
 
-    private static SheetPlan ReadSheet(JsonElement item)
+    private static SheetPlan ReadSheet(JsonElement item, ref int ignoredComputedValues)
     {
         var name = PlanAnswerParser.RequiredString(item, TemplateFieldNames.SheetName, SheetLimits.SheetNameMaxLength);
         CheckSheetName(name);
@@ -78,6 +83,7 @@ public static class SheetAnswerReader
         }
 
         var columns = columnArray.EnumerateArray().Select(ReadColumn).ToList();
+        var products = ProductsOf(columns);
         var rows = new List<IReadOnlyList<SheetCell?>>();
         if (item.TryGetProperty(TemplateFieldNames.SheetRows, out var rowArray) && rowArray.ValueKind != JsonValueKind.Null)
         {
@@ -88,7 +94,7 @@ public static class SheetAnswerReader
 
             foreach (var row in rowArray.EnumerateArray())
             {
-                rows.Add(ReadRow(row, columns, rows.Count + 1));
+                rows.Add(ReadRow(row, columns, products, rows.Count + 1, ref ignoredComputedValues));
             }
         }
 
@@ -142,10 +148,64 @@ public static class SheetAnswerReader
         var currency = type == SheetColumnType.Currency
             ? PlanAnswerParser.ReadCurrency(PlanAnswerParser.OptionalString(item, TemplateFieldNames.ColumnCurrency, OrderLimits.FieldMaxLength))
             : null;
-        return new SheetColumn(header, type, currency, total);
+        return new SheetColumn(header, type, currency, total, ReadProduct(item, header, type));
     }
 
-    private static List<SheetCell?> ReadRow(JsonElement row, IReadOnlyList<SheetColumn> columns, int rowNumber)
+    private static List<string>? ReadProduct(JsonElement item, string header, SheetColumnType type)
+    {
+        if (!item.TryGetProperty(TemplateFieldNames.ColumnProduct, out var product) || product.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (product.ValueKind != JsonValueKind.Array
+            || product.GetArrayLength() != SheetLimits.ProductSourceCount
+            || product.EnumerateArray().Any(source => source.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(source.GetString())))
+        {
+            throw new FormatException(
+                $"\"product\" of the column \"{header}\" must be an array of the headers of exactly {SheetLimits.ProductSourceCount} columns, for example [\"Menge\", \"Preis\"].");
+        }
+
+        if (type is not (SheetColumnType.Number or SheetColumnType.Currency))
+        {
+            throw new FormatException($"The product column \"{header}\" must have the type number or currency.");
+        }
+
+        return product.EnumerateArray().Select(source => source.GetString()!.Trim()).ToList();
+    }
+
+    private static List<int> ProductsOf(IReadOnlyList<SheetColumn> columns)
+    {
+        var products = new List<int>();
+        for (var index = 0; index < columns.Count; index++)
+        {
+            if (columns[index].Product is not { } sources)
+            {
+                continue;
+            }
+
+            foreach (var source in sources)
+            {
+                var matches = columns.Count(column => string.Equals(column.Header, source, StringComparison.Ordinal));
+                var found = SheetCalculator.IndexOf(columns, source);
+                if (matches != 1
+                    || found == index
+                    || columns[found].Product is not null
+                    || columns[found].Type is not (SheetColumnType.Number or SheetColumnType.Integer or SheetColumnType.Currency))
+                {
+                    throw new FormatException(
+                        $"The product column \"{columns[index].Header}\" needs the headers of two other columns of type number, integer or currency, each header used by exactly one column and not itself a product column.");
+                }
+            }
+
+            products.Add(index);
+        }
+
+        return products;
+    }
+
+    private static List<SheetCell?> ReadRow(
+        JsonElement row, IReadOnlyList<SheetColumn> columns, IReadOnlyList<int> products, int rowNumber, ref int ignoredComputedValues)
     {
         if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != columns.Count)
         {
@@ -154,11 +214,38 @@ public static class SheetAnswerReader
         }
 
         var cells = new List<SheetCell?>(columns.Count);
+        var sent = new bool[columns.Count];
         var index = 0;
         foreach (var value in row.EnumerateArray())
         {
-            cells.Add(ReadCell(value, columns[index], rowNumber));
+            sent[index] = value.ValueKind != JsonValueKind.Null;
+            cells.Add(columns[index].Product is null ? ReadCell(value, columns[index], rowNumber) : null);
             index++;
+        }
+
+        foreach (var product in products)
+        {
+            var column = columns[product];
+            var left = cells[SheetCalculator.IndexOf(columns, column.Product![0])]?.Number;
+            var right = cells[SheetCalculator.IndexOf(columns, column.Product[1])]?.Number;
+            if (left is null || right is null)
+            {
+                if (sent[product])
+                {
+                    throw new FormatException(
+                        $"Row {rowNumber}, column \"{column.Header}\" is computed by Pennino from \"{column.Product[0]}\" × \"{column.Product[1]}\": give both values (for a fixed amount quantity 1 and the amount as price) or leave all three null.");
+                }
+
+                continue;
+            }
+
+            cells[product] = SheetCell.OfNumber(SheetCalculator.Product(left.Value, right.Value)
+                ?? throw new FormatException(
+                    $"Row {rowNumber}, column \"{column.Header}\": the product is larger than {SheetLimits.MaxAbsoluteNumber}."));
+            if (sent[product])
+            {
+                ignoredComputedValues++;
+            }
         }
 
         return cells;

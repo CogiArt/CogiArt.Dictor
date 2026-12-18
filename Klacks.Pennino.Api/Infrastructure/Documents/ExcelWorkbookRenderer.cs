@@ -7,6 +7,7 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Application.Services;
+using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Domain.Enums;
 
 namespace Klacks.Pennino.Api.Infrastructure.Documents;
@@ -15,7 +16,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 /// Builds an Excel workbook in code from checked sheets: per sheet a bold header row that stays frozen and repeats on every printed
 /// page, an auto filter over header and data, column widths from the content, number formats per column type, and, when a column asks
 /// for it, a bold total row whose cells hold a <c>SUM</c> formula together with the value the server computed (so a viewer that does
-/// not recalculate shows the right number). Every text is an inline string and never a formula; a text that starts like a formula
+/// not recalculate shows the right number). A cell of a product column holds a <c>ROUND(left*right,2)</c> formula over the two source
+/// cells of its row together with the value the server computed; the formula is built only from cell references, never from text of
+/// the model. Every text is an inline string and never a formula; a text that starts like a formula
 /// also gets Excel's quote prefix. Landscape, fitted to the page width. Part ids, zip entries and core property timestamps are fixed,
 /// so the same sheets at the same clock time give the same bytes. Every result passes <see cref="OpenXmlValidationGate"/>.
 /// </summary>
@@ -36,6 +39,7 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
     private const string NameQuote = "'";
     private const string EscapedNameQuote = "''";
     private const string SumFormula = "SUM({0})";
+    private const string ProductFormula = "ROUND({0}*{1},{2})";
     private const string NumberPattern = "0.############################";
     private const string TrueValue = "1";
     private const string FalseValue = "0";
@@ -181,10 +185,16 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
         var row = new Row { RowIndex = (uint)rowNumber };
         for (var index = 0; index < sheet.Columns.Count; index++)
         {
-            if (cells[index] is { } cell)
+            if (cells[index] is not { } cell)
             {
-                row.Append(DataCell(sheet.Columns[index], cell, ExcelCellReference.Cell(index, rowNumber), styles));
+                continue;
             }
+
+            var column = sheet.Columns[index];
+            var reference = ExcelCellReference.Cell(index, rowNumber);
+            row.Append(column.Product is null
+                ? DataCell(column, cell, reference, styles)
+                : ProductCell(sheet, column, cell, reference, rowNumber, styles));
         }
 
         return row;
@@ -204,6 +214,22 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
         },
         _ => ValueCell(reference, Number(cell.Number!.Value), styles.ForColumn(column, bold: false)),
     };
+
+    private static Cell ProductCell(SheetPlan sheet, SheetColumn column, SheetCell cell, string reference, int rowNumber, ExcelStyles styles)
+    {
+        var (left, right) = SheetCalculator.ProductSources(sheet, column);
+        var formula = string.Format(
+            CultureInfo.InvariantCulture,
+            ProductFormula,
+            ExcelCellReference.Cell(left, rowNumber),
+            ExcelCellReference.Cell(right, rowNumber),
+            SheetLimits.ProductDecimals);
+        return new Cell(new CellFormula(formula), new CellValue(Number(cell.Number!.Value)))
+        {
+            CellReference = reference,
+            StyleIndex = styles.ForColumn(column, bold: false),
+        };
+    }
 
     private static Row TotalRow(SheetPlan sheet, int rowNumber, int lastDataRow, ExcelStyles styles, string totalLabel)
     {

@@ -286,8 +286,9 @@ DocumentFormat.OpenXml. `fields.sheets` in the draft is exactly that checked JSO
   "sheets": [{ "name": "Kosten",
                "columns": [{ "header": "Position", "type": "text" },
                            { "header": "Menge", "type": "number" },
-                           { "header": "Betrag", "type": "currency", "currency": "CHF", "total": true }],
-               "rows": [["Miete", null, 800], ["Essen", 40, 1400], ["Getränke", null, 600]] }],
+                           { "header": "Preis", "type": "currency", "currency": "CHF" },
+                           { "header": "Betrag", "type": "currency", "currency": "CHF", "product": ["Menge", "Preis"], "total": true }],
+               "rows": [["Miete", 1, 800, 800], ["Essen", 40, 35, 1400], ["Getränke", 1, 600, 600]] }],
   "language": "de" }
 ```
 
@@ -295,8 +296,15 @@ DocumentFormat.OpenXml. `fields.sheets` in the draft is exactly that checked JSO
   25 %) | `date` (string `yyyy-MM-dd`, from 1900-03-01) | `boolean`. Every row has exactly one value per column; the value must
   match the column type or be `null` (empty cell). Numbers are JSON numbers (no text, no currency sign), at most 10^15 in size.
 - `total: true` (only `number`, `integer`, `currency`): the server adds a bold total row (label `Total`) whose cell holds the
-  formula `SUM(<column range>)` **and** the sum computed by the server as cached value. No other computed cells: a product like
-  40 × 35 is the model's value.
+  formula `SUM(<column range>)` **and** the sum computed by the server as cached value.
+- `product: ["<header>", "<header>"]` (since 2026-12-18; the column `number` or `currency`): the headers of exactly two other columns
+  of the sheet (`number`, `integer` or `currency`, each header used by one column only, not itself a product column). The server
+  computes every cell of the column as the decimal product of the two source cells of the row, rounded to 2 decimals half away
+  from zero, and writes it as the formula `ROUND(<left>*<right>,2)` (built only from cell references) **with** that value cached;
+  a total over the column sums these values. The model answers `null` in a product column. A value it sends anyway is replaced by
+  the server's value when both sources are filled (logged as a count only, never the content); when a source is empty the cell
+  stays empty, and a model value there is refused (a fixed amount is quantity `1` × price). A negative quantity gives a negative
+  amount (credit line). In the stored `fields.sheets` the product cells hold the server's values.
 - Text stays text: every text cell is an inline string, never a formula; a text starting with `=`, `+`, `-`, `@`, tab or CR also
   gets Excel's quote prefix. Unknown keys are dropped.
 - Limits: at most 10 sheets, 50 columns and 2000 rows per sheet, 1000 characters per cell, 200 per header; sheet name at most 31

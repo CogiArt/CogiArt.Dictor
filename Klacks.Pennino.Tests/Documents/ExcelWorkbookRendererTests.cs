@@ -11,7 +11,7 @@ namespace Klacks.Pennino.Tests.Documents;
 
 /// <summary>
 /// The Excel workbook: valid Open XML, bold frozen header, auto filter, the total row with a SUM formula and the server's cached
-/// value, number formats per column type, text that looks like a formula stored as text, and identical bytes for identical input.
+/// value, product cells with a ROUND formula over their row and the cached server value, number formats per column type, text that looks like a formula stored as text, and identical bytes for identical input.
 /// </summary>
 [TestFixture]
 public class ExcelWorkbookRendererTests
@@ -119,10 +119,53 @@ public class ExcelWorkbookRendererTests
         using var document = Open(Render());
         var workbook = document.WorkbookPart!.Workbook;
 
-        workbook.Descendants<Sheet>().Select(sheet => sheet.Name!.Value).ShouldBe(["Kosten", "Ferien d'été"]);
+        workbook.Descendants<Sheet>().Select(sheet => sheet.Name!.Value).ShouldBe(["Kosten", "Ferien d'été", "Offerte"]);
         var names = workbook.Descendants<DefinedName>().Select(name => (name.Name!.Value, name.Text)).ToList();
         names.ShouldContain(("_xlnm.Print_Titles", "'Kosten'!$1:$1"));
         names.ShouldContain(("_xlnm._FilterDatabase", "'Ferien d''été'!$A$1:$B$3"));
+    }
+
+    [Test]
+    public void A_product_cell_holds_a_round_formula_over_its_row_with_the_cached_server_value()
+    {
+        using var document = Open(Render());
+        var worksheet = Worksheet(document, 2);
+
+        Cell(worksheet, "D2").CellFormula!.Text.ShouldBe("ROUND(B2*C2,2)");
+        Cell(worksheet, "D2").CellValue!.Text.ShouldBe("361.5");
+        Cell(worksheet, "D4").CellFormula!.Text.ShouldBe("ROUND(B4*C4,2)");
+        Cell(worksheet, "D4").CellValue!.Text.ShouldBe("50");
+        Cell(worksheet, "D5").CellValue!.Text.ShouldBe("-2.51");
+        Cell(worksheet, "B5").CellValue!.Text.ShouldBe("-3");
+        FormatCode(document, Cell(worksheet, "D2")).ShouldBe("\"CHF \"#,##0.00");
+        worksheet.Descendants<Cell>().Any(cell => cell.CellReference == "D6").ShouldBeFalse();
+    }
+
+    [Test]
+    public void The_total_of_a_product_column_sums_the_server_amounts()
+    {
+        using var document = Open(Render());
+        var worksheet = Worksheet(document, 2);
+
+        var total = Cell(worksheet, "D7");
+        total.CellFormula!.Text.ShouldBe("SUM(D2:D6)");
+        total.CellValue!.Text.ShouldBe("498.99");
+        worksheet.Descendants<CellFormula>().Select(formula => formula.Text)
+            .ShouldBe(["ROUND(B2*C2,2)", "ROUND(B3*C3,2)", "ROUND(B4*C4,2)", "ROUND(B5*C5,2)", "SUM(D2:D6)"]);
+    }
+
+    [Test]
+    public void Formula_text_in_headers_or_model_cells_never_reaches_a_formula()
+    {
+        var answer = """{"action":"draft","templateKey":"sheet","fields":{"title":"T","sheets":[{"name":"S","columns":[{"header":"=HYPERLINK(\"http://x\")","type":"number"},{"header":"P","type":"number"},{"header":"=WEBSERVICE(1)","type":"number","product":["=HYPERLINK(\"http://x\")","P"]}],"rows":[[2,3,"=1+1"]]}]}}""";
+        var sheets = Klacks.Pennino.Api.Application.Services.PlanAnswerParser.Parse(answer, "de").Plan!.Draft!.Fields.Sheets!;
+        using var document = Open(SampleSheets.Renderer().Render("T", sheets, "de"));
+        var worksheet = Worksheet(document, 0);
+
+        worksheet.Descendants<CellFormula>().Select(formula => formula.Text).ShouldBe(["ROUND(A2*B2,2)"]);
+        Cell(worksheet, "C2").CellValue!.Text.ShouldBe("6");
+        InlineText(Cell(worksheet, "A1")).ShouldBe("=HYPERLINK(\"http://x\")");
+        Should.NotThrow(() => new OpenXmlValidationGate().EnsureValidWorkbook(SampleSheets.Renderer().Render("T", sheets, "de")));
     }
 
     private static byte[] Render() => SampleSheets.Renderer().Render("Kostenaufstellung Sommerfest", SampleSheets.Sheets(), "de");

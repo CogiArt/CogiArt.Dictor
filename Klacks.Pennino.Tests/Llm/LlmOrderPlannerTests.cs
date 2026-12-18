@@ -7,6 +7,8 @@ using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
 using Klacks.Pennino.Api.Domain.Models.Orders;
 using Klacks.Pennino.Api.Infrastructure.Llm;
+using Klacks.Pennino.Tests.Api;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 
@@ -28,6 +30,19 @@ public class LlmOrderPlannerTests
         provider.Requests.Count.ShouldBe(1);
         provider.Requests[0].SystemPrompt.ShouldContain("`offer` (Docx)");
         provider.Requests[0].Message.ShouldContain("Today: 2026-12-17");
+    }
+
+    [Test]
+    public async Task Model_values_replaced_in_computed_sheet_cells_are_logged_as_one_entry_without_content()
+    {
+        var capture = new CapturingLogger();
+        using var factory = LoggerFactory.Create(builder => builder.AddProvider(capture));
+        var planner = new LlmOrderPlanner(new FakeLlmProviderFactory(new ScriptedLlmProvider(PlanAnswers.ProductSheet)), factory.CreateLogger<LlmOrderPlanner>());
+
+        var plan = await planner.PlanAsync(Request("Offerte Möbel"), CancellationToken.None);
+
+        plan.Draft!.Fields.Sheets!.Single().Rows[0][3].ShouldBe(SheetCell.OfNumber(361.5m));
+        capture.Entries.ShouldBe([(typeof(LlmOrderPlanner).FullName!, LogLevel.Information)]);
     }
 
     [Test]
