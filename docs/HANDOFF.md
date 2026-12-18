@@ -5,6 +5,15 @@ Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.m
 
 ## Morning note for the owner (2026-12-18 night, P1, P2 and P3 of the server-mode plan)
 
+**Update 2026-12-18 23:23: the switch is done, you need no command.** `npm ci` ran, the old API was stopped (Stt on 5095
+untouched), a second backup was taken right before the start
+(`C:\Users\hgasp\Documents\Klacks-Backups\pennino\pennino-before-libauth-switch-20261218-2322.dump`, the newer one: use it for a
+rollback instead of the 22:46 file), then `start-pennino.ps1 -RebuildUi` started the new build (`8d35832`). Checked: `/health`
+Healthy, `GET api/session` → `SignedOut` (owner exists), `LibraryAuth` in `__EFMigrationsHistory`, row counts of all 18 old tables
+equal to the backup (history +1, `auth_throttle`, `owner_recovery_code`, `sign_in_event` new and empty), `/`, `/bar`, `/panel`, `/w`
+answer 200, the instance proof the shell checks matches. The running shell was not restarted; bar and panel load the new UI when
+they are opened again. You only sign in once more with your password. The steps below ("Run `npm ci` …") are already done.
+
 Pennino's own sign-in is replaced by the Auth area of Klacks.Common. Your running Pennino (port 5090) and your database `pennino`
 were **not** touched tonight. The change is on `origin/main`, and your working tree `C:\SourceCode\Klacks.Pennino` **was pulled** to it
 (fast-forward, the tree was clean; the running process keeps its old build). **The next start of Pennino from that tree (also
