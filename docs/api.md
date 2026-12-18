@@ -63,6 +63,9 @@ instead of the former `KeyUnreadable`; enter the key again. The provider's own e
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
   (64 hex digits) at every start to `Security:InstanceSecretPath`, default `%LOCALAPPDATA%\Klacks.Pennino\instance-secret`, with an
   access list for the current user only. The desktop shell uses it to tell the real Pennino from another program on the port.
+- `GET api/instance/busy` (anonymous, loopback callers only, else `404`) → `{"busy": true|false}`: true while a writing round runs
+  (UI, bar or MCP job; counted around `OrderRoundService.RunAsync`). The shell asks it before it quits Pennino and asks the owner
+  once only when it is true; no answer counts as not busy.
 
 ## Templates
 

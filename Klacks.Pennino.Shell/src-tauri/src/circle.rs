@@ -1,13 +1,15 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 //! The floating circle window: forces its size (Windows widens small windows at creation), restores its saved
-//! position (or a corner of the primary work area), saves every move, and offers the only three app commands (open the
-//! input bar, start a window drag, open the settings from the gear badge), which accept calls from the local circle page alone. The shell tells the page its
+//! position (or a corner of the primary work area), saves every move, and offers the only four app commands (open the
+//! input bar, start a window drag, open the settings from the gear badge, quit Pennino from the × badge), which accept calls
+//! from the local circle page alone. The shell tells the page its
 //! state (idle, opening, server unreachable) by evaluating a fixed script in it; the page shows it as a style and tooltip.
 
 use crate::bar_window;
 use crate::native_drag;
 use crate::placement::{default_corner, physical, restore_saved, ScaledArea};
+use crate::quit;
 use crate::settings::{SavedPosition, SettingsStore};
 use crate::text_window::{self, scaled_work_area, work_area};
 use std::sync::Arc;
@@ -126,4 +128,12 @@ pub fn circle_start_drag(app: AppHandle, webview: Webview) -> Result<(), String>
 pub async fn circle_open_settings(app: AppHandle, webview: Webview) -> Result<(), String> {
     ensure_local_circle(&webview)?;
     text_window::open_settings(&app).map_err(|error| error.to_string())
+}
+
+/// Quits Pennino as a whole, like the tray menu "Beenden" (the × badge shown while the mouse is over the circle).
+#[tauri::command]
+pub async fn circle_quit(app: AppHandle, webview: Webview) -> Result<(), String> {
+    ensure_local_circle(&webview)?;
+    quit::request(&app);
+    Ok(())
 }

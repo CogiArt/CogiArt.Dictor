@@ -142,9 +142,18 @@ Dann:
    Zurücksetzen gibt es nicht.
 3. Unter «Einstellungen» → «KI-Modelle» einen Anbieter mit Schlüssel einschalten und ein Modell als Standard wählen (oder ohne
    Modell arbeiten: dann wird dein Text wörtlich übernommen).
-4. Für den schwebenden Kreis: `pwsh -File scripts\start-shell.ps1`. Beenden über das Symbol im Infobereich der Taskleiste.
-5. Anhalten mit `pwsh -File scripts\stop-pennino.ps1`. Das hält auch den Sprachdienst an, aber nur, wenn das Startskript ihn selbst
-   gestartet hat.
+4. Für den schwebenden Kreis: `pwsh -File scripts\start-shell.ps1`.
+5. Beenden: Mit der Maus über den Kreis fahren und auf das kleine × oben rechts klicken, oder im Infobereich der Taskleiste beim
+   Pennino-Symbol «Beenden» wählen. Beides beendet Pennino ganz: Kreis, Leiste, Textfenster, Server und den Sprachdienst, aber den
+   Sprachdienst nur, wenn das Startskript ihn selbst gestartet hat (der von Distill oder ein anderswo gestarteter läuft weiter).
+   Entwürfe liegen in der Datenbank, es geht nichts verloren. Nur wenn Pennino gerade an einem Entwurf schreibt, fragt es einmal
+   nach. Ohne Kreis geht es auch mit `pwsh -File scripts\stop-pennino.ps1`.
+
+Startsymbol (einmal einrichten): `pwsh -File scripts\install-shortcuts.ps1` legt für dich einen Eintrag «Pennino» im Startmenü und
+ein Symbol auf dem Desktop an. Ein Klick darauf startet alles ohne sichtbares Fenster: Server und Sprachdienst (nur, was noch nicht
+läuft), dann den Kreis. Läuft Pennino schon, bleibt es beim vorhandenen Kreis. Was beim Start passiert, steht in
+`pennino-launch.log`. Nochmals ausführen schadet nicht; `-Remove` entfernt die beiden Verknüpfungen wieder. Das Skript ist ein
+Hilfsmittel für die Entwicklung; der Windows-Installer ersetzt es später.
 
 Sprachdienst beim Start (Skript `scripts\pennino-stt.ps1`, von Start und Stopp mitbenutzt):
 

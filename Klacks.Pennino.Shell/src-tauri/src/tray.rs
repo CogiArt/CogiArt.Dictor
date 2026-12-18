@@ -1,7 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Tray icon with the menu "Fenster öffnen", "Einstellungen", "Beenden". Only this menu quits the shell.
+//! Tray icon with the menu "Fenster öffnen", "Einstellungen", "Beenden". "Beenden" quits Pennino as a whole (`quit`), like the
+//! × badge of the circle.
 
+use crate::quit;
 use crate::text_window;
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -15,7 +17,6 @@ const MENU_QUIT: &str = "quit";
 const LABEL_OPEN: &str = "Fenster öffnen";
 const LABEL_SETTINGS: &str = "Einstellungen";
 const LABEL_QUIT: &str = "Beenden";
-const EXIT_CODE_OK: i32 = 0;
 
 /// Builds the tray icon and its menu.
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
@@ -37,7 +38,7 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
         MENU_OPEN => text_window::open(app, None),
         MENU_SETTINGS => text_window::open_settings(app),
         MENU_QUIT => {
-            app.exit(EXIT_CODE_OK);
+            quit::request(app);
             Ok(())
         }
         _ => Ok(()),

@@ -6,6 +6,7 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.Json;
+using Klacks.Pennino.Api.Application.Services;
 using Klacks.Pennino.Api.Infrastructure.Security;
 using Klacks.Pennino.Tests.Integration;
 using Microsoft.AspNetCore.Builder;
@@ -17,12 +18,14 @@ namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
 /// The identity ping of the desktop shell: the API writes a fresh secret file at start and proves it knows the secret with an
-/// HMAC-SHA256 of the caller's nonce; only loopback callers get an answer, only a 64-hex-digit nonce is taken.
+/// HMAC-SHA256 of the caller's nonce; only loopback callers get an answer, only a 64-hex-digit nonce is taken. The busy check
+/// answers whether a writing round runs, also to loopback callers only.
 /// </summary>
 [TestFixture]
 public class InstancePingTests
 {
     private const string PingPath = "/api/instance/ping?nonce=";
+    private const string BusyPath = "/api/instance/busy";
 
     [OneTimeSetUp]
     public Task OneTimeSetUp() => TestDatabase.ResetAsync();
@@ -85,6 +88,43 @@ public class InstancePingTests
         using var client = factory.CreateClient();
 
         (await client.GetAsync(PingPath + new string('a', 64))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task Busy_is_true_only_while_a_round_runs()
+    {
+        using var factory = new PenninoApiFactory(services: RemoteAddress(IPAddress.Loopback));
+        using var client = factory.CreateClient();
+        var rounds = factory.Services.GetRequiredService<RunningRounds>();
+
+        (await ReadBusyAsync(client)).ShouldBeFalse();
+        rounds.Begin();
+        try
+        {
+            (await ReadBusyAsync(client)).ShouldBeTrue();
+        }
+        finally
+        {
+            rounds.End();
+        }
+
+        (await ReadBusyAsync(client)).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task Busy_answers_404_to_a_caller_that_is_not_on_this_computer()
+    {
+        using var factory = new PenninoApiFactory(services: RemoteAddress(IPAddress.Parse("192.168.1.20")));
+        using var client = factory.CreateClient();
+
+        (await client.GetAsync(BusyPath)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<bool> ReadBusyAsync(HttpClient client)
+    {
+        var response = await client.GetAsync(BusyPath);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("busy").GetBoolean();
     }
 
     private static Action<IServiceCollection> RemoteAddress(IPAddress address) =>

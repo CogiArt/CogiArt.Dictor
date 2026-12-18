@@ -35,6 +35,7 @@ builder.Services.AddPenninoRequestErrorHandling();
 builder.Services.AddMediator(typeof(Program).Assembly);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<InstanceSecret>();
+builder.Services.AddSingleton<RunningRounds>();
 builder.Services.AddSingleton<LoginBrake>();
 
 builder.Services.AddPenninoDatabase(builder.Configuration);

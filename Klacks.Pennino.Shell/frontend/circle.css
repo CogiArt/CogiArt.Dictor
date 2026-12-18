@@ -87,10 +87,9 @@ body {
   stroke-linecap: round;
 }
 
-.settings-badge {
+.badge {
   position: absolute;
   top: var(--badge-offset);
-  left: var(--badge-offset);
   width: var(--badge-size);
   height: var(--badge-size);
   box-sizing: border-box;
@@ -103,11 +102,19 @@ body {
   cursor: pointer;
 }
 
-.hovered .settings-badge {
+.settings-badge {
+  left: var(--badge-offset);
+}
+
+.quit-badge {
+  right: var(--badge-offset);
+}
+
+.hovered .badge {
   display: flex;
 }
 
-.settings-badge:hover {
+.badge:hover {
   background: var(--badge-background-hover);
 }
 
@@ -118,7 +125,8 @@ body {
 }
 
 .gear-hub,
-.gear-rim {
+.gear-rim,
+.quit-cross {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

@@ -56,6 +56,18 @@ Each instance costs about 1.45 GiB RAM with a model loaded (measured on the Dist
 **Server mode** does not change: on the Distill host Pennino shares `distill-stt` with its own client key
 (`docs/plans/2026-12-17-server-mode.md`, section 4).
 
+## Start icon and quit (development stand-in, 2026-12-18)
+
+Until the installer exists, `scripts/install-shortcuts.ps1` creates a per-user Start-menu entry and desktop icon "Pennino"
+(`wscript.exe scripts\launch-pennino.vbs` → `launch-pennino.ps1`, no window: `start-pennino.ps1`, then `start-shell.ps1`, log in
+`pennino-launch.log`). **The installer replaces this script**: it creates its own shortcuts to the installed shell, starts the API and
+Klacks.Stt as services or by the shell, and removes the shortcuts on uninstall. VBScript is a Windows feature on demand that
+Microsoft plans to remove, another reason not to ship the `.vbs`.
+
+The shell's quit (× badge on the circle, tray "Beenden") runs `scripts/stop-pennino.ps1` hidden; the folder comes from
+`PENNINO_SCRIPTS_DIR` or an ancestor folder of the exe. An installed Pennino has no scripts folder: the installer must give the shell
+its own way to stop what it owns (or leave the API and Stt to their services and quit only the shell).
+
 ### Development (today)
 
 `scripts/start-pennino.ps1` already follows the one-Stt rule: it uses any Klacks.Stt that answers on the configured loopback address

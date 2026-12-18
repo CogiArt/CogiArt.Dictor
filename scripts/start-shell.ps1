@@ -45,6 +45,7 @@ if ($Rebuild -or -not (Test-Path $exe)) {
     }
 }
 
+$env:PENNINO_SCRIPTS_DIR = $PSScriptRoot
 $arguments = @()
 if ($Open) { $arguments += '--open' }
 $process = if ($arguments.Count -gt 0) {
@@ -52,4 +53,4 @@ $process = if ($arguments.Count -gt 0) {
 } else {
     Start-Process -FilePath $exe -PassThru
 }
-Write-Host "Pennino shell started (PID $($process.Id)); quit it from the tray menu (Beenden)."
+Write-Host "Pennino shell started (PID $($process.Id)); the × on the circle or the tray menu (Beenden) quits Pennino as a whole."

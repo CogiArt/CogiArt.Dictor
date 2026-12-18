@@ -3,6 +3,7 @@
 using System.Net;
 using Klacks.Pennino.Api.Infrastructure.Security;
 using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,18 +12,24 @@ namespace Klacks.Pennino.Api.Presentation.Controllers;
 /// <summary>
 /// The identity ping of the desktop shell (anonymous, loopback callers only, else 404): <c>GET api/instance/ping?nonce=</c> with
 /// exactly 64 hex digits answers <c>{"proof": "..."}</c>, the HMAC-SHA256 of the nonce under this start's <see cref="InstanceSecret"/>.
-/// It reveals nothing but the proof; a malformed nonce is 400.
+/// It reveals nothing but the proof; a malformed nonce is 400. <c>GET api/instance/busy</c> (same rule) answers
+/// <c>{"busy": true}</c> while a writing round runs, so the shell asks once before it quits Pennino; it reveals nothing else.
 /// </summary>
 /// <param name="secret">The secret of this start</param>
+/// <param name="rounds">The writing rounds that run right now</param>
 [ApiController]
 [Route("api/instance")]
-public sealed class InstanceController(InstanceSecret secret) : ControllerBase
+public sealed class InstanceController(InstanceSecret secret, RunningRounds rounds) : ControllerBase
 {
+    [AllowAnonymous]
+    [HttpGet("busy")]
+    public IActionResult Busy() => FromThisComputer() ? Ok(new InstanceBusyResponse(rounds.Any)) : NotFound();
+
     [AllowAnonymous]
     [HttpGet("ping")]
     public IActionResult Ping([FromQuery] string? nonce)
     {
-        if (HttpContext.Connection.RemoteIpAddress is not { } remote || !IPAddress.IsLoopback(remote))
+        if (!FromThisComputer())
         {
             return NotFound();
         }
@@ -34,4 +41,7 @@ public sealed class InstanceController(InstanceSecret secret) : ControllerBase
 
         return Ok(new InstancePingResponse(secret.Prove(Convert.FromHexString(nonce))));
     }
+
+    private bool FromThisComputer() =>
+        HttpContext.Connection.RemoteIpAddress is { } remote && IPAddress.IsLoopback(remote);
 }

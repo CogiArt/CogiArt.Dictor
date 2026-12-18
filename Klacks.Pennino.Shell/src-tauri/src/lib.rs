@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-//! Pennino desktop shell: a floating circle (local page, three commands), a text window (the answer window) and an input
+//! Pennino desktop shell: a floating circle (local page, four commands), a text window (the answer window) and an input
 //! bar, both loading the server URL without any Tauri commands (the bar's grip asks the shell by a reserved navigation).
 //! Both remote windows grant the microphone and nothing else (`permission`), carry the shell marker and understand the
 //! shell signals for the microphone (`shell_signal`, `mic_permission`). Start argument `--open` shows the text window right away.
@@ -12,6 +12,7 @@ mod mic_permission;
 mod native_drag;
 mod permission;
 mod placement;
+mod quit;
 mod reachability;
 mod server_url;
 mod settings;
@@ -25,13 +26,14 @@ use tauri::{Manager, RunEvent};
 
 const OPEN_ARGUMENT: &str = "--open";
 
-/// Builds and runs the shell until "Beenden" in the tray.
+/// Builds and runs the shell until "Beenden" in the tray or the × badge of the circle (`quit`).
 pub fn run() {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             circle::circle_open_bar,
             circle::circle_start_drag,
-            circle::circle_open_settings
+            circle::circle_open_settings,
+            circle::circle_quit
         ])
         .setup(|app| {
             let store = Arc::new(SettingsStore::load(app.path().app_config_dir()?));

@@ -19,12 +19,14 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// <param name="pipeline">Makes the draft</param>
 /// <param name="time">The local date told to the model</param>
 /// <param name="logger">Records a failed model call (kind only)</param>
+/// <param name="running">Counts the rounds that run right now, for the shell's question before it quits</param>
 public sealed class OrderRoundService(
     IOrderPlanner planner,
     IOwnerProfileRepository profiles,
     DraftPipeline pipeline,
     TimeProvider time,
-    ILogger<OrderRoundService> logger)
+    ILogger<OrderRoundService> logger,
+    RunningRounds running)
 {
     /// <param name="order">The order (its verbatim flag and template)</param>
     /// <param name="conversation">The whole conversation, the owner's text of this round last</param>
@@ -33,6 +35,24 @@ public sealed class OrderRoundService(
     /// <returns>The question or the draft; noModel when the order needs the model and none is configured; modelFailed (with the
     /// failure kind as reason) when the call failed or its answer stayed invalid</returns>
     public async Task<Outcome<RoundResult>> RunAsync(
+        Order order,
+        IReadOnlyList<ConversationEntry> conversation,
+        Draft? previousDraft,
+        IReadOnlyList<AttachmentText> attachments,
+        CancellationToken cancellationToken)
+    {
+        running.Begin();
+        try
+        {
+            return await RunRoundAsync(order, conversation, previousDraft, attachments, cancellationToken);
+        }
+        finally
+        {
+            running.End();
+        }
+    }
+
+    private async Task<Outcome<RoundResult>> RunRoundAsync(
         Order order,
         IReadOnlyList<ConversationEntry> conversation,
         Draft? previousDraft,

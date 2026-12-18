@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "circle",
-  "description": "Local circle page only: open the input bar, start a window drag and open the settings. No remote URL, no core defaults.",
+  "description": "Local circle page only: open the input bar, start a window drag, open the settings and quit Pennino. No remote URL, no core defaults.",
   "local": true,
   "windows": ["circle"],
-  "permissions": ["allow-circle-open-bar", "allow-circle-start-drag", "allow-circle-open-settings"]
+  "permissions": ["allow-circle-open-bar", "allow-circle-start-drag", "allow-circle-open-settings", "allow-circle-quit"]
 }

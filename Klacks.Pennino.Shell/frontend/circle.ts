@@ -5,9 +5,11 @@
  * button held starts a native window drag instead (a drag never opens the bar). There is no double click. The shell shows
  * its state on the circle through penninoCircle.setState (idle, opening, unreachable), which sets a style and the tooltip.
  * While the mouse is over the window a small gear badge shows at the top left of the circle; a click on it opens the settings
- * and never opens the bar or starts a drag (a press on the badge is not a press on the circle). The hover mark is a class on
+ * and never opens the bar or starts a drag (a press on a badge is not a press on the circle). The × badge at the top right
+ * quits Pennino as a whole (shell, server, own speech service; the shell asks once only while a writing round runs) under the
+ * same rule. The hover mark is a class on
  * the root element, set by mouse enter and move, cleared by mouse leave, by every state the shell sets and when the circle hands over to the bar (the window
- * is hidden under the cursor then and would keep a stale hover). Talks only to the three shell commands granted to this window.
+ * is hidden under the cursor then and would keep a stale hover). Talks only to the four shell commands granted to this window.
  */
 
 import type { CircleApi } from './circle-api.js';
@@ -26,8 +28,11 @@ const PRIMARY_BUTTON = 0;
 const OPEN_BAR_COMMAND = 'circle_open_bar';
 const START_DRAG_COMMAND = 'circle_start_drag';
 const OPEN_SETTINGS_COMMAND = 'circle_open_settings';
+const QUIT_COMMAND = 'circle_quit';
 const CIRCLE_ELEMENT_ID = 'circle';
-const BADGE_ELEMENT_ID = 'settings-badge';
+const SETTINGS_BADGE_ID = 'settings-badge';
+const QUIT_BADGE_ID = 'quit-badge';
+const BADGE_IDS = [SETTINGS_BADGE_ID, QUIT_BADGE_ID];
 const HOVERED_CLASS = 'hovered';
 const STATE_CLASSES: Record<CircleState, string | null> = { idle: null, opening: 'opening', unreachable: 'unreachable' };
 const STATE_TITLES: Record<CircleState, string> = {
@@ -49,8 +54,14 @@ function setHovered(hovered: boolean): void {
 }
 
 function onBadge(event: Event): boolean {
-  const badge = document.getElementById(BADGE_ELEMENT_ID);
-  return badge !== null && event.target instanceof Node && badge.contains(event.target);
+  const target = event.target;
+  return (
+    target instanceof Node &&
+    BADGE_IDS.some((id) => {
+      const badge = document.getElementById(id);
+      return badge !== null && badge.contains(target);
+    })
+  );
 }
 
 function setState(state: CircleState): void {
@@ -104,12 +115,15 @@ function onMouseUp(event: MouseEvent): void {
   invoke(OPEN_BAR_COMMAND);
 }
 
-function onBadgeClick(event: MouseEvent): void {
-  if (event.button !== PRIMARY_BUTTON) {
-    return;
-  }
-  event.stopPropagation();
-  invoke(OPEN_SETTINGS_COMMAND);
+function badgeClick(command: string): (event: MouseEvent) => void {
+  return (event: MouseEvent) => {
+    if (event.button !== PRIMARY_BUTTON) {
+      return;
+    }
+    event.stopPropagation();
+    setHovered(false);
+    invoke(command);
+  };
 }
 
 window.penninoCircle = { setState };
@@ -119,6 +133,7 @@ window.addEventListener('mouseup', onMouseUp);
 window.addEventListener('contextmenu', (event) => event.preventDefault());
 document.documentElement.addEventListener('mouseenter', () => setHovered(true));
 document.documentElement.addEventListener('mouseleave', () => setHovered(false));
-document.getElementById(BADGE_ELEMENT_ID)?.addEventListener('click', onBadgeClick);
+document.getElementById(SETTINGS_BADGE_ID)?.addEventListener('click', badgeClick(OPEN_SETTINGS_COMMAND));
+document.getElementById(QUIT_BADGE_ID)?.addEventListener('click', badgeClick(QUIT_COMMAND));
 
 export {};
