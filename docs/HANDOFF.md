@@ -123,6 +123,11 @@ task `speech-correction` has no model (`effectiveModelId` null), so dictation is
 
 ## Open issues
 
+- **For Klacks.Common (PC 2): the sign-in log card does not refresh on its own (2026-12-19).** After enrolling, removing or
+  regenerating the authenticator, or after a password change, `kc-sign-in-log-card` shows the new event only after a reload. The
+  card has no public refresh (`reload()` is protected, no input) and `kc-totp-card` has no output for a finished change, so Pennino
+  cannot trigger it. Wanted from the lib: a public `reload()` or a refresh input on the log card, and an output (e.g. `changed`)
+  on the TOTP card; Pennino then reloads the log after each change.
 - **P1/P2 review follow-ups (2026-12-18 night, 0 red):** (1) closed by P3: `FreshSignInForMcpTokens = true` with the step-up panel. (2) The persistent
   brake: in the local mode every caller is 127.0.0.1, so any local process can keep the owner locked out in 15-minute steps; way
   out DELETE FROM auth_throttle;. A local-mode option or unlock route would be a Klacks.Common change (PC 2). (3) The secrets

@@ -328,7 +328,7 @@
   "settings.profile-title": "Meine Angaben",
   "settings.save": "Speichern",
   "settings.saved": "Gespeichert.",
-  "settings.security.intro": "Hier änderst du dein Passwort, richtest eine Authentifizierungs-App ein und siehst, wann und wie du dich angemeldet hast. Auf diesem Rechner genügt das Passwort; einen Code der App verlangt Pennino erst, wenn du die App hier eingerichtet hast. Eine Liste offener Sitzungen gibt es nicht: Ein neues Passwort meldet alle anderen Sitzungen ab; Tokens externer KI-Werkzeuge bleiben gültig, widerrufe sie bei Verdacht oben einzeln.",
+  "settings.security.intro": "Passwort, Authentifizierungs-App und deine Anmeldungen. Auf diesem Rechner genügt das Passwort, bis du hier eine App einrichtest. Eine Liste offener Sitzungen gibt es nicht: Ein neues Passwort meldet alle anderen Sitzungen ab. Tokens externer KI-Werkzeuge bleiben gültig; widerrufe sie oben einzeln.",
   "settings.security.password-changed": "Das Passwort ist geändert. Alle anderen Sitzungen sind abgemeldet.",
   "settings.security.password-current": "Aktuelles Passwort",
   "settings.security.password-current-wrong": "Das aktuelle Passwort stimmt nicht.",

@@ -328,7 +328,7 @@
   "settings.profile-title": "My details",
   "settings.save": "Save",
   "settings.saved": "Saved.",
-  "settings.security.intro": "Change your password here, set up an authenticator app and see when and how you signed in. On this computer the password is enough; Pennino asks for a code of the app only once you have set the app up here. There is no list of open sessions: a new password signs out every other session; tokens of external AI tools stay valid, so revoke them above if you suspect misuse.",
+  "settings.security.intro": "Password, authenticator app and your sign-ins. On this computer the password is enough until you set up an app here. There is no list of open sessions: a new password signs out every other session. Tokens of external AI tools stay valid; revoke them above one by one.",
   "settings.security.password-changed": "The password is changed. Every other session is signed out.",
   "settings.security.password-current": "Current password",
   "settings.security.password-current-wrong": "The current password is not right.",
