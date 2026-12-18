@@ -329,12 +329,14 @@ public class OrderApiTests
         orders.GetArrayLength().ShouldBe(1);
         orders[0].GetProperty("latestDraft").Id().ShouldBe(draft.Id());
         orders[0].Text("subject").ShouldBe("Kündigung");
-        templates.EnumerateArray().Select(template => template.Text("key")).ShouldBe(["letter", "offer", "note", "markdown", "sheet"]);
+        templates.EnumerateArray().Select(template => template.Text("key")).ShouldBe(["letter", "offer", "note", "markdown", "sheet", "slides"]);
         templates[0].Text("nameKey").ShouldBe("templates.letter.name");
         templates[3].Text("format").ShouldBe("Markdown");
         templates[4].Text("format").ShouldBe("Xlsx");
         templates[1].GetProperty("verbatimAllowed").GetBoolean().ShouldBeFalse();
         templates[4].GetProperty("verbatimAllowed").GetBoolean().ShouldBeFalse();
+        templates[5].Text("format").ShouldBe("Pptx");
+        templates[5].GetProperty("verbatimAllowed").GetBoolean().ShouldBeFalse();
     }
 
     [Test]

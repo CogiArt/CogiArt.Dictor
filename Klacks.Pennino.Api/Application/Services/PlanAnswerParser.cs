@@ -16,7 +16,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// back to the model on the retry. Fields the template does not use are dropped; offer line totals and the grand total are always
 /// computed here, never taken from the answer. The sheets of an Excel answer are checked by <see cref="SheetAnswerReader"/> (product
 /// cells computed there, values the model sent into them only counted in <see cref="PlanParseResult.IgnoredComputedValues"/>); an
-/// Excel draft has no body (a body in the answer is ignored).
+/// Excel draft has no body (a body in the answer is ignored). The slides of a PowerPoint answer are checked by
+/// <see cref="SlidesAnswerReader"/> (a title slide put in front when missing); a deck has no body either.
 /// </summary>
 public static class PlanAnswerParser
 {
@@ -97,10 +98,15 @@ public static class PlanAnswerParser
         var positions = used.Contains(TemplateFieldNames.Positions) ? ReadPositions(fieldsElement) : null;
         var currency = used.Contains(TemplateFieldNames.Currency) ? ReadCurrency(Text(TemplateFieldNames.Currency)) : null;
         var sheets = used.Contains(TemplateFieldNames.Sheets) ? SheetAnswerReader.Read(fieldsElement, out ignoredComputedValues) : null;
+        var isDeck = used.Contains(TemplateFieldNames.Slides);
+        var slides = isDeck ? SlidesAnswerReader.Read(fieldsElement) : null;
         var fields = new DraftFields
         {
             Subject = Text(TemplateFieldNames.Subject),
-            Title = Text(TemplateFieldNames.Title),
+            Title = isDeck
+                ? SlidesAnswerReader.DeckText(fieldsElement, TemplateFieldNames.Title, SlideLimits.TitleMaxLength)
+                : Text(TemplateFieldNames.Title),
+            Subtitle = isDeck ? SlidesAnswerReader.DeckText(fieldsElement, TemplateFieldNames.Subtitle, SlideLimits.SubtitleMaxLength) : null,
             Recipient = Text(TemplateFieldNames.Recipient),
             Salutation = Text(TemplateFieldNames.Salutation),
             Closing = Text(TemplateFieldNames.Closing),
@@ -110,6 +116,7 @@ public static class PlanAnswerParser
             Positions = positions,
             Total = positions is null ? null : OfferCalculator.Total(positions),
             Sheets = sheets,
+            Slides = slides,
             Language = language,
         };
 
@@ -121,7 +128,7 @@ public static class PlanAnswerParser
             }
         }
 
-        if (template.Format == DraftFormat.Xlsx)
+        if (template.Format is DraftFormat.Xlsx or DraftFormat.Pptx)
         {
             return new DraftPlan(template.Key, language, fields, string.Empty, ComposerKind.Model);
         }
@@ -144,6 +151,7 @@ public static class PlanAnswerParser
         TemplateFieldNames.Closing => string.IsNullOrEmpty(fields.Closing),
         TemplateFieldNames.Positions => fields.Positions is not { Count: > 0 },
         TemplateFieldNames.Sheets => fields.Sheets is not { Count: > 0 },
+        TemplateFieldNames.Slides => fields.Slides is not { Count: > 0 },
         _ => throw new InvalidOperationException($"The catalogue names the unknown required field '{name}'."),
     };
 

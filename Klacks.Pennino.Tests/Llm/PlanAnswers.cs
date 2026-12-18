@@ -19,6 +19,9 @@ internal static class PlanAnswers
     internal const string ProductSheet =
         """{"action":"draft","templateKey":"sheet","language":"de","fields":{"title":"Offerte Möbel","sheets":[{"name":"Offerte","columns":[{"header":"Posten","type":"text"},{"header":"Menge","type":"number"},{"header":"Preis","type":"currency","currency":"CHF"},{"header":"Betrag","type":"currency","currency":"CHF","product":["Menge","Preis"],"total":true}],"rows":[["Tisch",3,120.5,999],["Stuhl",2,45,null],["Spesen",1.5,33.335,null],["Gutschrift",-3,0.835,-2.5],["Hinweis",null,null,null]]}]},"body":""}""";
 
+    internal const string Slides =
+        """{"action":"draft","templateKey":"slides","language":"de","fields":{"title":"Ergebnisse Q4 2026","subtitle":"Team-Meeting, 12. Januar 2027","slides":[{"layout":"title","title":"Ergebnisse Q4 2026","subtitle":"Team-Meeting","notes":"Begrüssung, Ziel der Sitzung."},{"layout":"section","title":"Rückblick"},{"layout":"bullets","title":"Was gut lief","bullets":[{"text":"Umsatz über Plan","level":0},{"text":"+8 % gegenüber Q3","level":1},"Zwei neue Kunden"],"notes":"Zahlen aus dem Monatsbericht nennen."},{"layout":"twoColumn","title":"Vorher und nachher","left":{"heading":"Vorher","bullets":["Manuelle Planung"]},"right":{"heading":"Nachher","bullets":["Automatische Vorschläge"]}},{"layout":"table","title":"Kennzahlen","columns":["Monat","Umsatz","Kunden"],"rows":[["Oktober","CHF 120'000","41"],["November","CHF 131'500",null]]},{"layout":"closing","title":"Danke","subtitle":"Fragen?"}]},"body":"ignored"}""";
+
     internal const string Question = """{"action":"question","question":"An wen geht der Brief?"}""";
 
     internal const string UnknownTemplate = """{"action":"draft","templateKey":"invoice","fields":{},"body":"x"}""";

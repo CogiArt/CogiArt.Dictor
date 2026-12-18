@@ -23,7 +23,7 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm;
 /// number of model values the server replaced in computed sheet cells, never their content</param>
 public sealed class LlmOrderPlanner(ILlmProviderFactory providers, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
 {
-    private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body or fewer rows.";
+    private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body, fewer rows or fewer or shorter slides.";
     private const string EmptyError = "The answer was empty.";
     private const string TruncatedKind = "truncated";
     private const string EmptyKind = "empty";

@@ -6,7 +6,8 @@ using Shouldly;
 namespace Klacks.Pennino.Tests.Llm;
 
 /// <summary>
-/// The planning prompt offers Excel through the sheet template and says plainly that PowerPoint is not available yet.
+/// The planning prompt offers Excel through the sheet template and PowerPoint through the slides template, and still names formats
+/// Pennino cannot make.
 /// </summary>
 [TestFixture]
 public class PlanPromptTests
@@ -21,9 +22,14 @@ public class PlanPromptTests
     }
 
     [Test]
-    public void The_prompt_still_says_that_PowerPoint_is_not_available_yet()
+    public void The_prompt_offers_PowerPoint_through_the_slides_template()
     {
-        PlanPrompt.Text.ShouldContain("PowerPoint is not available yet");
-        PlanPrompt.Text.ShouldContain("Pennino cannot make");
+        PlanPrompt.Text.ShouldNotContain("PowerPoint is not available yet");
+        PlanPrompt.Text.ShouldContain("- `slides` (Pptx):");
+        PlanPrompt.Text.ShouldContain("PowerPoint decks (template `slides`)");
+        PlanPrompt.Text.ShouldContain("## Slides (PowerPoint)");
+        PlanPrompt.Text.ShouldContain("write numbers as formatted text");
+        PlanPrompt.Text.ShouldContain("keep the slides the owner did not ask");
+        PlanPrompt.Text.ShouldContain("cannot make that format");
     }
 }

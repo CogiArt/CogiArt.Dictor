@@ -9,8 +9,8 @@ using System.Globalization;
 namespace Klacks.Pennino.Api.Application.Services;
 
 /// <summary>
-/// The templates Pennino offers (in code, no template files): a letter, an offer and a note as Word files, a Markdown file and a
-/// sheet as an Excel workbook. The
+/// The templates Pennino offers (in code, no template files): a letter, an offer and a note as Word files, a Markdown file, a
+/// sheet as an Excel workbook and slides as a PowerPoint deck. The
 /// model may only answer with one of these keys and must fill the required fields of the one it picks.
 /// </summary>
 public static class TemplateCatalog
@@ -74,6 +74,24 @@ public static class TemplateCatalog
             [],
             false,
             "Tabelle"),
+        new(
+            TemplateKeys.Slides,
+            DraftFormat.Pptx,
+            "A presentation as a PowerPoint deck (.pptx) with speaker notes; Pennino designs the slides. Fields: title (deck title, "
+            + "at most 80 characters, used for the file name), subtitle (optional, at most 160), slides (array of 1 to 20 objects; "
+            + "every slide has layout (one of title, section, bullets, twoColumn, table, closing) and title (at most 80); subtitle "
+            + "(at most 160) only on title, section and closing; bullets (array of 1 to 6, each a string or {\"text\", \"level\": 0 "
+            + "or 1}, at most 160 characters) only on bullets; left and right (each {\"heading\" (optional, at most 60), \"bullets\" "
+            + "(1 to 5, at most 120 characters)}) only on twoColumn; columns (2 to 5 header texts) and rows (1 to 6 arrays with exactly "
+            + "one text or null per column, at most 40 characters) only on table; notes (optional speaker notes, plain text, at most "
+            + "800 characters) on every slide). A title slide only first, a closing slide only last; without a title slide first "
+            + "Pennino puts one in front from title and subtitle. All texts are plain text without Markdown. Table cells are text: "
+            + "write numbers as formatted text, for example \"CHF 1'200\"; Pennino computes nothing in a deck. A deck has no body; "
+            + "leave body empty.",
+            [TemplateFieldNames.Title, TemplateFieldNames.Slides],
+            [TemplateFieldNames.Subtitle],
+            false,
+            "Präsentation"),
     ];
 
     public static IReadOnlyList<TemplateResponse> Responses { get; } =
