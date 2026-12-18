@@ -37,6 +37,9 @@ internal sealed class ExcelStyles(DocumentCulture culture)
     /// <summary>The text style of a cell whose text starts like a formula.</summary>
     internal uint QuotedText => Style(GeneralFormatId, bold: false, quotePrefix: true);
 
+    /// <summary>The bold text style of a header cell whose text starts like a formula.</summary>
+    internal uint QuotedBoldText => Style(GeneralFormatId, bold: true, quotePrefix: true);
+
     /// <param name="column">The column of the cell</param>
     /// <param name="bold">True in the total row</param>
     internal uint ForColumn(SheetColumn column, bool bold) => Style(FormatOf(column), bold, quotePrefix: false);

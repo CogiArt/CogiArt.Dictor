@@ -18,9 +18,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 /// for it, a bold total row whose cells hold a <c>SUM</c> formula together with the value the server computed (so a viewer that does
 /// not recalculate shows the right number). A cell of a product column holds a <c>ROUND(left*right,2)</c> formula over the two source
 /// cells of its row together with the value the server computed; the formula is built only from cell references, never from text of
-/// the model. Every text is an inline string and never a formula; a text that starts like a formula
-/// also gets Excel's quote prefix. Landscape, fitted to the page width. Part ids, zip entries and core property timestamps are fixed,
-/// so the same sheets at the same clock time give the same bytes. Every result passes <see cref="OpenXmlValidationGate"/>.
+/// the model. Every text is an inline string and never a formula; a text that starts like a formula, a header included, also gets
+/// Excel's quote prefix (a header keeps its bold font). Landscape, fitted to the page width. Part ids, zip entries and core property
+/// timestamps are fixed, so the same sheets at the same clock time give the same bytes. Every result passes <see cref="OpenXmlValidationGate"/>.
 /// </summary>
 /// <param name="time">Supplies the UTC time of the core properties</param>
 /// <param name="validationGate">Rejects a workbook with Open XML validation errors</param>
@@ -175,7 +175,10 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
     }
 
     private static Row HeaderRowOf(SheetPlan sheet, ExcelStyles styles) =>
-        new(sheet.Columns.Select((column, index) => TextCell(ExcelCellReference.Cell(index, HeaderRow), column.Header, styles.BoldText)))
+        new(sheet.Columns.Select((column, index) => TextCell(
+            ExcelCellReference.Cell(index, HeaderRow),
+            column.Header,
+            StartsLikeFormula(column.Header) ? styles.QuotedBoldText : styles.BoldText)))
         {
             RowIndex = HeaderRow,
         };
@@ -205,7 +208,7 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
         SheetColumnType.Text => TextCell(
             reference,
             cell.Text!,
-            cell.Text!.IndexOfAny(FormulaStarts) == 0 ? styles.QuotedText : styles.ForColumn(column, bold: false)),
+            StartsLikeFormula(cell.Text!) ? styles.QuotedText : styles.ForColumn(column, bold: false)),
         SheetColumnType.Date => ValueCell(reference, SerialDate(cell.Text!), styles.ForColumn(column, bold: false)),
         SheetColumnType.Boolean => new Cell(new CellValue(cell.Flag == true ? TrueValue : FalseValue))
         {
@@ -267,6 +270,8 @@ public sealed class ExcelWorkbookRenderer(TimeProvider time, OpenXmlValidationGa
             DataType = CellValues.InlineString,
             StyleIndex = style,
         };
+
+    private static bool StartsLikeFormula(string text) => XmlTextSanitizer.Clean(text).IndexOfAny(FormulaStarts) == 0;
 
     private static Cell ValueCell(string reference, string value, uint style) =>
         new(new CellValue(value)) { CellReference = reference, StyleIndex = style };

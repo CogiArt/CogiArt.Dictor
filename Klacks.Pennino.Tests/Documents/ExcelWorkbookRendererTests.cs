@@ -3,6 +3,8 @@
 using System.Security.Cryptography;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using Klacks.Pennino.Api.Application.Resources;
+using Klacks.Pennino.Api.Domain.Enums;
 using Klacks.Pennino.Api.Domain.Exceptions;
 using Klacks.Pennino.Api.Infrastructure.Documents;
 using Klacks.Pennino.Api.Application.Services;
@@ -12,7 +14,7 @@ namespace Klacks.Pennino.Tests.Documents;
 
 /// <summary>
 /// The Excel workbook: valid Open XML, bold frozen header, auto filter, the total row with a SUM formula and the server's cached
-/// value, product cells with a ROUND formula over their row and the cached server value, number formats per column type, text that looks like a formula stored as text, and identical bytes for identical input.
+/// value, product cells with a ROUND formula over their row and the cached server value, number formats per column type, text that looks like a formula stored as text (a header too, bold and quoted), and identical bytes for identical input.
 /// </summary>
 [TestFixture]
 public class ExcelWorkbookRendererTests
@@ -155,6 +157,43 @@ public class ExcelWorkbookRendererTests
             .ShouldBe(["ROUND(B2*C2,2)", "ROUND(B3*C3,2)", "ROUND(B4*C4,2)", "ROUND(B5*C5,2)", "SUM(D2:D6)"]);
     }
 
+    [TestCase("=1+1")]
+    [TestCase("+1")]
+    [TestCase("-1")]
+    [TestCase("@SUM(A1)")]
+    [TestCase("\tx")]
+    [TestCase("\rx")]
+    [TestCase("\u0001=1+1")]
+    public void A_header_that_starts_like_a_formula_gets_the_quote_prefix_and_stays_bold(string header)
+    {
+        var sheets = new[]
+        {
+            new SheetPlan("S", [new SheetColumn(header, SheetColumnType.Text, null, false), new SheetColumn("Plain", SheetColumnType.Text, null, false)], [[SheetCell.OfText("a"), SheetCell.OfText("b")]]),
+        };
+        using var document = Open(SampleSheets.Renderer().Render("T", sheets, DocumentCultures.For("de", "CH")));
+        var worksheet = Worksheet(document, 0);
+
+        CellFormat(document, Cell(worksheet, "A1")).QuotePrefix!.Value.ShouldBeTrue();
+        IsBold(document, Cell(worksheet, "A1")).ShouldBeTrue();
+        Cell(worksheet, "A1").CellFormula.ShouldBeNull();
+        CellFormat(document, Cell(worksheet, "B1")).QuotePrefix.ShouldBeNull();
+        IsBold(document, Cell(worksheet, "B1")).ShouldBeTrue();
+    }
+
+    [Test]
+    public void A_data_text_that_starts_like_a_formula_after_dropped_control_characters_gets_the_quote_prefix()
+    {
+        var sheets = new[]
+        {
+            new SheetPlan("S", [new SheetColumn("H", SheetColumnType.Text, null, false)], [[SheetCell.OfText("\u0001=1+1")]]),
+        };
+        using var document = Open(SampleSheets.Renderer().Render("T", sheets, DocumentCultures.For("de", "CH")));
+        var cell = Cell(Worksheet(document, 0), "A2");
+
+        InlineText(cell).ShouldBe("=1+1");
+        CellFormat(document, cell).QuotePrefix!.Value.ShouldBeTrue();
+    }
+
     [Test]
     public void Formula_text_in_headers_or_model_cells_never_reaches_a_formula()
     {
@@ -166,6 +205,10 @@ public class ExcelWorkbookRendererTests
         worksheet.Descendants<CellFormula>().Select(formula => formula.Text).ShouldBe(["ROUND(A2*B2,2)"]);
         Cell(worksheet, "C2").CellValue!.Text.ShouldBe("6");
         InlineText(Cell(worksheet, "A1")).ShouldBe("=HYPERLINK(\"http://x\")");
+        CellFormat(document, Cell(worksheet, "A1")).QuotePrefix!.Value.ShouldBeTrue();
+        IsBold(document, Cell(worksheet, "A1")).ShouldBeTrue();
+        CellFormat(document, Cell(worksheet, "C1")).QuotePrefix!.Value.ShouldBeTrue();
+        CellFormat(document, Cell(worksheet, "B1")).QuotePrefix.ShouldBeNull();
         Should.NotThrow(() => new OpenXmlValidationGate().EnsureValidWorkbook(SampleSheets.Renderer().Render("T", sheets, DocumentCultures.For("de", "CH"))));
     }
 
