@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Klacks.Pennino.Api.Infrastructure.Files;
+using Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Api.Infrastructure.Security;
 using Klacks.Pennino.Api.Presentation.Constants;
@@ -23,8 +24,10 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// Starts the real application in memory against the test database, with a temporary key ring and a binding URL on a dynamic
 /// loopback port (so the canonical-host redirect stays off for the test host name <c>localhost</c>), and a temporary file store
-/// folder, an instance secret file and an upload buffer folder that are deleted with the factory (unless the settings name others). A
-/// guarded client sends the request header and the page's own <c>Origin</c>, as the browser does on every write.
+/// folder, an instance secret file and an upload buffer folder that are deleted with the factory (unless the settings name others). The
+/// local speech address points to a closed loopback port (unless the settings name another), so no test host ever reaches the owner's
+/// running Klacks.Stt on the address of <c>appsettings.json</c>. A guarded client sends the request header and the page's own
+/// <c>Origin</c>, as the browser does on every write.
 /// </summary>
 /// <param name="uiRootPath">Optional folder with a built UI; without it the UI root is a folder that does not exist</param>
 /// <param name="settings">Further configuration values, applied after the defaults</param>
@@ -38,6 +41,7 @@ internal sealed class PenninoApiFactory(
     internal const string TestOwnerPassword = "integration-owner-password-7e3d";
 
     private const string LoopbackAnyPortUrl = "http://127.0.0.1:0";
+    private const string UnusedLocalSttUrl = "http://127.0.0.1:9/";
     private const string ConnectionStringKey = "ConnectionStrings:" + PenninoDatabaseSetup.ConnectionStringName;
     private const string SessionPath = "/api/session";
     private const string SetupPath = "/api/session/setup";
@@ -99,6 +103,7 @@ internal sealed class PenninoApiFactory(
         builder.UseSetting(FileStoreSettings.RootKey, _filesRoot);
         builder.UseSetting(InstanceSecret.PathKey, InstanceSecretPath);
         builder.UseSetting(UploadTempSetup.PathKey, _uploadTemp);
+        builder.UseSetting(PenninoSpeechSettings.LocalSttUrlKey, UnusedLocalSttUrl);
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
