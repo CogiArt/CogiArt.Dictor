@@ -77,8 +77,13 @@ once more. In the local mode:
 - `POST api/session/logout` (anonymous, always `204`), `GET api/session/events` (sign-in log), `POST api/session/step-up`,
   `GET api/session/second-factor`, `POST api/session/totp/enrolment`, `POST api/session/totp`, `POST api/session/totp/disable`,
   `POST api/session/recovery-codes`, `POST api/session/password`: as in the library README. The authenticator is optional in the local
-  mode; the UI has no card for it yet (package P3). `POST api/session/setup/code` and `setup/authenticator` answer `404` in the local
-  mode. Creating an MCP token needs no fresh sign-in (`FreshSignInForMcpTokens = false`, as before the switch).
+  mode; the settings page has the section "Anmeldung und Sicherheit" (package P3: password change, the library's authenticator card,
+  the sign-in log). `POST api/session/setup/code` and `setup/authenticator` answer `404` in the local mode.
+- **Fresh sign-in:** the password change, every authenticator change (set up, confirm, remove, new recovery codes) and (since P3, `FreshSignInForMcpTokens = true`, the library
+  default) `POST api/mcp/tokens` need a sign-in or step-up within the last 15 minutes, else `403` with `X-Kc-Fresh-Sign-In: required`.
+  `POST api/session/step-up` `{ "password": "…", "code": "123456" }` (code only with an authenticator) renews it: `204`, wrong `422`,
+  missing code `400`, brake `429`. `POST api/session/password` `{ "currentPassword": "…", "newPassword": "…" }` → `204` and every
+  other session of the owner ends (this one stays), `422` wrong current password, `400` new password outside 12–128 characters.
 - **Recovery restriction (P2):** a session opened with a recovery code may read and do normal work (`GET` routes, `POST api/orders`,
   `POST api/orders/{id}/messages`, `POST api/drafts/{id}/placeholders`, the library's allowed routes); everything else, in particular
   `POST api/drafts/{id}/release`, `POST api/drafts/{id}/discard`, `PUT api/settings/profile`, MCP token and LLM key changes, answers
@@ -579,6 +584,8 @@ token:
   "expiresUtc": "…", "token": "pennino_mcp_…" }
 ```
 
+- Needs a fresh sign-in (see the session section): a stale session gets `403` with `X-Kc-Fresh-Sign-In: required` and nothing is
+  created; the UI then opens its step-up panel and the owner creates the token again. Revoking needs no fresh sign-in.
 - `label`: 1–60 characters without control characters, else `400` (validation problem with the key `Label`).
 - `scope`: `own-orders` (default; the tool sees only orders it created, with their whole conversation, also the owner's later
   rounds in them) or `all-orders` (every order, also those from the UI); anything else `400` with the key `Scope`. The former

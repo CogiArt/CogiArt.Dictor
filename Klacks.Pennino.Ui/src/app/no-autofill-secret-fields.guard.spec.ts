@@ -1,8 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Guard: every secret field that is not the Pennino sign-in or setup (the API key of the model) keeps password managers away, so
- * the browser never fills the owner's sign-in password into it and Save never sends that password to a model provider.
+ * Guard: every secret field that is not the Pennino sign-in, setup or password change (the API key of the model) keeps password managers
+ * away, so the browser never fills the owner's sign-in password into it and Save never sends that password to a model provider. The
+ * password change is exempt because its fields are the Pennino password (current-password / new-password).
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative } from 'path';
@@ -15,6 +16,7 @@ const toPosix = (value: string): string => value.split('\\').join('/');
 const SIGN_IN_FORMS: readonly string[] = [
   'presentation/auth/login/login.component.html',
   'presentation/auth/setup/setup.component.html',
+  'presentation/workplace/settings/password-change.component.html',
 ];
 const KNOWN_SECRET_FIELD_TEMPLATE = 'presentation/workplace/settings/settings.component.html';
 const TAGS = /<input\b[^>]*>/gis;

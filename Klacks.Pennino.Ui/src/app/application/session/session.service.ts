@@ -2,9 +2,9 @@
 
 /**
  * Knows the session state of the owner as the sign-in kit of Klacks.Common reports it (GET /api/session: state, password rules,
- * whether the sign-in needs an authenticator code) and runs setup, sign-in and
- * sign-out. Holds nothing secret: the session is the HttpOnly cookie, passwords pass straight through to the request and are never
- * kept. A sign-out marks the session signed out only after the API confirmed it (204).
+ * whether the sign-in needs an authenticator code) and runs setup, sign-in, sign-out and the password change (the API ends the
+ * owner's other sessions, this one stays signed in). Holds nothing secret: the session is the HttpOnly cookie, passwords pass
+ * straight through to the request and are never kept. A sign-out marks the session signed out only after the API confirmed it (204).
  * @param state - Last state the API reported; null before the first answer
  * @param checkFailed - True when the last state request did not get an answer (API down or a server error)
  * @param passwordMinLength - Password rule of the API (characters)
@@ -49,6 +49,10 @@ export class SessionService {
 
   logout(): Observable<void> {
     return this.api.logout().pipe(tap(() => this.markSignedOut()));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.api.changePassword({ currentPassword, newPassword });
   }
 
   markSignedOut(): void {

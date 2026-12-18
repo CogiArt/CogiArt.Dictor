@@ -6,6 +6,8 @@ export const ApiRoutes = {
   SESSION_SETUP: '/api/session/setup',
   SESSION_LOGIN: '/api/session/login',
   SESSION_LOGOUT: '/api/session/logout',
+  SESSION_PASSWORD: '/api/session/password',
+  MCP_TOKENS: '/api/mcp/tokens',
   TEMPLATES: '/api/templates',
   ORDERS: '/api/orders',
   DRAFTS: '/api/drafts',

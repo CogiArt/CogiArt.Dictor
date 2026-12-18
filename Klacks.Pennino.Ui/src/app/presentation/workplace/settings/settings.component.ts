@@ -3,7 +3,8 @@
 /**
  * Settings: the owner's own details (section "My details"), then the section "AI models" with the LLM cards of Klacks.Common
  * (providers with their keys, which are never shown again, models, the model per task - writing and speech post-processing - and the log
- * of the model update), then the card "External AI tools (MCP)" (keys for tools, how to connect them), then the colour theme and the
+ * of the model update), then the card "External AI tools (MCP)" (keys for tools, how to connect them), the section "Anmeldung und
+ * Sicherheit" (password, authenticator, sign-in log), then the colour theme and the
  * UI language (the appearance card of Klacks.Common: eight themes, German and English, stored on the server), and the section
  * "Sprache" with the speech tiles of Klacks.Common like Distill's settings (speech recognition, name list, microphone test, voice)
  * and Pennino's own dictation tile (how dictation works, Windows microphone settings in the shell). Opened with the fragment of the
@@ -25,6 +26,7 @@ import { SETTINGS_SPEECH_SECTION } from '../../../domain/constants/settings-sect
 import { DictationSettingsComponent } from './dictation-settings.component';
 import { McpSettingsComponent } from './mcp-settings.component';
 import { ProfileSettingsComponent } from './profile-settings.component';
+import { SecuritySettingsComponent } from './security-settings.component';
 
 @Component({
   selector: 'app-settings',
@@ -39,6 +41,7 @@ import { ProfileSettingsComponent } from './profile-settings.component';
     SpeechVoiceCardComponent,
     DictationSettingsComponent,
     McpSettingsComponent,
+    SecuritySettingsComponent,
   ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',

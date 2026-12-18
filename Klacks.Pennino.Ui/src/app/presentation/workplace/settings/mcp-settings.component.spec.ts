@@ -4,7 +4,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { kcTranslateLoader, KcNotifier, provideKlacksCommon } from '@klacks/common/core';
+import { HttpHeaders } from '@angular/common/http';
+import { KC_ERROR_HANDLED_BY_APP, kcTranslateLoader, KcNotifier, provideKlacksCommon } from '@klacks/common/core';
+import { McpTokenStepUpService } from '../../../application/session/mcp-token-step-up.service';
 import { KC_MCP_PUBLIC_BASE_URL, McpSettings } from '@klacks/common/mcp';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -60,6 +62,13 @@ describe('McpSettingsComponent', () => {
           }),
         ),
         { provide: KC_MCP_PUBLIC_BASE_URL, useValue: MCP_PUBLIC_BASE_URL },
+        {
+          provide: KC_ERROR_HANDLED_BY_APP,
+          useFactory: () => {
+            const stepUp = TestBed.inject(McpTokenStepUpService);
+            return (error: unknown) => stepUp.handles(error);
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -110,5 +119,93 @@ describe('McpSettingsComponent', () => {
     await create();
 
     expect(text('#settings-mcp')).not.toMatch(/\b(?:settings\.mcp|mcp-settings)\.[a-z-]+/);
+  });
+
+  describe('a token creation that needs a fresh sign-in', () => {
+    const createToken = (): void => {
+      const label = query('#kc-mcp-label') as HTMLInputElement;
+      label.value = 'Claude Code';
+      label.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      (query('#kc-mcp-create-button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+
+    const refuseFresh = (): void => {
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/mcp/tokens'))
+        .flush(null, { status: 403, statusText: 'Forbidden', headers: new HttpHeaders({ 'X-Kc-Fresh-Sign-In': 'required' }) });
+      fixture.detectChanges();
+    };
+
+    it('opens Pennino\'s step-up panel instead of the card\'s generic error, and after the step-up says to create the token again', async () => {
+      await create();
+      createToken();
+      refuseFresh();
+
+      expect(query('#settings-mcp-step-up')).not.toBeNull();
+      expect(text('#settings-mcp-step-up')).toContain('confirm once more that it is you');
+      expect(text('#kc-mcp-error')).toBe('');
+      http.expectOne((request) => request.method === 'GET' && request.url === '/api/session').flush({
+        state: 'SignedIn',
+        passwordMinLength: 12,
+        passwordMaxLength: 128,
+        setupCodeRequired: false,
+        secondFactorRequired: true,
+        serverMode: false,
+      });
+      fixture.detectChanges();
+      expect(query('#kc-step-up-code')).not.toBeNull();
+
+      const password = query('#kc-step-up-password') as HTMLInputElement;
+      password.value = 'correct horse battery';
+      password.dispatchEvent(new Event('input'));
+      const code = query('#kc-step-up-code') as HTMLInputElement;
+      code.value = '123456';
+      code.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      (query('#kc-step-up-submit') as HTMLButtonElement).click();
+      const stepUp = http.expectOne((request) => request.url.endsWith('/session/step-up'));
+      expect(stepUp.request.body).toEqual({ password: 'correct horse battery', code: '123456' });
+      stepUp.flush(null, { status: 204, statusText: 'No Content' });
+      fixture.detectChanges();
+
+      expect(query('#settings-mcp-step-up')).toBeNull();
+      expect(text('#settings-mcp-stepped-up')).toBe('Confirmed. Now create the token again.');
+    });
+
+    it('leaves a refusal without the fresh sign-in header to the card', async () => {
+      await create();
+      createToken();
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/mcp/tokens'))
+        .flush(null, { status: 409, statusText: 'Conflict' });
+      fixture.detectChanges();
+
+      expect(query('#settings-mcp-step-up')).toBeNull();
+      expect(text('#kc-mcp-error')).not.toBe('');
+    });
+
+    it('closes the panel on cancel without a step-up', async () => {
+      await create();
+      createToken();
+      refuseFresh();
+      http.expectOne((request) => request.url === '/api/session').flush({
+        state: 'SignedIn',
+        passwordMinLength: 12,
+        passwordMaxLength: 128,
+        setupCodeRequired: false,
+        secondFactorRequired: false,
+        serverMode: false,
+      });
+      fixture.detectChanges();
+      expect(query('#kc-step-up-code')).toBeNull();
+
+      (query('#settings-mcp-step-up .step-up-cancel') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(query('#settings-mcp-step-up')).toBeNull();
+      expect(query('#settings-mcp-stepped-up')).toBeNull();
+    });
   });
 });

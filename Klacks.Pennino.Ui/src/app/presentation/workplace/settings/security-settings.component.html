@@ -1,0 +1,9 @@
+<section id="settings-security" aria-labelledby="settings-security-heading">
+  <h2 class="page-card-title settings-section-heading" id="settings-security-heading">{{ 'settings.security.title' | translate }}</h2>
+  <p class="page-note" id="settings-security-intro">{{ 'settings.security.intro' | translate }}</p>
+  <div class="settings-tiles" id="settings-security-row">
+    <app-password-change id="settings-password-card" class="settings-tile" />
+    <kc-totp-card id="settings-totp-card" class="settings-tile" />
+    <kc-sign-in-log-card id="settings-sign-in-log-card" class="settings-tile" />
+  </div>
+</section>

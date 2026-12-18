@@ -18,6 +18,7 @@ export const WEB_COMPONENTS: readonly ThirdPartyComponent[] = [
   { name: 'PDF.js (pdfjs-dist)', version: '6.5.438', licence: 'Apache-2.0' },
   { name: 'RxJS', version: '7.8.2', licence: 'Apache-2.0' },
   { name: 'tslib', version: '2.9.1', licence: '0BSD' },
+  { name: 'uqr', version: '0.1.3', licence: 'MIT' },
   { name: 'zone.js', version: '0.15.1', licence: 'MIT' },
 ];
 

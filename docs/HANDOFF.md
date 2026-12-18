@@ -3,25 +3,40 @@
 Plan: `docs/plans/2026-12-16-pennino-p1-local.md`. Decisions: `docs/decisions-2026-12-16-night.md`.
 Spec (German): `C:\SourceCode\docs\superpowers\specs\2026-12-16-pennino-design.md`.
 
-## Morning note for the owner (2026-12-18 night, P1 + P2 of the server-mode plan)
+## Morning note for the owner (2026-12-18 night, P1, P2 and P3 of the server-mode plan)
 
 Pennino's own sign-in is replaced by the Auth area of Klacks.Common. Your running Pennino (port 5090) and your database `pennino`
 were **not** touched tonight. The change is on `origin/main`; your working tree `C:\SourceCode\Klacks.Pennino` was not pulled. **The first start of the API
 after `git pull` (also `dotnet run`, also the installed service once it is rebuilt) migrates `pennino` automatically** (migration
 `LibraryAuth`: only adds columns and tables, drops nothing).
 
-**Before that start, make a backup** (PowerShell):
+**A backup was taken before the change** (2026-12-18 22:46, `pg_dump -Fc` of `pennino`, 55 044 bytes):
+`C:\Users\hgasp\Documents\Klacks-Backups\pennino\pennino-before-libauth-20261218-2246.dump`. Restore it (Pennino stopped) with
 
 ```powershell
 $env:PGPASSWORD = 'admin'
-New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Klacks.Pennino\backups" | Out-Null
-& 'C:\PostgreSQL\19\bin\pg_dump.exe' -h localhost -p 5434 -U postgres -Fc -f "$env:LOCALAPPDATA\Klacks.Pennino\backups\pennino-before-library-auth.dump" pennino
+& 'C:\PostgreSQL\19\bin\pg_restore.exe' -h localhost -p 5434 -U postgres --clean -d pennino 'C:\Users\hgasp\Documents\Klacks-Backups\pennino\pennino-before-libauth-20261218-2246.dump'
 ```
+
+`--clean` replaces only what the dump holds: tables the migration added (`owner_recovery_code`, `sign_in_event`, `auth_throttle` …)
+stay behind, and a later `git pull` would then fail to migrate. For a full rollback use the drop-and-restore under **Rollback** below.
+
+**After `git pull`, run `npm ci` once in `Klacks.Pennino.Ui`** before the next UI build: P3 added the package `uqr` (QR code of the
+authenticator set-up), and `start-pennino.ps1 -RebuildUi` runs `npm ci` only when `node_modules` is missing, so the build would fail
+with "cannot find uqr".
+
+**P3 (same night, later):** the settings page has a new section **"Anmeldung und Sicherheit"** (below "Externe KI-Werkzeuge"):
+change the password (the other sessions are signed out, this one stays), set up an authenticator app (QR code or the key to type in,
+confirm with a code; then ten recovery codes are shown **once**: copy them into your password manager or write them down, the page
+has a copy button but no print button), new recovery codes, remove the authenticator, and the sign-in log. Nothing changes until you
+set up the authenticator yourself: the local sign-in stays password-only. **New:** creating an MCP token asks for your password once
+more when your last sign-in is older than 15 minutes (a panel opens above the token card; afterwards create the token again). There
+is no list of open sessions to sign out one by one (the library has none); a new password signs out every other session.
 
 **What changes for you:**
 - You sign in **once more** (the cookie keeps its name `pennino_session`, but the library signs it differently). Same password,
-  no authenticator code, no setup code: in the local mode the sign-in stays password-only until you set up an authenticator (there
-  is no card for that in the UI yet; package P3).
+  no authenticator code, no setup code: in the local mode the sign-in stays password-only until you set up an authenticator (P3,
+  settings section "Anmeldung und Sicherheit").
 - The sign-in brake is stricter and **persistent**: after 5 wrong passwords within 15 minutes the sign-in is locked for 15 minutes
   (repeated failures while locked: up to 60 minutes), and a restart no longer clears it. If you lock yourself out and cannot wait:
   `DELETE FROM auth_throttle;` in the database `pennino` (only brake counters, no data).
@@ -37,12 +52,12 @@ deleted nothing. A copy of `pennino` (`pg_dump`/`pg_restore`) was migrated by th
 row counts of all 18 tables unchanged (only `__EFMigrationsHistory` +1), state `SignedOut`, `secondFactorRequired: false`. The copy
 and the throwaway database are dropped. Your own password was not tried (unknown to the night session).
 
-**Rollback:** stop Pennino; `git checkout ec8a798` (the commit before this change) in `Klacks.Pennino`; restore the backup:
+**Rollback:** stop Pennino; `git checkout ec8a798` (the commit before P1) in `Klacks.Pennino`; restore the backup:
 
 ```powershell
 $env:PGPASSWORD = 'admin'
 & 'C:\PostgreSQL\19\bin\psql.exe' -h localhost -p 5434 -U postgres -d postgres -c "DROP DATABASE pennino WITH (FORCE)" -c "CREATE DATABASE pennino"
-& 'C:\PostgreSQL\19\bin\pg_restore.exe' -h localhost -p 5434 -U postgres -d pennino --no-owner "$env:LOCALAPPDATA\Klacks.Pennino\backups\pennino-before-library-auth.dump"
+& 'C:\PostgreSQL\19\bin\pg_restore.exe' -h localhost -p 5434 -U postgres -d pennino --no-owner 'C:\Users\hgasp\Documents\Klacks-Backups\pennino\pennino-before-libauth-20261218-2246.dump'
 ```
 
 ## State
@@ -90,11 +105,11 @@ task `speech-correction` has no model (`effectiveModelId` null), so dictation is
 | Distill placeholders (owner decision 2026-12-18, "option C") | done (API, UI, MCP, tests, docs); not looked at in a browser | c171dcb (+ follow-up) | Drafts Pennino writes for Regista may hold Distill placeholders (prefix NAME, MAIL, TEL, URL, IBAN, AHV or REF, `-dddd`, optional `-d`, possessive `s` after a name; one pattern `PlaceholderFormat`, read from Distill `PseudonymTokenShape`, Distill unchanged). `DraftResponse.placeholders` lists the open ones (subject, fields, sheets incl. names/headers, slides, body). `POST api/drafts/{id}/placeholders {sha256, values}` fills them without any model (`PlaceholderFill`: one pass, values one line ≤ 200, at most 50 per request, no control, invisible or bidi chars (`SafeText`), no placeholder inside; Word body escaped for the dialect; sheets/slides re-read by `SheetAnswerReader`/`SlidesAnswerReader`), rebuilds through `DraftPipeline.RebuildAsync` (same id/round, new SHA), swaps row and files in one transaction (`TryReplaceContentAsync`), deletes old files after the commit (best effort), updates the order subject when it showed the old one; a failed render is logged by type only. A release now also needs the file row it read to still belong to the draft (`FilingWriter`), so a fill between read and store answers notReleasable. Log: id + code only (test). MCP: every draft view carries `openPlaceholders`; instructions tell the tool. UI: `app-placeholder-fill` (warning + one input per placeholder, `autocomplete=off`, values cleared on change), release and filing download ask once while placeholders remain (the card has no copy action), preview reloads on a new SHA; help topic "Platzhalter statt Namen". **Decided** in the row below ("insert names last"). |
 | Inserted values: "insert names last" (lead decision 2026-12-18, owner's option-C intent) | done (API, UI, MCP, tests, docs); not looked at in a browser | (this commit) | `draft.inserted_values` (migration `DraftInsertedValues`, hand-written because the owner's API held `bin`; `HasPendingModelChanges` test green). Set by the fill (`TryReplaceContentAsync`) and copied to the next draft of a revision whose latest draft had it (the planner gets that draft). `ReviseOrderCommandHandler` checks the latest draft of any state (a discarded filled draft still goes to the planner) before attachments and model: a round from MCP (`Via`) gets `insertedValues` with the fixed `ErrorReasons.InsertedValues` (also verbatim orders), the owner's round of a model order needs `confirmInsertedValues` (JSON or form field), else `insertedValuesConfirm` (409); verbatim owner rounds need none (nothing goes to a model). `DraftResponse.insertedValues`, MCP draft view `insertedValues`, instructions and tool descriptions updated. UI: `app-inserted-values-confirm` asks once on the draft card (before the revise form of a model order) and in `/w` and `/bar` on the server's `insertedValuesConfirm`, then resends the same text with the consent; help topic text 3 rewritten, text 4 added (de/en). **Known limits:** drafts filled before this change stay unmarked (no way to tell); a fill that lands while a tool round already runs is not caught (the model read the unfilled draft, so no value leaks); the refusal reason says "owner" as the lead worded it, while `ModelFacingWordingTests` keeps that word out of the MCP texts only. |
 | Klacks.Common 1b3dc58 + MCP security decisions A-D (review by the Klacks.Common maintainer, lead decisions 2026-12-18) | done (API, UI texts, tests, docs); see the commit for test numbers; not looked at in a browser | (this commit) | Pin aadfbb4 -> 1b3dc58: guard lists take `Mcp/KcMcpOptions.cs` (names `McpClientFieldLimits` for the version cap) and `McpClient/Remote/McpClientSessionEndHandler.cs` (area off); the MCP server now reports the app version, so the API project has `<Version>0.1.0</Version>` (as `tauri.conf.json`) without the commit hash; migration `SpeechPostProcessTask` freezes its Up statement as a literal. **A** names last: an MCP draft view with `insertedValues` has only metadata, `openPlaceholders` and the fixed EN/DE `notice` (no subject, fields, body); from that round on `get_draft` drops the order subject and Pennino's messages, `list_drafts` drops subject and `pendingQuestion` (`DraftSummaryResponse.insertedValues` added). **B** `revise_draft` only on orders the same token created (`foreignOrder`, in the tool before the job and again in `ReviseOrderCommandHandler`); reading still follows the scope. **C** the round checks the latest draft it read (state, subject, fields, body, mark) with a no-op conditional update under the row lock right before the save, else `roundConflict` and the new files are deleted; the fill now locks the order row first (same lock order as round and release). Closes the known limit of the row above. **D** `JobStartsPerTokenPerHour` 10 (`McpDefaults`). |
+| Server-mode plan P3: security UI in the settings | done (UI, API switch, tests, docs); not looked at in a browser or the shell, no real authenticator app tried | (this commit) | Section `app-security-settings` "Anmeldung und Sicherheit" after the MCP section: Pennino's own `app-password-change` (the library UI has no password card; `POST api/session/password` through `SessionService.changePassword`; 422 = wrong current password, 403 fresh sign-in opens the step-up panel, 429 shows the seconds; fields cleared after every answer; the API ends the other sessions), the library's `kc-totp-card` (QR via `uqr` 0.1.3 exact, in `package.json`, lockfile, both tsconfig path lists and the licence table; key to type in, confirm, recovery codes once with a copy button, renew, remove; its own step-up) and `kc-sign-in-log-card`. Shared `app-step-up-panel` = library `kc-step-up-form` + cancel; it reloads `GET api/session` when it opens, so the code field follows an authenticator set up a moment ago. **MCP step-up:** `FreshSignInForMcpTokens = true` (library default; the P1 exception and its pinning test are gone). The library token card has no step-up, so `app.config.ts` provides `KC_ERROR_HANDLED_BY_APP` = `McpTokenStepUpService.handles`: it claims only 403 + `X-Kc-Fresh-Sign-In` of `POST /api/mcp/tokens` (path match on the response URL, also absolute) and opens the panel above the card; after the step-up the page says to create the token again (the card keeps the typed name). Every other error stays with the library. **Sessions:** the library has no route to list or end single sessions, so none was built; the intro and the password card say a new password signs out every other session. The password form is exempt in `no-autofill-secret-fields` (its fields are the Pennino password, `current-password`/`new-password`). Privacy text (de/en): TOTP key encrypted and recovery codes as hashes in the database. `docs/api.md` (fresh sign-in, step-up, password change) and `docs/mcp-setup.md` updated. **Checks:** `dotnet test` 934 green (new `McpTokenFreshSignInApiTests`: fresh → 201, stale → 403 + header and nothing created, revoke still 204, step-up 204 → 201; wrong step-up password 422 and still 403); `ng test` 45 files / 367 green incl. new specs for the password card, the step-up service and the MCP step-up flow; `ng lint` clean; `npm run build` ok (CSP check). **Reviews:** architecture 0 red / 3 yellow, security 0 critical/high/medium / 3 low. Fixed: typed values stay after a fresh-sign-in refusal, the MCP panel closes when the page is left, exact path match for the token creation, intro says MCP tokens survive a password change (library: `SavePasswordAsync` ends sessions and devices, not MCP tokens; a Klacks.Common change if wanted). Open: the password card uses the same plain card markup as Pennino's dictation tile, not the library's card mixins (look may differ from the TOTP card next to it); the library's step-up form has fixed ids, so two open step-up forms on the page (password, MCP, TOTP card) repeat ids (library change); the "Bestätigt" note above the token card stays until the next step-up or a page change. **Not verified:** the section in a browser or the shell (no browser tools), a real authenticator app scanning the QR code, the copy button in WebView2. |
 
 ## Open issues
 
-- **P1/P2 review follow-ups (2026-12-18 night, 0 red):** (1) FreshSignInForMcpTokens = false is a temporary exception
-  (PenninoAuthSettingsTests pins it): switch it on together with a step-up form on the MCP token card (P3). (2) The persistent
+- **P1/P2 review follow-ups (2026-12-18 night, 0 red):** (1) closed by P3: `FreshSignInForMcpTokens = true` with the step-up panel. (2) The persistent
   brake: in the local mode every caller is 127.0.0.1, so any local process can keep the owner locked out in 15-minute steps; way
   out DELETE FROM auth_throttle;. A local-mode option or unlock route would be a Klacks.Common change (PC 2). (3) The secrets
   folder loads every file into the configuration (Atrium__BackupKey included, never logged, test); an allow-list of known

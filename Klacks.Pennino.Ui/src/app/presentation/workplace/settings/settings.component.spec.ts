@@ -116,6 +116,25 @@ describe('SettingsComponent appearance', () => {
     expect(text('#settings-microphone-card')).not.toMatch(/\bsettings\.speech\./);
     expect(text('#settings-voice-card')).not.toMatch(/\b(?:settings\.speech|speech\.voice-error)\./);
   });
+  it.each([
+    ['de', 'Anmeldung und Sicherheit', 'Passwort ändern'],
+    ['en', 'Sign-in and security', 'Change password'],
+  ])('shows the section sign-in and security after the external AI tools in %s', async (language, heading, password) => {
+    await render(language);
+
+    expect(text('#settings-security-heading')).toBe(heading);
+    const tiles = [...element().querySelectorAll('#settings-security-row > .settings-tile')].map((tile) => tile.id);
+    expect(tiles).toEqual(['settings-password-card', 'settings-totp-card', 'settings-sign-in-log-card']);
+    expect(text('#password-change-title')).toBe(password);
+    expect(element().querySelector('#settings-totp-card #kc-totp-title')).not.toBeNull();
+    expect(element().querySelector('#settings-sign-in-log-card')).not.toBeNull();
+    const order = [...element().querySelectorAll('app-mcp-settings, app-security-settings, kc-appearance-card')].map((node) =>
+      node.tagName.toLowerCase(),
+    );
+    expect(order).toEqual(['app-mcp-settings', 'app-security-settings', 'kc-appearance-card']);
+    expect(text('#settings-security')).not.toMatch(/\b(?:settings\.security|auth)\.[a-z-]+/);
+  });
+
   it('scrolls the speech section into view when opened with its fragment (the hint of an unreachable speech service)', async () => {
     const scrolled: Element[] = [];
     const scrollIntoView = vi.fn(function (this: Element) {
