@@ -1,0 +1,74 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Pennino.Api.Infrastructure.Files;
+using Klacks.Pennino.Api.Infrastructure.Security;
+using Klacks.Pennino.Api.Presentation.Hosting;
+using Microsoft.Extensions.Configuration;
+using Shouldly;
+
+namespace Klacks.Pennino.Tests.Api;
+
+/// <summary>
+/// As a Windows service the API needs an absolute data root and absolute folder settings; a console start (development, tests) is never
+/// checked. Messages name the setting, never its value.
+/// </summary>
+[TestFixture]
+public class WindowsServiceStartCheckTests
+{
+    private const string AbsoluteRoot = @"C:\ProgramData\KlacksPennino\data";
+    private const string RelativeValue = @"relative\secret-place";
+
+    [Test]
+    public void A_console_start_is_never_checked()
+    {
+        WindowsServiceStartCheck.FindProblems(Configuration([]), isWindowsService: false).ShouldBeEmpty();
+        WindowsServiceStartCheck.FindProblems(
+            Configuration(new() { [PenninoDataRoot.Key] = RelativeValue }), isWindowsService: false).ShouldBeEmpty();
+    }
+
+    [Test]
+    public void A_service_without_a_data_root_is_refused()
+    {
+        var problems = WindowsServiceStartCheck.FindProblems(Configuration([]), isWindowsService: true);
+
+        problems.ShouldHaveSingleItem().ShouldContain(PenninoDataRoot.Key);
+    }
+
+    [Test]
+    public void A_service_with_an_absolute_data_root_starts()
+    {
+        WindowsServiceStartCheck.FindProblems(
+            Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot }), isWindowsService: true).ShouldBeEmpty();
+    }
+
+    [TestCaseSource(nameof(PathKeys))]
+    public void A_service_refuses_a_relative_folder_setting_and_names_only_the_key(string key)
+    {
+        var configuration = Configuration(new() { [PenninoDataRoot.Key] = AbsoluteRoot, [key] = RelativeValue });
+        if (key == PenninoDataRoot.Key)
+        {
+            configuration = Configuration(new() { [key] = RelativeValue });
+        }
+
+        var problems = WindowsServiceStartCheck.FindProblems(configuration, isWindowsService: true);
+
+        problems.ShouldContain(problem => problem.Contains(key));
+        problems.ShouldAllBe(problem => !problem.Contains(RelativeValue));
+    }
+
+    [Test]
+    public void The_refusal_is_an_exception_with_every_problem()
+    {
+        var configuration = Configuration(new() { [DataProtectionSetup.KeyRingPathKey] = RelativeValue });
+
+        var exception = Should.Throw<InvalidOperationException>(() => WindowsServiceStartCheck.ThrowIfUnfit(configuration, isWindowsService: true));
+
+        exception.Message.ShouldContain(PenninoDataRoot.Key);
+        exception.Message.ShouldContain(DataProtectionSetup.KeyRingPathKey);
+    }
+
+    private static IEnumerable<string> PathKeys() => WindowsServiceStartCheck.PathKeys;
+
+    private static IConfiguration Configuration(Dictionary<string, string?> values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+}

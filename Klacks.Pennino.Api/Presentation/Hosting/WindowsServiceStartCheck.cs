@@ -1,0 +1,71 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Globalization;
+using Klacks.Pennino.Api.Infrastructure.Files;
+using Klacks.Pennino.Api.Infrastructure.Preview;
+using Klacks.Pennino.Api.Infrastructure.Security;
+
+namespace Klacks.Pennino.Api.Presentation.Hosting;
+
+/// <summary>
+/// Refuses the start of a Windows service whose data would land in the wrong place. The service control manager starts a service in
+/// <c>C:\Windows\System32</c> under its own account, so a relative folder would point into the system folder and the
+/// <c>%LOCALAPPDATA%</c> default into the service profile. As a service the data root (<see cref="PenninoDataRoot.Key"/>) must be set
+/// and absolute, and every folder setting that is set must be absolute. Outside a Windows service (console, <c>dotnet run</c>, tests)
+/// nothing is checked, so development keeps its defaults. The message names the settings, never their values.
+/// </summary>
+public static class WindowsServiceStartCheck
+{
+    public static readonly IReadOnlyList<string> PathKeys =
+    [
+        PenninoDataRoot.Key,
+        DataProtectionSetup.KeyRingPathKey,
+        InstanceSecret.PathKey,
+        FileStoreSettings.RootKey,
+        UploadTempSetup.PathKey,
+        PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.ProfilePath),
+    ];
+
+    private const string StartRefusedPrefix = "Pennino does not start as a Windows service: ";
+    private const string ProblemSeparator = " ";
+    private const string DataRootMissingProblem =
+        PenninoDataRoot.Key + " must name the absolute data folder of the installation (the default would be the service profile).";
+    private const string RelativePathProblemFormat =
+        "{0} must be an absolute path (a service runs in the system folder).";
+
+    /// <summary>One sentence per problem; empty outside a Windows service or when everything is in order.</summary>
+    /// <param name="configuration">The application configuration</param>
+    /// <param name="isWindowsService">True when the process was started by the service control manager</param>
+    public static IReadOnlyList<string> FindProblems(IConfiguration configuration, bool isWindowsService)
+    {
+        if (!isWindowsService)
+        {
+            return [];
+        }
+
+        var problems = new List<string>();
+        if (string.IsNullOrWhiteSpace(configuration[PenninoDataRoot.Key]))
+        {
+            problems.Add(DataRootMissingProblem);
+        }
+
+        problems.AddRange(PathKeys
+            .Where(key => IsRelative(configuration[key]))
+            .Select(key => string.Format(CultureInfo.InvariantCulture, RelativePathProblemFormat, key)));
+        return problems;
+    }
+
+    /// <summary>Stops the start with an exception when <see cref="FindProblems"/> names a problem.</summary>
+    /// <param name="configuration">The application configuration</param>
+    /// <param name="isWindowsService">True when the process was started by the service control manager</param>
+    public static void ThrowIfUnfit(IConfiguration configuration, bool isWindowsService)
+    {
+        var problems = FindProblems(configuration, isWindowsService);
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException(StartRefusedPrefix + string.Join(ProblemSeparator, problems));
+        }
+    }
+
+    private static bool IsRelative(string? value) => !string.IsNullOrWhiteSpace(value) && !Path.IsPathFullyQualified(value);
+}

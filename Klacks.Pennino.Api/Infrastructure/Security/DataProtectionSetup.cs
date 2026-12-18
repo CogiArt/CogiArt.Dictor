@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Pennino.Api.Infrastructure.Files;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Klacks.Pennino.Api.Infrastructure.Security;
@@ -15,11 +16,10 @@ public static class DataProtectionSetup
     public const string SecretPurpose = "Klacks.Pennino.Secrets.v1";
 
     private const string ApplicationName = "Klacks.Pennino";
-    private const string KeyRingFolderName = "keyring";
 
     /// <summary>
-    /// Registers the key ring in the folder from <c>Security:KeyRingPath</c>, or in <c>%LOCALAPPDATA%\Klacks.Pennino\keyring</c> of the
-    /// current user. On Windows the keys are encrypted with DPAPI for the current user; on other systems the folder itself is the
+    /// Registers the key ring in the folder from <c>Security:KeyRingPath</c>, or in <c>keyring</c> below the data root
+    /// (<see cref="PenninoDataRoot"/>; by default <c>%LOCALAPPDATA%\Klacks.Pennino\keyring</c> of the current user). On Windows the keys are encrypted with DPAPI for the current user; on other systems the folder itself is the
     /// protection.
     /// </summary>
     /// <param name="services">The service collection that receives Data Protection</param>
@@ -28,7 +28,7 @@ public static class DataProtectionSetup
     {
         var builder = services.AddDataProtection()
             .SetApplicationName(ApplicationName)
-            .PersistKeysToFileSystem(new DirectoryInfo(ResolveKeyRingPath(configuration[KeyRingPathKey])));
+            .PersistKeysToFileSystem(new DirectoryInfo(ResolveKeyRingPath(configuration)));
 
         if (OperatingSystem.IsWindows())
         {
@@ -38,20 +38,7 @@ public static class DataProtectionSetup
         return services;
     }
 
-    internal static string ResolveKeyRingPath(string? configuredPath)
-    {
-        if (!string.IsNullOrWhiteSpace(configuredPath))
-        {
-            return configuredPath;
-        }
-
-        var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrWhiteSpace(localData))
-        {
-            throw new InvalidOperationException(
-                $"The local application data folder is not available; set {KeyRingPathKey} to a folder outside the working copy.");
-        }
-
-        return Path.Combine(localData, ApplicationName, KeyRingFolderName);
-    }
+    /// <param name="configuration">Supplies <c>Security:KeyRingPath</c> and the data root</param>
+    internal static string ResolveKeyRingPath(IConfiguration configuration) =>
+        PenninoDataRoot.PathOf(configuration, KeyRingPathKey, PenninoDataRoot.KeyRingFolder);
 }

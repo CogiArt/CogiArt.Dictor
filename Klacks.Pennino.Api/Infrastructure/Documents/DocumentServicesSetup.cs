@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Infrastructure.Files;
 using Klacks.Pennino.Api.Infrastructure.Preview;
 
 namespace Klacks.Pennino.Api.Infrastructure.Documents;
@@ -13,11 +14,13 @@ namespace Klacks.Pennino.Api.Infrastructure.Documents;
 public static class DocumentServicesSetup
 {
     /// <param name="services">The service collection</param>
-    /// <param name="configuration">Supplies the sections <c>Letter</c> and <c>Preview</c></param>
+    /// <param name="configuration">Supplies the sections <c>Letter</c> and <c>Preview</c> and the data root (default of the profile folder)</param>
     public static IServiceCollection AddPenninoDocuments(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<LetterSettings>(configuration.GetSection(LetterSettings.SectionName));
         services.Configure<PreviewSettings>(configuration.GetSection(PreviewSettings.SectionName));
+        services.PostConfigure<PreviewSettings>(settings => settings.ProfilePath =
+            PenninoDataRoot.PathOf(settings.ProfilePath, configuration[PenninoDataRoot.Key], PenninoDataRoot.LibreOfficeProfileFolder));
         services.AddSingleton<IContentParser, MarkdownBlockParser>();
         services.AddSingleton<OpenXmlValidationGate>();
         services.AddSingleton<IDocumentRenderer, WordLetterRenderer>();

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Domain.Exceptions;
+using Klacks.Pennino.Api.Infrastructure.Files;
 using Microsoft.Extensions.Options;
 
 namespace Klacks.Pennino.Api.Infrastructure.Preview;
@@ -23,8 +24,7 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
 
     private const int KillWaitMilliseconds = 5000;
 
-    private const string ApplicationFolderName = "Klacks.Pennino";
-    private const string ProfileFolderName = "lo-profile";
+
     private const string WorkFolderPrefix = "pennino-preview-";
     private const string OutputFolderName = "out";
     private const string InputFileStem = "document";
@@ -84,13 +84,8 @@ public sealed class LibreOfficePreviewConverter(IOptions<PreviewSettings> settin
 
     internal static string ProfileUrl(string? configuredPath)
     {
-        var path = string.IsNullOrWhiteSpace(configuredPath)
-            ? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                ApplicationFolderName,
-                ProfileFolderName)
-            : configuredPath;
-        return new Uri(Path.GetFullPath(path)).AbsoluteUri;
+        var path = PenninoDataRoot.PathOf(configuredPath, dataRoot: null, PenninoDataRoot.LibreOfficeProfileFolder);
+        return new Uri(path).AbsoluteUri;
     }
 
     private async Task RunAsync(string soffice, string input, string outputFolder, CancellationToken cancellationToken)

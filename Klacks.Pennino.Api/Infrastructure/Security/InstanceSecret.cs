@@ -4,12 +4,13 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using Klacks.Pennino.Api.Infrastructure.Files;
 
 namespace Klacks.Pennino.Api.Infrastructure.Security;
 
 /// <summary>
 /// A random secret made at every start of the API and written, as lower-case hex, into a file only the current user can read
-/// (<c>%LOCALAPPDATA%\Klacks.Pennino\instance-secret</c> unless <see cref="PathKey"/> names another file). The desktop shell reads the
+/// (<c>instance-secret</c> below the data root, <see cref="PenninoDataRoot"/>, unless <see cref="PathKey"/> names another file). The desktop shell reads the
 /// file and asks the API to prove it knows the secret (HMAC-SHA256 of a random nonce of the shell), so a foreign program that took
 /// the port first cannot pose as Pennino. On Windows the file gets an explicit access list for the current user only (inheritance
 /// off); elsewhere the folder is the protection. The file is written to a temporary name and moved into place.
@@ -21,8 +22,6 @@ public sealed class InstanceSecret(IConfiguration configuration)
     public const int NonceBytes = 32;
 
     private const int SecretBytes = 32;
-    private const string ApplicationFolderName = "Klacks.Pennino";
-    private const string FileName = "instance-secret";
     private const string TemporarySuffix = ".tmp";
     private const int WriteBufferBytes = 4096;
 
@@ -31,7 +30,7 @@ public sealed class InstanceSecret(IConfiguration configuration)
     /// <summary>Writes the secret of this start into the file, replacing the one of an earlier start.</summary>
     public void Publish()
     {
-        var path = ResolvePath(configuration[PathKey]);
+        var path = ResolvePath(configuration);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + TemporarySuffix;
         File.Delete(temporary);
@@ -47,10 +46,9 @@ public sealed class InstanceSecret(IConfiguration configuration)
     /// <returns>The lower-case hex HMAC-SHA256 of the nonce under the secret</returns>
     public string Prove(byte[] nonce) => Convert.ToHexStringLower(HMACSHA256.HashData(_secret, nonce));
 
-    internal static string ResolvePath(string? configured) =>
-        string.IsNullOrWhiteSpace(configured)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationFolderName, FileName)
-            : Path.GetFullPath(configured);
+    /// <param name="configuration">Supplies <see cref="PathKey"/> and the data root</param>
+    internal static string ResolvePath(IConfiguration configuration) =>
+        PenninoDataRoot.PathOf(configuration, PathKey, PenninoDataRoot.InstanceSecretFile);
 
     private static FileStream CreateUserOnly(string path)
     {

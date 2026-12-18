@@ -14,10 +14,12 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 public static class OrderServicesSetup
 {
     /// <param name="services">The service collection</param>
-    /// <param name="configuration">Supplies the section <c>Files</c></param>
+    /// <param name="configuration">Supplies the section <c>Files</c> and the data root (default of the file store folder)</param>
     public static IServiceCollection AddPenninoOrders(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<FileStoreSettings>(configuration.GetSection(FileStoreSettings.SectionName));
+        services.PostConfigure<FileStoreSettings>(settings => settings.Root =
+            PenninoDataRoot.PathOf(settings.Root, configuration[PenninoDataRoot.Key], PenninoDataRoot.FilesFolder));
         services.AddSingleton<IFileStore, LocalFileStore>();
         services.AddScoped<IOwnerProfileRepository, OwnerProfileRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();

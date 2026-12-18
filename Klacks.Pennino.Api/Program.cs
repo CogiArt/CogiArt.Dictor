@@ -23,6 +23,7 @@ var isWindowsService = WindowsServiceHosting.IsWindowsService();
 var builder = WebApplication.CreateBuilder(WindowsServiceHosting.CreateOptions(args, isWindowsService, AppContext.BaseDirectory));
 builder.Services.AddWindowsService();
 LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
+WindowsServiceStartCheck.ThrowIfUnfit(builder.Configuration, isWindowsService);
 UploadTempSetup.Prepare(builder.Configuration);
 
 builder.Services.AddControllers()

@@ -15,14 +15,13 @@ namespace Klacks.Pennino.Api.Infrastructure.Files;
 /// <param name="settings">The folder (section <c>Files</c>)</param>
 public sealed partial class LocalFileStore(IOptions<FileStoreSettings> settings) : IFileStore
 {
-    private const string ApplicationFolderName = "Klacks.Pennino";
-    private const string FilesFolderName = "files";
+
     private const string KeyFormat = "N";
     private const string TemporarySuffix = ".tmp";
 
     private static readonly string[] AllowedExtensions = [FileExtensions.Docx, FileExtensions.Pdf, FileExtensions.Markdown, FileExtensions.Text, FileExtensions.Xlsx, FileExtensions.Pptx];
 
-    private readonly string _root = ResolveRoot(settings.Value.Root);
+    private readonly string _root = PenninoDataRoot.PathOf(settings.Value.Root, dataRoot: null, PenninoDataRoot.FilesFolder);
 
     public async Task<string> SaveAsync(byte[] bytes, string extension, CancellationToken cancellationToken)
     {
@@ -62,10 +61,6 @@ public sealed partial class LocalFileStore(IOptions<FileStoreSettings> settings)
         return Path.Combine(_root, storageKey);
     }
 
-    private static string ResolveRoot(string configured) =>
-        Path.GetFullPath(string.IsNullOrWhiteSpace(configured)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationFolderName, FilesFolderName)
-            : configured);
 
     [GeneratedRegex(@"^[0-9a-f]{32}\.(docx|pdf|md|txt|xlsx|pptx)$", RegexOptions.CultureInvariant)]
     private static partial Regex StorageKey();
