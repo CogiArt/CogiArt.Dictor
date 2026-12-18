@@ -1,6 +1,6 @@
 # Windows installer: plan (2026-12-18, rewritten for Atrium)
 
-Status: **plan; the API and shell side (section 2) is being built on 2026-12-18 night, the installer itself is not built.** Earlier versions of this file planned a shared
+Status: **the API and shell side (section 2) is built (2026-12-18 night, tests green, never run as a real Windows service); the installer itself is not built.** Earlier versions of this file planned a shared
 speech service named `KlacksStt` and an own PostgreSQL per app. Both are **obsolete**:
 
 - The owner decided on **Atrium** (2026-12-18, binding): one PostgreSQL and one Klacks.Stt per machine, shared by Distill, Pennino and
@@ -29,7 +29,7 @@ models, spec O9), then `atrium register-app`.
    and writes only Pennino's own credentials as one file per setting into the secrets folder.
 4. Uninstall: `atrium unregister-app --app pennino [--delete-data]`; Atrium removes itself with the last app (spec §8.7).
 
-## 2. Contract between the setup and the API
+## 2. Contract between the setup and the API (built; details in `docs/api.md`, "Hosting and installation settings")
 
 | Setting | Where it comes from | Effect when not set (development) |
 |---|---|---|

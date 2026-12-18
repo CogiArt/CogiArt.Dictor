@@ -95,6 +95,7 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | MCP-Schnittstelle für KI-Werkzeuge (Entwürfe erstellen, lesen, überarbeiten; Tokens in den Einstellungen, MCP-Bereich von Klacks.Common seit 2026-12-18) | Tests grün, mit rohem HTTP lokal geprüft; mit echtem Claude Code und Claude Desktop nicht geprüft |
 | Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
+| Vorbereitung Windows-Installer auf Atrium (eine Datenbank und ein Sprachdienst pro PC für Distill, Pennino, Regista): Server als Windows-Dienst, `/health`, Datenordner `Pennino:DataRoot`, Schlüsselring mit Zertifikat, Einstellungen aus dem Geheimnisordner von Atrium, die Hülle erkennt den installierten Dienst am Port | Tests grün; als echter Windows-Dienst nie gestartet, der Installer selbst fehlt (Plan `docs/plans/2026-12-18-windows-installer.md`, Einstellungen in `docs/api.md`) |
 
 Nicht geprüft: die Darstellung in echtem Microsoft Word, Excel und PowerPoint (die Vorschau entsteht mit LibreOffice), Mac und Linux.
 

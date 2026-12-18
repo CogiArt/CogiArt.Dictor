@@ -66,11 +66,35 @@ instead of the former `KeyUnreadable`; enter the key again. The provider's own e
 - `POST api/session/setup` stays anonymous while no owner exists (decision in `HANDOFF.md`, row Security fixes).
 - `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` counts as not loopback; malformed nonce `400`) →
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
-  (64 hex digits) at every start to `Security:InstanceSecretPath`, default `%LOCALAPPDATA%\Klacks.Pennino\instance-secret`, with an
+  (64 hex digits) at every start to `Security:InstanceSecretPath`, default `instance-secret` below the data root (`Pennino:DataRoot`,
+  default `%LOCALAPPDATA%\Klacks.Pennino`), with an
   access list for the current user only. The desktop shell uses it to tell the real Pennino from another program on the port.
 - `GET api/instance/busy` (anonymous, loopback callers only and no proxy header, else `404`) → `{"busy": true|false}`: true while a writing round runs
   (UI, bar or MCP job; counted around `OrderRoundService.RunAsync`). The shell asks it before it quits Pennino and asks the owner
   once only when it is true; no answer counts as not busy.
+- `GET|HEAD health` (anonymous, outside `/api`, for the installer and Atrium) → `200` body `Healthy` while the database answers within
+  5 s, else `503` body `Unhealthy`; nothing else in the body, `Cache-Control: no-store`; the database answer is reused for 2 s. Ask
+  `http://127.0.0.1:5090/health` (`localhost` gets a 308 to the canonical address). Other methods get no health answer.
+
+## Hosting and installation settings (2026-12-18)
+
+Unset, every setting below keeps the development behaviour. Plan: `docs/plans/2026-12-18-windows-installer.md` (Atrium).
+
+- **Windows service:** the API runs under the service control manager (`AddWindowsService`, content root = application folder only
+  then). As a service it refuses to start without an absolute `Pennino:DataRoot`, without `Security:KeyRingCertificatePath`, or with a
+  relative path setting or secrets folder; the message names the settings, never their values.
+- **`Pennino:DataRoot`:** folder below which the key ring (`keyring`), the instance secret (`instance-secret`), the file store (`files`),
+  the upload buffer (`upload-temp`) and LibreOffice's profile (`lo-profile`) live; default `%LOCALAPPDATA%\Klacks.Pennino`. The specific
+  settings `Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`, `Files:UploadTempRoot`, `Preview:ProfilePath` still win.
+  LibreOffice's work folder stays `Path.GetTempPath()`.
+- **Key ring certificate:** `Security:KeyRingCertificatePath` (PKCS#12 with an RSA private key) and `Security:KeyRingCertificatePassword`
+  → every new key is encrypted with the certificate (`ProtectKeysWithCertificate`, read back with it). A configured certificate that
+  cannot be used stops the start. Without it, DPAPI for the current user (Windows). An installed service must use the certificate;
+  keys written earlier with DPAPI by another account cannot be read there (provider keys must then be entered again).
+- **Secrets folder:** environment variable `PENNINO_SECRETS_DIRECTORY` names a folder with one file per setting (`ConnectionStrings__Default`,
+  `Speech__LocalSttUrl`, `Speech__ApiKey`, `Security__KeyRingCertificatePassword`, …), as Atrium's `register-app --secrets-out` writes
+  it. A file wins over the environment and appsettings; a trailing line break is removed; a named folder that does not exist stops
+  the start. The database name must still start with `pennino`.
 
 ## Templates
 

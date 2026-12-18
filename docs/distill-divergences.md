@@ -281,3 +281,20 @@ Deviations from the plan `docs/plans/2026-12-17-mcp.md`:
 - Rows of expired and revoked tokens are kept, not deleted after 30 days (simplest; the privacy text says so).
 - Tool results are JSON text only, no `structuredContent`.
 - The MCP views give only the label of the origin (`viaTool: "<label>"`), never the token suffix; the owner's API gives label and suffix.
+## Windows service and installation (2026-12-18, Atrium)
+
+Source: Klacks.Distill `3cec6cd1`. Plan: `docs/plans/2026-12-18-windows-installer.md`.
+
+| Source | Target | Change |
+|---|---|---|
+| Presentation/Hosting/WindowsServiceHosting.cs | same | as-is |
+| Presentation/Hosting/SecretFilesConfiguration.cs | same | variable `PENNINO_SECRETS_DIRECTORY`, method `AddPenninoSecretFiles` |
+| Presentation/Hosting/TrimmedKeyPerFileConfigurationSource.cs, TrimmedKeyPerFileConfigurationProvider.cs | same | as-is |
+| Presentation/Hosting/HealthEndpointSetup.cs, Presentation/Constants/HealthEndpoint.cs | same | as-is |
+| Infrastructure/Persistence/DatabaseHealthCheck.cs, DatabaseHealthCache.cs | same | as-is (Pennino's context) |
+| Infrastructure/Security/KeyRingProtectionCheck.cs (`Load` only) | Infrastructure/Security/KeyRingCertificate.cs | only the loader; no internet mode, no check of earlier DPAPI keys |
+| Infrastructure/Security/DataProtectionSetup.cs (certificate part) | same | certificate optional; a configured but unusable one stops the start |
+| Presentation/Hosting/WindowsServicePathCheck.cs | Presentation/Hosting/WindowsServiceStartCheck.cs | also requires `Pennino:DataRoot` and the certificate as a service |
+| deploy/windows/Open-Distill.ps1 (port owner = service PID) | Shell `src/service_identity.rs` | native Rust (`GetExtendedTcpTable`, `QueryServiceStatusEx`), service `KlacksPennino` |
+
+New in Pennino: `Infrastructure/Files/PenninoDataRoot.cs` (one data root for five places; Distill configures each place separately).
