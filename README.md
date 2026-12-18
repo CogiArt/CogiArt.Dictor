@@ -152,7 +152,7 @@ Dann:
 Startsymbol (einmal einrichten): `pwsh -File scripts\install-shortcuts.ps1` legt für dich einen Eintrag «Pennino» im Startmenü und
 ein Symbol auf dem Desktop an. Ein Klick darauf startet alles ohne sichtbares Fenster: Server und Sprachdienst (nur, was noch nicht
 läuft), dann den Kreis. Läuft Pennino schon, bleibt es beim vorhandenen Kreis. Was beim Start passiert, steht in
-`pennino-launch.log`. Nochmals ausführen schadet nicht; `-Remove` entfernt die beiden Verknüpfungen wieder. Das Skript ist ein
+`%LOCALAPPDATA%\Klacks.Pennino\logs\pennino-launch.log`. Nochmals ausführen schadet nicht; `-Remove` entfernt die beiden Verknüpfungen wieder. Das Skript ist ein
 Hilfsmittel für die Entwicklung; der Windows-Installer ersetzt es später.
 
 Sprachdienst beim Start (Skript `scripts\pennino-stt.ps1`, von Start und Stopp mitbenutzt):

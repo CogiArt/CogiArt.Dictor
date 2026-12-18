@@ -59,11 +59,11 @@ instead of the former `KeyUnreadable`; enter the key again. The provider's own e
   the sign-in for 1, 2, 4 … at most 60 s; while locked even the right password is refused without being checked. The brake lives in
   the memory of the API process (a restart clears it); a successful sign-in clears it.
 - `POST api/session/setup` stays anonymous while no owner exists (decision in `HANDOFF.md`, row Security fixes).
-- `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; malformed nonce `400`) →
+- `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` counts as not loopback; malformed nonce `400`) →
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
   (64 hex digits) at every start to `Security:InstanceSecretPath`, default `%LOCALAPPDATA%\Klacks.Pennino\instance-secret`, with an
   access list for the current user only. The desktop shell uses it to tell the real Pennino from another program on the port.
-- `GET api/instance/busy` (anonymous, loopback callers only, else `404`) → `{"busy": true|false}`: true while a writing round runs
+- `GET api/instance/busy` (anonymous, loopback callers only and no proxy header, else `404`) → `{"busy": true|false}`: true while a writing round runs
   (UI, bar or MCP job; counted around `OrderRoundService.RunAsync`). The shell asks it before it quits Pennino and asks the owner
   once only when it is true; no answer counts as not busy.
 

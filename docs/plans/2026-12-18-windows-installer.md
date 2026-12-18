@@ -60,13 +60,22 @@ Each instance costs about 1.45 GiB RAM with a model loaded (measured on the Dist
 
 Until the installer exists, `scripts/install-shortcuts.ps1` creates a per-user Start-menu entry and desktop icon "Pennino"
 (`wscript.exe scripts\launch-pennino.vbs` → `launch-pennino.ps1`, no window: `start-pennino.ps1`, then `start-shell.ps1`, log in
-`pennino-launch.log`). **The installer replaces this script**: it creates its own shortcuts to the installed shell, starts the API and
+`%LOCALAPPDATA%\Klacks.Pennino\logs\pennino-launch.log`, working folder `%LOCALAPPDATA%\Klacks.Pennino`). **The installer replaces this script**: it creates its own shortcuts to the installed shell, starts the API and
 Klacks.Stt as services or by the shell, and removes the shortcuts on uninstall. VBScript is a Windows feature on demand that
 Microsoft plans to remove, another reason not to ship the `.vbs`.
 
-The shell's quit (× badge on the circle, tray "Beenden") runs `scripts/stop-pennino.ps1` hidden; the folder comes from
-`PENNINO_SCRIPTS_DIR` or an ancestor folder of the exe. An installed Pennino has no scripts folder: the installer must give the shell
+The shell's quit (× badge on the circle, tray "Beenden") runs `scripts/stop-pennino.ps1` hidden with PowerShell by its absolute path
+(`%ProgramFiles%\PowerShell\7\pwsh.exe`, else Windows PowerShell under `%SystemRoot%`); the folder comes from `PENNINO_SCRIPTS_DIR`
+or a fixed place next to the exe (`<exe>\scripts`, or `<repo>\scripts` in the development layout, checked to lie under that root
+after links are resolved). Only a debug build also walks the ancestor folders of the exe (security review 2026-12-18: a planted
+`C:\scripts` must never run). `stop-pennino.ps1` and `start-pennino.ps1` trust `.pennino.pid` only when it names a dotnet process
+running `Klacks.Pennino.Api` (`scripts/pennino-api.ps1`); a reused process id is never stopped. An installed Pennino has no scripts folder: the installer must give the shell
 its own way to stop what it owns (or leave the API and Stt to their services and quit only the shell).
+
+**Script signing (security review 2026-12-18, must be done by the installer):** the development launcher and the shell's
+quit run PowerShell with `-ExecutionPolicy Bypass` because the dev scripts are unsigned. The installer ships Authenticode-signed
+scripts (same certificate as the binaries), drops `-ExecutionPolicy Bypass`, and installs the scripts folder under Program Files with
+an ACL that lets only administrators write (users read and execute), so no user-writable script is ever run by the shell.
 
 ### Development (today)
 

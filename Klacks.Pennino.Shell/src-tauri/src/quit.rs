@@ -5,7 +5,8 @@
 //! not busy) and only then asks the owner once (a native yes/no box). Then it hides all windows, runs `scripts/stop-pennino.ps1`
 //! hidden (stops the API from its pid file and Klacks.Stt only when the start script started it, never Distill's) and exits
 //! the shell with the tray. The scripts folder comes from the environment variable `PENNINO_SCRIPTS_DIR` (set by the launcher)
-//! or is found next to an ancestor folder of the shell exe; without it, or for a remote server, only the shell quits.
+//! or from a fixed place next to the shell exe (a debug build also looks above it); PowerShell is run by its absolute path.
+//! Without either, or for a remote server, only the shell quits.
 //! Drafts are stored by the server, so nothing is lost by quitting.
 
 use crate::reachability::{needs_identity, PROBE_TIMEOUT};
@@ -29,7 +30,13 @@ const MAX_ANSWER_BYTES: u64 = 4096;
 const SCRIPTS_DIR_VARIABLE: &str = "PENNINO_SCRIPTS_DIR";
 const SCRIPTS_FOLDER: &str = "scripts";
 const STOP_SCRIPT: &str = "stop-pennino.ps1";
-const POWERSHELL: &str = "pwsh.exe";
+const SHELL_FOLDER: &str = "Klacks.Pennino.Shell";
+const TAURI_FOLDER: &str = "src-tauri";
+const TARGET_FOLDER: &str = "target";
+const PROGRAM_FILES_VARIABLE: &str = "ProgramFiles";
+const SYSTEM_ROOT_VARIABLE: &str = "SystemRoot";
+const PWSH_PARTS: [&str; 3] = ["PowerShell", "7", "pwsh.exe"];
+const WINDOWS_POWERSHELL_PARTS: [&str; 4] = ["System32", "WindowsPowerShell", "v1.0", "powershell.exe"];
 const POWERSHELL_ARGUMENTS: [&str; 6] = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden"];
 const FILE_ARGUMENT: &str = "-File";
 const STOP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -110,13 +117,67 @@ pub fn answer_says_busy(answer: &str) -> bool {
     status_ok && compact.contains(BUSY_TRUE)
 }
 
-/// The scripts folder: the environment variable when it holds the stop script, else the first ancestor of the exe folder
-/// that has `scripts/stop-pennino.ps1`.
+/// The scripts folder: the environment variable when it holds the stop script, else one of the fixed places next to the exe
+/// (`fixed_scripts_dir`). Only a debug build also walks the ancestors of the exe folder; a release build never looks there, so a
+/// `C:\scripts` planted by someone else is never run.
 pub fn find_scripts_dir(from_environment: Option<PathBuf>, exe: &Path) -> Option<PathBuf> {
     if let Some(folder) = from_environment.filter(|folder| folder.join(STOP_SCRIPT).is_file()) {
         return Some(folder);
     }
+    fixed_scripts_dir(exe).or_else(|| ancestor_scripts_dir(exe))
+}
+
+/// The fixed places only: `<exe folder>\scripts`, or `<repo>\scripts` when the exe sits in the development layout
+/// `<repo>\Klacks.Pennino.Shell\src-tauri\target\<profile>\`. The stop script must still lie under that root after links are
+/// resolved (a junction pointing elsewhere is refused). The returned path is the plain one, not the `\\?\` form.
+pub fn fixed_scripts_dir(exe: &Path) -> Option<PathBuf> {
+    let exe_folder = exe.parent()?;
+    let beside = exe_folder.join(SCRIPTS_FOLDER);
+    if stop_script_lies_under(&beside, exe_folder) {
+        return Some(beside);
+    }
+    let repository = development_repository(exe_folder)?;
+    let scripts = repository.join(SCRIPTS_FOLDER);
+    stop_script_lies_under(&scripts, &repository).then_some(scripts)
+}
+
+fn development_repository(exe_folder: &Path) -> Option<PathBuf> {
+    let target = exe_folder.parent()?;
+    let tauri = target.parent()?;
+    let shell = tauri.parent()?;
+    let named = |folder: &Path, name: &str| folder.file_name().is_some_and(|actual| actual.eq_ignore_ascii_case(name));
+    if named(target, TARGET_FOLDER) && named(tauri, TAURI_FOLDER) && named(shell, SHELL_FOLDER) {
+        shell.parent().map(Path::to_path_buf)
+    } else {
+        None
+    }
+}
+
+fn stop_script_lies_under(scripts: &Path, root: &Path) -> bool {
+    let (Ok(script), Ok(root)) = (scripts.join(STOP_SCRIPT).canonicalize(), root.canonicalize()) else { return false };
+    script.is_file() && script.starts_with(root)
+}
+
+#[cfg(debug_assertions)]
+fn ancestor_scripts_dir(exe: &Path) -> Option<PathBuf> {
     exe.ancestors().map(|folder| folder.join(SCRIPTS_FOLDER)).find(|folder| folder.join(STOP_SCRIPT).is_file())
+}
+
+#[cfg(not(debug_assertions))]
+fn ancestor_scripts_dir(_exe: &Path) -> Option<PathBuf> {
+    None
+}
+
+/// PowerShell by its absolute path: `%ProgramFiles%\PowerShell\7\pwsh.exe`, else Windows PowerShell under `%SystemRoot%`;
+/// never a search of PATH or the working folder.
+pub fn powershell_path() -> Option<PathBuf> {
+    let under = |variable: &str, parts: &[&str]| {
+        std::env::var_os(variable).map(|base| parts.iter().fold(PathBuf::from(base), |path, part| path.join(part)))
+    };
+    [under(PROGRAM_FILES_VARIABLE, &PWSH_PARTS), under(SYSTEM_ROOT_VARIABLE, &WINDOWS_POWERSHELL_PARTS)]
+        .into_iter()
+        .flatten()
+        .find(|path| path.is_absolute() && path.is_file())
 }
 
 fn stop_local_server() {
@@ -125,7 +186,11 @@ fn stop_local_server() {
         eprintln!("{STOP_SCRIPT} not found; only the shell quits");
         return;
     };
-    let mut command = Command::new(POWERSHELL);
+    let Some(powershell) = powershell_path() else {
+        eprintln!("PowerShell not found; only the shell quits");
+        return;
+    };
+    let mut command = Command::new(powershell);
     command.args(POWERSHELL_ARGUMENTS).arg(FILE_ARGUMENT).arg(scripts.join(STOP_SCRIPT)).current_dir(&scripts);
     hide_console(&mut command);
     let mut child = match command.spawn() {
@@ -215,6 +280,46 @@ mod tests {
         assert_eq!(find_scripts_dir(Some(root.join("missing")), &exe), Some(scripts.clone()));
         assert_eq!(find_scripts_dir(Some(scripts.clone()), Path::new("C:\\elsewhere\\pennino-shell.exe")), Some(scripts.clone()));
         assert_eq!(find_scripts_dir(None, Path::new("C:\\elsewhere\\pennino-shell.exe")), None);
+        assert_eq!(fixed_scripts_dir(&exe), Some(scripts.clone()));
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_scripts_folder_beside_the_exe_is_a_fixed_place() {
+        let root = std::env::temp_dir().join(format!("pennino-shell-quit-beside-{}", std::process::id()));
+        let scripts = root.join(SCRIPTS_FOLDER);
+        std::fs::create_dir_all(&scripts).unwrap();
+        std::fs::write(scripts.join(STOP_SCRIPT), "").unwrap();
+
+        assert_eq!(fixed_scripts_dir(&root.join("pennino-shell.exe")), Some(scripts));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_scripts_folder_further_up_is_no_fixed_place() {
+        let root = std::env::temp_dir().join(format!("pennino-shell-quit-ancestor-{}", std::process::id()));
+        let scripts = root.join(SCRIPTS_FOLDER);
+        let exe_folder = root.join("Programs").join("Pennino").join("bin");
+        let wrong_layout = root.join("Other.Shell").join("src-tauri").join("target").join("debug");
+        std::fs::create_dir_all(&scripts).unwrap();
+        std::fs::create_dir_all(&exe_folder).unwrap();
+        std::fs::create_dir_all(&wrong_layout).unwrap();
+        std::fs::write(scripts.join(STOP_SCRIPT), "").unwrap();
+
+        assert_eq!(fixed_scripts_dir(&exe_folder.join("pennino-shell.exe")), None);
+        assert_eq!(fixed_scripts_dir(&wrong_layout.join("pennino-shell.exe")), None);
+        assert_eq!(
+            find_scripts_dir(None, &exe_folder.join("pennino-shell.exe")),
+            if cfg!(debug_assertions) { Some(scripts.clone()) } else { None }
+        );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn powershell_is_an_absolute_existing_file() {
+        let path = powershell_path().expect("PowerShell 7 or Windows PowerShell is installed");
+        assert!(path.is_absolute());
+        assert!(path.is_file());
     }
 }

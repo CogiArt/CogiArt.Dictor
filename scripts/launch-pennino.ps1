@@ -5,12 +5,14 @@
 Starts Pennino as a whole without a visible window, for the Start-menu entry and the desktop icon (through launch-pennino.vbs,
 set up by install-shortcuts.ps1): the API and Klacks.Stt by start-pennino.ps1 (each only when not yet running), then the desktop
 shell by start-shell.ps1 (only when not yet running; a running shell keeps showing its circle or bar). A failing server start only
-leaves a note in the log; the shell starts anyway and shows the server as unreachable. Everything is written to pennino-launch.log
-in the repository folder. The shell learns the scripts folder from PENNINO_SCRIPTS_DIR, so its quit can run stop-pennino.ps1.
+leaves a note in the log; the shell starts anyway and shows the server as unreachable. Everything is written to
+%LOCALAPPDATA%\Klacks.Pennino\logs\pennino-launch.log (the folder is created when missing). The shell learns the scripts folder from
+PENNINO_SCRIPTS_DIR, so its quit can run stop-pennino.ps1.
 #>
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
-$log = Join-Path $root 'pennino-launch.log'
+$logFolder = Join-Path $env:LOCALAPPDATA 'Klacks.Pennino\logs'
+New-Item -ItemType Directory -Force $logFolder | Out-Null
+$log = Join-Path $logFolder 'pennino-launch.log'
 $env:PENNINO_SCRIPTS_DIR = $PSScriptRoot
 
 function Write-LaunchLog {

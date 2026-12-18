@@ -3,7 +3,8 @@
 <#
 .SYNOPSIS
 Starts Pennino locally on http://127.0.0.1:5090: builds the UI if wwwroot is missing, starts the API in the background
-and waits until GET /api/session answers. Writes the API process id to scripts/.pennino.pid for stop-pennino.ps1.
+and waits until GET /api/session answers. Writes the API process id to scripts/.pennino.pid for stop-pennino.ps1; a pid file
+that names no running Pennino API (pennino-api.ps1) counts as stale and does not stop the start.
 Before that it makes sure the local speech service Klacks.Stt runs (pennino-stt.ps1): an existing one on Speech:LocalSttUrl is
 used, otherwise it builds and starts its own and installs the speech model once. A speech problem only warns.
 .PARAMETER RebuildUi
@@ -24,22 +25,25 @@ $root = Split-Path -Parent $PSScriptRoot
 $apiDir = Join-Path $root 'Klacks.Pennino.Api'
 $uiDir = Join-Path $root 'Klacks.Pennino.Ui'
 $wwwroot = Join-Path $apiDir 'wwwroot'
-$pidFile = Join-Path $PSScriptRoot '.pennino.pid'
 $logFile = Join-Path $root 'pennino-api.log'
 $url = 'http://127.0.0.1:5090'
 $environment = 'Development'
 
 . (Join-Path $PSScriptRoot 'pennino-stt.ps1')
+. (Join-Path $PSScriptRoot 'pennino-api.ps1')
 Start-PenninoStt -ApiDir $apiDir -Environment $environment -SttRepo $SttRepo
 
-if (Test-Path $pidFile) {
-    $oldPid = Get-Content $pidFile
-    if (Get-Process -Id $oldPid -ErrorAction SilentlyContinue) {
-        Write-Host "Pennino already runs (PID $oldPid) on $url"
+$running = Get-PenninoApiOwnProcess
+if ($running) {
+    Write-Host "Pennino already runs (PID $($running.ProcessId)) on $url"
+    exit 0
+}
+try {
+    if ((Invoke-WebRequest -Uri "$url/api/session" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) {
+        Write-Host "A Pennino already answers on $url (not started by this script, or its start still runs); starting none."
         exit 0
     }
-    Remove-Item $pidFile
-}
+} catch { }
 
 if ($RebuildUi -or -not (Test-Path (Join-Path $wwwroot 'index.html'))) {
     Write-Host 'Building the UI...'
@@ -54,7 +58,7 @@ if ($RebuildUi -or -not (Test-Path (Join-Path $wwwroot 'index.html'))) {
 $env:ASPNETCORE_ENVIRONMENT = $environment
 $process = Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--project', $apiDir, '--no-launch-profile') `
     -RedirectStandardOutput $logFile -RedirectStandardError "$logFile.err" -WindowStyle Hidden -PassThru
-Set-Content -Path $pidFile -Value $process.Id
+Set-Content -Path $PenninoApiPidFile -Value $process.Id
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 while ((Get-Date) -lt $deadline) {

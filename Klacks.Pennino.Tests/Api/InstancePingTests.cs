@@ -136,6 +136,19 @@ public class InstancePingTests
         (await client.GetAsync(BusyPath)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [TestCase("X-Forwarded-For", "203.0.113.7")]
+    [TestCase("Forwarded", "for=203.0.113.7")]
+    [TestCase("X-Real-IP", "203.0.113.7")]
+    public async Task A_loopback_peer_with_a_proxy_header_gets_404_from_ping_and_busy(string header, string value)
+    {
+        using var factory = new PenninoApiFactory(services: RemoteAddress(IPAddress.Loopback));
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.TryAddWithoutValidation(header, value).ShouldBeTrue();
+
+        (await client.GetAsync(PingPath + new string('a', 64))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await client.GetAsync(BusyPath)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private static async Task<bool> ReadBusyAsync(HttpClient client)
     {
         var response = await client.GetAsync(BusyPath);
