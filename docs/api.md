@@ -27,7 +27,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `notReleasable` | 409 | The draft is not `AwaitingRelease` (superseded, discarded, already released) |
 | `notDiscardable` | 409 | The draft is not `AwaitingRelease` |
 | `orderReleased` | 409 | The order is released; it takes no further round |
-| `roundConflict` | 409 | Another revision of the same order was stored first; reload and try again |
+| `roundConflict` | 409 | Another revision of the same order was stored first, or the latest draft changed while the round was written (placeholders filled in, discarded); nothing of the round is stored; reload and try again |
 | `noModel` | 409 | A model order (`verbatim: false`) and no usable model for the task `writing` (nor a default model); nothing was stored |
 | `modelFailed` | 502 | The model call failed; `reason` is the failure kind (below); nothing was stored |
 | `invalidLanguage` | 400 | Owner details: `language` is not one of the offered document languages (`de`, `en`, `fr`, `it`) |
@@ -41,6 +41,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `notFillable` | 409 | Placeholders: the draft is not `AwaitingRelease`, or it changed between reading and storing (reload) |
 | `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, more than 50 values, a value that is blank, longer than 200 characters, has a line break, a control character, an invisible or bidi character (`SafeText`) or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
 | `insertedValues` | 409 | MCP `revise_draft` only: the latest draft of the order (any state) holds values the owner typed in for placeholders; `reason`: `draft contains owner-inserted values; revise in Pennino or start a new draft`. Nothing is read or sent to a model |
+| `foreignOrder` | 409 | MCP `revise_draft` only: the order was not created with this token (started in the UI or by another token); `reason`: `only orders this token created can be revised; read it with get_draft, or start a new draft`. Nothing is read or sent to a model |
 | `insertedValuesConfirm` | 409 | Owner revision of a model order whose latest draft holds inserted values, sent without `confirmInsertedValues: true`; nothing is sent to the model |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
 
@@ -125,7 +126,7 @@ sent to it.
 ```json
 [{ "id": "…", "createdUtc": "…", "subject": "…", "verbatim": false, "state": "Open", "currentRound": 1,
    "latestDraft": { "id": "…", "round": 1, "state": "AwaitingRelease", "createdUtc": "…", "templateKey": "offer",
-                    "format": "Docx", "previewAvailable": true },
+                    "format": "Docx", "previewAvailable": true, "insertedValues": false },
    "viaTool": { "label": "Claude Code", "displaySuffix": "abcd" }, "pendingQuestion": null }]
 ```
 
@@ -142,7 +143,7 @@ external AI tool wrote it over MCP (label and last four characters of its token,
                { "round": 1, "author": "Pennino", "text": "An wen geht die Offerte?", "createdUtc": "…" },
                { "round": 2, "author": "Owner",   "text": "An die Muster AG", "createdUtc": "…" }],
   "drafts": [{ "id": "…", "round": 2, "state": "AwaitingRelease", "createdUtc": "…", "templateKey": "offer", "format": "Docx",
-               "previewAvailable": true }]
+               "previewAvailable": true, "insertedValues": false }]
 }
 ```
 
@@ -560,7 +561,7 @@ job answers `tokenRevoked` instead of the draft. Left open: a save that is alrea
   owner, 1200 in all): `429`. Every answer has `Cache-Control: no-store`.
 - One JSON-RPC message per POST: a batch (JSON array) is refused by the SDK with `400` and `-32600`, so the call limit counts every
   message (checked with a test against 2.4.0, `McpGateTests`).
-- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino` (the version is the library's);
+- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino`, version the app's own (`serverInfo.version` `0.1.0` from `<Version>` of the API project, without the commit hash; Klacks.Common since f1e7fc9);
   the instructions tell the tool that release, filing, discarding and sending stay with the owner.
 
 ### Tools
@@ -581,9 +582,15 @@ declare sees no tool; a call outside the scope is `scope_not_allowed`).
 Unknown arguments are `invalidInput`. A Turn is `{"status":"done","turn":{orderId,state,round,question,draft}}`; a draft view has
 id, round, state, template, format, subject, fields and body (body cut at 40000 characters on a paragraph boundary, messages at
 2000, with a `truncated` flag), never `sha256`, size, filing or preview, and `openPlaceholders`: the number of distinct Distill placeholders still open in the whole
-draft (counted before any cut; the values the owner filled in are plain draft text), and `insertedValues` (`true` when the owner typed
-values into it in Pennino; the draft is still shown with these values (lead decision: the tool reads them and can warn), but `revise_draft` on that order is refused with
-`insertedValues` before anything goes to a model). For a PowerPoint draft `body` is a plain-text outline
+draft (counted before any cut), and `insertedValues`. Rule "names last" (lead decision 2026-12-18): real values never leave over MCP. A
+draft with `insertedValues: true` (the owner typed values into it in Pennino) is shown with id, round, state, template, format,
+`createdUtc`, `openPlaceholders`, `insertedValues: true` and the fixed `notice` (English and German: values were inserted locally,
+the content is not shared with tools), never subject, fields or body; this holds for `get_draft` (latest or by `draftId`), the turn of
+`get_writing_result` and `create_draft`/`revise_draft`. From the first round with such a draft on, `get_draft` also leaves out the order's
+`subject` (`null`) and every message of a later round, the owner's and Pennino's (`insertedValues: true` and the notice instead of text and attachment names), and the
+order carries `insertedValues: true`; `list_drafts` leaves out `subject` and `pendingQuestion` of an order whose latest draft has the mark
+and shows `insertedValues` on the order and its `latestDraft`. `revise_draft` on such an order is refused with `insertedValues` before
+anything goes to a model. For a PowerPoint draft `body` is a plain-text outline
 built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- ` / `  - `, column headings, table rows as
 `cell | cell`, `Notes: …`, slides separated by a blank line), cut between slides at the same cap, and `fields` has no `slides`. A writing call waits up to 25 s; a longer round answers
 `{"status":"working","jobId":"…","retryAfterSeconds":10}` and goes on in the background (one job per token, two in all, kept
@@ -593,9 +600,14 @@ built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- `
 
 Refusals are tool results with `isError: true` and `{"code":"…","reason":…}`: the codes of the table above (`notFound`,
 `unknownTemplate`, `emptyText`, `orderReleased`, `roundConflict`, `noModel`, `modelFailed` with its kind) and `busy` (a job of
-this token runs, `jobId` given while Pennino still knows it; or both slots are taken), `writeLimit` (20 job starts per token and hour),
+this token runs, `jobId` given while Pennino still knows it; or both slots are taken), `writeLimit` (10 job starts per token and hour, `McpDefaults.JobStartsPerTokenPerHour`; the library default is 20),
 `unknownJob`, `invalidInput`, `failed`, `tokenRevoked` (the token was revoked while its job ran). An empty or blank instruction is
-`emptyText` before a job starts and costs no writing budget. An order outside the token's scope is `notFound`. An unknown tool name, for example
+`emptyText` before a job starts and costs no writing budget. An order outside the token's scope is `notFound`. Writing is narrower
+than reading: `revise_draft` works only on orders created with the same token, whatever its scope; an order the token may read but
+did not create (started in the UI or by another token) is `foreignOrder` with the `reason` `only orders this token created can be
+revised; read it with get_draft, or start a new draft`, before any job starts (no writing budget) and again in the order handler. When
+the owner fills in placeholders or discards the latest draft while a tool round still writes, the round is not stored and answers
+`roundConflict` (the check runs under the order and draft row locks right before the save; the owner's draft and files stay). An unknown tool name, for example
 `release_draft`, is a protocol error (`-32602`).
 
 An owner text written by a tool carries `viaTool` (label and last four characters of the token) in `GET api/orders*`; the UI shows

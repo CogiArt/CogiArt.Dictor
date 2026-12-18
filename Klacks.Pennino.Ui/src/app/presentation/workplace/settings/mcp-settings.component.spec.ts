@@ -75,7 +75,9 @@ describe('McpSettingsComponent', () => {
 
     expect(text('#mcp-title')).toBe('External AI tools (MCP)');
     expect(query('kc-mcp-token-card')).not.toBeNull();
-    expect(text('#kc-mcp-intro')).toContain('create, read and revise drafts');
+    expect(text('#kc-mcp-intro')).toContain('create and read drafts and revise the orders it created with this token');
+    expect(text('#kc-mcp-intro')).toContain('can revise only its own');
+    expect(text('#kc-mcp-intro')).toContain('at most 10 writing rounds per hour');
     expect(text('#kc-mcp-intro')).toContain('never release, file, discard or send anything');
     expect(text('#kc-mcp-intro')).toContain('own-orders');
     expect(text('#kc-mcp-intro')).toContain('all-orders');

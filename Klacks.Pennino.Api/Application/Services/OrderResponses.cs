@@ -39,7 +39,7 @@ public static class OrderResponses
     }
 
     public static DraftSummaryResponse ToSummary(Draft draft) =>
-        new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, HasPreview(draft));
+        new(draft.Id, draft.Round, draft.State, draft.CreatedUtc, draft.TemplateKey, draft.Format, HasPreview(draft), draft.InsertedValues);
 
     /// <param name="order">The order</param>
     /// <param name="latest">Its latest draft; null when none exists</param>

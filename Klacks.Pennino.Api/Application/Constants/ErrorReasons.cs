@@ -9,4 +9,5 @@ namespace Klacks.Pennino.Api.Application.Constants;
 public static class ErrorReasons
 {
     public const string InsertedValues = "draft contains owner-inserted values; revise in Pennino or start a new draft";
+    public const string ForeignOrder = "only orders this token created can be revised; read it with get_draft, or start a new draft";
 }

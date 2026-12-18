@@ -15,7 +15,9 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// Runs the calls of Pennino's five MCP tools for a token the library signed in. Arguments are read strictly (<see cref="McpArguments"/>).
 /// The token's scope is turned into its order filter (<see cref="McpOrderVisibility"/>) for every path before anything else runs: list
 /// and read get the filter, and a revision first reads the order with it, so an order the token may not see answers notFound like an
-/// unknown one. The writing tools start a job in the library's registry and wait its bounded time for it; an empty instruction and an
+/// unknown one. Writing is narrower than reading: a revision is only allowed on an order this token created, whatever its scope; an
+/// order it may read but did not create (started in Pennino or by another token) answers foreignOrder before any job starts (the
+/// order handler checks it again). The writing tools start a job in the library's registry and wait its bounded time for it; an empty instruction and an
 /// order the token may not see are refused before the start, so they cost no writing budget. The job answers busy (with the id of the
 /// token's running job), writeLimit (the starts of the token's hour are used up) or working. Before a finished round is answered the
 /// token is checked again: after a revocation the call answers tokenRevoked instead of the draft, also for a job the revocation
@@ -68,9 +70,15 @@ public sealed class McpToolCallHandler(
             return McpJobAnswer.Refused(ErrorCodes.EmptyText);
         }
 
-        if (await gateway.GetOrderAsync(orderId!.Value, McpOrderVisibility.CreatedViaFilter(call.Caller), cancellationToken) is null)
+        var visibility = McpOrderVisibility.CreatedViaFilter(call.Caller);
+        if (await gateway.GetOrderAsync(orderId!.Value, visibility, cancellationToken) is null)
         {
             return McpJobAnswer.Refused(ErrorCodes.NotFound);
+        }
+
+        if (visibility is null && await gateway.GetOrderAsync(orderId.Value, call.Caller.TokenId, cancellationToken) is null)
+        {
+            return McpJobAnswer.Refused(ErrorCodes.ForeignOrder, ErrorReasons.ForeignOrder);
         }
 
         return await StartAsync(

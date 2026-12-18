@@ -20,7 +20,8 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// streamed-call idle limit <c>Llm/Clients/LlmStreamDeadline.cs</c> names <c>HttpClient</c> (its timeout) and the library's McpClient
 /// area (an app as MCP client of other servers) brings <c>McpClient/Remote/RemoteMcpServerClient.cs</c> as a caller and four files
 /// that name HTTP types; Pennino keeps that area off (<c>McpClientAreaOffTests</c>), so these files are compiled in but never
-/// registered and never call out. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
+/// registered and never call out; at 90bde5c the area adds <c>McpClient/Remote/McpClientSessionEndHandler.cs</c> (the bounded
+/// DELETE that ends a remote MCP session), off and never registered in Pennino like the rest of the area. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
 /// recognition, a text to be read to the configured Klacks.Stt, never to a person; Pennino still never sends a message to third
 /// parties (<c>NoSendCodeGuardTests</c>). Only the callers may make a call (<c>SendAsync</c>, <c>CreateClient</c>). A new library file
 /// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it.
@@ -51,6 +52,7 @@ public class OutboundHttpGuardTests
         CommonApi + "Llm/Providers/LlmProviderFactory.cs",
         CommonApi + "Llm/Sync/ModelEndpointLlmProviderClient.cs",
         CommonApi + "LlmSpeech/StoredKeyCloudSpeechProviderClient.cs",
+        CommonApi + "McpClient/Remote/McpClientSessionEndHandler.cs",
         CommonApi + "McpClient/Remote/RemoteMcpServerClient.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupClient.cs",
         CommonApi + "Speech/Cloud/CloudSttClient.cs",

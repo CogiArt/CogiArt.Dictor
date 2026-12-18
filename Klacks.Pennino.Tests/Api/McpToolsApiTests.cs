@@ -4,9 +4,13 @@ using System.Text.Json;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Mcp;
 using Klacks.Common.Api.Mcp.Tools;
+using Klacks.Pennino.Api.Application.Commands;
+using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Interfaces;
+using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Application.Mcp;
+using Klacks.Pennino.Api.Infrastructure.Mediator;
 using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Tests.Integration;
 using Klacks.Pennino.Tests.Llm;
@@ -21,7 +25,8 @@ namespace Klacks.Pennino.Tests.Api;
 /// The five MCP tools against the test database through the SDK client, with a fake model: both protocol eras list exactly the five
 /// tools; a verbatim and a model draft; a question answered by revise_draft; a slow round answers working and then done through
 /// get_writing_result; reading a draft gives text and fields but never its hash, size, filing or preview; the visibility of a token;
-/// the origin marker in the owner's API; the refusals busy, writeLimit, unknownJob, notFound, orderReleased and invalidInput; an
+/// the origin marker in the owner's API; reading follows the scope but revising only the token's own orders (foreignOrder, checked in the
+/// tool and again in the order handler); the refusals busy, writeLimit, unknownJob, notFound, orderReleased and invalidInput; an
 /// unknown tool name (release_draft, discard_draft, download) is a protocol error; each tool carries its read-only, destructive,
 /// idempotent and open-world hints; the list filters by token and state before its limit; and blank instructions cost no writing budget.
 /// </summary>
@@ -341,6 +346,54 @@ public class McpToolsApiTests
     }
 
     [Test]
+    public async Task An_all_orders_token_reads_every_order_but_revises_only_its_own()
+    {
+        var owner = await StartAsync();
+        var uiOrder = (await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(owner, "Aus der Oberfläche."))).GetProperty("orderId").GetString()!;
+        var (_, other) = await McpApi.CreateTokenAsync(owner, "Other", McpScopes.AllOrders);
+        var (_, all) = await McpApi.CreateTokenAsync(owner, "All", McpScopes.AllOrders);
+        await using var otherClient = await McpApi.ConnectAsync(_factory!, other);
+        await using var allClient = await McpApi.ConnectAsync(_factory!, all);
+        var otherOrder = (await CreateVerbatimAsync(otherClient, "Vom anderen.")).GetProperty("orderId").GetString()!;
+        var ownOrder = (await CreateVerbatimAsync(allClient, "Vom eigenen.")).GetProperty("orderId").GetString()!;
+
+        foreach (var orderId in new[] { uiOrder, otherOrder })
+        {
+            (await McpApi.CallAsync(allClient, McpToolNames.GetDraft, Args(("orderId", orderId)))).IsError.ShouldBeFalse();
+            var (isError, refusal) = await McpApi.CallAsync(allClient, McpToolNames.ReviseDraft, Args(("orderId", orderId), ("instruction", "Neu.")));
+            isError.ShouldBeTrue();
+            refusal.GetProperty("code").GetString().ShouldBe(ErrorCodes.ForeignOrder);
+            refusal.GetProperty("reason").GetString().ShouldBe(ErrorReasons.ForeignOrder);
+            (await OrderApi.GetJsonAsync(owner, $"{OrderApi.OrdersPath}/{orderId}")).GetProperty("currentRound").GetInt32().ShouldBe(1);
+        }
+
+        var (ownError, revised) = await McpApi.CallAsync(allClient, McpToolNames.ReviseDraft, Args(("orderId", ownOrder), ("instruction", "Neu.")));
+        ownError.ShouldBeFalse(revised.ToString());
+        revised.GetProperty("turn").GetProperty("round").GetInt32().ShouldBe(2);
+    }
+
+    [Test]
+    public async Task The_order_handler_refuses_a_tool_round_on_an_order_another_token_created()
+    {
+        var owner = await StartAsync();
+        var (otherId, other) = await McpApi.CreateTokenAsync(owner, "Other");
+        var (allId, _) = await McpApi.CreateTokenAsync(owner, "All", McpScopes.AllOrders);
+        await using var otherClient = await McpApi.ConnectAsync(_factory!, other);
+        var orderId = (await CreateVerbatimAsync(otherClient, "Vom anderen.")).GetProperty("orderId").GetString()!;
+        using var scope = _factory!.Services.CreateScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var refused = await mediator.Send(new ReviseOrderCommand(
+            Guid.Parse(orderId), "Neu.", [], new ToolOrigin(Guid.Parse(allId), "All", "abcd")));
+        var allowed = await mediator.Send(new ReviseOrderCommand(
+            Guid.Parse(orderId), "Neu.", [], new ToolOrigin(Guid.Parse(otherId), "Other", "abcd")));
+
+        refused.Succeeded.ShouldBeFalse();
+        refused.ErrorCode.ShouldBe(ErrorCodes.ForeignOrder);
+        allowed.Succeeded.ShouldBeTrue(allowed.ErrorCode);
+    }
+
+    [Test]
     public async Task A_draft_of_another_order_is_not_found()
     {
         var owner = await StartAsync();
@@ -447,7 +500,7 @@ public class McpToolsApiTests
     private static Dictionary<string, object?> Args(params (string Name, object? Value)[] values) =>
         values.ToDictionary(value => value.Name, value => value.Value);
 
-    private async Task<HttpClient> StartAsync(ILLMProvider? provider = null, int startsPerHour = KcMcpLimits.DefaultJobStartsPerTokenPerHour)
+    private async Task<HttpClient> StartAsync(ILLMProvider? provider = null, int startsPerHour = McpDefaults.JobStartsPerTokenPerHour)
     {
         _factory = new PenninoApiFactory(services: services =>
         {

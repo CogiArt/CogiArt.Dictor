@@ -14,8 +14,13 @@ namespace Klacks.Pennino.Api.Application.Handlers;
 /// Adds the owner's next text to an order: reads the attached files in memory (a verbatim order takes none: attachmentsNeedModel), runs
 /// the round with the whole conversation, the latest draft and the texts of all attachments of the order, writes the new attachment
 /// files and stores the round as the next one while the order is not released and still at the round that was read (else
-/// orderReleased or roundConflict; new files are deleted then). A new draft supersedes the draft awaiting release so far in the same
-/// transaction, and its files are deleted from disk after the commit (<see cref="DroppedDraftFiles"/>); a question leaves it releasable.
+/// orderReleased or roundConflict; new files are deleted then). The latest draft must also still be as it was read (same content,
+/// state and insertedValues mark): when the owner filled in placeholders or discarded it while the model wrote, the round is not stored
+/// and answers roundConflict, so a round never overwrites values the owner typed in meanwhile. A new draft supersedes the draft
+/// awaiting release so far in the same transaction, and its files are deleted from disk after the commit
+/// (<see cref="DroppedDraftFiles"/>); a question leaves it releasable.
+/// A round an external AI tool sent is refused with foreignOrder before anything is read or sent when the order was not created with
+/// that tool's token.
 /// A round an external AI tool sent is stored only while the tool's token is still active, checked right before the save; a revoked
 /// token gives tokenRevoked, the new files are deleted and the draft awaiting release stays as it is, files included.
 /// When the latest draft (any state, because that is the draft the model gets) holds values the owner typed in for placeholders, a
@@ -64,6 +69,12 @@ public sealed class ReviseOrderCommandHandler(
             return Outcome<OrderTurnResponse>.Fail(ErrorCodes.AttachmentsNeedModel);
         }
 
+        var history = await orders.ListMessagesAsync(order.Id, cancellationToken);
+        if (request.Via is { } tool && !OrderCreator.IsToken(history, tool.TokenId))
+        {
+            return Outcome<OrderTurnResponse>.Fail(ErrorCodes.ForeignOrder, ErrorReasons.ForeignOrder);
+        }
+
         var previous = (await drafts.ListByOrderAsync(order.Id, cancellationToken)).LastOrDefault();
         if (previous is { InsertedValues: true })
         {
@@ -86,7 +97,7 @@ public sealed class ReviseOrderCommandHandler(
 
         var pending = read.Value!;
         var readRound = order.CurrentRound;
-        var conversation = OrderRoundService.Conversation(await orders.ListMessagesAsync(order.Id, cancellationToken), request.Text);
+        var conversation = OrderRoundService.Conversation(history, request.Text);
         var texts = OrderRoundService.AttachmentTexts(
             await orders.ListAttachmentsAsync(order.Id, cancellationToken), readRound + 1, pending);
         var round = await rounds.RunAsync(order, conversation, previous, texts, cancellationToken);
@@ -113,7 +124,7 @@ public sealed class ReviseOrderCommandHandler(
 
             await attachments.StoreAsync(pending, cancellationToken);
             added = await orders.TryAddRoundAsync(
-                order, readRound, messages, pending.Select(item => item.Attachment).ToList(), result.Draft, cancellationToken);
+                order, readRound, previous, messages, pending.Select(item => item.Attachment).ToList(), result.Draft, cancellationToken);
         }
         catch
         {

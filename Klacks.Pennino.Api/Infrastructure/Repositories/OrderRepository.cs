@@ -13,8 +13,10 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores orders and their rounds. A new round first updates the order row (round + 1, state and title) under the condition that it
 /// is not released and still at the round that was read; that update locks the row until the commit, so a release, which locks the
-/// same row first, and a second revision run one after the other. Then, when the round made a draft, the draft awaiting release so
-/// far is superseded; the messages, the attachments and the draft of the new round are inserted.
+/// same row first, and a second revision run one after the other. Then the latest draft as the round read it is checked with a no-op
+/// conditional update, which locks its row: a fill of placeholders or a discard that came first makes the round RoundTaken, one that
+/// comes later waits and then finds the draft superseded (a fill locks the order row first too, so both take the locks in the same
+/// order). Then, when the round made a draft, the draft awaiting release so far is superseded; the messages, the attachments and the draft of the new round are inserted.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
@@ -37,6 +39,7 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
     public async Task<RoundAddResult> TryAddRoundAsync(
         Order order,
         int expectedRound,
+        Draft? readLatest,
         IReadOnlyList<OrderMessage> messages,
         IReadOnlyList<OrderAttachment> attachments,
         BuiltDraft? draft,
@@ -59,6 +62,12 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
             return current is null ? RoundAddResult.UnknownOrder
                 : current.State == OrderState.Released ? RoundAddResult.OrderReleased
                 : RoundAddResult.RoundTaken;
+        }
+
+        if (readLatest is not null && !await LockUnchangedAsync(readLatest, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return RoundAddResult.RoundTaken;
         }
 
         if (draft is not null)
@@ -84,6 +93,16 @@ public sealed class OrderRepository(PenninoDbContext context) : IOrderRepository
         context.ChangeTracker.Clear();
         return RoundAddResult.Added;
     }
+
+    private async Task<bool> LockUnchangedAsync(Draft read, CancellationToken cancellationToken) =>
+        await context.Drafts
+            .Where(stored => stored.Id == read.Id
+                && stored.State == read.State
+                && stored.InsertedValues == read.InsertedValues
+                && stored.Subject == read.Subject
+                && stored.FieldsJson == read.FieldsJson
+                && stored.Body == read.Body)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(stored => stored.InsertedValues, stored => stored.InsertedValues), cancellationToken) == 1;
 
     private void Attach(
         Order order, int round, IReadOnlyList<OrderMessage> messages, IReadOnlyList<OrderAttachment> attachments, BuiltDraft? draft)

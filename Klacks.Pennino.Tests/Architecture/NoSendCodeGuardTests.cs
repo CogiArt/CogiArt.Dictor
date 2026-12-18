@@ -19,7 +19,8 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// area are exempt by exact path: they name <c>McpClientAddress</c>, the client address the sign-in brake counts, not the SDK's client.
 /// Since bae8ae1 the library has an McpClient area (an app as MCP client of other servers): its folder and the library files that
 /// wire the area flag are exempt, because Pennino keeps that area off (<c>McpClientAreaOffTests</c>); Pennino's own files still may
-/// never name the client side.
+/// never name the client side. Since f1e7fc9 <c>Mcp/KcMcpOptions.cs</c> names <c>McpClient.McpClientFieldLimits</c> only for the length
+/// cap of the server version it reports; it opens no client, so it is exempt too.
 /// </summary>
 [TestFixture]
 public class NoSendCodeGuardTests
@@ -62,6 +63,7 @@ public class NoSendCodeGuardTests
     private static readonly string[] LibraryMcpClientAreaFiles =
     [
         CommonApi + "McpClient/",
+        CommonApi + "Mcp/KcMcpOptions.cs",
         CommonApi + "Auth/Maintenance/OwnerReset.cs",
         CommonApi + "Core/KlacksCommonAreas.cs",
         CommonApi + "Core/KlacksCommonModelBuilderExtensions.cs",

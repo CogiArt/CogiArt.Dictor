@@ -22,11 +22,15 @@ public interface IOrderRepository
     /// Adds the next round in one transaction that first locks the order row: only while the order is not released and its round is
     /// still <paramref name="expectedRound"/>, it writes state and title of <paramref name="order"/>, and stores the messages, the
     /// attachments and the draft as round <paramref name="expectedRound"/> + 1. With a draft, every draft awaiting release so far
-    /// becomes superseded.
+    /// becomes superseded. When <paramref name="readLatest"/> is given, that draft must still have the state, subject, fields, body and
+    /// insertedValues mark it was read with (checked under a row lock), else nothing is stored and the answer is
+    /// <see cref="RoundAddResult.RoundTaken"/>.
     /// </summary>
+    /// <param name="readLatest">The latest draft as it was read before the round ran; null when the order had none</param>
     Task<RoundAddResult> TryAddRoundAsync(
         Order order,
         int expectedRound,
+        Draft? readLatest,
         IReadOnlyList<OrderMessage> messages,
         IReadOnlyList<OrderAttachment> attachments,
         BuiltDraft? draft,

@@ -17,7 +17,12 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// <see cref="McpDefaults.MaxBodyChars"/>; it never carries the SHA-256 of its file, its size, its filing or its preview, so a tool sees
 /// nothing that belongs to a release. Every draft carries <c>openPlaceholders</c>, the number of distinct Distill placeholders still
 /// open in its whole text (counted before any cut), so the calling tool can tell the person to fill them in, and <c>insertedValues</c>,
-/// true when the person typed in values for placeholders in Pennino (the order can then no longer be revised over MCP). A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
+/// true when the person typed in values for placeholders in Pennino. Rule "names last": real values never leave over MCP. A draft with
+/// insertedValues carries only its metadata, the open placeholder count and the fixed notice
+/// <see cref="McpServerTexts.InsertedValuesNotice"/>, never subject, fields or body; once an order has such a draft, its subject is
+/// left out, and so is every message of a later round, the owner's (a verbatim revision is the document text itself) and Pennino's
+/// (the model may have seen the values), text and attachment names alike; the list leaves out subject and open question of an order
+/// whose latest draft has the mark (the mark is carried to every later draft, so the latest one tells). A message is cut at <see cref="McpDefaults.MaxMessageChars"/>, only the newest
 /// <see cref="McpDefaults.MaxMessages"/> messages are shown, and of attachments only the file names.
 /// </summary>
 public static class McpViews
@@ -39,6 +44,7 @@ public static class McpViews
     private const string LatestDraftKey = "latestDraft";
     private const string MessagesKey = "messages";
     private const string MessagesOmittedKey = "messagesOmitted";
+    private const string NoticeKey = "notice";
     private const string OpenPlaceholdersKey = "openPlaceholders";
     private const string OrderIdKey = "orderId";
     private const string PendingQuestionKey = "pendingQuestion";
@@ -82,37 +88,47 @@ public static class McpViews
         [RetryAfterSecondsKey] = McpDefaults.RetryAfterSeconds,
     };
 
-    public static JsonObject Summary(OrderSummaryResponse order) => new()
+    public static JsonObject Summary(OrderSummaryResponse order)
     {
-        [OrderIdKey] = order.Id,
-        [SubjectKey] = order.Subject,
-        [StateKey] = order.State.ToString(),
-        [CurrentRoundKey] = order.CurrentRound,
-        [CreatedUtcKey] = order.CreatedUtc,
-        [ViaToolKey] = order.ViaTool?.Label,
-        [PendingQuestionKey] = order.PendingQuestion,
-        [LatestDraftKey] = order.LatestDraft is not { } latest
-            ? null
-            : new JsonObject
-            {
-                [DraftIdKey] = latest.Id,
-                [RoundKey] = latest.Round,
-                [StateKey] = latest.State.ToString(),
-                [TemplateKeyKey] = latest.TemplateKey,
-                [FormatKey] = latest.Format.ToString(),
-                [CreatedUtcKey] = latest.CreatedUtc,
-            },
-    };
+        var inserted = order.LatestDraft is { InsertedValues: true };
+        return new JsonObject
+        {
+            [OrderIdKey] = order.Id,
+            [SubjectKey] = inserted ? null : order.Subject,
+            [StateKey] = order.State.ToString(),
+            [CurrentRoundKey] = order.CurrentRound,
+            [CreatedUtcKey] = order.CreatedUtc,
+            [ViaToolKey] = order.ViaTool?.Label,
+            [PendingQuestionKey] = inserted ? null : order.PendingQuestion,
+            [InsertedValuesKey] = inserted,
+            [LatestDraftKey] = order.LatestDraft is not { } latest
+                ? null
+                : new JsonObject
+                {
+                    [DraftIdKey] = latest.Id,
+                    [RoundKey] = latest.Round,
+                    [StateKey] = latest.State.ToString(),
+                    [TemplateKeyKey] = latest.TemplateKey,
+                    [FormatKey] = latest.Format.ToString(),
+                    [CreatedUtcKey] = latest.CreatedUtc,
+                    [InsertedValuesKey] = latest.InsertedValues,
+                },
+        };
+    }
 
     /// <param name="order">The order with its conversation</param>
     /// <param name="draft">The draft to show; null when the order has none</param>
     public static JsonObject Order(OrderDetailResponse order, DraftResponse? draft)
     {
-        var shown = order.Messages.TakeLast(McpDefaults.MaxMessages).Select(Message).ToArray<JsonNode?>();
+        var insertedFrom = order.Drafts.Where(item => item.InsertedValues).Select(item => (int?)item.Round).Min();
+        var shown = order.Messages.TakeLast(McpDefaults.MaxMessages)
+            .Select(message => Message(message, insertedFrom))
+            .ToArray<JsonNode?>();
         return new JsonObject
         {
             [OrderIdKey] = order.Id,
-            [SubjectKey] = order.Subject,
+            [SubjectKey] = insertedFrom is null ? order.Subject : null,
+            [InsertedValuesKey] = insertedFrom is not null,
             [StateKey] = order.State.ToString(),
             [VerbatimKey] = order.Verbatim,
             [CurrentRoundKey] = order.CurrentRound,
@@ -122,8 +138,19 @@ public static class McpViews
         };
     }
 
-    private static JsonObject Message(OrderMessageResponse message)
+    private static JsonObject Message(OrderMessageResponse message, int? insertedFrom)
     {
+        if (insertedFrom is { } from && message.Round > from)
+        {
+            return new JsonObject
+            {
+                [RoundKey] = message.Round,
+                [AuthorKey] = message.Author.ToString(),
+                [InsertedValuesKey] = true,
+                [NoticeKey] = McpServerTexts.InsertedValuesNotice,
+            };
+        }
+
         var text = McpTextCut.AtParagraph(message.Text, McpDefaults.MaxMessageChars, out var truncated);
         var node = new JsonObject
         {
@@ -143,6 +170,22 @@ public static class McpViews
 
     private static JsonObject Draft(DraftResponse draft)
     {
+        if (draft.InsertedValues)
+        {
+            return new JsonObject
+            {
+                [DraftIdKey] = draft.Id,
+                [RoundKey] = draft.Round,
+                [StateKey] = draft.State.ToString(),
+                [TemplateKeyKey] = draft.TemplateKey,
+                [FormatKey] = draft.Format.ToString(),
+                [CreatedUtcKey] = draft.CreatedUtc,
+                [OpenPlaceholdersKey] = draft.Placeholders.Count,
+                [InsertedValuesKey] = true,
+                [NoticeKey] = McpServerTexts.InsertedValuesNotice,
+            };
+        }
+
         var isDeck = draft.Format == DraftFormat.Pptx && draft.Fields.Slides is not null;
         var text = isDeck ? SlideOutline.Write(draft.Fields.Slides!) : draft.Body;
         var fields = isDeck ? draft.Fields with { Slides = null } : draft.Fields;

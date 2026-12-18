@@ -12,7 +12,8 @@ namespace Klacks.Pennino.Api.Infrastructure.Repositories;
 /// <summary>
 /// Reads drafts and their files and discards a draft with one conditional update, so a discard never overwrites a release or a
 /// revision that came first. Replaces the content and files of a draft awaiting release the same way (filled-in placeholders) and marks
-/// it as holding inserted values. Lists
+/// it as holding inserted values; that transaction locks the order row first, like a round or a release, so a fill and a round that
+/// meet wait for each other instead of deadlocking, and the round that comes second sees the change. Lists
 /// the files of dropped drafts that nothing else names any more.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
@@ -46,6 +47,9 @@ public sealed class DraftRepository(PenninoDbContext context) : IDraftRepository
     {
         var draft = rebuilt.Draft;
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Orders
+            .Where(order => order.Id == read.OrderId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.CurrentRound, order => order.CurrentRound), cancellationToken);
         var updated = await context.Drafts
             .Where(stored => stored.Id == read.Id
                 && stored.State == DraftState.AwaitingRelease

@@ -53,10 +53,10 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 ## Externe KI-Werkzeuge (MCP)
 
 Ein KI-Werkzeug auf deinem Computer, zum Beispiel Claude Code oder Claude Desktop, kann Pennino über das Model Context Protocol
-Entwürfe schreiben lassen. Unter Einstellungen › Externe KI-Werkzeuge erstellst du ein Token (es wird nur einmal angezeigt,
+Entwürfe schreiben lassen. Unter Einstellungen › Externe KI-Werkzeuge erstellst du einen Token (er wird nur einmal angezeigt,
 gilt 90 Tage und lässt sich jederzeit widerrufen). Ohne Token ist der Zugang aus. Eine Anweisung des Werkzeugs geht wie dein
 eigener Auftrag an das eingerichtete Sprachmodell; was das Werkzeug liest, geht an den Anbieter des Werkzeugs (bei Claude an
-Anthropic). Standardmässig (Bereich `own-orders`) sieht ein Token nur die Aufträge, die es selbst angelegt hat; `all-orders` sieht alle. Was ein Werkzeug geschrieben hat,
+Anthropic). Standardmässig (Bereich `own-orders`) sieht ein Token nur die Aufträge, die es selbst angelegt hat; `all-orders` sieht alle. Überarbeiten (`revise_draft`) darf ein Token in beiden Bereichen nur die Aufträge, die es selbst angelegt hat; andere lehnt Pennino mit `foreignOrder` ab. Hast du in einem Entwurf echte Werte für Platzhalter eingesetzt, bekommt ein Werkzeug von diesem Entwurf keinen Inhalt mehr, auch nicht den Titel des Auftrags und spätere Rückfragen (Regel «Namen zuletzt»: echte Werte verlassen Pennino nie über MCP). Ein Token startet höchstens 10 Schreibrunden pro Stunde. Was ein Werkzeug geschrieben hat,
 trägt im Auftragsfenster das Zeichen «via <Name> (…abcd)». ChatGPT und claude.ai können sich nicht verbinden, weil Pennino nur
 auf diesem Computer läuft. Tokens, Anmeldung, Bremsen und Aufträge kommen seit 2026-12-18 aus dem MCP-Bereich von Klacks.Common
 (Abschnitt 8 der Bibliotheks-README); Pennino liefert die fünf Werkzeuge. Einrichtung: [`docs/mcp-setup.md`](docs/mcp-setup.md);

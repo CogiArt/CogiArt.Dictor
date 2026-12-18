@@ -8,29 +8,35 @@ using Klacks.Common.Api.Llm.Providers;
 using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Interfaces;
 using Klacks.Pennino.Api.Application.Mcp;
+using Klacks.Pennino.Api.Domain.Constants;
 using Klacks.Pennino.Api.Infrastructure.Persistence;
 using Klacks.Pennino.Tests.Integration;
 using Klacks.Pennino.Tests.Llm;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
-/// The rule "insert names last" against the test database with a scripted model: a fill marks the draft insertedValues; a revision
-/// over MCP of such an order is refused with a fixed reason before the model is called (also when the filled draft was discarded);
-/// get_draft keeps answering the draft with insertedValues; the owner's revision of a model order needs the consent, then the new
-/// draft keeps the mark; a verbatim order needs no consent; the model of the database has no change without a migration.
+/// The rule "insert names last" against the test database with a scripted model: a fill marks the draft insertedValues; get_draft and
+/// list_drafts then answer only metadata, the mark and the fixed notice, and the real value appears nowhere in their raw answers (not in
+/// the draft, the order's subject or a later question of Pennino); a revision over MCP of such an order is refused with a fixed reason
+/// before the model is called (also when the filled draft was discarded); a fill while a tool round still writes wins: the round ends in
+/// roundConflict and the filled draft stays with its files; the owner's revision of a model order needs the consent, then the new draft
+/// keeps the mark; a verbatim order needs no consent; a token may start 10 writing jobs per hour; the model of the database has no change
+/// without a migration.
 /// </summary>
 [TestFixture]
 public class InsertedValuesApiTests
 {
     private const string LetterWithPlaceholder =
-        """{"action":"draft","templateKey":"letter","language":"de","fields":{"recipient":"NAME-0001\nSeestrasse 5\n8002 Zürich","subject":"Termin","salutation":"Guten Tag","closing":"Freundliche Grüsse"},"body":"Der Termin mit NAME-0001 steht."}""";
+        """{"action":"draft","templateKey":"letter","language":"de","fields":{"recipient":"NAME-0001\nSeestrasse 5\n8002 Zürich","subject":"Termin mit NAME-0001","salutation":"Guten Tag","closing":"Freundliche Grüsse"},"body":"Der Termin mit NAME-0001 steht."}""";
 
+    private const string QuestionWithName = """{"action":"question","question":"Soll Anna Einsetzwert auch die Kopie bekommen?"}""";
     private const string RealName = "Anna Einsetzwert";
     private const string ReviseText = "Bitte kürzer.";
     private const int ShortWaitMilliseconds = 1000;
@@ -45,7 +51,7 @@ public class InsertedValuesApiTests
     public void TearDown() => _factory?.Dispose();
 
     [Test]
-    public async Task A_fill_marks_the_draft_and_get_draft_shows_insertedValues()
+    public async Task A_filled_draft_is_shown_over_mcp_without_any_content_only_with_the_mark_and_the_notice()
     {
         var provider = new ScriptedLlmProvider(LetterWithPlaceholder);
         var owner = await StartAsync(provider);
@@ -56,13 +62,125 @@ public class InsertedValuesApiTests
         var (_, before) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
         var filled = await FillAsync(owner, orderId);
         var (isError, after) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
+        var (_, byId) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId), ("draftId", filled.Id())));
+        var (_, listed) = await McpApi.CallAsync(client, McpToolNames.ListDrafts, Args(("state", "all")));
 
         before.GetProperty("draft").GetProperty("insertedValues").GetBoolean().ShouldBeFalse();
+        before.GetProperty("draft").GetProperty("body").GetString()!.ShouldContain("NAME-0001");
         filled.GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
         isError.ShouldBeFalse(after.ToString());
-        after.GetProperty("draft").GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
-        after.GetProperty("draft").GetProperty("body").GetString()!.ShouldContain(RealName);
-        (await OrderApi.GetJsonAsync(owner, OrderApi.DraftsPath + filled.Id())).GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        var draft = after.GetProperty("draft");
+        draft.GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        draft.GetProperty("notice").GetString().ShouldBe(McpServerTexts.InsertedValuesNotice);
+        foreach (var name in new[] { "body", "fields", "subject", "truncated" })
+        {
+            ShouldBeLeftOut(draft, name);
+        }
+
+        after.GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        ShouldBeLeftOut(after, "subject");
+        listed[0].GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        listed[0].GetProperty("latestDraft").GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        ShouldBeLeftOut(listed[0], "subject");
+        foreach (var answer in new[] { after, byId, listed })
+        {
+            answer.GetRawText().ShouldNotContain(RealName);
+            answer.GetRawText().ShouldNotContain("Einsetzwert");
+        }
+
+        var ownersDraft = await OrderApi.GetJsonAsync(owner, OrderApi.DraftsPath + filled.Id());
+        ownersDraft.GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        ownersDraft.GetProperty("body").GetString()!.ShouldContain(RealName);
+        (await OrderApi.GetJsonAsync(owner, $"{OrderApi.OrdersPath}/{orderId}")).GetProperty("subject").GetString().ShouldContain(RealName);
+    }
+
+    [Test]
+    public async Task A_question_of_pennino_after_a_confirmed_revision_with_values_is_left_out_over_mcp()
+    {
+        var provider = new ScriptedLlmProvider(LetterWithPlaceholder, QuestionWithName);
+        var owner = await StartAsync(provider);
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+        var orderId = await CreateModelOrderAsync(client);
+        await FillAsync(owner, orderId);
+        var asked = await OrderApi.TurnAsync(
+            await owner.PostAsJsonAsync($"{OrderApi.OrdersPath}/{orderId}/messages", new { text = ReviseText, confirmInsertedValues = true }));
+
+        var (_, read) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
+        var (_, listed) = await McpApi.CallAsync(client, McpToolNames.ListDrafts);
+
+        asked.GetProperty("question").GetString()!.ShouldContain(RealName);
+        var pennino = read.GetProperty("messages").EnumerateArray().Single(message => message.GetProperty("author").GetString() == "Pennino");
+        pennino.GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        ShouldBeLeftOut(pennino, "text");
+        ShouldBeLeftOut(listed[0], "pendingQuestion");
+        read.GetRawText().ShouldNotContain("Einsetzwert");
+        listed.GetRawText().ShouldNotContain("Einsetzwert");
+    }
+
+    [Test]
+    public async Task The_owners_later_verbatim_text_with_the_real_value_is_left_out_over_mcp()
+    {
+        var owner = await StartAsync(null);
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+        var (_, created) = await McpApi.CallAsync(client, McpToolNames.CreateDraft, Args(
+            ("instruction", "Notiz für NAME-0001"), ("template", "note"), ("verbatim", true)));
+        var orderId = created.GetProperty("turn").GetProperty("orderId").GetString()!;
+        await FillAsync(owner, orderId);
+        await OrderApi.TurnAsync(await OrderApi.PostMessageAsync(owner, orderId, $"Notiz für {RealName}, neu"));
+
+        var (_, read) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
+
+        var messages = read.GetProperty("messages").EnumerateArray().ToList();
+        messages.Count.ShouldBe(2);
+        messages[0].GetProperty("text").GetString().ShouldBe("Notiz für NAME-0001");
+        messages[1].GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        ShouldBeLeftOut(messages[1], "text");
+        ShouldBeLeftOut(messages[1], "attachmentNames");
+        read.GetProperty("draft").GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        read.GetRawText().ShouldNotContain("Einsetzwert");
+    }
+
+    [Test]
+    public async Task A_fill_while_a_tool_round_writes_wins_and_the_round_ends_in_roundConflict()
+    {
+        var provider = new GatedLlmProvider(LetterWithPlaceholder, honourCancellation: true);
+        var owner = await StartAsync(provider);
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+        var orderId = await CreateModelOrderAsync(client);
+        provider.Hold();
+
+        var (_, working) = await McpApi.CallAsync(client, McpToolNames.ReviseDraft, Args(("orderId", orderId), ("instruction", ReviseText)));
+        await provider.Started.WaitAsync(TimeSpan.FromSeconds(30));
+        var filled = await FillAsync(owner, orderId);
+        var filesAfterFill = Directory.GetFiles(_factory!.FilesRoot, "*", SearchOption.AllDirectories).Length;
+        provider.Release();
+        var (isError, refusal) = await UntilDoneAsync(client, false, working);
+
+        working.GetProperty("status").GetString().ShouldBe(McpViews.StatusWorking);
+        isError.ShouldBeTrue(refusal.ToString());
+        refusal.GetProperty("code").GetString().ShouldBe(ErrorCodes.RoundConflict);
+        var detail = await OrderApi.GetJsonAsync(owner, $"{OrderApi.OrdersPath}/{orderId}");
+        detail.GetProperty("currentRound").GetInt32().ShouldBe(1);
+        detail.GetProperty("drafts").GetArrayLength().ShouldBe(1);
+        var kept = await OrderApi.GetJsonAsync(owner, OrderApi.DraftsPath + filled.Id());
+        kept.GetProperty("state").GetString().ShouldBe("AwaitingRelease");
+        kept.GetProperty("insertedValues").GetBoolean().ShouldBeTrue();
+        kept.GetProperty("body").GetString()!.ShouldContain(RealName);
+        kept.Text("sha256").ShouldBe(filled.Text("sha256"));
+        Directory.GetFiles(_factory.FilesRoot, "*", SearchOption.AllDirectories).Length.ShouldBe(filesAfterFill);
+    }
+
+    [Test]
+    public async Task A_token_may_start_ten_writing_jobs_per_hour()
+    {
+        await StartAsync(null);
+
+        _factory!.Services.GetRequiredService<IOptions<KlacksCommonOptions>>().Value.Mcp.Limits.JobStartsPerTokenPerHour
+            .ShouldBe(McpDefaults.JobStartsPerTokenPerHour);
+        McpDefaults.JobStartsPerTokenPerHour.ShouldBe(10);
     }
 
     [Test]
@@ -155,6 +273,14 @@ public class InsertedValuesApiTests
         using var scope = _factory!.Services.CreateScope();
 
         scope.ServiceProvider.GetRequiredService<PenninoDbContext>().Database.HasPendingModelChanges().ShouldBeFalse();
+    }
+
+    private static void ShouldBeLeftOut(JsonElement node, string name)
+    {
+        if (node.TryGetProperty(name, out var value))
+        {
+            value.ValueKind.ShouldBe(JsonValueKind.Null, name);
+        }
     }
 
     private static async Task<string> CreateModelOrderAsync(McpClient client)
