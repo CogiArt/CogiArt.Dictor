@@ -59,7 +59,7 @@ public class LlmAreaApiTests
         providers.EnumerateArray().ShouldAllBe(provider => !provider.GetProperty("isEnabled").GetBoolean() && !provider.GetProperty("hasApiKey").GetBoolean());
         models.GetArrayLength().ShouldBe(0);
         tasks.EnumerateArray().Select(task => (task.GetProperty("taskKey").GetString(), task.GetProperty("fallbackToDefault").GetBoolean()))
-            .ShouldBe([("writing", true), ("speech-correction", false)]);
+            .ShouldBe([("writing", true), ("speech-postprocess", false)]);
         administration.GetProperty("providerSettingsLocked").GetBoolean().ShouldBeFalse();
         administration.GetProperty("allowKeyOverPlainHttp").GetBoolean().ShouldBeFalse();
         log.StatusCode.ShouldBe(HttpStatusCode.OK);

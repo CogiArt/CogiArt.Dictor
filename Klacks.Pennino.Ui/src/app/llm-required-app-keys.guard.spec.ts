@@ -8,7 +8,7 @@ import { LLM_REQUIRED_APP_KEYS } from '@klacks/common/llm';
 import { CORE_LANGUAGES } from './domain/constants/ui-languages.constants';
 
 const I18N_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'i18n');
-const TASK_LABEL_KEYS: readonly string[] = ['settings.ai.task.writing', 'settings.ai.task.speech-correction'];
+const TASK_LABEL_KEYS: readonly string[] = ['settings.ai.task.writing'];
 
 const load = (language: string): Record<string, string> =>
   JSON.parse(readFileSync(join(I18N_FOLDER, `${language}.json`), 'utf8')) as Record<string, string>;
@@ -18,7 +18,7 @@ describe('LLM area texts in Pennino wording', () => {
     expect(missingRequiredAppKeys(load(language), LLM_REQUIRED_APP_KEYS)).toEqual([]);
   });
 
-  it.each([...CORE_LANGUAGES])('names both tasks Pennino declares in %s', (language) => {
+  it.each([...CORE_LANGUAGES])('names the task Pennino labels itself (writing; the speech post-processing uses the library label) in %s', (language) => {
     expect(missingRequiredAppKeys(load(language), TASK_LABEL_KEYS)).toEqual([]);
   });
 

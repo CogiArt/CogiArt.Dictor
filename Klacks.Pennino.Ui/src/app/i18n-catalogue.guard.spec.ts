@@ -32,7 +32,6 @@ const API_KEYS: readonly string[] = [
   'templates.markdown.name',
   'templates.markdown.description',
   'settings.ai.task.writing',
-  'settings.ai.task.speech-correction',
 ];
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 const QUOTED = /(['"`])([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\1/g;

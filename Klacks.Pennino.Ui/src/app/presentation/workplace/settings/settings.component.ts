@@ -2,7 +2,7 @@
 
 /**
  * Settings: the owner's own details (section "My details"), then the section "AI models" with the LLM cards of Klacks.Common
- * (providers with their keys, which are never shown again, models, the model per task - writing and speech correction - and the log
+ * (providers with their keys, which are never shown again, models, the model per task - writing and speech post-processing - and the log
  * of the model update), then the card "External AI tools (MCP)" (keys for tools, how to connect them), then the colour theme and the
  * UI language (the appearance card of Klacks.Common: eight themes, German and English, stored on the server), and the section
  * "Sprache" with the speech tiles of Klacks.Common like Distill's settings (speech recognition, name list, microphone test, voice)

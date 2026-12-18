@@ -20,8 +20,8 @@ namespace Klacks.Pennino.Tests.Speech;
 
 /// <summary>
 /// The speech area of Klacks.Common inside Pennino (<c>api/speech</c>): settings with enums as strings and the cloud models of the
-/// providers stored in the LLM area, the name list, and the transcription with a stand-in Klacks.Stt and the library's correction
-/// resolver (the task <c>speech-correction</c>) over a fake model or the real factory. Writes need the request guard header like every
+/// providers stored in the LLM area, the name list, and the transcription with a stand-in Klacks.Stt and the library's
+/// post-processing (merged mode, the task <c>speech-postprocess</c>) over a fake model or the real factory. Writes need the request guard header like every
 /// other write.
 /// </summary>
 [TestFixture]
@@ -65,6 +65,7 @@ public class SpeechApiTests
 
         defaults.GetProperty("engine").GetString().ShouldBe("LocalStt");
         defaults.GetProperty("aiCorrection").GetBoolean().ShouldBeTrue();
+        defaults.GetProperty("postProcessMerged").GetBoolean().ShouldBeTrue();
         defaults.GetProperty("usableCloudModels").GetArrayLength().ShouldBe(0);
         put.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         stored.GetProperty("aiCorrection").GetBoolean().ShouldBeFalse();
@@ -137,7 +138,7 @@ public class SpeechApiTests
     }
 
     [Test]
-    public async Task A_default_model_alone_never_corrects_a_dictation_only_a_model_chosen_for_the_speech_correction_does()
+    public async Task A_default_model_alone_never_post_processes_a_dictation_only_a_model_chosen_for_the_speech_post_processing_does()
     {
         using var client = await Start(model: null).CreateSignedInClientAsync();
         (await client.PutAsJsonAsync($"{ProvidersPath}/ollama", new { isEnabled = true, baseUrl = "http://127.0.0.1:9/v1/" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -147,7 +148,7 @@ public class SpeechApiTests
         var tasks = await client.GetFromJsonAsync<JsonElement>("/api/llm/tasks");
         var body = await (await Transcribe(client, TranscribePath)).Content.ReadFromJsonAsync<JsonElement>();
 
-        var speechTask = tasks.EnumerateArray().Single(task => task.GetProperty("taskKey").GetString() == "speech-correction");
+        var speechTask = tasks.EnumerateArray().Single(task => task.GetProperty("taskKey").GetString() == "speech-postprocess");
         speechTask.GetProperty("effectiveModelId").ValueKind.ShouldBe(JsonValueKind.Null);
         body.GetProperty("text").GetString().ShouldBe(Recognised);
         body.GetProperty("correction").GetString().ShouldBe("skipped");

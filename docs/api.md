@@ -248,8 +248,12 @@ the bar in the shell what the gear does, settings at the top); nothing switches 
 
 `POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
 `{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.
-Without `correct=true` (microphone test), with AI correction off, or without a model chosen for the task `speech-correction`
-(the default model never steps in, `LlmTaskSpeechCorrectionModelResolver` of the library): `skipped`, no model call. Errors `409`/`429`/`502` with `{ "kind" }`.
+Pennino post-processes in merged mode (owner decision O1, 2026-12-18, `SpeechPostProcessingMode.Merged`): one model call smooths
+(fillers, stutters, repetitions) and corrects (mishearings, names of the name list) within one 3-s budget; the local cleanup service is
+not asked (`cleanup 0 ms` in the log). Without `correct=true` (microphone test), with the switch "Mit KI glätten und korrigieren" off,
+or without a model chosen for the task `speech-postprocess` (the default model never steps in, `LlmTaskSpeechPostProcessModelResolver`
+of the library): `skipped`, no model call, the text is the recognition with the name list applied. `GET api/speech/settings` carries
+`postProcessMerged: true`. Errors `409`/`429`/`502` with `{ "kind" }`.
 The recording is not stored and not logged.
 
 `GET api/speech/glossary` → `200` `{ "builtIn": [], "own": [{ "id", "term", "mishearings": [] }] }`;
@@ -441,8 +445,10 @@ model; the encrypted key was copied as it was).
 - Models: `GET|POST api/llm/models`, `DELETE api/llm/models/{modelId}`, `PUT api/llm/models/{modelId}/enabled`,
   `PUT api/llm/models/{modelId}/default`, `POST api/llm/models/sync`, `GET api/llm/models/sync-log?limit=`.
 - Tasks: `GET api/llm/tasks`, `PUT api/llm/tasks/{taskKey}` `{ "modelId": "..." | null }` (null = default model). Pennino declares
-  `writing` (falls back to the default model; drafts and revisions, also from MCP) and `speech-correction` (never falls back: no
-  model, no correction). Each task also carries `keyUnreadableProviderId` (the provider whose unreadable key is why the task runs on
+  `writing` (falls back to the default model; drafts and revisions, also from MCP) and `speech-postprocess` (never falls back: no
+  model, dictation neither smoothed nor corrected; label `ai-settings.task.label.speech-postprocess` of the library). Migration
+  `SpeechPostProcessTask` renamed the owner's former `speech-correction` row to `speech-postprocess` once
+  (`LlmTaskModelCarryOver.SpeechCorrectionToPostProcessSql`, only while no `speech-postprocess` row exists). Each task also carries `keyUnreadableProviderId` (the provider whose unreadable key is why the task runs on
   the default model or on none; else `null`).
 - `GET api/llm/administration` → `{ "providerSettingsLocked": false, "allowKeyOverPlainHttp": false }`.
 

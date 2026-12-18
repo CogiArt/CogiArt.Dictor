@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Common.Api.Speech;
+using Klacks.Common.Api.Speech.PostProcess;
 
 namespace Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 
@@ -11,7 +12,9 @@ namespace Klacks.Pennino.Api.Infrastructure.Llm.Speech;
 /// model setting are offered, the local address is never asked and there is no voice
 /// (<see cref="KcSpeechOptions.LocalSttAvailable"/> off; the unused address keeps the library default, so the start does not fail on
 /// an empty value). With an address the local service counts as there. No rule about the host: local, LAN and plain http addresses
-/// are allowed (owner rule).
+/// are allowed (owner rule). Dictated text is post-processed in one call (<see cref="SpeechPostProcessingMode.Merged"/>, owner decision O1,
+/// 2026-12-18): the model of the task <c>speech-postprocess</c> smooths and corrects it; the local cleanup service is not asked. The
+/// mode is set after binding, so the configuration cannot switch it.
 /// </summary>
 public static class PenninoSpeechSettings
 {
@@ -23,6 +26,7 @@ public static class PenninoSpeechSettings
     public static void Bind(IConfiguration configuration, KcSpeechOptions options)
     {
         configuration.GetSection(SectionName).Bind(options);
+        options.PostProcessing = SpeechPostProcessingMode.Merged;
         options.LocalSttAvailable = !string.IsNullOrWhiteSpace(configuration[LocalSttUrlKey]);
         if (!options.LocalSttAvailable)
         {
