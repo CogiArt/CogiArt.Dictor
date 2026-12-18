@@ -168,6 +168,59 @@ public class FreeOrderApiTests
     }
 
     [Test]
+    public async Task A_model_deck_is_a_powerpoint_draft_with_preview_that_releases_and_downloads_as_pptx()
+    {
+        using var client = await SignedInAsync(new ScriptedLlmProvider(PlanAnswers.Slides));
+
+        var draft = (await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, "Präsentation Ergebnisse Q4", verbatim: false, templateKey: null)))
+            .GetProperty("draft");
+        var release = await OrderApi.ReleaseAsync(client, draft.Id(), draft.Text("sha256"));
+        var filing = await release.Content.ReadFromJsonAsync<JsonElement>();
+        var download = await client.GetAsync($"{OrderApi.FilingsPath}/{filing.Id()}/download");
+        var bytes = await download.Content.ReadAsByteArrayAsync();
+
+        draft.Text("templateKey").ShouldBe("slides");
+        draft.Text("format").ShouldBe("Pptx");
+        draft.Text("subject").ShouldBe("Ergebnisse Q4 2026");
+        draft.Text("body").ShouldBeEmpty();
+        draft.GetProperty("previewAvailable").GetBoolean().ShouldBeTrue();
+        var slides = draft.GetProperty("fields").GetProperty("slides");
+        slides.GetArrayLength().ShouldBe(6);
+        slides[3].Text("layout").ShouldBe("twoColumn");
+        slides[2].GetProperty("bullets")[2].Text("text").ShouldBe("Zwei neue Kunden");
+        (await client.GetAsync(OrderApi.DraftsPath + draft.Id() + "/preview.pdf")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        release.StatusCode.ShouldBe(HttpStatusCode.OK);
+        filing.Text("fileName").ShouldStartWith("Ergebnisse-Q4-2026_");
+        filing.Text("fileName").ShouldEndWith(".pptx");
+        download.Content.Headers.ContentType!.MediaType.ShouldBe("application/vnd.openxmlformats-officedocument.presentationml.presentation");
+        Convert.ToHexStringLower(SHA256.HashData(bytes)).ShouldBe(draft.Text("sha256"));
+        using var deck = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(new MemoryStream(bytes), isEditable: false);
+        deck.PresentationPart!.SlideParts.Count().ShouldBe(6);
+    }
+
+    [Test]
+    public async Task A_revision_of_a_deck_shows_the_model_the_previous_slides_and_a_discard_deletes_the_pptx()
+    {
+        var provider = new ScriptedLlmProvider(PlanAnswers.Slides, PlanAnswers.Slides);
+        using var client = await SignedInAsync(provider);
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, "Präsentation", verbatim: false, templateKey: null));
+        var revised = await OrderApi.TurnAsync(await OrderApi.PostMessageAsync(client, turn.Text("orderId"), "Folie 3 kürzer"));
+        var before = Files();
+        var discard = await client.PostAsync(OrderApi.DraftsPath + revised.GetProperty("draft").Id() + "/discard", null);
+        var verbatim = await OrderApi.PostOrderAsync(client, "Folien", verbatim: true, templateKey: "slides");
+
+        provider.Requests[1].Message.ShouldContain("Template: slides");
+        provider.Requests[1].Message.ShouldContain("\"layout\":\"twoColumn\"");
+        provider.Requests[1].Message.ShouldContain("Zahlen aus dem Monatsbericht nennen.");
+        before.Count(name => name.EndsWith(".pptx", StringComparison.Ordinal)).ShouldBe(1);
+        discard.StatusCode.ShouldBe(HttpStatusCode.OK);
+        Files().ShouldNotContain(name => name.EndsWith(".pptx", StringComparison.Ordinal));
+        verbatim.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await OrderApi.CodeOf(verbatim)).ShouldBe("unknownTemplate");
+    }
+
+    [Test]
     public async Task A_revision_of_a_sheet_shows_the_model_the_previous_sheet_and_a_sheet_cannot_be_verbatim()
     {
         var provider = new ScriptedLlmProvider(PlanAnswers.Sheet, PlanAnswers.Sheet);
@@ -240,6 +293,9 @@ public class FreeOrderApiTests
     }
 
     private const string ProfilePath = "/api/settings/profile";
+
+    private string[] Files() =>
+        Directory.Exists(_factory!.FilesRoot) ? Directory.GetFiles(_factory.FilesRoot).Select(path => Path.GetFileName(path)).ToArray() : [];
 
     private async Task<HttpClient> SignedInAsync(ILLMProvider? provider = null)
     {

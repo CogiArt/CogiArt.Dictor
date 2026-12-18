@@ -13,7 +13,8 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// <summary>
 /// Makes the draft of one round from a validated plan and stores its files with their SHA-256. A Word template is built, rendered,
 /// validated and converted into a PDF preview (a failed preview leaves a draft without preview; the Word file is still made). An
-/// Excel template is rendered from its checked sheets (the server computes the totals) and previewed the same way; it has no body. A
+/// Excel template is rendered from its checked sheets (the server computes the totals) and previewed the same way; it has no body. A PowerPoint template is rendered from its checked slides and previewed the same way (one PDF
+/// page per slide, speaker notes are not in the preview); it has no body either. A
 /// Markdown template stores the normalised UTF-8 text itself (<see cref="MarkdownFile"/>), without LibreOffice and without preview.
 /// When the preview step ends in a cancellation or any failure other than a refused conversion, the files stored so far are deleted.
 /// Nothing is written to the database here.
@@ -21,6 +22,7 @@ namespace Klacks.Pennino.Api.Application.Services;
 /// <param name="contentBuilder">Turns a Word plan into letter content</param>
 /// <param name="renderer">Renders and validates the Word document</param>
 /// <param name="workbookRenderer">Renders and validates the Excel workbook</param>
+/// <param name="deckRenderer">Renders and validates the PowerPoint deck</param>
 /// <param name="previewConverter">Makes the PDF preview</param>
 /// <param name="files">Keeps the bytes on disk</param>
 /// <param name="time">The creation time of the draft</param>
@@ -29,6 +31,7 @@ public sealed class DraftPipeline(
     WordContentBuilder contentBuilder,
     IDocumentRenderer renderer,
     IWorkbookRenderer workbookRenderer,
+    IDeckRenderer deckRenderer,
     IPreviewConverter previewConverter,
     IFileStore files,
     TimeProvider time,
@@ -66,6 +69,15 @@ public sealed class DraftPipeline(
                 ?? throw new InvalidOperationException("An Excel plan has no sheets.");
             var workbook = workbookRenderer.Render(draft.Subject, sheets, plan.Language);
             return await WithPreviewAsync(draft, DraftFileKind.Xlsx, workbook, FileExtensions.Xlsx, cancellationToken);
+        }
+
+        if (template.Format == DraftFormat.Pptx)
+        {
+            draft.Body = string.Empty;
+            var slides = plan.Fields.Slides
+                ?? throw new InvalidOperationException("A PowerPoint plan has no slides.");
+            var deck = deckRenderer.Render(draft.Subject, slides, plan.Language);
+            return await WithPreviewAsync(draft, DraftFileKind.Pptx, deck, FileExtensions.Pptx, cancellationToken);
         }
 
         draft.Body = plan.Body;
