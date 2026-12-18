@@ -141,7 +141,7 @@ fn create(app: &AppHandle, initial: Url) -> tauri::Result<WebviewWindow> {
         .inner_size(TEXT_WIDTH, TEXT_HEIGHT)
         .min_inner_size(TEXT_MIN_WIDTH, TEXT_MIN_HEIGHT)
         .resizable(true)
-        .always_on_top(true)
+        .always_on_top(false)
         .visible(false)
         .disable_drag_drop_handler()
         .initialization_script(SHELL_MARKER_SCRIPT)
