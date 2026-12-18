@@ -17,6 +17,7 @@ mod placement;
 mod quit;
 mod reachability;
 mod server_url;
+mod service_identity;
 mod settings;
 mod shell_signal;
 mod text_window;

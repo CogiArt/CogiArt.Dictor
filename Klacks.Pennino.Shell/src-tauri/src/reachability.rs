@@ -5,7 +5,9 @@
 //! this computer's Pennino and not another program that took the port first: the API writes a random secret at every start
 //! into a file only the current user can read, and the shell asks `GET api/instance/ping?nonce=` with a fresh random nonce and
 //! accepts only the HMAC-SHA256 of the nonce under that secret (compared in constant time). The file is read again for every
-//! check, because the secret changes with every API start. A wrong, missing or late answer counts as unreachable. For a remote
+//! check, because the secret changes with every API start. A wrong, missing or late answer counts as unreachable. An installed
+//! Pennino (Windows service `KlacksPennino`) has no secret file in the user's profile; there the port owner proves the server
+//! (`service_identity`), and the secret file is not consulted. For a remote
 //! https server only a TCP connect is checked; TLS proves the server there. The bar's ready signal covers the page load itself.
 
 use sha2::{Digest, Sha256};
@@ -16,6 +18,7 @@ use std::time::Duration;
 use url::Url;
 
 use crate::server_url::is_loopback_host;
+use crate::service_identity::{installed_service, service_owns_port, ServiceState};
 
 pub const PROBE_TIMEOUT: Duration = Duration::from_millis(1500);
 
@@ -34,12 +37,23 @@ const INNER_PAD: u8 = 0x36;
 const OUTER_PAD: u8 = 0x5c;
 const SCHEME_HTTP: &str = "http";
 
-/// True when the server answers within the timeout; for a loopback http server only when it also proves the instance secret.
+/// True when the server answers within the timeout; for a loopback http server only when it is also this computer's Pennino: with
+/// the installed service `KlacksPennino` when the service owns every listener on the port, otherwise (development) when the server
+/// proves the instance secret.
 pub fn server_reachable(server: &Url, timeout: Duration) -> bool {
     if !needs_identity(server) {
         return tcp_connects(server, timeout);
     }
-    secret_file().is_some_and(|file| instance_answers(server, timeout, &file))
+    match installed_service() {
+        ServiceState::Absent => secret_file().is_some_and(|file| instance_answers(server, timeout, &file)),
+        ServiceState::NotRunning => false,
+        ServiceState::Running(pid) => installed_instance_answers(server, timeout, pid),
+    }
+}
+
+/// True when the service process owns every listener on the server's port and the server accepts a connection.
+fn installed_instance_answers(server: &Url, timeout: Duration, service_pid: u32) -> bool {
+    server.port_or_known_default().is_some_and(|port| service_owns_port(service_pid, port)) && tcp_connects(server, timeout)
 }
 
 /// True for plain http to a loopback host: there a foreign program could hold the port.
