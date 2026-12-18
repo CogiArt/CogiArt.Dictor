@@ -40,7 +40,6 @@ public static class PenninoMcpSetup
         services.AddScoped<McpDraftGateway>();
         services.AddScoped<McpToolOrigins>();
         services.AddScoped<McpToolCallHandler>();
-        services.AddSingleton<McpRunningJobs>();
         services.AddLogging(logging => logging.AddFilter<EventLogLoggerProvider>(McpDefaults.SdkLogCategory, LogLevel.None));
         services.AddKlacksCommonMcpTool<CreateDraftTool>();
         services.AddKlacksCommonMcpTool<ReviseDraftTool>();

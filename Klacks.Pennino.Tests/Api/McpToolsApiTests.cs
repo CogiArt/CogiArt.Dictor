@@ -28,7 +28,7 @@ namespace Klacks.Pennino.Tests.Api;
 [TestFixture]
 public class McpToolsApiTests
 {
-    private const int ShortWaitSeconds = 1;
+    private const int ShortWaitMilliseconds = 1000;
 
     private PenninoApiFactory? _factory;
 
@@ -435,7 +435,7 @@ public class McpToolsApiTests
             OrderApi.Preview(new StubPreviewConverter())(services);
             services.Configure<KlacksCommonOptions>(options =>
             {
-                options.Mcp.Limits.JobWaitSeconds = ShortWaitSeconds;
+                options.Mcp.Limits.JobWaitMilliseconds = ShortWaitMilliseconds;
                 options.Mcp.Limits.JobStartsPerTokenPerHour = startsPerHour;
             });
             if (provider is not null)

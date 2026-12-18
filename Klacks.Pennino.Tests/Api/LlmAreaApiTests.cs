@@ -55,7 +55,7 @@ public class LlmAreaApiTests
         var log = await client.GetAsync(SyncLogPath);
 
         providers.EnumerateArray().Select(provider => provider.GetProperty("providerId").GetString())
-            .ShouldBe(["anthropic", DeepSeek, "google", "mistral", "ollama", "openai", "qwen"], ignoreOrder: true);
+            .ShouldBe(["anthropic", DeepSeek, "google", "groq", "mistral", "ollama", "openai", "qwen"], ignoreOrder: true);
         providers.EnumerateArray().ShouldAllBe(provider => !provider.GetProperty("isEnabled").GetBoolean() && !provider.GetProperty("hasApiKey").GetBoolean());
         models.GetArrayLength().ShouldBe(0);
         tasks.EnumerateArray().Select(task => (task.GetProperty("taskKey").GetString(), task.GetProperty("fallbackToDefault").GetBoolean()))

@@ -99,7 +99,6 @@ public class McpToolCallHandlerTests
         return new McpToolCallHandler(
             _services.GetRequiredService<McpDraftGateway>(),
             registry,
-            new McpRunningJobs(registry),
             new McpToolOrigins(tokens),
             new ToolOriginCheck(tokens, TimeProvider.System));
     }

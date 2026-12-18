@@ -13,13 +13,13 @@ namespace Klacks.Pennino.Tests.Api;
 
 /// <summary>
 /// The MCP area of Klacks.Common on <c>/mcp</c> of the real application: other methods 405 with <c>Allow: POST</c> on every MCP path
-/// form for the signed-in owner (never the UI; without the session the app's fallback policy answers 401 first, the library's 405
-/// endpoint carries no authorization of its own), a body over the limit 413 once the token signed in (an unsigned one is 401 before
+/// form, with or without the session (never the UI; since 87c8209 the library's 405/415 endpoint is anonymous, so the app's fallback
+/// policy no longer answers it 401), a body over the limit 413 once the token signed in (an unsigned one is 401 before
 /// any body is read), any <c>Origin</c> 403 (also with a valid token), a POST without the request header passes the request guard but
 /// not the sign-in (401 with the bearer challenge, also for a malformed, unknown, revoked or doubled header), a POST to another MCP path
 /// form still needs the request header, every answer carries <c>Cache-Control: no-store</c>, and the call limit per token gives 429.
-/// A body that is not JSON matches only the library's 405 endpoint, so the app's fallback policy answers it 401 without the brake
-/// counting it. Once a client's window of failed sign-ins is full, the sign-in answers 429 before any lookup, and a valid token of the
+/// A body that is not JSON matches only the library's anonymous endpoint, which answers 415 with or without a token, before any sign-in
+/// and without the brake counting it. Once a client's window of failed sign-ins is full, the sign-in answers 429 before any lookup, and a valid token of the
 /// same address waits too (locally every tool shares one address). A JSON-RPC batch (an array) is
 /// refused with 400 by the SDK itself (ModelContextProtocol.AspNetCore 2.4.0 reads one message per POST), so one POST is one call.
 /// </summary>
@@ -133,8 +133,8 @@ public class McpGateTests
         anonymous.Content = new StringContent(McpApi.ListBody);
         anonymous.Headers.Remove("Authorization");
 
-        (await tool.SendAsync(plain)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await tool.SendAsync(anonymous)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await tool.SendAsync(plain)).StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
+        (await tool.SendAsync(anonymous)).StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
         (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -175,7 +175,7 @@ public class McpGateTests
 
         (await tool.SendAsync(McpApi.RawPost(unknown, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         (await tool.SendAsync(McpApi.RawPost(key, McpApi.ListBody))).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        (await tool.SendAsync(notJson)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await tool.SendAsync(notJson)).StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
         lookups.Value.ShouldBe(before);
     }
 

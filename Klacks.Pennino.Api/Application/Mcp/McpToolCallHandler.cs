@@ -26,11 +26,10 @@ namespace Klacks.Pennino.Api.Application.Mcp;
 /// </summary>
 /// <param name="gateway">The only way into the application</param>
 /// <param name="jobs">The library's job registry</param>
-/// <param name="running">The last job each token started, for busy</param>
 /// <param name="origins">Reads the token's origin marker</param>
 /// <param name="check">Checks that the token is still active before a finished round is answered</param>
 public sealed class McpToolCallHandler(
-    McpDraftGateway gateway, McpJobRegistry jobs, McpRunningJobs running, McpToolOrigins origins, ToolOriginCheck check)
+    McpDraftGateway gateway, McpJobRegistry jobs, McpToolOrigins origins, ToolOriginCheck check)
 {
     /// <param name="call">The caller and the arguments it sent</param>
     public async Task<McpToolResult> CreateAsync(McpToolCall call, CancellationToken cancellationToken)
@@ -155,10 +154,9 @@ public sealed class McpToolCallHandler(
         switch (start.Outcome)
         {
             case McpJobStartOutcome.Started:
-                running.Remember(caller.TokenId, start.JobId!.Value);
-                return await AnswerAsync(caller, start.JobId.Value, cancellationToken);
+                return await AnswerAsync(caller, start.JobId!.Value, cancellationToken);
             case McpJobStartOutcome.TokenBusy:
-                return McpJobAnswer.Refused(McpErrorCodes.Busy, runningJobId: running.RunningOf(caller.TokenId));
+                return McpJobAnswer.Refused(McpErrorCodes.Busy, runningJobId: start.JobId);
             case McpJobStartOutcome.StartLimitReached:
                 return McpJobAnswer.Refused(McpErrorCodes.WriteLimit);
             default:

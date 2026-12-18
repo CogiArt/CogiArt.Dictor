@@ -3,22 +3,18 @@
 using System.Text.Json.Nodes;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Mcp.Auth;
-using Klacks.Common.Api.Mcp.Jobs;
 using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Pennino.Api.Application.Constants;
 using Klacks.Pennino.Api.Application.Mcp;
 using Klacks.Pennino.Api.Application.Resources;
 using Klacks.Pennino.Api.Domain.Constants;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Shouldly;
 
 namespace Klacks.Pennino.Tests.Mcp;
 
 /// <summary>
 /// Pennino's small MCP parts without a server: the order filter fails closed for a missing or unknown scope, a job result this side
-/// did not write decodes as the refusal failed, and a remembered job counts as running only while the registry still runs it.
+/// did not write decodes as the refusal failed.
 /// </summary>
 [TestFixture]
 public class McpJobPartsTests
@@ -55,29 +51,5 @@ public class McpJobPartsTests
 
         answer.IsError.ShouldBeTrue();
         answer.Data![McpToolResult.CodeKey]!.GetValue<string>().ShouldBe(ErrorCodes.NotFound);
-    }
-
-    [Test]
-    public async Task A_remembered_job_counts_only_while_it_runs()
-    {
-        using var services = new ServiceCollection().BuildServiceProvider();
-        var registry = new McpJobRegistry(
-            services.GetRequiredService<IServiceScopeFactory>(),
-            Options.Create(new KlacksCommonOptions()),
-            TimeProvider.System,
-            NullLogger<McpJobRegistry>.Instance);
-        var running = new McpRunningJobs(registry);
-        var release = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var start = registry.TryStart(new McpCaller(TokenId, SingleOwnerId.OwnerId, McpScopes.OwnOrders), (_, _) => release.Task);
-        var jobId = start.JobId!.Value;
-
-        running.RunningOf(TokenId).ShouldBeNull();
-        running.Remember(TokenId, jobId);
-        running.RunningOf(TokenId).ShouldBe(jobId);
-        running.RunningOf(Guid.NewGuid()).ShouldBeNull();
-
-        release.SetResult(new JsonObject());
-        (await registry.WaitAsync(jobId, TokenId, CancellationToken.None))!.State.ShouldNotBe(McpJobState.Running);
-        running.RunningOf(TokenId).ShouldBeNull();
     }
 }

@@ -1,11 +1,14 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Net;
+using System.Net.Mime;
+using System.Text;
 using System.Text.RegularExpressions;
 using Klacks.Pennino.Api.Presentation.Constants;
 using Klacks.Pennino.Tests.Integration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -15,13 +18,17 @@ namespace Klacks.Pennino.Tests.Api;
 /// <summary>
 /// Every endpoint needs the owner session unless it is on the short allow-list below. A new anonymous endpoint fails the first test;
 /// an endpoint that answers anything but 401 without a session fails the second. The factory runs with a UI build, so the UI fallback
-/// (the only anonymous endpoint outside the session routes) and the protected <c>api/{**path}</c> fallback are part of the sweep.
+/// and the protected <c>api/{**path}</c> fallback are part of the sweep. A write carries an empty JSON body, so the MCP route reaches its
+/// sign-in (the library's anonymous endpoint on <c>mcp</c> answers only other methods and non-JSON bodies, 405/415); the MCP route is
+/// called like a tool, with the request header but without the page's <c>Origin</c>, which it refuses with 403.
 /// </summary>
 [TestFixture]
 public partial class AnonymousEndpointGuardTests
 {
     private const string AnyMethod = "*";
     private const string RouteValue = "00000000-0000-0000-0000-000000000001";
+    private const string EmptyJsonObject = "{}";
+    private const string McpPath = "/mcp";
 
     private static readonly string[] AnonymousAllowList =
     [
@@ -33,6 +40,7 @@ public partial class AnonymousEndpointGuardTests
         "GET api/instance/busy",
         "GET {*path:nonfile}",
         "HEAD {*path:nonfile}",
+        "* mcp",
     ];
 
     private string _uiRoot = null!;
@@ -70,6 +78,8 @@ public partial class AnonymousEndpointGuardTests
     public async Task Every_other_endpoint_answers_401_without_a_session_and_never_redirects()
     {
         using var client = _factory.CreateGuardedClient(allowAutoRedirect: false);
+        using var tool = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        tool.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
         var protectedEndpoints = Endpoints().Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null).ToList();
         protectedEndpoints.ShouldNotBeEmpty();
 
@@ -80,7 +90,13 @@ public partial class AnonymousEndpointGuardTests
                 var httpMethod = method == AnyMethod ? HttpMethod.Get : new HttpMethod(method);
                 var path = "/" + RouteParameter().Replace(endpoint.RoutePattern.RawText!.TrimStart('/'), RouteValue);
 
-                var response = await client.SendAsync(new HttpRequestMessage(httpMethod, path));
+                var request = new HttpRequestMessage(httpMethod, path);
+                if (httpMethod != HttpMethod.Get)
+                {
+                    request.Content = new StringContent(EmptyJsonObject, Encoding.UTF8, MediaTypeNames.Application.Json);
+                }
+
+                var response = await (path.StartsWith(McpPath, StringComparison.OrdinalIgnoreCase) ? tool : client).SendAsync(request);
 
                 response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, $"{method} {path}");
                 response.Headers.Location.ShouldBeNull($"{method} {path}");

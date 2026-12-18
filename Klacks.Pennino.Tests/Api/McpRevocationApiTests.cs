@@ -151,7 +151,7 @@ public class McpRevocationApiTests
         _factory = new PenninoApiFactory(services: services =>
         {
             OrderApi.Preview(preview ?? new StubPreviewConverter())(services);
-            services.Configure<KlacksCommonOptions>(options => options.Mcp.Limits.JobWaitSeconds = (int)wait.TotalSeconds);
+            services.Configure<KlacksCommonOptions>(options => options.Mcp.Limits.JobWaitMilliseconds = (int)wait.TotalMilliseconds);
             services.RemoveAll<ILlmProviderFactory>();
             services.AddSingleton<ILlmProviderFactory>(new FakeLlmProviderFactory(provider));
         });
