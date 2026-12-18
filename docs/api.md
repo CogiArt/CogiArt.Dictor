@@ -89,8 +89,10 @@ Unset, every setting below keeps the development behaviour. Plan: `docs/plans/20
   LibreOffice's work folder stays `Path.GetTempPath()`.
 - **Key ring certificate:** `Security:KeyRingCertificatePath` (PKCS#12 with an RSA private key) and `Security:KeyRingCertificatePassword`
   → every new key is encrypted with the certificate (`ProtectKeysWithCertificate`, read back with it). A configured certificate that
-  cannot be used stops the start. Without it, DPAPI for the current user (Windows). An installed service must use the certificate;
+  cannot be used stops the start. Without it, DPAPI for the current user (Windows). The password belongs only into the secrets folder (file `Security__KeyRingCertificatePassword`), never into `appsettings.json` or the service environment. An installed service must use the certificate;
   keys written earlier with DPAPI by another account cannot be read there (provider keys must then be entered again).
+- **Upload buffer:** at every start only ASP.NET Core's left-over buffer files (`ASPNETCORE_*.tmp`) directly in the upload folder are
+  deleted, nothing else (before 2026-12-18 the whole folder was deleted).
 - **Secrets folder:** environment variable `PENNINO_SECRETS_DIRECTORY` names a folder with one file per setting (`ConnectionStrings__Default`,
   `Speech__LocalSttUrl`, `Speech__ApiKey`, `Security__KeyRingCertificatePassword`, …), as Atrium's `register-app --secrets-out` writes
   it. A file wins over the environment and appsettings; a trailing line break is removed; a named folder that does not exist stops

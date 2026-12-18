@@ -47,13 +47,25 @@ models, spec O9), then `atrium register-app`.
   specific setting (`Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`, `Files:UploadTempRoot`,
   `Preview:ProfilePath`) still wins. LibreOffice's work folder stays `Path.GetTempPath()` of the service account (not moved).
 - **As a Windows service the API refuses to start** without an absolute `Pennino:DataRoot`, without a key ring certificate, or with a
-  relative path or secrets folder: under `NT SERVICE\KlacksPennino` the `%LOCALAPPDATA%` defaults would land silently in the service
+  relative path or secrets folder (also `Preview:SofficePath`): under `NT SERVICE\KlacksPennino` the `%LOCALAPPDATA%` defaults would land silently in the service
   profile, DPAPI for the current user would bind every stored secret to that profile, and the working folder is `C:\Windows\System32`.
 - **Health:** anonymous `GET`/`HEAD http://127.0.0.1:5090/health`, 200 `Healthy` or 503 `Unhealthy`, nothing else; the database answer is
   reused for 2 seconds. Ask `127.0.0.1`, not `localhost` (308 to the canonical address).
 - **Shell:** when the service `KlacksPennino` exists, the shell accepts the server on the loopback port only when every listener on that
   port belongs to the service's running process (no secret file needed; a stopped service counts as unreachable, the secret file is
   never consulted then). Without the service, the development check (instance secret, HMAC proof) stays as it was.
+
+**Musts for the setup from the security review 2026-12-18 (night):**
+
+- ACLs: `C:\ProgramData\KlacksPennino\{data,secrets,config}` only for SYSTEM, Administrators and `NT SERVICE\KlacksPennino` (no
+  inherited `Users` rights from ProgramData), set before any secret or the PFX is written. The API does not check ACLs itself.
+- The certificate password only as the file `Security__KeyRingCertificatePassword` in the secrets folder, never in `appsettings.json`
+  or in the service's environment (registry, readable beyond administrators).
+- The service's security descriptor must keep `SERVICE_QUERY_STATUS` for interactive users, otherwise the shell cannot read the
+  service's process id and treats Pennino as unreachable (fail closed).
+- Not handled by the API: UNC paths are accepted as "absolute"; LibreOffice's work folder is `Path.GetTempPath()` of the service
+  account (for a virtual account below its own profile, for LocalSystem `C:\Windows\Temp`); the setup must not run the API as
+  LocalSystem.
 
 ## 3. Still open for the installer (not built)
 
