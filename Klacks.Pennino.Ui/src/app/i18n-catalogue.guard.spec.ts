@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Guard for the language files of the two core languages (German, English) in src/assets/i18n: one file per core language and
+ * Guard for the language files of the four core languages (German, English, French, Italian) in src/assets/i18n: one file per core language and
  * no other, the keys of German in every file, sorted keys, no empty text, the placeholders of English in every language, German
  * in Swiss spelling (no "ß") and with du, every key written in the code exists, and every key the API sends (names of the letter
  * templates and of the two LLM tasks Pennino declares) exists. Keys are always written out in full in code (never built from pieces), so the scan

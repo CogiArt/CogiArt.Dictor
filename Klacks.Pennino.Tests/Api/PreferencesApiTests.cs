@@ -58,11 +58,11 @@ public class PreferencesApiTests
     {
         using var client = await _factory.CreateSignedInClientAsync();
 
-        var french = await client.PutAsJsonAsync(LanguagePath, new { language = "fr" });
+        var spanish = await client.PutAsJsonAsync(LanguagePath, new { language = "es" });
         var sepia = await client.PutAsJsonAsync(ThemePath, new { theme = "sepia" });
         var stored = await client.GetFromJsonAsync<JsonElement>(PreferencesPath);
 
-        french.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        spanish.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         sepia.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         stored.GetProperty("language").ValueKind.ShouldBe(JsonValueKind.Null);
         stored.GetProperty("theme").ValueKind.ShouldBe(JsonValueKind.Null);

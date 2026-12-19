@@ -5,9 +5,9 @@ using Klacks.Common.Api.Preferences;
 namespace Klacks.Pennino.Api.Domain.Constants;
 
 /// <summary>
-/// The UI languages Pennino ships texts for (German, English). Klacks.Common refuses any other language for the stored UI language.
+/// The UI languages Pennino ships texts for (German, English, French, Italian). Klacks.Common refuses any other language for the stored UI language.
 /// </summary>
 public static class PenninoUiLanguages
 {
-    public static IReadOnlyList<string> All { get; } = [UiLanguages.De, UiLanguages.En];
+    public static IReadOnlyList<string> All { get; } = [UiLanguages.De, UiLanguages.En, UiLanguages.Fr, UiLanguages.It];
 }
