@@ -214,3 +214,5 @@ task `speech-correction` has no model (`effectiveModelId` null), so dictation is
   preview after a start; plus the model call, up to 120 s). The UI needs a busy state.
 - **`Letter:Place` is now a default**: the order's `place` field wins when it is not blank (`LetterContent.Place`, new).
 - The smoke run created the local dev database `pennino` (empty owner, migrated). Tests use only `pennino_test`.
+
+- **UI languages fr and it (2026-12-19, 2c331ec):** `fr.json` and `it.json` (412 keys each) next to de/en; `CORE_LANGUAGES` and `PenninoUiLanguages.All` list four codes; the guard `i18n-catalogue.guard.spec.ts` covers all four. Translated by agents (fr "vous", it "tu"), not read by a native speaker, not seen in a browser. Older rows above that say "i18n de/en" describe the state of their day.
