@@ -21,7 +21,11 @@ namespace Klacks.Pennino.Tests.Architecture;
 /// area (an app as MCP client of other servers) brings <c>McpClient/Remote/RemoteMcpServerClient.cs</c> as a caller and four files
 /// that name HTTP types; Pennino keeps that area off (<c>McpClientAreaOffTests</c>), so these files are compiled in but never
 /// registered and never call out; at 90bde5c the area adds <c>McpClient/Remote/McpClientSessionEndHandler.cs</c> (the bounded
-/// DELETE that ends a remote MCP session), off and never registered in Pennino like the rest of the area. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
+/// DELETE that ends a remote MCP session), off and never registered in Pennino like the rest of the area. At 7e96bb5 the
+/// files under <c>Core/Outbound/</c> and the two files <c>Llm/Clients/OutboundAddressGuardHandlerFilter.cs</c> and
+/// <c>Llm/Clients/OutboundAddressGuardStartCheck.cs</c> belong to the library's opt-in protection against private and internal targets;
+/// Pennino does not enable it, and these files only name HTTP and socket types. <c>McpClient/Remote/McpClientCallSendHandler.cs</c> is a
+/// <c>DelegatingHandler</c> of the McpClient area, which is off in Pennino and never registered. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
 /// recognition, a text to be read to the configured Klacks.Stt, never to a person; Pennino still never sends a message to third
 /// parties (<c>NoSendCodeGuardTests</c>). Only the callers may make a call (<c>SendAsync</c>, <c>CreateClient</c>). A new library file
 /// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it.
@@ -52,6 +56,7 @@ public class OutboundHttpGuardTests
         CommonApi + "Llm/Providers/LlmProviderFactory.cs",
         CommonApi + "Llm/Sync/ModelEndpointLlmProviderClient.cs",
         CommonApi + "LlmSpeech/StoredKeyCloudSpeechProviderClient.cs",
+        CommonApi + "McpClient/Remote/McpClientCallSendHandler.cs",
         CommonApi + "McpClient/Remote/McpClientSessionEndHandler.cs",
         CommonApi + "McpClient/Remote/RemoteMcpServerClient.cs",
         CommonApi + "Speech/Cleanup/LocalCleanupClient.cs",
@@ -65,6 +70,11 @@ public class OutboundHttpGuardTests
     [
         CommonApi + "Auth/Throttle/AuthThrottleCounters.cs",
         CommonApi + "Core/Http/CappedContentReader.cs",
+        CommonApi + "Core/Outbound/KcAddressRanges.cs",
+        CommonApi + "Core/Outbound/KcCheckedConnector.cs",
+        CommonApi + "Core/Outbound/KcOutboundAddressGuard.cs",
+        CommonApi + "Core/Outbound/KcOutboundAddressGuardOptions.cs",
+        CommonApi + "Core/Outbound/KcOutboundAddressRule.cs",
         CommonApi + "Core/Tokens/KcClientAddress.cs",
         CommonApi + "Hosting/KcHostingConfigurationCheck.cs",
         CommonApi + "Llm/Clients/ILlmHttpClientCustomizer.cs",
@@ -73,6 +83,8 @@ public class OutboundHttpGuardTests
         CommonApi + "Llm/Clients/LlmHttpClientSetup.cs",
         CommonApi + "Llm/Clients/LlmStreamDeadline.cs",
         CommonApi + "Llm/Clients/NoLlmHttpClientCustomizer.cs",
+        CommonApi + "Llm/Clients/OutboundAddressGuardHandlerFilter.cs",
+        CommonApi + "Llm/Clients/OutboundAddressGuardStartCheck.cs",
         CommonApi + "Llm/LlmServiceCollectionExtensions.cs",
         CommonApi + "McpClient/Address/McpClientConnectRule.cs",
         CommonApi + "McpClient/McpClientServiceCollectionExtensions.cs",
