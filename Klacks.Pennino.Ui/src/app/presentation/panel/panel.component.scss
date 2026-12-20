@@ -8,38 +8,18 @@
 }
 
 .panel {
-  display: flex;
-  flex-direction: column;
   height: 100%;
   border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: calc(2 * var(--radiusXl));
-  background-color: var(--backgroundColorCard);
   box-shadow: var(--shadowRaised);
-  overflow: hidden;
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceXs);
-  padding: var(--spaceSm) var(--spaceMd) var(--spaceXs) var(--spaceLg);
-}
-
-.panel-title {
-  flex: 1;
-  margin: 0;
-  font-size: var(--fontSizeCardHeader);
-  font-weight: 600;
 }
 
 .panel-body {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--spaceSm);
-  min-height: 0;
+  box-sizing: border-box;
+  min-height: 100%;
   padding: var(--spaceXs) var(--spaceLg) var(--spaceMd);
-  overflow-y: auto;
 }
 
 .line {

@@ -1,0 +1,34 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spaceXs);
+  min-width: 0;
+}
+
+.bar-attach-error {
+  flex: none;
+  max-width: 30%;
+  overflow: hidden;
+  color: var(--colorInvalid);
+  font-size: var(--fontSizeSmall);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#bar-attach {
+  position: relative;
+}
+
+.bar-attach-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: var(--fontSizeSmall);
+  border-radius: var(--radiusPill);
+  background-color: var(--colorFocus);
+  color: var(--backgroundColorCard);
+  font-size: var(--fontSizeMicro);
+  line-height: 1.2;
+  text-align: center;
+}

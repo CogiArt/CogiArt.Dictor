@@ -86,8 +86,8 @@ Pennino ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem W
 | Freier Auftrag (Pennino wählt Vorlage und Format, Rückfragen), Markdown, Offerten | läuft |
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
 | PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nur automatisch geöffnet (ohne Fehler), von Auge nicht geprüft |
-| Eingabeleiste per Klick auf den Kreis (wie Distills Assistentenleiste) | läuft |
-| Gesprächsfenster an der Leiste (Sprechblase; wie Distills Assistentenpanel, über der Leiste in der unteren Bildschirmhälfte, sonst darunter) | Tests grün, in der Hülle gestartet; Ziehen mit der Maus, mehrere Bildschirme und Download aus dem Panel von Hand nicht geprüft |
+| Eingabeleiste per Klick auf den Kreis, auf der gemeinsamen Leiste von Klacks.Common (Rolle «Schreiben» mit violettem Streifen und Mund-Symbol, Griff, Einklappen, Feld, Mikrofon, Senden, Sprechblase; Büroklammer, Zahnrad und Anmeldehinweise sind Penninos Teil) | Tests grün; Griff ziehen und Einklappen in der Hülle, Diktat mit echtem Mikrofon und das Verhalten von `beforeinput` in WebView2 von Hand nicht geprüft |
+| Gesprächsfenster an der Leiste (Sprechblase; im gemeinsamen Panel-Rahmen von Klacks.Common, über der Leiste in der unteren Bildschirmhälfte, sonst darunter) | Tests grün, in der Hülle gestartet; Ziehen mit der Maus, mehrere Bildschirme und Download aus dem Panel von Hand nicht geprüft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus Klacks.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
 | Diktat (Klacks.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |

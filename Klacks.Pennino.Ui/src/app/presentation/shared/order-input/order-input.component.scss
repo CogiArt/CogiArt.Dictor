@@ -31,24 +31,6 @@
   }
 }
 
-.order-input-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceXs);
-  min-width: 0;
-}
-
-input.order-input-line,
-input.order-input-line:focus,
-input.order-input-line:disabled {
-  flex: 1;
-  height: var(--controlHeight);
-  min-width: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
 :host(.order-input-dragging) .order-input {
   outline: var(--borderWidthThick) dashed var(--colorFocus);
   background-color: var(--backgroundColorDropZoneHover);
@@ -93,32 +75,6 @@ input.order-input-line:disabled {
   font-size: var(--fontSizeSmall);
 }
 
-.order-input-bar .order-input-attach-error {
-  flex: none;
-  max-width: 30%;
-  margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-#order-input-attach {
-  position: relative;
-}
-
-.order-input-count {
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-width: var(--fontSizeSmall);
-  border-radius: var(--radiusPill);
-  background-color: var(--colorFocus);
-  color: var(--backgroundColorCard);
-  font-size: var(--fontSizeMicro);
-  line-height: 1.2;
-  text-align: center;
-}
-
 .order-input-uncorrected {
   text-decoration: underline dotted var(--colorWarning);
   text-underline-offset: var(--spaceXs);
@@ -130,12 +86,6 @@ input.order-input-line:disabled {
   font-size: var(--fontSizeSmall);
 }
 
-.order-input-bar .order-input-uncorrected-hint {
-  flex: none;
-  margin: 0;
-  white-space: nowrap;
-}
-
 .order-input-unreachable {
   display: block;
   margin-top: var(--spaceXs);
@@ -143,34 +93,8 @@ input.order-input-line:disabled {
   font-size: var(--fontSizeSmall);
 }
 
-.order-input-bar .order-input-unreachable-bar {
-  flex: 0 1 45%;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fontSizeMicro);
-  line-height: 1.2;
-}
-
 .order-input-level {
   color: var(--colorMuted);
   font-size: var(--fontSizeSmall);
 }
 
-.order-input-meter {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space2xs);
-  height: 20px;
-}
-
-.order-input-meter-bar {
-  width: 4px;
-  height: 100%;
-  border-radius: var(--radiusXs);
-  background-color: var(--cardBorderColor);
-}
-
-.order-input-meter-bar.lit {
-  background-color: var(--accentColor);
-}

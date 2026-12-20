@@ -1,7 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Injector, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
@@ -10,11 +11,17 @@ import { ConversationChannelService } from '../../application/panel/conversation
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import * as barSignals from '../../domain/constants/bar-signal.constants';
 import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { SessionState } from '../../domain/models/session/session-state.type';
+import { By } from '@angular/platform-browser';
+import { KcBarFieldDirective, KcBarOrigin } from '@klacks/common/bar';
+import { beforeInput, inputEvent, pasteEvent } from '@klacks/common/bar/testing/input-events.testing';
 import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
+import { MicrophoneAccessService } from '@klacks/common/speech/media/microphone-access.service';
+import { MicrophoneProbe } from '@klacks/common/speech/shared/microphone-probe.type';
 import { fakeAudioCapture } from '../../testing/fake-audio-capture.testing';
 import { FakeSpeechApi, UNREADY_SPEECH } from '../../testing/fake-speech-api.testing';
 import { speechTesting } from '../../testing/speech.testing';
@@ -35,6 +42,9 @@ const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
   drafts: [],
   ...changes,
 });
+
+const HELD_LONG_ENOUGH_MS = 350;
+const TALK_MODE_STORAGE_KEY = 'pennino.talk-mode';
 
 describe('BarComponent', () => {
   let fixture: ComponentFixture<BarComponent>;
@@ -72,7 +82,7 @@ describe('BarComponent', () => {
   let speechApi: FakeSpeechApi;
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
-  const query = (selector: string): HTMLElement | null => element().querySelector(selector);
+  const query = <T extends HTMLElement = HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
 
   const create = async (): Promise<void> => {
     fixture = TestBed.createComponent(BarComponent);
@@ -84,6 +94,36 @@ describe('BarComponent', () => {
   const settle = async (): Promise<void> => {
     await fixture.whenStable();
     fixture.detectChanges();
+  };
+
+  const field = (): HTMLInputElement => query('#bar-field') as HTMLInputElement;
+  const runs = (): readonly { origin: string; text: string }[] =>
+    fixture.debugElement.query(By.directive(KcBarFieldDirective)).injector.get(KcBarFieldDirective).runs();
+
+  const typeInField = (text: string): void => {
+    field().dispatchEvent(beforeInput('insertText', text));
+    field().value += text;
+    field().dispatchEvent(inputEvent('insertText', text));
+    fixture.detectChanges();
+  };
+
+  const pressEnter = (init: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
+    field().dispatchEvent(event);
+    return event;
+  };
+
+  const talkInField = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
+    await new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    await new Promise((resolve) => setTimeout(resolve));
+    const request = speechApi.transcriptions.at(-1);
+    request?.answer.next({ text, correction });
+    request?.answer.complete();
+    await settle();
   };
 
   beforeEach(() => {
@@ -109,6 +149,10 @@ describe('BarComponent', () => {
         englishTranslation(),
         ...speechTesting(speechApi),
         { provide: AudioCaptureService, useValue: fakeAudioCapture() },
+        {
+          provide: MicrophoneAccessService,
+          useValue: { probe: vi.fn(async (): Promise<MicrophoneProbe> => 'ok'), microphoneGranted: vi.fn(async () => false) },
+        },
         { provide: SessionService, useValue: session },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
@@ -136,7 +180,7 @@ describe('BarComponent', () => {
     const event = new Event('drop', { bubbles: true, cancelable: true }) as DragEvent;
     Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files: [new File(['x'], 'alt.pdf')] } });
 
-    query('#bar-grip')?.dispatchEvent(event);
+    query('.kc-bar-grip')?.dispatchEvent(event);
     fixture.detectChanges();
 
     expect(event.defaultPrevented).toBe(true);
@@ -252,22 +296,136 @@ describe('BarComponent', () => {
     expect(shell.readyIfInShell).toHaveBeenCalledTimes(1);
   });
 
-  it('lays out grip, left chevron, input, settings gear and speech bubbles like Distill', async () => {
+  it('lays out role icon, grip, fold, field, paperclip, microphone, send, gear and speech bubbles on the library frame', async () => {
     await create();
 
-    const ids = Array.from(element().querySelectorAll('#bar-row > button, #bar-row > app-order-input')).map((node) =>
-      node.tagName === 'APP-ORDER-INPUT' ? 'input' : node.id,
-    );
-    expect(ids).toEqual(['bar-grip', 'bar-close', 'input', 'bar-settings', 'bar-answer']);
-    expect(query('#bar-grip')?.getAttribute('title')).toBe('Move the bar');
-    expect(query('#bar-close')?.getAttribute('title')).toBe('Close the bar');
+    const labelOf = (node: Element): string | null => {
+      if (node.id === 'bar-field') return 'field';
+      if (node.id === 'bar-settings') return 'settings';
+      if (node.tagName === 'APP-BAR-ATTACHMENTS') return 'attachments';
+      const known = ['kc-bar-role-icon', 'kc-bar-grip', 'kc-bar-fold', 'kc-bar-microphone', 'kc-bar-send', 'kc-bar-conversation'];
+      const name = known.find((cls) => node.classList.contains(cls));
+      return name === undefined ? null : name.replace('kc-bar-', '');
+    };
+    const order = Array.from(element().querySelectorAll('.kc-bar-row > *'))
+      .map(labelOf)
+      .filter((label) => label !== null);
+    expect(order).toEqual(['role-icon', 'grip', 'fold', 'field', 'attachments', 'microphone', 'send', 'settings', 'conversation']);
+  });
+
+  it('shows the write role: the violet stripe class, the mouth icon and the role name "Pennino"', async () => {
+    await create();
+
+    expect(query('.kc-bar-row')?.classList.contains('kc-bar-role-write')).toBe(true);
+    expect(query('.kc-bar-role-icon kc-icon-mouth')).not.toBeNull();
+    expect(query('.kc-bar-role-icon')?.getAttribute('title')).toBe('Pennino');
+    expect(query('.kc-bar-row')?.getAttribute('aria-label')).toContain('Pennino');
+  });
+
+  it('sends the typed text on Enter, with its origin Typed, and on the send command', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+
+    typeInField('Mach mir eine Offerte');
+    expect(runs()).toEqual([{ origin: KcBarOrigin.TYPED, text: 'Mach mir eine Offerte' }]);
+    const event = pressEnter();
+    await settle();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
+    expect(shell.sent).toHaveBeenCalledWith('o1');
+    expect(field().value).toBe('');
+
+    posting.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
+    typeInField('An die Muster AG');
+    (query('.kc-bar-send') as HTMLButtonElement).click();
+    await settle();
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'An die Muster AG', [], false);
+  });
+
+  it('keeps Shift+Enter and an empty field from sending', async () => {
+    await create();
+
+    expect(query<HTMLButtonElement>('.kc-bar-send')?.disabled).toBe(true);
+    pressEnter();
+    typeInField('Hallo');
+    expect(query<HTMLButtonElement>('.kc-bar-send')?.disabled).toBe(false);
+    const shifted = pressEnter({ shiftKey: true });
+
+    expect(shifted.defaultPrevented).toBe(false);
+    expect(posting.post).not.toHaveBeenCalled();
+  });
+
+  it('takes a pasted text as foreign, keeps it in the field and sends it on Enter', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+
+    field().dispatchEvent(pasteEvent('Brief an Frau Muster'));
+    field().value = 'Brief an Frau Muster';
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(runs()).toEqual([{ origin: KcBarOrigin.FOREIGN, text: 'Brief an Frau Muster' }]);
+    expect(fixture.componentInstance.text()).toBe('Brief an Frau Muster');
+    pressEnter();
+    await settle();
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Brief an Frau Muster', verbatim: false, templateKey: null, files: [] });
+  });
+
+  it('takes a dictated text into the field announced with its origin, appended to the typed text, and never sends it', async () => {
+    localStorage.setItem(TALK_MODE_STORAGE_KEY, 'on');
+    await create();
+    typeInField('Offerte an');
+
+    await talkInField('Muster AG', 'corrected');
+
+    expect(fixture.componentInstance.text()).toBe('Offerte an Muster AG');
+    expect(field().value).toBe('Offerte an Muster AG');
+    expect(runs().map((run) => run.origin)).toEqual([KcBarOrigin.TYPED, KcBarOrigin.DICTATED]);
+    expect(posting.post).not.toHaveBeenCalled();
+  });
+
+  it('marks a text that came back without its correction until it is sent or the field is emptied', async () => {
+    localStorage.setItem(TALK_MODE_STORAGE_KEY, 'on');
+    posting.post.mockReturnValue(of(questionTurn));
+    await create();
+
+    await talkInField('offerte an muster ag', 'uncorrected-timeout');
+
+    expect(field().classList).toContain('bar-field-uncorrected');
+    expect(query('.kc-bar-uncorrected')).not.toBeNull();
+    pressEnter();
+    await settle();
+    expect(query('.kc-bar-uncorrected')).toBeNull();
+  });
+
+  it('switches the talk mode on a click on the microphone and puts the focus into the field', async () => {
+    await create();
+    const mic = (): HTMLButtonElement | null => query<HTMLButtonElement>('.kc-bar-microphone');
+    expect(mic()?.getAttribute('aria-pressed')).toBe('false');
+    expect(field().placeholder).toBe('What do you need?');
+
+    mic()?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+
+    expect(mic()?.getAttribute('aria-pressed')).toBe('true');
+    expect(field().placeholder).toBe('Hold the space bar and speak, or type');
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('shows no microphone while the recognition is not ready', async () => {
+    speechApi.statusValue = UNREADY_SPEECH;
+    await create();
+
+    expect(query('.kc-bar-microphone')).toBeNull();
   });
 
   it('asks the shell to drag on a primary press of the grip only', async () => {
     await create();
 
-    query('#bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
-    query('#bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+    query('.kc-bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
+    query('.kc-bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
 
     expect(shell.dragIfInShell).toHaveBeenCalledTimes(1);
   });
@@ -276,9 +434,11 @@ describe('BarComponent', () => {
     sessionAnswer = 'SignedOut';
     await create();
 
-    expect(query('#bar-grip')).not.toBeNull();
-    expect(query('#bar-close')).not.toBeNull();
-    expect(query('#bar-answer')).toBeNull();
+    expect(query('.kc-bar-grip')).not.toBeNull();
+    expect(query('.kc-bar-fold')).not.toBeNull();
+    expect(query('.kc-bar-conversation')).toBeNull();
+    expect(query('.kc-bar-microphone')).toBeNull();
+    expect(query('#bar-field')).toBeNull();
     expect(query('#bar-settings')).toBeNull();
   });
 
@@ -290,14 +450,14 @@ describe('BarComponent', () => {
     fixture.detectChanges();
 
     expect(shell.openSettings).toHaveBeenCalledTimes(1);
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('opens the settings like the gear from the hint that the local speech service does not answer, inside the shell', async () => {
     speechApi.statusValue = UNREADY_SPEECH;
     await create();
 
-    query('#order-input-local-unreachable button')?.click();
+    query('kc-speech-local-unreachable-hint button')?.click();
     fixture.detectChanges();
 
     expect(shell.openSettings).toHaveBeenCalledTimes(1);
@@ -309,7 +469,7 @@ describe('BarComponent', () => {
     speechApi.statusValue = UNREADY_SPEECH;
     await create();
 
-    query('#order-input-local-unreachable button')?.click();
+    query('kc-speech-local-unreachable-hint button')?.click();
 
     expect(speechSettings.open).toHaveBeenCalledTimes(1);
     expect(shell.openSettings).not.toHaveBeenCalled();
@@ -318,42 +478,42 @@ describe('BarComponent', () => {
   it('toggles the chat panel through the shell and flips its tooltip', async () => {
     await create();
 
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
-    query('#bar-answer')?.click();
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
+    query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
 
     expect(shell.toggleAnswer).toHaveBeenCalledTimes(1);
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
-    query('#bar-answer')?.click();
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('true');
+    query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('folds back on the close command and leaves Escape to the shell, which hides a visible chat panel first', async () => {
     await create();
-    query('#bar-answer')?.click();
+    query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(shell.escape).toHaveBeenCalledTimes(1);
     expect(shell.close).not.toHaveBeenCalled();
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
 
-    query('#bar-close')?.click();
+    (query('.kc-bar-fold') as HTMLButtonElement).click();
     expect(shell.close).toHaveBeenCalledTimes(1);
   });
 
   it('shows its speech-bubbles command as show again when the chat panel reports that it was closed', async () => {
     await create();
-    query('#bar-answer')?.click();
+    query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Hide conversation');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('true');
 
     panelClosed.next();
     fixture.detectChanges();
 
-    expect(query('#bar-answer')?.getAttribute('title')).toBe('Show conversation');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('starts a new order after the owner started a new conversation in the chat panel', async () => {
@@ -374,12 +534,12 @@ describe('BarComponent', () => {
   });
 
   it('drops a recording on Escape and hands only the next Escape to the shell', async () => {
-    localStorage.setItem('pennino.talk-mode', 'on');
+    localStorage.setItem(TALK_MODE_STORAGE_KEY, 'on');
     await create();
-    query('#order-input-line')?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
-    expect(query('#order-input-meter')).not.toBeNull();
+    expect(query('.kc-bar-level')).not.toBeNull();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(shell.escape).not.toHaveBeenCalled();
@@ -392,7 +552,7 @@ describe('BarComponent', () => {
     await create();
 
     expect(query('#bar-sign-in-hint')?.textContent).toContain('Please sign in');
-    expect(query('app-order-input')).toBeNull();
+    expect(query('#bar-field')).toBeNull();
     expect(orders.templates).not.toHaveBeenCalled();
     query('#bar-sign-in')?.click();
     expect(shell.login).toHaveBeenCalled();
@@ -406,7 +566,7 @@ describe('BarComponent', () => {
     window.dispatchEvent(new Event('focus'));
     await settle();
 
-    expect(query('app-order-input')).not.toBeNull();
+    expect(query('#bar-field')).not.toBeNull();
     expect(orders.templates).toHaveBeenCalled();
   });
 
@@ -415,5 +575,112 @@ describe('BarComponent', () => {
     await create();
 
     expect(query('#bar-unreachable')).not.toBeNull();
+  });
+
+  it('drops a dictated text that arrives while an order is being sent', async () => {
+    posting.post.mockReturnValue(new Subject<OrderTurn>());
+    await create();
+    typeInField('Offerte an');
+    pressEnter();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.busy()).toBe(true);
+
+    fixture.componentInstance.onDictated({ text: 'Muster AG', origin: KcBarOrigin.DICTATED, beforeCleanup: null });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.text()).toBe('Offerte an');
+    expect(runs().map((run) => run.text).join('')).toBe('Offerte an');
+  });
+
+  describe('signals to the shell', () => {
+    const SHELL_SEARCH = '?shell=1';
+    const SIGNAL_URL_SUFFIX = '_URL';
+    const ORDER_ID = 'o1';
+    const FORWARDED_SIGNALS = ['close', 'escape', 'sent', 'login', 'toggleAnswer', 'openSettings', 'readyIfInShell', 'dragIfInShell'] as const;
+    const SIGNAL_NAMES = Object.keys(barSignals).filter((name) => name.endsWith(SIGNAL_URL_SUFFIX));
+
+    const useRealShell = (): ReturnType<typeof vi.fn> => {
+      const assign = vi.fn();
+      const view = { location: { assign, search: SHELL_SEARCH } };
+      const injector = Injector.create({
+        providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }, ShellSignalService],
+      });
+      const real = injector.get(ShellSignalService);
+      for (const name of FORWARDED_SIGNALS) shell[name].mockImplementation((...args: string[]) => real[name](...(args as [string])));
+      return assign;
+    };
+
+    afterEach(() => {
+      for (const name of FORWARDED_SIGNALS) shell[name].mockReset();
+    });
+
+    const sentUrl = `${barSignals.BAR_SENT_URL}?${barSignals.BAR_ORDER_PARAMETER}=${ORDER_ID}`;
+
+    const triggers: Record<string, { expected: string; act: () => Promise<void>; signedOut?: boolean }> = {
+      BAR_READY_URL: { expected: barSignals.BAR_READY_URL, act: async () => undefined },
+      BAR_DRAG_URL: {
+        expected: barSignals.BAR_DRAG_URL,
+        act: async () => {
+          query('.kc-bar-grip')?.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+        },
+      },
+      BAR_CLOSE_URL: {
+        expected: barSignals.BAR_CLOSE_URL,
+        act: async () => {
+          (query('.kc-bar-fold') as HTMLButtonElement).click();
+        },
+      },
+      BAR_SENT_URL: {
+        expected: sentUrl,
+        act: async () => {
+          posting.post.mockReturnValue(of(questionTurn));
+          typeInField('Offerte');
+          (query('.kc-bar-send') as HTMLButtonElement).click();
+          await settle();
+        },
+      },
+      BAR_ESCAPE_URL: {
+        expected: barSignals.BAR_ESCAPE_URL,
+        act: async () => {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        },
+      },
+      BAR_TOGGLE_ANSWER_URL: {
+        expected: barSignals.BAR_TOGGLE_ANSWER_URL,
+        act: async () => {
+          (query('.kc-bar-conversation') as HTMLButtonElement).click();
+        },
+      },
+      BAR_SETTINGS_URL: {
+        expected: barSignals.BAR_SETTINGS_URL,
+        act: async () => {
+          (query('#bar-settings') as HTMLButtonElement).click();
+        },
+      },
+      BAR_LOGIN_URL: {
+        expected: barSignals.BAR_LOGIN_URL,
+        signedOut: true,
+        act: async () => {
+          (query('#bar-sign-in') as HTMLButtonElement).click();
+        },
+      },
+    };
+
+    it('has an action for every signal constant, so a new signal cannot slip in untested', () => {
+      expect(Object.keys(triggers).sort()).toEqual([...SIGNAL_NAMES].sort());
+    });
+
+    for (const [name, trigger] of Object.entries(triggers)) {
+      it(`${name}: the same action still sends ${trigger.expected}`, async () => {
+        const assign = useRealShell();
+        if (trigger.signedOut) sessionAnswer = 'SignedOut';
+        await create();
+
+        await trigger.act();
+        fixture.detectChanges();
+
+        expect(assign.mock.calls.map((call) => call[0])).toContain(trigger.expected);
+      });
+    }
   });
 });

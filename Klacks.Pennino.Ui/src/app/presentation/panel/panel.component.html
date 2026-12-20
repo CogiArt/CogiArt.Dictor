@@ -1,15 +1,5 @@
-<section class="panel" aria-labelledby="panel-title">
-  <header class="panel-head">
-    <h1 class="panel-title" id="panel-title">{{ 'panel.title' | translate }}</h1>
-    <button type="button" appIconCommand id="panel-clear" [label]="'panel.clear' | translate" [disabled]="empty()" (click)="clear()">
-      <fa-icon [icon]="icons.clear" aria-hidden="true" />
-    </button>
-    <button type="button" appIconCommand id="panel-close" [label]="'panel.close' | translate" (click)="close()">
-      <fa-icon [icon]="icons.close" aria-hidden="true" />
-    </button>
-  </header>
-
-  <div class="panel-body" id="panel-log" role="log" aria-live="polite" [attr.aria-label]="'panel.conversation' | translate" #body>
+<kc-panel-frame class="panel" [role]="role" [roleName]="'bar.role' | translate" [showNew]="!empty()" (cleared)="clear()" (closed)="close()">
+  <div class="panel-body" id="panel-log" role="log" aria-live="polite" [attr.aria-label]="'panel.conversation' | translate">
     @for (order of entries(); track order.id) {
       @for (message of order.messages; track message.round + message.author) {
         @let own = message.author === 'Owner';
@@ -47,4 +37,4 @@
       <p class="panel-error" id="panel-error" role="alert">{{ key | translate }}</p>
     }
   </div>
-</section>
+</kc-panel-frame>

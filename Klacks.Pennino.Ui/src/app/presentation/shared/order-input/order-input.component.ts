@@ -1,27 +1,24 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The input area of an order, shared by the answer window /w and the input bar /bar: one text field, the send command
- * (Ctrl+Enter in the text area; Enter in the one-line bar layout), the switch "take the text exactly as written" with the choice of the
- * format (shown when it is on or no model is set up, because then the text is always taken as written), the microphone and the
- * paperclip. The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided here, so the bar and the
- * answer window each have their own). In both layouts it works as in Klacks.Distill: on a computer a click on the microphone
- * switches the talk mode of this device on or off (switching it on asks for the microphone once; refused, the reason is shown and it
- * stays off) and puts the focus back into the field; while it is on, holding the space bar in the field (the one-line input of the bar
- * or the text area of the answer window) talks and letting it go ends the recording (kcHoldToTalk: in an empty field at once, in a
- * field with text only after holding the key a moment, so a typed space stays a space at the caret; with the talk mode off the space
- * bar only types). A click during a recording ends it; on a phone or tablet a click records and a second click ends. When the local
- * speech service does not answer, the hint of the library offers to open the speech settings (the model choice); nothing switches to
- * a cloud model by itself. The recognised text is appended to the field, editable,
- * and is never sent by itself: the owner sends it like a typed text. Typing in the field clears the last speech hint. A text that
- * came back without the AI correction it asked for is marked "uncorrected" until it is sent (resetCorrection of the library) or the field is emptied. The microphone is offered while the recognition is ready
- * (asked when the field appears, when the window gets the focus and after a change of the speech settings). The paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a
- * model order (Pennino reads their text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX,
- * TXT, MD; 10 MB each; 5 at most) and a refusal is shown inline with the file name. Turning on "take the text exactly as written"
- * removes attached files and says why. The full layout lists them as chips (name, size,
- * remove); the one-line bar shows only their number on the paperclip, the names in its tooltip and one command to remove them all. It
- * only emits the order; posting it is the job of the page.
- * @param layout - "full" (answer window) or "bar" (one line, no switch and no format choice, focused when it appears)
+ * The input area of an order in the answer window /w (the input bar /bar has its own field on the shared bar of Klacks.Common): one text
+ * area, the send command (Ctrl+Enter), the switch "take the text exactly as written" with the choice of the format (shown when it is on
+ * or no model is set up, because then the text is always taken as written), the microphone and the paperclip. The microphone is the
+ * headless speech input of Klacks.Common (SpeechInputController, provided here, so the bar and the answer window each have their own). It
+ * works as in Klacks.Distill: on a computer a click on the microphone switches the talk mode of this device on or off (switching it on asks
+ * for the microphone once; refused, the reason is shown and it stays off) and puts the focus back into the field; while it is on, holding
+ * the space bar in the text area talks and letting it go ends the recording (kcHoldToTalk: in an empty field at once, in a field with
+ * text only after holding the key a moment, so a typed space stays a space at the caret; with the talk mode off the space bar only
+ * types). A click during a recording ends it; on a phone or tablet a click records and a second click ends. When the local speech
+ * service does not answer, the hint of the library offers to open the speech settings (the model choice); nothing switches to a cloud
+ * model by itself. The recognised text is appended to the field, editable, and is never sent by itself: the owner sends it like a typed
+ * text. Typing in the field clears the last speech hint. A text that came back without the AI correction it asked for is marked
+ * "uncorrected" until it is sent (resetCorrection of the library) or the field is emptied. The microphone is offered while the
+ * recognition is ready (asked when the field appears, when the window gets the focus and after a change of the speech settings). The
+ * paperclip opens the file picker; files can also be dropped onto the area. Attachments go only with a model order (Pennino reads their
+ * text and gives it to the model as data); they are checked here as the API checks them (PDF, DOCX, TXT, MD; 10 MB each; 5 at most) and
+ * a refusal is shown inline with the file name. Turning on "take the text exactly as written" removes attached files and says why. The
+ * attached files are listed as chips (name, size, remove). It only emits the order; posting it is the job of the page.
  * @param text - Two-way: the typed text (the page clears it after the order went through)
  * @param files - Two-way: the attached files (the page clears them after the order went through)
  * @param templates - The document templates; those that allow verbatim text form the format choice
@@ -32,7 +29,6 @@
  * @param submitted - The order to post: text, verbatim, the chosen template (null when the model chooses) and the files
  */
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -53,7 +49,6 @@ import {
   KcSpeechLocalUnreachableHintComponent,
   RecognisedSpeech,
   SpeechInputController,
-  SpeechLimits,
   SpeechSettingsRevisionService,
 } from '@klacks/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -67,7 +62,6 @@ import { DocumentTemplate } from '../../../domain/models/orders/document-templat
 import { OrderInput } from '../../../domain/models/orders/order-input.interface';
 import { COMMAND_ICONS } from '../icon-command/command-icons.constants';
 import { IconCommandDirective } from '../icon-command/icon-command.directive';
-import { OrderInputLayout } from './order-input-layout.type';
 import {
   MIC_PHASE_ICONS,
   MIC_PHASE_LABEL_KEYS,
@@ -96,7 +90,6 @@ const WORD_SEPARATOR = ' ';
   },
 })
 export class OrderInputComponent {
-  readonly layout = input<OrderInputLayout>('full');
   readonly text = model('');
   readonly files = model<readonly File[]>([]);
   readonly templates = input<readonly DocumentTemplate[]>([]);
@@ -123,8 +116,6 @@ export class OrderInputComponent {
   readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
   readonly accept = ATTACHMENT_ACCEPT;
   readonly sizeLabel = fileSizeLabel;
-  readonly meterBars = Array.from({ length: SpeechLimits.LEVEL_BAR_COUNT }, (_, index) => index);
-  readonly meterMax = SpeechLimits.LEVEL_BAR_COUNT;
   readonly verbatimChosen = signal(false);
   readonly templateKey = signal('');
   readonly attachError = signal<{ readonly key: string; readonly name: string } | null>(null);
@@ -132,8 +123,7 @@ export class OrderInputComponent {
 
   readonly verbatimTemplates = computed(() => this.templates().filter((template) => template.verbatimAllowed));
   readonly verbatim = computed(() => this.verbatimChosen() || !this.modelConfigured());
-  readonly bar = computed(() => this.layout() === 'bar');
-  readonly showFormat = computed(() => !this.bar() && !this.revising() && this.verbatim());
+  readonly showFormat = computed(() => !this.revising() && this.verbatim());
   readonly canSend = computed(() => !this.busy() && this.text().trim() !== '');
   readonly takesAttachments = computed(() => (this.revising() ? !this.revisingVerbatim() : !this.verbatim()));
   readonly canAttach = computed(() => !this.busy() && this.takesAttachments());
@@ -171,9 +161,6 @@ export class OrderInputComponent {
       untracked(() => this.speech.refresh());
     });
     this.speech.transcripts.pipe(takeUntilDestroyed()).subscribe((speech) => this.takeTranscript(speech));
-    afterNextRender(() => {
-      if (this.bar()) this.focus();
-    });
     effect(() => {
       const first = this.verbatimTemplates()[0];
       if (first && !this.verbatimTemplates().some((template) => template.key === this.templateKey())) this.templateKey.set(first.key);
@@ -194,14 +181,6 @@ export class OrderInputComponent {
     if (this.speech.talkModeOffered) this.focus();
   }
 
-  /** Drops a recording that is under way (Escape); returns false when there was none, so the page may fold. */
-  cancelSpeech(): boolean {
-    const phase = this.speech.phase();
-    if (phase !== 'starting' && phase !== 'recording') return false;
-    this.speech.cancel();
-    return true;
-  }
-
   changeText(text: string): void {
     this.text.set(text);
     this.speech.clearMessage();
@@ -212,7 +191,7 @@ export class OrderInputComponent {
   }
 
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey || this.bar())) this.send(event);
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) this.send(event);
   }
 
   send(event: Event): void {

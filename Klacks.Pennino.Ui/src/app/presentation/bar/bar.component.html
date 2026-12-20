@@ -1,48 +1,53 @@
-<div class="bar" role="group" [attr.aria-label]="'bar.label' | translate">
-  <div class="bar-row" id="bar-row">
-    <button type="button" appIconCommand class="bar-grip" id="bar-grip" [label]="'bar.move' | translate" (mousedown)="onGripDown($event)">
-      <fa-icon [icon]="gripIcon" aria-hidden="true" />
-    </button>
-    <button type="button" appIconCommand id="bar-close" [label]="'bar.close' | translate" (click)="close()">
-      <fa-icon class="bar-fold-icon" [icon]="foldIcon" aria-hidden="true" />
-    </button>
-
-    @if (signedIn()) {
-      @if (busy()) {
-        <span class="bar-status" id="bar-progress" role="status">
-          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-          {{ 'bar.working' | translate: { seconds: elapsed() } }}
-        </span>
-      }
-      @if (errorKey(); as key) {
-        <span class="bar-status bar-error" id="bar-error" role="alert"
-              [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}</span>
-      }
-      @if (awaitingConsent() !== null) {
-        <app-inserted-values-confirm layout="bar" [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
-      }
-      <app-order-input class="bar-input" layout="bar" [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()"
-                       [busy]="busy()" [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
-      <button type="button" appIconCommand id="bar-settings" [label]="'bar.settings' | translate" (click)="openSettings()">
-        <fa-icon [icon]="settingsIcon" aria-hidden="true" />
-      </button>
-      <button type="button" appIconCommand id="bar-answer" [tone]="answerShown() ? 'active' : 'default'"
-              [label]="(answerShown() ? 'bar.answer-hide' : 'bar.answer-show') | translate" [attr.aria-pressed]="answerShown()"
-              (click)="toggleAnswer()">
-        <fa-icon [icon]="answerIcon" aria-hidden="true" />
-      </button>
-    } @else if (unreachable()) {
+<kc-bar #frame class="bar" [role]="role" [roleName]="'bar.role' | translate" [speech]="signedIn() ? speech : null" [canSend]="canSend()"
+        [showConversation]="signedIn()" [conversationShown]="answerShown()" [escapeScope]="escapeScope"
+        (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
+        (dictated)="onDictated($event)" (submitted)="onSubmitted($event)">
+  @if (signedIn() && busy()) {
+    <span kcBarStatus class="bar-status" id="bar-progress" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      {{ 'bar.working' | translate: { seconds: elapsed() } }}
+    </span>
+  }
+  @if (signedIn() && errorKey(); as key) {
+    <span kcBarStatus class="bar-status bar-error" id="bar-error" role="alert"
+          [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}</span>
+  }
+  @if (signedIn() && awaitingConsent() !== null) {
+    <app-inserted-values-confirm kcBarStatus layout="bar" [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
+  }
+  @if (signedIn()) {
+    <input id="bar-field" class="form-control bar-field" type="text" name="text" autocomplete="off"
+           [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()"
+           [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
+           [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
+           [placeholder]="placeholderKey() | translate" (input)="onFieldInput($event)" (textRestored)="text.set($event)" />
+  }
+  @if (showUnreachable()) {
+    <span kcBarReplace class="bar-replace" id="bar-unreachable-row">
       <span class="bar-hint" id="bar-unreachable" role="status">{{ 'bar.unreachable' | translate }}</span>
       <button type="button" appIconCommand id="bar-retry" tone="attention" [label]="'bar.retry' | translate" (click)="retry()">
         <fa-icon [icon]="signInIcon" aria-hidden="true" />
       </button>
-    } @else if (sessionKnown()) {
+    </span>
+  }
+  @if (showSignInHint()) {
+    <span kcBarReplace class="bar-replace" id="bar-sign-in-row">
       <span class="bar-hint" id="bar-sign-in-hint">{{ 'bar.sign-in-needed' | translate }}</span>
       <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
         <fa-icon [icon]="signInIcon" aria-hidden="true" />
       </button>
-    } @else {
-      <span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span>
-    }
-  </div>
-</div>
+    </span>
+  }
+  @if (showLoading()) {
+    <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
+  }
+  @if (signedIn()) {
+    <app-bar-attachments kcBarFieldActions [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"
+                         (focusRequested)="focus()" />
+  }
+  @if (signedIn()) {
+    <button kcBarTrailing type="button" appIconCommand id="bar-settings" [label]="'bar.settings' | translate" (click)="openSettings()">
+      <fa-icon [icon]="settingsIcon" aria-hidden="true" />
+    </button>
+  }
+</kc-bar>

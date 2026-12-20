@@ -2,30 +2,22 @@
 
 /**
  * The chat panel /panel (its own frameless shell window docked to the input bar, as wide as the bar, above it in the lower half of the
- * screen and below it in the upper half; the shell places it). Laid out like Distill's assistant panel: a rounded card with the head
- * "Pennino", the bin (a new conversation: the visible history is hidden and the bar forgets its current order, so the next text starts
- * a new order; nothing is deleted, the orders stay under "Alle Aufträge") and the cross (closes the panel, like Escape). Below, the
- * conversation, newest at the bottom: the owner's messages as bubbles on the right, Pennino's questions on the left, and after each
- * order's messages its latest draft as a compact card (open the full page in the normal window, release, download, fill in names).
- * There is no input here; the owner types in the bar. The panel shows every order the bar or another window created or continued
- * since it was loaded or cleared (channel 'pennino'), moving the order just touched to the bottom; started by the shell with the
- * query parameter "order" it begins with that order. The page background is transparent so that only the rounded card shows.
+ * screen and below it in the upper half; the shell places it). It sits on the shared panel frame of Klacks.Common (kc-panel-frame, role
+ * write): a rounded card with the head "Pennino" (role stripe, icon and name), the bin (a new conversation: the visible history is hidden
+ * and the bar forgets its current order, so the next text starts a new order; nothing is deleted, the orders stay under "Alle Aufträge")
+ * and the cross (closes the panel, like Escape), and a scroll area that keeps the newest entry at the bottom. In it, the conversation,
+ * newest at the bottom: the owner's messages as bubbles on the right, Pennino's questions on the left, and after each order's messages its
+ * latest draft as a compact card (open the full page in the normal window, release, download, fill in names). There is no input here;
+ * the owner types in the bar. The panel shows every order the bar or another window created or continued since it was loaded or cleared
+ * (channel 'pennino'), moving the order just touched to the bottom; started by the shell with the query parameter "order" it begins with
+ * that order. Escape closes the panel from anywhere on the page; an Escape inside the frame is the frame's own and closes once. The page
+ * background is transparent so that only the rounded card shows.
  */
 import { DOCUMENT } from '@angular/common';
-import {
-  afterRenderEffect,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  OnInit,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { KcBarRole, KcPanelFrameComponent } from '@klacks/common/bar';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -36,17 +28,15 @@ import { apiErrorKey } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { ORDER_QUERY_PARAMETER, ORDERS_URL } from '../../domain/constants/app-paths.constants';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
-import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
-import { PANEL_ICONS } from './panel-icons.constants';
 
 const PANEL_PAGE_CLASS = 'pennino-panel-page';
 const ESCAPE_KEY = 'Escape';
 
 @Component({
   selector: 'app-panel',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, ViaToolBadgeComponent, DraftCardComponent],
+  imports: [TranslateModule, FaIconComponent, KcPanelFrameComponent, ViaToolBadgeComponent, DraftCardComponent],
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,8 +53,9 @@ export class PanelComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  readonly icons = PANEL_ICONS;
+  readonly role = KcBarRole.WRITE;
   readonly attachIcon = faPaperclip;
 
   readonly entries = signal<readonly OrderDetail[]>([]);
@@ -72,18 +63,12 @@ export class PanelComponent implements OnInit {
   readonly errorKey = signal<string | null>(null);
   readonly empty = computed(() => this.entries().length === 0);
 
-  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private generation = 0;
 
   constructor() {
     const root = this.document.documentElement;
     root.classList.add(PANEL_PAGE_CLASS);
     this.destroyRef.onDestroy(() => root.classList.remove(PANEL_PAGE_CLASS));
-    afterRenderEffect(() => {
-      this.entries();
-      const element = this.body()?.nativeElement;
-      if (element) element.scrollTop = element.scrollHeight;
-    });
   }
 
   ngOnInit(): void {
@@ -117,6 +102,7 @@ export class PanelComponent implements OnInit {
   onKeydown(event: KeyboardEvent): void {
     if (event.key !== ESCAPE_KEY) return;
     event.preventDefault();
+    if (event.target instanceof Node && this.host.querySelector('kc-panel-frame')?.contains(event.target)) return;
     this.close();
   }
 

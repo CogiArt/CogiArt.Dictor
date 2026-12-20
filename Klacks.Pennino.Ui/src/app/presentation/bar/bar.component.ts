@@ -1,24 +1,27 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window), laid out like Distill's assistant bar, left to
- * right: the grip (a press with the primary button asks the shell to move the bar window while the button is held; inert in a browser), the right-pointing chevron that folds the bar back into
- * the circle, the shared order input in its one-line layout (text, microphone for dictation into the field, paperclip with the number of attached
- * files, which can also be dropped anywhere onto the bar, send), the gear that opens
- * the settings in the text window above the bar, and the speech-bubbles command that shows or hides the chat panel /panel docked to the bar (the
- * conversation; the input stays here); a short status (Pennino works, or an error) sits in the row. The first text starts an order, every
- * further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
+ * The input bar /bar (about 640 x 72 px, its own frameless transparent shell window) on the shared input bar of Klacks.Common (kc-bar, role
+ * write: role stripe and icon, grip, fold, field, microphone, send, conversation toggle). Pennino fills the slots: the status (working,
+ * error, consent for inserted values), the field (the text of the order; the field directive tags every change with its origin and the bar
+ * announces the dictated text it writes), the paperclip with the number of attached files (files can also be dropped anywhere onto the bar,
+ * unless the drop carries text, which the field takes as foreign text), the gear that opens the settings in the text window above the bar
+ * and the sign-in or unreachable rows. The grip (a press with the primary button asks the shell to move the bar window while the button is
+ * held; inert in a browser) and the fold (folds bar, chat panel and text window back into the circle) are the frame's. The microphone is the
+ * headless speech input of Klacks.Common (SpeechInputController, provided here, so the bar and the answer window each have their own); the frame
+ * draws icon, level, speech message, the hint that the local speech service does not answer (KC_SPEECH_SETTINGS_OPENER, provided here: it opens
+ * the settings like the gear inside a shell window and the speech section of /settings in a plain browser) and the "uncorrected" mark. A click on
+ * the microphone switches the talk mode of this device (the field gets the focus), while it is on, holding the space bar in the field talks; the
+ * recognised text is appended to the field, editable, and never sent by itself; a text that arrives while an order is being sent is dropped. The field is one line, only Enter without modifiers sends. The first text starts
+ * an order, every further text answers Pennino's question or asks for a revision of the same order, until that order is released (checked again
  * whenever the bar gets the focus back). When the latest draft holds values typed in for placeholders, the server asks for consent before a
- * revision of a model order: the bar asks once in its row and sends the same text again with the consent. After each turn the bar tells the shell, which shows the chat panel.
- * The chevron folds bar, chat panel and text window back into the circle; Escape hides a visible chat panel, else folds like the chevron (the
- * shell decides); Escape during a recording only drops the recording. answerShown is what the bar last asked for or caused, and it turns off when the
- * panel reports that it was closed (its cross or Escape there). When the owner starts a new conversation in the panel (the bin), the bar forgets its
- * current order, so the next text starts a new order. Without a session the bar shows a short sign-in
- * hint whose command opens the text window on the sign-in page; the session is checked again when the bar gets the focus.
- * The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is transparent so that only the
- * rounded bar shows. When the shell loaded the page it reports ready at once (the shell shows the bar only then). The hint of
- * Klacks.Common that the local speech service does not answer (KC_SPEECH_SETTINGS_OPENER, provided here) opens the settings like
- * the gear inside a shell window and the speech section of /settings in a plain browser.
+ * revision of a model order: the bar asks once in its row and sends the same text again with the consent. After each turn the bar tells the shell,
+ * which shows the chat panel. Escape during a recording only drops the recording; otherwise it hides a visible chat panel, else folds like the fold
+ * command (the shell decides). answerShown is what the bar last asked for or caused, and it turns off when the panel reports that it was closed
+ * (its cross or Escape there). When the owner starts a new conversation in the panel (the bin), the bar forgets its current order, so the next text
+ * starts a new order. Without a session the bar shows a short sign-in hint whose command opens the text window on the sign-in page; the session
+ * is checked again when the bar gets the focus. The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is
+ * transparent. When the shell loaded the page it reports ready at once (the shell shows the bar only then).
  */
 import { DOCUMENT } from '@angular/common';
 import {
@@ -27,16 +30,31 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   Injector,
   OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  KcBarComponent,
+  KcBarDictation,
+  KcBarFieldActionsDirective,
+  KcBarFieldDirective,
+  KcBarReplaceDirective,
+  KcBarRole,
+  KcBarEscapeScope,
+  KcBarStatusDirective,
+  KcBarSubmission,
+  KcBarTrailingDirective,
+} from '@klacks/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER } from '@klacks/common/core';
+import { SpeechInputController, SpeechSettingsRevisionService } from '@klacks/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faAngleRight, faComments, faGear, faGripVertical, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { faGear, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
@@ -47,19 +65,21 @@ import { WritingModelService } from '../../application/settings/writing-model.se
 import { apiErrorKey, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
+import { OWNER_TEXT_MAX_LENGTH } from '../../domain/constants/order-limits.constants';
+import { barOrderInput, barTakesAttachments } from '../../domain/helpers/bar-order.helper';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
 import { OrderState } from '../../domain/models/orders/order-state.type';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confirm/inserted-values-confirm.component';
-import { OrderInputComponent } from '../shared/order-input/order-input.component';
+import { BarAttachmentsComponent } from '../shared/bar-attachments/bar-attachments.component';
+import { TALK_PLACEHOLDER_KEY } from '../shared/order-input/order-input-mic.constants';
 
 const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
 const BAR_PAGE_CLASS = 'pennino-bar-page';
-const ESCAPE_KEY = 'Escape';
-const PRIMARY_BUTTON = 0;
+const WORD_SEPARATOR = ' ';
 
 const barSpeechSettingsOpener = (): (() => void) => {
   const bar = inject(BarComponent);
@@ -68,13 +88,24 @@ const barSpeechSettingsOpener = (): (() => void) => {
 
 @Component({
   selector: 'app-bar',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, OrderInputComponent, InsertedValuesConfirmComponent],
-  providers: [{ provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
+  imports: [
+    TranslateModule,
+    FaIconComponent,
+    IconCommandDirective,
+    KcBarComponent,
+    KcBarFieldDirective,
+    KcBarStatusDirective,
+    KcBarReplaceDirective,
+    KcBarFieldActionsDirective,
+    KcBarTrailingDirective,
+    BarAttachmentsComponent,
+    InsertedValuesConfirmComponent,
+  ],
+  providers: [SpeechInputController, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
   templateUrl: './bar.component.html',
   styleUrl: './bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown)': 'onKeydown($event)',
     '(window:focus)': 'onFocus()',
     '(dragover)': 'onDragOver($event)',
     '(drop)': 'onDrop($event)',
@@ -91,10 +122,12 @@ export class BarComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
 
-  readonly gripIcon = faGripVertical;
-  readonly foldIcon = faAngleRight;
-  readonly answerIcon = faComments;
+  readonly speech = inject(SpeechInputController);
+  readonly role = KcBarRole.WRITE;
+  readonly escapeScope = KcBarEscapeScope.DOCUMENT;
+  readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
   readonly settingsIcon = faGear;
   readonly signInIcon = faRightToBracket;
 
@@ -117,8 +150,31 @@ export class BarComponent implements OnInit {
   readonly unreachable = computed(() => this.session.state() === null && this.session.checkFailed());
   readonly revising = computed(() => this.orderId() !== null && this.orderState() !== RELEASED);
   readonly revisingVerbatim = computed(() => this.revising() && this.orderVerbatim());
+  readonly barState = computed(() => ({
+    modelConfigured: this.modelConfigured(),
+    revising: this.revising(),
+    revisingVerbatim: this.revisingVerbatim(),
+  }));
+  readonly takesAttachments = computed(() => barTakesAttachments(this.barState()));
+  readonly canSend = computed(() => this.signedIn() && !this.busy() && this.text().trim() !== '');
+  readonly showUnreachable = computed(() => !this.signedIn() && this.unreachable());
+  readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());
+  readonly showLoading = computed(() => !this.signedIn() && !this.unreachable() && !this.sessionKnown());
+  readonly talkModeShown = computed(() => this.speech.available() && this.speech.talkMode());
+  readonly placeholderKey = computed(() =>
+    this.revisingVerbatim()
+      ? 'window.placeholder-revise-verbatim'
+      : this.revising()
+        ? 'window.placeholder-revise'
+        : this.talkModeShown()
+          ? TALK_PLACEHOLDER_KEY
+          : 'window.placeholder',
+  );
+  readonly uncorrected = computed(() => this.speech.uncorrected() && this.text().trim() !== '');
 
-  private readonly input = viewChild(OrderInputComponent);
+  private readonly field = viewChild(KcBarFieldDirective);
+  private readonly attachments = viewChild(BarAttachmentsComponent);
+  private talkModeSeen = false;
   private loaded = false;
   private timer: Subscription | null = null;
 
@@ -128,6 +184,24 @@ export class BarComponent implements OnInit {
     this.destroyRef.onDestroy(() => {
       root.classList.remove(BAR_PAGE_CLASS);
       this.timer?.unsubscribe();
+    });
+    effect(() => {
+      this.settingsRevision();
+      if (this.signedIn()) untracked(() => this.speech.refresh());
+    });
+    effect(() => {
+      this.speech.talkMode();
+      untracked(() => {
+        if (this.talkModeSeen) this.focus();
+        this.talkModeSeen = true;
+      });
+    });
+    effect(() => {
+      if (this.text().trim() === '') untracked(() => this.speech.resetCorrection());
+    });
+    effect(() => {
+      const field = this.field();
+      if (field !== undefined) afterNextRender(() => field.focus(), { injector: this.injector });
     });
   }
 
@@ -185,10 +259,38 @@ export class BarComponent implements OnInit {
     this.shell.close();
   }
 
-  onGripDown(event: MouseEvent): void {
-    if (event.button !== PRIMARY_BUTTON) return;
-    event.preventDefault();
+  onGripDown(): void {
     this.shell.dragIfInShell();
+  }
+
+  onEscape(): void {
+    this.answerShown.set(false);
+    this.shell.escape();
+  }
+
+  onFieldInput(event: Event): void {
+    this.text.set((event.target as HTMLInputElement).value);
+    this.speech.clearMessage();
+  }
+
+  onSubmitted(submission: KcBarSubmission): void {
+    this.speech.resetCorrection();
+    this.attachments()?.clearError();
+    this.submit(barOrderInput(submission.text, this.files(), this.templates(), this.barState()));
+  }
+
+  onDictated(dictation: KcBarDictation): void {
+    if (this.busy()) return;
+    const current = this.text().trimEnd();
+    const joined = current === '' ? dictation.text : `${current}${WORD_SEPARATOR}${dictation.text}`;
+    const next = joined.slice(0, this.textMaxLength);
+    this.field()?.adopt(next, dictation.origin);
+    this.text.set(next);
+    this.focus();
+  }
+
+  focus(): void {
+    this.field()?.focus();
   }
 
   toggleAnswer(): void {
@@ -214,19 +316,11 @@ export class BarComponent implements OnInit {
   }
 
   onDragOver(event: DragEvent): void {
-    if (!event.defaultPrevented) this.input()?.onDragOver(event);
+    if (!event.defaultPrevented) this.attachments()?.onDragOver(event);
   }
 
   onDrop(event: DragEvent): void {
-    if (!event.defaultPrevented) this.input()?.onDrop(event);
-  }
-
-  onKeydown(event: KeyboardEvent): void {
-    if (event.key !== ESCAPE_KEY) return;
-    event.preventDefault();
-    if (this.input()?.cancelSpeech()) return;
-    this.answerShown.set(false);
-    this.shell.escape();
+    if (!event.defaultPrevented) this.attachments()?.onDrop(event);
   }
 
   onFocus(): void {
@@ -234,15 +328,16 @@ export class BarComponent implements OnInit {
       this.checkSession();
       return;
     }
+    this.speech.refresh();
     const id = this.orderId();
     if (id !== null && !this.busy()) this.follow(id);
-    this.input()?.focus();
+    this.focus();
   }
 
   private checkSession(): void {
     this.session.refresh().subscribe((state) => {
       if (state === 'SignedIn') this.loadChoices();
-      this.input()?.focus();
+      this.focus();
     });
   }
 
@@ -292,6 +387,6 @@ export class BarComponent implements OnInit {
     this.busy.set(false);
     this.timer?.unsubscribe();
     this.timer = null;
-    afterNextRender(() => this.input()?.focus(), { injector: this.injector });
+    afterNextRender(() => this.focus(), { injector: this.injector });
   }
 }

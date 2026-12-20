@@ -105,13 +105,15 @@ describe('PanelComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows the head with the title, the bin and the cross, and an empty conversation with a hint to type into the bar', async () => {
+  it('shows the head of the library panel frame with the write role and the cross, and an empty conversation with a hint to type into the bar', async () => {
     await create();
 
-    expect(query('#panel-title')?.textContent).toContain('Pennino');
-    expect(query('#panel-clear')?.getAttribute('title')).toContain('New conversation');
-    expect((query('#panel-clear') as HTMLButtonElement).disabled).toBe(true);
-    expect(query('#panel-close')).not.toBeNull();
+    expect(query('kc-panel-frame')?.getAttribute('aria-label')).toBe('Pennino');
+    expect(query('.kc-panel-head')?.classList.contains('kc-bar-role-write')).toBe(true);
+    expect(query('.kc-panel-role-icon kc-icon-mouth')).not.toBeNull();
+    expect(query('.kc-panel-role-name')?.textContent).toContain('Pennino');
+    expect(query('.kc-panel-new')).toBeNull();
+    expect(query('.kc-panel-close')).not.toBeNull();
     expect(query('#panel-empty')?.textContent).toContain('into the bar');
     expect(query('app-order-input')).toBeNull();
     expect(document.documentElement.classList.contains('pennino-panel-page')).toBe(true);
@@ -184,7 +186,7 @@ describe('PanelComponent', () => {
     elsewhere.next('o1');
     await settle();
 
-    query('#panel-clear')?.click();
+    query('.kc-panel-new')?.click();
     fixture.detectChanges();
 
     expect(texts()).toEqual([]);
@@ -209,11 +211,20 @@ describe('PanelComponent', () => {
   it('closes through the shell and tells the bar, with the cross and with Escape', async () => {
     await create();
 
-    query('#panel-close')?.click();
+    query('.kc-panel-close')?.click();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     expect(shell.closePanel).toHaveBeenCalledTimes(2);
     expect(conversation.reportClosed).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes once, not twice, on an Escape pressed inside the panel frame', async () => {
+    await create();
+
+    query('.kc-panel-close')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(shell.closePanel).toHaveBeenCalledTimes(1);
+    expect(conversation.reportClosed).toHaveBeenCalledTimes(1);
   });
 
   it('shows why an order could not be loaded', async () => {

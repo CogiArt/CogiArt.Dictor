@@ -1,0 +1,20 @@
+<input #picker class="visually-hidden" type="file" id="bar-attach-picker" multiple tabindex="-1" aria-hidden="true" [accept]="accept"
+       (change)="onPicked($event)" />
+@if (attachError(); as error) {
+  <span class="bar-attach-error" id="bar-attach-error" role="alert"
+        [title]="(error.key | translate) + (error.name ? ' – ' + error.name : '')">{{ error.key | translate }}</span>
+}
+<button type="button" appIconCommand id="bar-attach" [disabled]="!canAttach()" [tone]="files().length > 0 ? 'active' : 'default'"
+        [label]="files().length > 0 ? ('window.attach-count' | translate: { count: files().length }) + '\n' + fileNames() : (attachLabelKey() | translate)"
+        (click)="openPicker()">
+  <fa-icon [icon]="attachIcon" aria-hidden="true" />
+  @if (files().length > 0) {
+    <span class="bar-attach-count" id="bar-attach-count">{{ files().length }}</span>
+  }
+</button>
+@if (files().length > 0) {
+  <button type="button" appIconCommand id="bar-attach-clear" [disabled]="busy()" [label]="'window.attach-remove-all' | translate"
+          (click)="removeAll()">
+    <fa-icon [icon]="detachIcon" aria-hidden="true" />
+  </button>
+}

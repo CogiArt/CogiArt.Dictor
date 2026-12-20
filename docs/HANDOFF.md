@@ -74,6 +74,40 @@ $env:PGPASSWORD = 'admin'
 & 'C:\PostgreSQL\19\bin\pg_restore.exe' -h localhost -p 5434 -U postgres -d pennino --no-owner 'C:\Users\hgasp\Documents\Klacks-Backups\pennino\pennino-before-libauth-20261218-2246.dump'
 ```
 
+## Shared bar and panel frame (2026-12-20, plan tasks B4 to B6; not committed)
+
+The input bar and the chat panel now run on the shared frame of Klacks.Common (`@klacks/common/bar`, submodule pinned at `b07fec9`).
+
+**Moved to the library (no longer Pennino code):** grip (primary press and pointer capture, arrow keys, Home), fold command, role stripe and role
+icon (role `write`: violet stripe, `kc-icon-mouth`), the microphone with level meter, the speech message, the "local speech service does not
+answer" hint and the "uncorrected" mark, the send command (Enter sends, Shift+Enter would be a new line), the stop command (not used),
+the conversation toggle, Escape handling (a recording is dropped first), the typed-input rules and the origin tracking of the field (Typed,
+Dictated, Foreign), the panel head (role stripe, icon, name, bin, cross) and the scroll-follow of the panel.
+
+**Stays Pennino's:** `bar.component` (state of the order, shell signals, consent row, status, sign-in and unreachable rows, the gear), the
+field itself (`<input kcBarField>` sits directly in `bar.component.html`: the frame finds it with a content query, which does not reach into
+a child component), `app-bar-attachments` (paperclip, count, remove all, inline refusals, drop of files), `bar-order.helper.ts` (what the
+bar sends: model order, text as written, revision), the answer window's `order-input` (textarea, Ctrl+Enter, own microphone).
+The shell signals (`bar-signal.constants.ts`, `panel-signal.constants.ts`, `ShellSignalService`) and the Rust shell are unchanged.
+
+**Removed:** the `bar` layout of `order-input` (and `order-input-layout.type.ts`, `cancelSpeech`, the level meter), `panel-icons.constants.ts`,
+the i18n keys `bar.answer-hide/-show`, `bar.close`, `bar.label`, `bar.move`, `bar.send`, `panel.clear`, `panel.close`, `panel.title`,
+`window.mic-level` (the library texts of the `bar` catalogue win now). New key `bar.role` ("Pennino").
+
+**Deviations from the plan:** the field is not inside a component of its own (see above); the paperclip part is `app-bar-attachments`.
+`busy` of the frame is not bound (Pennino has no cancel), the send command is disabled while an order runs; signed out, the frame still
+draws a disabled send command. The mic click does not focus the field by itself in the frame, the bar focuses the field when the talk mode
+changes. Drops that carry `text/plain` are left to the field (they stay in it as Foreign), file drops are still taken anywhere on the bar.
+
+**Owner checks (not testable here):** drag of the grip in the shell window (the old handler called `preventDefault` on `mousedown`, the
+frame does not), fold, Escape order, hold-to-talk with a real microphone, WebView2 `beforeinput` behaviour, the look of the frame (radius,
+spacing) in the 640 x 72 px window, empty panel hint at the bottom.
+
+**Circle (not done, needs the shell):** the folded circle is the shell's local page (`Klacks.Pennino.Shell/frontend/circle.ts`, four IPC
+commands, state set by an eval script), not part of the Ui. Using `kc-bar-circle` means serving that page from the Angular build (or bundling the
+component into `frontend/`) and keeping the four commands and the state badges; this is a change in `circle.rs`, `frontend/*` and the
+shell build, not in the Ui.
+
 ## State
 
 | Task | State | Commit | Notes |
