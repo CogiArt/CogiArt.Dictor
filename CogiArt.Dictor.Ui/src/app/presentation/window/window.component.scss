@@ -41,7 +41,7 @@
 }
 
 .window-hello {
-  color: var(--colorMuted);
+  color: var(--colorInactive);
 }
 
 .conversation {
@@ -113,7 +113,7 @@
 .window-privacy {
   margin: var(--spaceXs) 0 0;
   font-size: var(--fontSizeXSmall);
-  color: var(--colorMuted);
+  color: var(--colorInactive);
 }
 
 .window-voice {

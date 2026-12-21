@@ -66,7 +66,7 @@
 
 .order-input-chip-size {
   flex: none;
-  color: var(--colorMuted);
+  color: var(--colorInactive);
 }
 
 .order-input-attach-error {
@@ -94,7 +94,7 @@
 }
 
 .order-input-level {
-  color: var(--colorMuted);
+  color: var(--colorInactive);
   font-size: var(--fontSizeSmall);
 }
 
