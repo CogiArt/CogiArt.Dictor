@@ -1,0 +1,15 @@
+{
+  "name": "dictor-shell",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build:frontend": "tsc -p tsconfig.json && node copy-static.mjs",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,4 +1,4 @@
-# Security review of Pennino at f0217e2 (2026-12-17, read-only)
+# Security review of Dictor at f0217e2 (2026-12-17, read-only)
 
 No critical or high finding. All findings are local and conditional. Fixes follow after slice F2.
 
@@ -14,8 +14,8 @@ own DB account stays open; L3 documented, not changeable. Details per finding be
   `Retry-After` (no sleeping request); the sign-in page names the seconds. Setup stays anonymous while no owner exists, no setup code
   (the shell user sees no console; decision in HANDOFF). Live: 5 x 401, then 429 Retry-After 1, later 2.
 - **M2 Shell does not authenticate the server on 127.0.0.1:5090 (port squatting).** `reachability.rs` only checks TCP connect. Fix: the API
-  writes a random instance secret into a user-only file under `%LOCALAPPDATA%\Klacks.Pennino`; the shell checks a signed ping with it.
-  **Fixed (fe2cbdb, 1cc86a5):** 32-byte secret in `%LOCALAPPDATA%\Klacks.Pennino\instance-secret` (current user only, no inherited ACL),
+  writes a random instance secret into a user-only file under `%LOCALAPPDATA%\CogiArt.Dictor`; the shell checks a signed ping with it.
+  **Fixed (fe2cbdb, 1cc86a5):** 32-byte secret in `%LOCALAPPDATA%\CogiArt.Dictor\instance-secret` (current user only, no inherited ACL),
   anonymous `GET api/instance/ping?nonce=` (loopback only, else 404) answers HMAC-SHA256; the shell (http + loopback) sends a fresh nonce and
   shows the circle red when the proof is missing or wrong. Proven by API and cargo tests and a live HMAC check; red circle not watched live.
 - **M3 Plaintext at rest; discarded drafts' files stay on disk.** `appsettings.Development.json` dev credentials (dev only); orders and drafts

@@ -1,0 +1,87 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Composition root of the Dictor web UI: router (route parameters as component inputs), HTTP client with its two interceptors
+ * (the request-guard header is added before the 401 check sees the request), CogiArt.Common (theme and UI language, de/en, browser
+ * copies under the prefix dictor., errors as toasts), translations (the library texts merged with Dictor's static language file of
+ * the chosen language, Dictor's texts win) and the start of theme and language. Inside a desktop shell window the microphone test of
+ * the speech area gets the reset of the microphone permission (the shell does it); in a plain browser it has none. The hint that the
+ * local speech service does not answer opens the speech settings (KC_SPEECH_SETTINGS_OPENER, SpeechSettingsOpenerService; the bar
+ * provides its own); it never switches to a cloud model by itself. The token card of the MCP area gets the fixed local address tools
+ * connect to (KC_MCP_PUBLIC_BASE_URL), not the page's origin, which differs under the development server. A fresh-sign-in refusal of
+ * the token creation is Dictor's (KC_ERROR_HANDLED_BY_APP, McpTokenStepUpService): it opens the step-up panel next to the token card
+ * instead of the card's generic text; every other error stays with the library. The first page waits until
+ * the language file is loaded; the server's values are loaded once the session is signed in.
+ */
+import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
+import {
+  KC_ERROR_HANDLED_BY_APP,
+  KC_SPEECH_SETTINGS_OPENER,
+  KcErrorHandledByApp,
+  kcTranslateLoader,
+  provideCogiArtCommon,
+} from '@cogiart/common/core';
+import { LanguageService } from '@cogiart/common/language';
+import { KC_MCP_PUBLIC_BASE_URL } from '@cogiart/common/mcp';
+import { ThemeService } from '@cogiart/common/theme';
+import { BUILD_INFO_VALUE } from '../build-info';
+import { routes } from './app.routes';
+import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
+import { McpTokenStepUpService } from './application/session/mcp-token-step-up.service';
+import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
+import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
+import { DICTOR_APP_NAME, DICTOR_STORAGE_PREFIX } from './domain/constants/cogiart-common.constants';
+import { MCP_PUBLIC_BASE_URL } from './domain/constants/mcp.constants';
+import { CORE_LANGUAGES, DEFAULT_LANGUAGE } from './domain/constants/ui-languages.constants';
+import { dictorRequestInterceptor } from './infrastructure/http/dictor-request.interceptor';
+import { DictorTranslateLoader } from './infrastructure/i18n/dictor-translate-loader';
+import { shellMicPermissionReset } from './infrastructure/shell/shell-mic-permission-reset';
+import { ToastKcNotifier } from './presentation/toast/toast-kc-notifier';
+import { ToastService } from './presentation/toast/toast.service';
+
+const notifier = new ToastKcNotifier();
+
+const createTranslateLoader = (): TranslateLoader =>
+  kcTranslateLoader(new DictorTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey));
+
+const speechSettingsOpener = (): (() => void) => {
+  const opener = inject(SpeechSettingsOpenerService);
+  return () => opener.open();
+};
+
+const mcpTokenStepUp = (): KcErrorHandledByApp => {
+  const stepUp = inject(McpTokenStepUpService);
+  return (error) => stepUp.handles(error);
+};
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes, withComponentInputBinding()),
+    provideHttpClient(withInterceptors([dictorRequestInterceptor, sessionExpiredInterceptor])),
+    provideCogiArtCommon({
+      storagePrefix: DICTOR_STORAGE_PREFIX,
+      appName: DICTOR_APP_NAME,
+      supportedLanguages: CORE_LANGUAGES,
+      fallbackLanguage: DEFAULT_LANGUAGE,
+      notifier,
+      micPermissionReset: shellMicPermissionReset(globalThis.window),
+    }),
+    { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
+    { provide: KC_ERROR_HANDLED_BY_APP, useFactory: mcpTokenStepUp },
+    { provide: KC_MCP_PUBLIC_BASE_URL, useValue: MCP_PUBLIC_BASE_URL },
+    importProvidersFrom(
+      TranslateModule.forRoot({
+        loader: { provide: TranslateLoader, useFactory: createTranslateLoader },
+      }),
+    ),
+    provideAppInitializer(() => {
+      notifier.bind(inject(ToastService), inject(TranslateService));
+      loadPreferencesOnSignIn();
+      inject(ThemeService).start();
+      return inject(LanguageService).start();
+    }),
+  ],
+};

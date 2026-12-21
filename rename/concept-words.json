@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "slot": "audio",
+      "word": "Distill",
+      "note": "The verb and the processing mode \"distill\" are not the product. Built from data: every identifier containing Distill in Klacks.Distill was counted and classified; concept = pipeline, step, outcome, mode, hint, mode tests, mode i18n keys. Product names (namespaces, DistillSettings, installer scripts, URLs) stay out. Ambiguous lines go to reviewPatterns.",
+      "identifiers": [
+        "SourceProcessingMode.Distill"
+      ],
+      "identifierPatterns": [
+        "^(I|Stub|Fake)?Distill(Pipeline|Step|Outcome)\\w*$",
+        "^I?Message(Distiller)$",
+        "^DistilledNote$",
+        "^Distill(er|ed|ing|ation)\\w*$",
+        "^(Can)?Distill(AndStore|StoredChat)?Async$",
+        "^(HasNoTextToDistill|InDistillMode|EffectiveModeIsDistill)$",
+        "^DISTILL_MODE$",
+        "^(\\w+_)?DISTILL_HINT_KEY$",
+        "^Distill(Mode|Hint|HintKey)$",
+        "^\\w+DistillTests$",
+        "^(?=\\w*[a-z])\\w*[Dd]istill_(mode|accounts?|authored|telegram|mastodon|misskey|or_notify_only|or_without)\\w*$",
+        "^(?=\\w*[a-z])\\w*(?<!helper)_to_[Dd]istill(_|$)\\w*$",
+        "^\\w*_(account|row)_is_[Dd]istill(_|$)\\w*$",
+        "^\\w*_always_[Dd]istill\\w*$",
+        "^(?=\\w*_)(?=\\w*[a-z])\\w*(^|_)(mode|notify_only)(_|$)\\w*$"
+      ],
+      "phrases": [
+        "distill mode",
+        "distill-mode",
+        "mode-distill",
+        "processing-mode.distill",
+        "mailboxes.mode.distill",
+        "mailboxes.mode.telegram-distill",
+        "mailboxes.mode.plugin-distill",
+        "distill-hint",
+        "distilled",
+        "distilling",
+        "distillation",
+        "to distill"
+      ],
+      "linePatterns": [],
+      "reviewPatterns": [
+        "\\bDistill mode\\b",
+        "\\bDistill or NotifyOnly\\b",
+        "\\bNotifyOnly or Distill\\b",
+        "^(?=.*(?:[Mm]ode|NotifyOnly|SourceProcessingMode|processingMode))(?=.*['\"]Distill['\"])"
+      ],
+      "verbContexts": [
+        "\\b(?i:to|we|you|they|will|can|must|should|and|or|that|which|then)\\s+distill\\b",
+        "\\bdistill\\s+(?i:the|a|an|your|it|them|into|down|messages?|mails?|notes?|text|content)\\b"
+      ]
+    },
+    {
+      "slot": "orchestrator",
+      "word": "Ratio",
+      "note": "Protects unrelated identifiers such as ratio, aspectRatio, compressionRatio when the product word Ratio is renamed again. Deviation from the plan seed: plain Ratio (the product type) is NOT protected, otherwise a pre-existing type Ratio could neither be reported as collision nor renamed.",
+      "identifiers": [],
+      "identifierPatterns": [
+        "^ratio$",
+        "^ratio[A-Z]\\w*$",
+        "^\\w*[a-z]Ratio$",
+        "^\\w*[a-z]Ratio[A-Z]\\w*$"
+      ],
+      "phrases": [],
+      "linePatterns": []
+    }
+  ]
+}

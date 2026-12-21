@@ -1,0 +1,103 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Text.Json.Serialization;
+using CogiArt.Common.Api.Auth.Endpoints;
+using CogiArt.Common.Api.Auth.Maintenance;
+using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Llm.Settings;
+using CogiArt.Dictor.Api.Application.Interfaces;
+using CogiArt.Dictor.Api.Application.Services;
+using CogiArt.Dictor.Api.Domain.Constants;
+using CogiArt.Dictor.Api.Infrastructure.Documents;
+using CogiArt.Dictor.Api.Infrastructure.Llm;
+using CogiArt.Dictor.Api.Infrastructure.Llm.Speech;
+using CogiArt.Dictor.Api.Infrastructure.Mediator;
+using CogiArt.Dictor.Api.Infrastructure.Persistence;
+using CogiArt.Dictor.Api.Infrastructure.Repositories;
+using CogiArt.Dictor.Api.Infrastructure.Security;
+using CogiArt.Dictor.Api.Presentation.Hosting;
+using CogiArt.Dictor.Api.Presentation.Mcp;
+using CogiArt.Dictor.Api.Presentation.Middleware;
+using CogiArt.Dictor.Api.Presentation.Security;
+using Microsoft.EntityFrameworkCore;
+
+var isWindowsService = WindowsServiceHosting.IsWindowsService();
+var builder = WebApplication.CreateBuilder(WindowsServiceHosting.CreateOptions(args, isWindowsService, AppContext.BaseDirectory));
+builder.Services.AddWindowsService();
+var secretsDirectory = Environment.GetEnvironmentVariable(SecretFilesConfiguration.DirectoryVariable);
+WindowsServiceStartCheck.ThrowIfSecretsDirectoryRelative(secretsDirectory, isWindowsService);
+builder.Configuration.AddDictorSecretFiles(secretsDirectory);
+LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
+WindowsServiceStartCheck.ThrowIfUnfit(builder.Configuration, secretsDirectory, isWindowsService);
+UploadTempSetup.Prepare(builder.Configuration);
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.AllowInputFormatterExceptionMessages = false;
+    });
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddProblemDetails();
+builder.Services.AddDictorRequestErrorHandling();
+builder.Services.AddMediator(typeof(Program).Assembly);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<InstanceSecret>();
+builder.Services.AddSingleton<RunningRounds>();
+
+builder.Services.AddDictorDatabase(builder.Configuration);
+builder.Services.AddDictorHealth();
+builder.Services.AddDictorDataProtection(builder.Configuration);
+builder.Services.AddDictorOwnerAuthorization();
+builder.Services.AddDictorDocuments(builder.Configuration);
+builder.Services.AddDictorOrders(builder.Configuration);
+builder.Services.AddDictorLlm();
+builder.Services.AddDictorMcpTools();
+builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
+{
+    options.SupportedUiLanguages = DictorUiLanguages.All;
+    DictorLlmSettings.Apply(options.Llm);
+    DictorSpeechSettings.Bind(builder.Configuration, options.Speech);
+    DictorHostingSettings.Apply(options.Hosting);
+    DictorMcpSetup.Apply(options.Mcp, builder.Configuration);
+    DictorAuthSettings.Apply(options.Auth);
+});
+
+var app = builder.Build();
+
+if (!EF.IsDesignTime)
+{
+    await using var startupScope = app.Services.CreateAsyncScope();
+    await startupScope.ServiceProvider.GetRequiredService<DictorDbContext>().Database.MigrateAsync();
+    await startupScope.ServiceProvider.GetRequiredService<LlmProviderPresetSeeder>().SeedAsync(CancellationToken.None);
+}
+
+if (!EF.IsDesignTime && KcOwnerCommandLine.IsRequested(args))
+{
+    return await KcOwnerCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
+}
+
+if (!EF.IsDesignTime)
+{
+    app.Services.GetRequiredService<InstanceSecret>().Publish();
+}
+
+var uiFiles = app.FindUiFiles();
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseExceptionHandler();
+app.UseMiddleware<CanonicalLocalHostMiddleware>();
+app.UseMiddleware<RequestGuardMiddleware>();
+app.UseDictorUiFiles(uiFiles);
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapCogiArtCommonAuth();
+app.MapDictorMcp();
+app.MapDictorHealth();
+app.MapControllers();
+app.MapDictorPreferences();
+app.MapDictorSpeech();
+app.MapDictorLlm();
+app.MapDictorFallbacks(uiFiles);
+app.Run();
+return 0;

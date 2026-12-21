@@ -1,4 +1,4 @@
-# Pennino: Formulare im Browser ausfüllen (Recherche 2026-12-17)
+# Dictor: Formulare im Browser ausfüllen (Recherche 2026-12-17)
 
 Stand: reine Web-Recherche, nichts installiert oder ausprobiert. "Vermutung" markiert Unbelegtes.
 
@@ -47,7 +47,7 @@ Nachteile / Punkte:
   5. Seiteninhalt dem LLM nur als Daten geben (reduzierte Feldliste statt ganzer HTML), keine Werte aus Seitentext übernehmen, die der Nutzer nicht selbst geliefert hat.
   6. Kein Zugriff auf Cookies/Tokens, Log der ausgefüllten Felder.
 
-## 5. Empfehlung für Pennino
+## 5. Empfehlung für Dictor
 
 **(a) Alltag im normalen Browser: Browser-Erweiterung** (MV3, `activeTab` + `scripting`, Native Messaging zum Desktop-Client). Einzig Variante, die im echten, angemeldeten Tab arbeitet, ohne Debug-Port und ohne Sicherheitsabstriche; der Klick auf die Erweiterung ist zugleich die Nutzerfreigabe. Mit Vorschau-Dialog und ohne Submit. Aufwand: mittel (React-Setter, iframes, Store-Veröffentlichung oder zunächst unveröffentlicht/entwicklerinstalliert).
 

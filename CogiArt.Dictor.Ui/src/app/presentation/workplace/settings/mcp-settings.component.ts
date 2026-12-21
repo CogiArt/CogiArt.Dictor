@@ -1,0 +1,43 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Section "External AI tools (MCP)" of the settings page: the token card of CogiArt.Common (what a connected tool can do and never can,
+ * who receives the data, the two scopes, create a token and see it once, the list with revoke, connection examples with a placeholder)
+ * and Dictor's own instructions to connect Claude Code and Claude Desktop. Creating a token needs a fresh sign-in: when the API asks
+ * for it, the step-up panel opens above the card (McpTokenStepUpService) and, once confirmed, says to create the token again. The token
+ * itself never passes through Dictor's code. Leaving the page closes an open panel.
+ * @param steppedUp - True after a confirmed step-up, until the next one is asked for
+ */
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
+import { KcMcpTokenCardComponent } from '@cogiart/common/mcp';
+import { McpTokenStepUpService } from '../../../application/session/mcp-token-step-up.service';
+import { StepUpPanelComponent } from '../../shared/step-up-panel/step-up-panel.component';
+import { McpConnectInstructionsComponent } from './mcp-connect-instructions.component';
+
+@Component({
+  selector: 'app-mcp-settings',
+  imports: [TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
+  templateUrl: './mcp-settings.component.html',
+  styleUrl: './mcp-settings.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class McpSettingsComponent {
+  private readonly stepUp = inject(McpTokenStepUpService);
+  readonly stepUpRequested = this.stepUp.requested;
+  readonly steppedUp = signal(false);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stepUp.close());
+  }
+
+  confirmed(): void {
+    this.stepUp.close();
+    this.steppedUp.set(true);
+  }
+
+  cancelled(): void {
+    this.stepUp.close();
+    this.steppedUp.set(false);
+  }
+}

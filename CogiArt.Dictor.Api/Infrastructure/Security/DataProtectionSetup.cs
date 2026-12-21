@@ -1,0 +1,57 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using CogiArt.Dictor.Api.Infrastructure.Files;
+using Microsoft.AspNetCore.DataProtection;
+
+namespace CogiArt.Dictor.Api.Infrastructure.Security;
+
+/// <summary>
+/// Configures the one Data Protection key ring of Dictor (application name <c>CogiArt.Dictor</c>): it protects the session cookie
+/// and encrypts stored secrets. The provider keys of the LLM area of CogiArt.Common are protected through this registration under
+/// <see cref="SecretPurpose"/>, the purpose Dictor used before the library took over its model settings.
+/// </summary>
+public static class DataProtectionSetup
+{
+    public const string KeyRingPathKey = "Security:KeyRingPath";
+    public const string CertificatePathKey = "Security:KeyRingCertificatePath";
+    public const string CertificatePasswordKey = "Security:KeyRingCertificatePassword";
+    public const string SecretPurpose = "CogiArt.Dictor.Secrets.v1";
+
+    private const string ApplicationName = "CogiArt.Dictor";
+
+    /// <summary>
+    /// Registers the key ring in the folder from <c>Security:KeyRingPath</c>, or in <c>keyring</c> below the data root
+    /// (<see cref="DictorDataRoot"/>; by default <c>%LOCALAPPDATA%\CogiArt.Dictor\keyring</c> of the current user). With a certificate in
+    /// <see cref="CertificatePathKey"/> (a PKCS#12 file with an RSA private key, its password in <see cref="CertificatePasswordKey"/>)
+    /// every new key is encrypted with that certificate and read back with it, so the key ring does not depend on a user profile and a
+    /// copy of the folder alone opens nothing; an installed Windows service must use this (<c>WindowsServiceStartCheck</c>). A configured
+    /// certificate that cannot be used stops the start; there is no silent fallback. Without a certificate (development), on Windows the
+    /// keys are encrypted with DPAPI for the current user; on other systems the folder itself is the protection.
+    /// </summary>
+    /// <param name="services">The service collection that receives Data Protection</param>
+    /// <param name="configuration">Application configuration; supplies the key ring folder and the optional certificate</param>
+    public static IServiceCollection AddDictorDataProtection(this IServiceCollection services, IConfiguration configuration)
+    {
+        var certificatePath = configuration[CertificatePathKey];
+        var builder = services.AddDataProtection()
+            .SetApplicationName(ApplicationName)
+            .PersistKeysToFileSystem(new DirectoryInfo(ResolveKeyRingPath(configuration)));
+
+        if (!string.IsNullOrWhiteSpace(certificatePath))
+        {
+            var certificate = KeyRingCertificate.Load(certificatePath, configuration[CertificatePasswordKey])
+                ?? throw new InvalidOperationException(KeyRingCertificate.UnusableProblem);
+            builder.ProtectKeysWithCertificate(certificate).UnprotectKeysWithAnyCertificate(certificate);
+        }
+        else if (OperatingSystem.IsWindows())
+        {
+            builder.ProtectKeysWithDpapi();
+        }
+
+        return services;
+    }
+
+    /// <param name="configuration">Supplies <c>Security:KeyRingPath</c> and the data root</param>
+    internal static string ResolveKeyRingPath(IConfiguration configuration) =>
+        DictorDataRoot.PathOf(configuration, KeyRingPathKey, DictorDataRoot.KeyRingFolder);
+}

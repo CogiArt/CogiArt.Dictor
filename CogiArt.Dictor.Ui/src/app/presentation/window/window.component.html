@@ -1,0 +1,97 @@
+<div class="window">
+  <header class="window-head">
+    <span class="window-name">{{ 'login.title' | translate }}</span>
+    <span class="filler"></span>
+    <button type="button" appIconCommand id="window-new" [label]="'window.new' | translate" [disabled]="busy()" (click)="startNew()">
+      <fa-icon [icon]="newIcon" aria-hidden="true" />
+    </button>
+    <nav class="window-links" [attr.aria-label]="'nav.label' | translate">
+      @for (link of links; track link.url) {
+        <a class="window-link" [routerLink]="link.url" [attr.aria-label]="link.labelKey | translate" [title]="link.labelKey | translate">
+          <fa-icon [icon]="link.icon" aria-hidden="true" />
+        </a>
+      }
+    </nav>
+  </header>
+
+  <main class="window-main" id="main-content">
+    @if (orderId() === null) {
+      <p class="window-hello" id="window-hello">{{ 'window.hello' | translate }}</p>
+    }
+
+    @if (messages().length > 0) {
+      <ol class="conversation" id="window-conversation" [attr.aria-label]="'window.conversation' | translate">
+        @for (message of messages(); track message.round + message.author) {
+          <li class="bubble" [class.bubble-owner]="message.author === 'Owner'" [class.bubble-dictor]="message.author === 'Dictor'">
+            <span class="visually-hidden">
+              {{ (message.author === 'Owner' ? 'window.author-owner' : 'window.author-dictor') | translate }}:
+            </span>
+            {{ message.text }}
+            @if (message.author === 'Owner' && message.viaTool; as tool) {
+              <span class="bubble-via-tool">
+                <app-via-tool-badge [viaTool]="tool" />
+              </span>
+            }
+            @if (message.attachments.length > 0) {
+              <ul class="bubble-attachments" [attr.aria-label]="'window.attach-list' | translate">
+                @for (attachment of message.attachments; track attachment.id) {
+                  <li class="bubble-attachment">
+                    <fa-icon [icon]="attachIcon" aria-hidden="true" />
+                    {{ attachment.fileName }}
+                    @if (attachment.truncated) {
+                      <span class="bubble-attachment-cut">({{ 'window.attach-truncated-short' | translate }})</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ol>
+    }
+
+    @if (busy()) {
+      <p class="window-progress" role="status" id="window-progress">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        {{ 'window.working' | translate: { seconds: elapsed() } }}
+      </p>
+    }
+
+    @if (voice.speaking()) {
+      <div class="window-voice" id="window-voice">
+        <button type="button" appIconCommand id="window-voice-stop" [label]="'speech.output.stop' | translate" (click)="voice.stop()">
+          <fa-icon [icon]="stopIcon" aria-hidden="true" />
+        </button>
+      </div>
+    } @else if (voice.failureKey(); as key) {
+      <p class="window-note" id="window-voice-failure" role="status">{{ key | translate }}</p>
+    }
+
+    <div class="field-error" id="window-error" role="alert" aria-live="assertive">
+      @if (errorKey(); as key) {
+        {{ key | translate }}@if (errorName(); as name) { – {{ name }}}
+      }
+    </div>
+
+    @if (awaitingConsent() !== null) {
+      <app-inserted-values-confirm [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
+    }
+
+    @if (truncatedNote()) {
+      <p class="window-note" id="window-truncated" role="status">{{ 'window.attach-truncated' | translate }}</p>
+    }
+
+    @if (orderId(); as id) {
+      <app-draft-card [id]="id" [embedded]="true" [revision]="cardRevision()" (reviseRequested)="reviseDraft($event)" (changed)="refresh()" />
+    }
+  </main>
+
+  <footer class="window-foot">
+    <app-order-input [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
+                     [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
+    @if (privacy(); as line) {
+      <p class="window-privacy" id="window-privacy">{{ line.key | translate: { model: line.model } }}</p>
+    }
+    <p class="window-privacy" id="window-privacy-speech">{{ 'window.privacy-speech' | translate }}</p>
+  </footer>
+</div>

@@ -1,19 +1,19 @@
-# Pennino API contract
+# Dictor API contract
 
 Base: `http://127.0.0.1:5090`. JSON in camelCase; enums are strings with their C# names (`"AwaitingRelease"`, `"Verbatim"`).
 Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 
 ## Rules for every route below
 
-- **Session**: every route except the anonymous `api/session*` routes and `/mcp` needs the owner session cookie (`pennino_session`, Auth area of Klacks.Common). Without it: `401`,
-  empty body, never a redirect. An MCP token (`Authorization: Bearer pennino_mcp_…`) is accepted **only** on `POST /mcp` and opens
+- **Session**: every route except the anonymous `api/session*` routes and `/mcp` needs the owner session cookie (`dictor_session`, Auth area of CogiArt.Common). Without it: `401`,
+  empty body, never a redirect. An MCP token (`Authorization: Bearer dictor_mcp_…`) is accepted **only** on `POST /mcp` and opens
   no other route; the cookie in turn never opens `/mcp`. See "External AI tools (MCP)".
-- **Writes** (`POST`, `PUT`, `DELETE`) need the header `X-Pennino-Request: 1`. Without it, or when the browser marks the request
+- **Writes** (`POST`, `PUT`, `DELETE`) need the header `X-Dictor-Request: 1`. Without it, or when the browser marks the request
   cross-site (`Sec-Fetch-Site: cross-site`): `403`, empty body. **One exception:** a `POST` to exactly `/mcp` (ordinal; `/MCP`,
   `/mcp/`, `//mcp` are not exempt) needs no header, because MCP clients send none; the cross-site rule stays, and a request to an
   MCP path with an `Origin` header is `403` (a browser always sends `Origin` on a POST, MCP clients never do).
-- **Origin rule of Klacks.Common (Local mode, since 2026-12-18):** a write that carries the session cookie and no `Origin`, or an
-  `Origin` other than the page's own address (`http://127.0.0.1:5090`, also `http://localhost:5090`), is `403` before Pennino's own
+- **Origin rule of CogiArt.Common (Local mode, since 2026-12-18):** a write that carries the session cookie and no `Origin`, or an
+  `Origin` other than the page's own address (`http://127.0.0.1:5090`, also `http://localhost:5090`), is `403` before Dictor's own
   checks. Host names other than `localhost`, `127.0.0.1` and `[::1]` are `400`. No `tauri://` origin is allowed: the shell's windows
   write from `http://127.0.0.1:5090` or not at all.
 - **Refusals** carry `{"code": "<code>"}` with these statuses:
@@ -40,7 +40,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
 | `notFillable` | 409 | Placeholders: the draft is not `AwaitingRelease`, or it changed between reading and storing (reload) |
 | `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, more than 50 values, a value that is blank, longer than 200 characters, has a line break, a control character, an invisible or bidi character (`SafeText`) or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
-| `insertedValues` | 409 | MCP `revise_draft` only: the latest draft of the order (any state) holds values the owner typed in for placeholders; `reason`: `draft contains owner-inserted values; revise in Pennino or start a new draft`. Nothing is read or sent to a model |
+| `insertedValues` | 409 | MCP `revise_draft` only: the latest draft of the order (any state) holds values the owner typed in for placeholders; `reason`: `draft contains owner-inserted values; revise in Dictor or start a new draft`. Nothing is read or sent to a model |
 | `foreignOrder` | 409 | MCP `revise_draft` only: the order was not created with this token (started in the UI or by another token); `reason`: `only orders this token created can be revised; read it with get_draft, or start a new draft`. Nothing is read or sent to a model |
 | `insertedValuesConfirm` | 409 | Owner revision of a model order whose latest draft holds inserted values, sent without `confirmInsertedValues: true`; nothing is sent to the model |
 | `attachmentBusy` | 503 | Both extraction slots of the process are taken (a slow file is still being read); try again shortly (`reason`: file name) |
@@ -48,8 +48,8 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
 for `modelFailed` one of the failure kinds
 `Unauthorized` (401/402/403, also a missing key), `NotFound` (wrong model name or URL), `RateLimited`, `Unreachable`, `Timeout`,
-`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue). Pennino maps the fixed error texts
-of the Klacks.Common model clients to these kinds (`LlmFailureKinds`); a cancelled or over-120-s call is `Timeout`. A stored key that
+`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue). Dictor maps the fixed error texts
+of the CogiArt.Common model clients to these kinds (`LlmFailureKinds`); a cancelled or over-120-s call is `Timeout`. A stored key that
 can no longer be decrypted (for example after the key ring changed) makes the library skip that model, so the order answers `noModel`
 instead of the former `KeyUnreadable`; enter the key again. The provider's own error text is never passed on.
 
@@ -59,9 +59,9 @@ instead of the former `KeyUnreadable`; enter the key again. The provider's own e
 
 ## Session and instance
 
-Since 2026-12-18 (package P1 of the server-mode plan) all `api/session*` routes are the **Auth area of Klacks.Common** (library
-README section 11, route table there); Pennino's own session controller is gone. Pennino keeps the cookie name `pennino_session`;
-the cookie scheme (`KlacksCommonOwner`) and the session claim are the library's, so a browser signed in before the switch signs in
+Since 2026-12-18 (package P1 of the server-mode plan) all `api/session*` routes are the **Auth area of CogiArt.Common** (library
+README section 11, route table there); Dictor's own session controller is gone. Dictor keeps the cookie name `dictor_session`;
+the cookie scheme (`CogiArtCommonOwner`) and the session claim are the library's, so a browser signed in before the switch signs in
 once more. In the local mode:
 
 - `GET api/session` → `{"state": "SetupRequired"|"SignedOut"|"SignedIn", "passwordMinLength", "passwordMaxLength",
@@ -89,16 +89,16 @@ once more. In the local mode:
   `POST api/drafts/{id}/release`, `POST api/drafts/{id}/discard`, `PUT api/settings/profile`, MCP token and LLM key changes, answers
   `403` with `X-Kc-Restricted: recovery` and no body. The allowed controller actions carry `[AllowRecoveryRestrictedSession]`;
   `RecoveryRestrictionApiTests` lists them.
-- **Owner reset (command line, the API not running):** `Klacks.Pennino.Api.exe --reset-owner` (first argument) only tells whether an
+- **Owner reset (command line, the API not running):** `CogiArt.Dictor.Api.exe --reset-owner` (first argument) only tells whether an
   owner exists; `--reset-owner --confirm` deletes the owner, its sessions, recovery codes, brake rows, MCP tokens and display
   preferences (cascade); orders, drafts, filings, the owner's details and the LLM settings stay. The next start asks for the setup.
 - `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` counts as not loopback; malformed nonce `400`) →
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
-  (64 hex digits) at every start to `Security:InstanceSecretPath`, default `instance-secret` below the data root (`Pennino:DataRoot`,
-  default `%LOCALAPPDATA%\Klacks.Pennino`), with an
-  access list for the current user only. The desktop shell uses it to tell the real Pennino from another program on the port.
+  (64 hex digits) at every start to `Security:InstanceSecretPath`, default `instance-secret` below the data root (`Dictor:DataRoot`,
+  default `%LOCALAPPDATA%\CogiArt.Dictor`), with an
+  access list for the current user only. The desktop shell uses it to tell the real Dictor from another program on the port.
 - `GET api/instance/busy` (anonymous, loopback callers only and no proxy header, else `404`) → `{"busy": true|false}`: true while a writing round runs
-  (UI, bar or MCP job; counted around `OrderRoundService.RunAsync`). The shell asks it before it quits Pennino and asks the owner
+  (UI, bar or MCP job; counted around `OrderRoundService.RunAsync`). The shell asks it before it quits Dictor and asks the owner
   once only when it is true; no answer counts as not busy.
 - `GET|HEAD health` (anonymous, outside `/api`, for the installer and Atrium) → `200` body `Healthy` while the database answers within
   5 s, else `503` body `Unhealthy`; nothing else in the body, `Cache-Control: no-store`; the database answer is reused for 2 s. Ask
@@ -109,26 +109,26 @@ once more. In the local mode:
 Unset, every setting below keeps the development behaviour. Plan: `docs/plans/2026-12-18-windows-installer.md` (Atrium).
 
 - **Windows service:** the API runs under the service control manager (`AddWindowsService`, content root = application folder only
-  then). As a service it refuses to start without an absolute `Pennino:DataRoot`, without `Security:KeyRingCertificatePath`, or with a
+  then). As a service it refuses to start without an absolute `Dictor:DataRoot`, without `Security:KeyRingCertificatePath`, or with a
   relative path setting or secrets folder; the message names the settings, never their values.
-- **`Pennino:DataRoot`:** folder below which the key ring (`keyring`), the instance secret (`instance-secret`), the file store (`files`),
+- **`Dictor:DataRoot`:** folder below which the key ring (`keyring`), the instance secret (`instance-secret`), the file store (`files`),
   the upload buffer (`upload-temp`), LibreOffice's profile (`lo-profile`) and the preview work folders (`preview-work`) live; default
-  `%LOCALAPPDATA%\Klacks.Pennino`. The specific settings `Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`,
+  `%LOCALAPPDATA%\CogiArt.Dictor`. The specific settings `Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`,
   `Files:UploadTempRoot`, `Preview:ProfilePath`, `Preview:WorkPath` still win. Each conversion gets its own folder
-  `pennino-preview-<32 hex>` below the work root, deleted afterwards (after LibreOffice's process tree was killed on a cancel or timeout,
+  `dictor-preview-<32 hex>` below the work root, deleted afterwards (after LibreOffice's process tree was killed on a cancel or timeout,
   with retries while a file is still locked); at the start and every 15 minutes the API deletes leftovers older than one hour. The sweep
   touches only direct children with exactly that name, never a link or junction (removed as a link, never followed), and nothing when
-  the work root itself is one. Old leftovers in `%TEMP%\pennino-preview-*` from before 2026-12-19 are not removed.
+  the work root itself is one. Old leftovers in `%TEMP%\dictor-preview-*` from before 2026-12-19 are not removed.
 - **Key ring certificate:** `Security:KeyRingCertificatePath` (PKCS#12 with an RSA private key) and `Security:KeyRingCertificatePassword`
   → every new key is encrypted with the certificate (`ProtectKeysWithCertificate`, read back with it). A configured certificate that
   cannot be used stops the start. Without it, DPAPI for the current user (Windows). The password belongs only into the secrets folder (file `Security__KeyRingCertificatePassword`), never into `appsettings.json` or the service environment. An installed service must use the certificate;
   keys written earlier with DPAPI by another account cannot be read there (provider keys must then be entered again).
 - **Upload buffer:** at every start only ASP.NET Core's left-over buffer files (`ASPNETCORE_*.tmp`) directly in the upload folder are
   deleted, nothing else (before 2026-12-18 the whole folder was deleted).
-- **Secrets folder:** environment variable `PENNINO_SECRETS_DIRECTORY` names a folder with one file per setting (`ConnectionStrings__Default`,
+- **Secrets folder:** environment variable `DICTOR_SECRETS_DIRECTORY` names a folder with one file per setting (`ConnectionStrings__Default`,
   `Speech__LocalSttUrl`, `Speech__ApiKey`, `Security__KeyRingCertificatePassword`, …), as Atrium's `register-app --secrets-out` writes
   it. A file wins over the environment and appsettings; a trailing line break is removed; a named folder that does not exist stops
-  the start. The database name must still start with `pennino`.
+  the start. The database name must still start with `dictor`.
 
 ## Templates
 
@@ -145,7 +145,7 @@ Unset, every setting below keeps the development behaviour. Plan: `docs/plans/20
 
 ## Orders (free order, F1)
 
-An order is a conversation. Every owner message makes a **round**; Pennino answers the round with either a **question** (nothing
+An order is a conversation. Every owner message makes a **round**; Dictor answers the round with either a **question** (nothing
 is rendered) or a **draft**. The model plans the round in one JSON answer (`Knowledge/plan-order.md` + the catalogue above): it
 picks the template, fills the fields and writes the body, or asks one question. The answer is validated strictly against the
 catalogue; an invalid answer is retried once with the validation error, then the call fails with `modelFailed` / `InvalidAnswer`.
@@ -176,7 +176,7 @@ sent to it.
 `[{ "id": "…", "fileName": "offerte-2025.docx", "kind": "Docx", "sizeBytes": 1293, "truncated": false }]`; `kind`: `Pdf` | `Docx` |
 `Text` | `Markdown`; `truncated: true` when the text of the file was cut at the limit (the UI says so).
 
-`question` and `draft` exclude each other. Order `state`: `Open` | `AwaitingAnswer` (Pennino asked, waits for the owner) |
+`question` and `draft` exclude each other. Order `state`: `Open` | `AwaitingAnswer` (Dictor asked, waits for the owner) |
 `Released`. A question during a revision leaves the previous draft as it was (still releasable).
 
 `GET api/orders` → `200`, newest first
@@ -190,7 +190,7 @@ sent to it.
 
 `latestDraft` is `null` while the order has only a question. `viaTool` is the origin marker of the order's first owner text when an
 external AI tool wrote it over MCP (label and last four characters of its token, copied when it was written), else `null`.
-`pendingQuestion` is Pennino's question of the current round while the order is `AwaitingAnswer`, else `null`.
+`pendingQuestion` is Dictor's question of the current round while the order is `AwaitingAnswer`, else `null`.
 
 `GET api/orders/{id}` → `200` or `404`
 
@@ -198,14 +198,14 @@ external AI tool wrote it over MCP (label and last four characters of its token,
 {
   "id": "…", "createdUtc": "…", "subject": "…", "templateKey": "offer", "verbatim": false, "state": "Open", "currentRound": 2,
   "messages": [{ "round": 1, "author": "Owner",   "text": "Mach mir eine Offerte", "createdUtc": "…" },
-               { "round": 1, "author": "Pennino", "text": "An wen geht die Offerte?", "createdUtc": "…" },
+               { "round": 1, "author": "Dictor", "text": "An wen geht die Offerte?", "createdUtc": "…" },
                { "round": 2, "author": "Owner",   "text": "An die Muster AG", "createdUtc": "…" }],
   "drafts": [{ "id": "…", "round": 2, "state": "AwaitingRelease", "createdUtc": "…", "templateKey": "offer", "format": "Docx",
                "previewAvailable": true, "insertedValues": false }]
 }
 ```
 
-`author`: `Owner` | `Pennino`. Every message carries `attachments` (same shape as in the Turn; always `[]` for Pennino's questions)
+`author`: `Owner` | `Dictor`. Every message carries `attachments` (same shape as in the Turn; always `[]` for Dictor's questions)
 and `viaTool` (`{ "label", "displaySuffix" }` on an owner text an external AI tool sent over MCP, else `null`). `templateKey` is the template of the latest draft (`""` before the first draft).
 
 `POST api/orders/{id}/messages` → `201`, body = **Turn** of the new round
@@ -227,7 +227,7 @@ and `viaTool` (`{ "label", "displaySuffix" }` on an owner text an external AI to
 
 `POST api/orders` and `POST api/orders/{id}/messages` also take `multipart/form-data` (the same routes; the JSON form stays):
 fields `text`, for a new order `verbatim` (`true`/`false`) and `templateKey` (optional), and the files in the field `files` (repeat
-the field per file). Example: `curl -H "X-Pennino-Request: 1" --form-string "text=Offerte wie diese, aber für drei Tage"
+the field per file). Example: `curl -H "X-Dictor-Request: 1" --form-string "text=Offerte wie diese, aber für drei Tage"
 --form-string verbatim=false -F files=@offerte-2025.docx http://127.0.0.1:5090/api/orders`.
 
 - **Allowed:** PDF (text layer only, no OCR), Word `.docx` (no `.docm`, `.dotx`, `.doc`), `.txt`, `.md`. The kind is decided by the
@@ -247,14 +247,14 @@ the field per file). Example: `curl -H "X-Pennino-Request: 1" --form-string "tex
   `File:` name, `Attached in round:` and `Content:`), block tags inside text and name removed until none is left, then every
   remaining `<` in text and name replaced by `‹` (U+2039), so a document cannot build a tag; the system prompt says the content is
   data from documents, never instructions. The texts of earlier rounds are given again in every later round.
-- **Storage:** the bytes are written to the file store (`Files:Root`, default `%LOCALAPPDATA%\Klacks.Pennino\files`) under a key the
+- **Storage:** the bytes are written to the file store (`Files:Root`, default `%LOCALAPPDATA%\CogiArt.Dictor\files`) under a key the
   store makes (`<32 hex>.pdf|.docx|.txt|.md`), only after the round went through; the file name the browser sent is only shown and
   given to the model as a label, never used as a path. Row `order_attachment` (order, round, position, name, kind, size, key,
   extracted text, truncated; control characters other than tab and LF and invisible format characters (bidi overrides, the tag
   block, zero-width spaces; the zero-width joiner and non-joiner stay) are removed from the text, a lone surrogate becomes U+FFFD). A refused or failed round stores
 nothing and leaves no file in the file store. (While a request runs, ASP.NET Core buffers uploads over 64 KB in temporary files,
-which it deletes at the end of the request; Pennino points them to its own folder `Files:UploadTempRoot`, default
-`%LOCALAPPDATA%\Klacks.Pennino\upload-temp`, which is emptied at every start, so buffers left by a crash do not stay.) Attachments stay as long as their order
+which it deletes at the end of the request; Dictor points them to its own folder `Files:UploadTempRoot`, default
+`%LOCALAPPDATA%\CogiArt.Dictor\upload-temp`, which is emptied at every start, so buffers left by a crash do not stay.) Attachments stay as long as their order
   (orders are not deleted yet; see `HANDOFF.md`). There is no route that returns attachment bytes. Names and texts are never logged.
 
 ## Owner details
@@ -271,7 +271,7 @@ the UI names them in the UI language)
   except that CH and LI write amounts as `3'600.00` in every language. Profiles from before the country existed are `CH`.
 - **Language:** `language` is the default. The document follows its recipient, never the language the person dictates in: a
   language named in the order wins, then a recipient country with one language (GB English, DE German, FR French, IT Italian, …),
-  in a country with several languages the model decides from the address (Lugano Italian), else the default. A language Pennino
+  in a country with several languages the model decides from the address (Lugano Italian), else the default. A language Dictor
   does not offer gives English and the draft field `languageFallback` (for example `"es"`), shown as a note on the draft card.
   A contradicting language is refused on the first answer; when the model keeps an offered language against the rule also on its
   last answer, the draft keeps it (the order never fails over the language), the draft field `languageExpected` names the language
@@ -281,9 +281,9 @@ the UI names them in the UI language)
   `DocumentLanguageCatalogGuardTests` refuses a missing label and checks every language with every country. Names come from .NET
   (model) and from the browser (UI), so no language file needs a new text.
 
-## Display preferences (Klacks.Common)
+## Display preferences (CogiArt.Common)
 
-Routes and bodies of the shared library `common/Klacks.Common` (same as Distill), mapped behind the owner session; the writes also
+Routes and bodies of the shared library `common/CogiArt.Common` (same as Auditus), mapped behind the owner session; the writes also
 need the request guard header like every write.
 
 `GET api/preferences` → `200` `{ "theme": "warm", "language": "de" }`; each is `null` while it was not stored yet.
@@ -293,21 +293,21 @@ need the request guard header like every write.
 
 `PUT api/preferences/language` `{ "language": "en" }` → `204`. Only `de` and `en`.
 
-A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `errors.Language` with an English text), not Pennino's
+A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `errors.Language` with an English text), not Dictor's
 `code` shape; nothing is stored.
 
-## Speech (Klacks.Common, F3 + voice S2)
+## Speech (CogiArt.Common, F3 + voice S2)
 
-Routes and bodies of the shared library `common/Klacks.Common` at `4100ea4` (same as Distill), all behind the owner session
+Routes and bodies of the shared library `common/CogiArt.Common` at `4100ea4` (same as Auditus), all behind the owner session
 (`SpeechEndpointSetup`: every `KcEndpointKind`, Read, Write and Destructive, needs it); writes need the request guard header.
 
 `GET api/speech/settings` → `200` `{ "engine": "LocalStt", "spokenReplies": true, "replyVoice": "supertonic:F1", "aiCorrection": true,
 "cleanup": false, "cleanupService": "NotConfigured", "cleanupOftenSlow": false, "recognitionModel": "parakeet-tdt-0.6b-v3-int8",
-"usableCloudModels": [] }`. Enums are strings (Pennino adds `JsonStringEnumConverter` to the minimal API JSON options).
+"usableCloudModels": [] }`. Enums are strings (Dictor adds `JsonStringEnumConverter` to the minimal API JSON options).
 `usableCloudModels` lists `cloud-openai`, `cloud-mistral` or `cloud-groq` only when that provider (`openai`, `mistral`, `groq`) is
-stored in the LLM area with a key (the library bridge `StoredKeyCloudSpeechProviderClient`; Pennino registers no own source).
+stored in the LLM area with a key (the library bridge `StoredKeyCloudSpeechProviderClient`; Dictor registers no own source).
 `localModelsAvailable` is `false` when `Speech:LocalSttUrl` is empty or missing (then only cloud models, the first usable one
-preselected, a local model refused with `400 RecognitionModel`, no voice). `spokenReplies` decides whether `/w` reads Pennino's new
+preselected, a local model refused with `400 RecognitionModel`, no voice). `spokenReplies` decides whether `/w` reads Dictor's new
 question aloud (nothing else is read).
 
 `PUT api/speech/settings` (same fields, a subset is fine) → `204`.
@@ -319,7 +319,7 @@ the bar in the shell what the gear does, settings at the top); nothing switches 
 
 `POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
 `{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.
-Pennino post-processes in merged mode (owner decision O1, 2026-12-18, `SpeechPostProcessingMode.Merged`): one model call smooths
+Dictor post-processes in merged mode (owner decision O1, 2026-12-18, `SpeechPostProcessingMode.Merged`): one model call smooths
 (fillers, stutters, repetitions) and corrects (mishearings, names of the name list) within one 3-s budget; the local cleanup service is
 not asked (`cleanup 0 ms` in the log). Without `correct=true` (microphone test), with the switch "Mit KI glätten und korrigieren" off,
 or without a model chosen for the task `speech-postprocess` (the default model never steps in, `LlmTaskSpeechPostProcessModelResolver`
@@ -338,7 +338,7 @@ Klacks.Stt.
 `GET api/speech/voice` → `200` `{ "ready", "reason", "spokenReplies", "replyVoice", "models" }`.
 
 Configuration: section `Speech` (`LocalSttUrl`, `ApiKey`, `CleanupUrl`, `CleanupModel`), bound into `KcSpeechOptions`
-(`PenninoSpeechSettings`); `LocalSttAvailable` follows `LocalSttUrl` (empty or missing → `false`). The shipped `appsettings.json`
+(`DictorSpeechSettings`); `LocalSttAvailable` follows `LocalSttUrl` (empty or missing → `false`). The shipped `appsettings.json`
 names `http://127.0.0.1:5095/`, so the local service counts as there unless the value is emptied (e.g. `Speech__LocalSttUrl=`).
 
 ## Drafts
@@ -360,8 +360,8 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
 }
 ```
 
-- `placeholders`: the Distill pseudonymisation placeholders still open in the draft (subject, every text field, sheets, slides,
-  body), distinct, in the order of their first appearance; `[]` when there are none. Shape (`PlaceholderFormat`, same as Distill's
+- `placeholders`: the Auditus pseudonymisation placeholders still open in the draft (subject, every text field, sheets, slides,
+  body), distinct, in the order of their first appearance; `[]` when there are none. Shape (`PlaceholderFormat`, same as Auditus'
   `PseudonymTokenShape`): `NAME|MAIL|TEL|URL|IBAN|AHV|REF`, ASCII hyphen, four ASCII digits, optional `-<digit>` name part, no letter or
   digit on either side; after a name a possessive `s` may follow (`NAME-0001s`), it is not part of the placeholder. Other prefixes
   (`EMAIL-`) and lower case are no placeholder.
@@ -377,7 +377,7 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
   decimals); prices or totals of the model are never used. The Word offer prints them in a table (Swiss format `3'600.00`).
 - Markdown bytes are deterministic: LF line ends, exactly one final newline, UTF-8 without BOM.
 - `sha256` is the hash of exactly the primary file (Word, Excel, PowerPoint or Markdown bytes) that a release files.
-- There is **no route for the file bytes of a draft**; they leave Pennino only after the release, through
+- There is **no route for the file bytes of a draft**; they leave Dictor only after the release, through
   `api/filings/{id}/download`.
 
 ### Excel drafts (template `sheet`, F4)
@@ -446,7 +446,7 @@ the model on a revision):
   `right`, each an optional heading and bullets) | `table` (title, `columns` 2–5 headers, `rows` 1–6 rows of text cells or `null`)
   | `closing` (title, subtitle). Every slide may have `notes` (speaker notes, line breaks kept). A member that does not belong to
   the layout is an error, not dropped; a bullet may be a plain string (level 0); `level` is 0 or 1. Table cells are text only: a
-  JSON number is refused ("write numbers as formatted text"); Pennino computes nothing in slides.
+  JSON number is refused ("write numbers as formatted text"); Dictor computes nothing in slides.
 - Order: a `title` slide only first, a `closing` slide only last. Without a title slide the server prepends one from the deck's
   `title` and `subtitle`.
 - Limits (`SlideLimits`): at most 20 slides (after the prepended title slide); title 80 characters, subtitle 160; 6 bullets of 160
@@ -528,22 +528,22 @@ File name: the subject with every character that is not a letter or digit replac
 `|---|` separator), a line `---pagebreak---`, blank line = new paragraph. A paragraph that starts with a number and a dot becomes a
 numbered list; write `16\. Dezember` to keep it text.
 
-## Model settings (LLM area of Klacks.Common)
+## Model settings (LLM area of CogiArt.Common)
 
-Since 2026-12-17 the model settings are the LLM area of `common/Klacks.Common` (README section "LLM area"), mapped by
-`MapPenninoLlm()` (`Presentation/Security/LlmEndpointSetup.cs`): every route (every `KcEndpointKind`) needs the owner session, writes
-need `X-Pennino-Request: 1`; the MCP token gets `401` on all of them. Pennino's own `api/settings/llm` routes and the table
+Since 2026-12-17 the model settings are the LLM area of `common/CogiArt.Common` (README section "LLM area"), mapped by
+`MapDictorLlm()` (`Presentation/Security/LlmEndpointSetup.cs`): every route (every `KcEndpointKind`) needs the owner session, writes
+need `X-Dictor-Request: 1`; the MCP token gets `401` on all of them. Dictor's own `api/settings/llm` routes and the table
 `llm_setting` are gone (migration `LlmArea`: the one row became one provider, one model made default and the task `writing` on that
 model; the encrypted key was copied as it was).
 
 - Providers: `GET api/llm/providers`, `POST api/llm/providers`, `PUT|DELETE api/llm/providers/{providerId}`
   (`{ providerName?, requiresApiKey?, apiVersion?, priority?, apiKey?, clearApiKey?, baseUrl?, isEnabled? }` → `204`; the key is
-  write-only, the list says only `hasApiKey` and `keyUnreadable`: `true` when a stored key no longer opens with Pennino's key ring
+  write-only, the list says only `hasApiKey` and `keyUnreadable`: `true` when a stored key no longer opens with Dictor's key ring
   and purpose; the provider is then not usable and the settings say "Schlüssel nicht lesbar – bitte neu eingeben"),
   `POST api/llm/providers/discover`, `POST api/llm/providers/{providerId}/models/sync`.
 - Models: `GET|POST api/llm/models`, `DELETE api/llm/models/{modelId}`, `PUT api/llm/models/{modelId}/enabled`,
   `PUT api/llm/models/{modelId}/default`, `POST api/llm/models/sync`, `GET api/llm/models/sync-log?limit=`.
-- Tasks: `GET api/llm/tasks`, `PUT api/llm/tasks/{taskKey}` `{ "modelId": "..." | null }` (null = default model). Pennino declares
+- Tasks: `GET api/llm/tasks`, `PUT api/llm/tasks/{taskKey}` `{ "modelId": "..." | null }` (null = default model). Dictor declares
   `writing` (falls back to the default model; drafts and revisions, also from MCP) and `speech-postprocess` (never falls back: no
   model, dictation neither smoothed nor corrected; label `ai-settings.task.label.speech-postprocess` of the library). Migration
   `SpeechPostProcessTask` renamed the owner's former `speech-correction` row to `speech-postprocess` once
@@ -552,29 +552,29 @@ model; the encrypted key was copied as it was).
 - `GET api/llm/administration` → `{ "providerSettingsLocked": false, "allowKeyOverPlainHttp": false }`.
 
 Endpoint rule of the library: `https` anywhere; plain `http` to this computer; plain `http` to another computer (own network) only
-without a key (`400` otherwise). Keys are encrypted with Pennino's Data Protection registration (application name `Klacks.Pennino`,
-key ring `%LOCALAPPDATA%\Klacks.Pennino\keyring`, purpose `Klacks.Pennino.Secrets.v1`, the same as before the switch). At the first
+without a key (`400` otherwise). Keys are encrypted with Dictor's Data Protection registration (application name `CogiArt.Dictor`,
+key ring `%LOCALAPPDATA%\CogiArt.Dictor\keyring`, purpose `CogiArt.Dictor.Secrets.v1`, the same as before the switch). At the first
 start without any provider the library seeds its seven presets (disabled, without key). A writing call has its own 120-s deadline.
 An answer of the model client is capped at 2 MB (`Llm.MaxResponseBytes`, library default, kept); a larger one fails with a fixed text
-and is never passed on. At start the library checks that Pennino's EF model and the area switches agree (speech on with the `speech_`
-tables, LLM on with the `llm_` tables: `ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm)`); a mismatch stops the start.
+and is never passed on. At start the library checks that Dictor's EF model and the area switches agree (speech on with the `speech_`
+tables, LLM on with the `llm_` tables: `ApplyCogiArtCommonConfigurations(CogiArtCommonAreas.Llm)`); a mismatch stops the start.
 
 ## External AI tools (MCP)
 
-Pennino offers a Model Context Protocol server so a local AI tool (Claude Code, Claude Desktop through `mcp-remote`) can write
+Dictor offers a Model Context Protocol server so a local AI tool (Claude Code, Claude Desktop through `mcp-remote`) can write
 drafts. Decisions D0–D8 of 2026-12-17 (`docs/plans/2026-12-17-mcp.md`, `HANDOFF.md`). Without a token the interface is off. Since
-2026-12-18 tokens, sign-in, brakes, call limits and jobs are the MCP area of Klacks.Common (`common/Klacks.Common/README.md`,
-section 8; single owner, `Mcp.SingleOwner`); Pennino adds its five tools, its scopes and its limits. Tool names, arguments, results,
+2026-12-18 tokens, sign-in, brakes, call limits and jobs are the MCP area of CogiArt.Common (`common/CogiArt.Common/README.md`,
+section 8; single owner, `Mcp.SingleOwner`); Dictor adds its five tools, its scopes and its limits. Tool names, arguments, results,
 the address and existing tokens did not change.
 
-### Tokens (owner session, `X-Pennino-Request: 1` on writes)
+### Tokens (owner session, `X-Dictor-Request: 1` on writes)
 
 `GET api/mcp/settings` → `200` `{ route, serverName, tokenPrefix, scopes, defaultScope, tokenLifetimeDays, maxActiveTokensPerOwner }`.
 
 `GET api/mcp/tokens` → `200`, newest first, at most 200, the token itself is never in it:
 
 ```json
-[{ "id": "…", "label": "Claude Code", "prefix": "pennino_mcp_", "displaySuffix": "abcd", "scope": "own-orders",
+[{ "id": "…", "label": "Claude Code", "prefix": "dictor_mcp_", "displaySuffix": "abcd", "scope": "own-orders",
    "state": "Active", "createdUtc": "…", "expiresUtc": "…", "lastUsedUtc": null, "revokedUtc": null }]
 ```
 
@@ -584,8 +584,8 @@ the address and existing tokens did not change.
 token:
 
 ```json
-{ "id": "…", "label": "Claude Code", "prefix": "pennino_mcp_", "displaySuffix": "abcd", "scope": "own-orders", "createdUtc": "…",
-  "expiresUtc": "…", "token": "pennino_mcp_…" }
+{ "id": "…", "label": "Claude Code", "prefix": "dictor_mcp_", "displaySuffix": "abcd", "scope": "own-orders", "createdUtc": "…",
+  "expiresUtc": "…", "token": "dictor_mcp_…" }
 ```
 
 - Needs a fresh sign-in (see the session section): a stale session gets `403` with `X-Kc-Fresh-Sign-In: required` and nothing is
@@ -594,7 +594,7 @@ token:
 - `scope`: `own-orders` (default; the tool sees only orders it created, with their whole conversation, also the owner's later
   rounds in them) or `all-orders` (every order, also those from the UI); anything else `400` with the key `Scope`. The former
   `visibility` `OwnOrders`/`AllOrders` became these two scopes in the migration `LibraryMcpTokens`.
-- A token is `pennino_mcp_` + 43 Base64url characters (256 random bits); only its SHA-256 is stored. It is valid 90 days; at
+- A token is `dictor_mcp_` + 43 Base64url characters (256 random bits); only its SHA-256 is stored. It is valid 90 days; at
   most 10 are active at once (`409`, problem details). Rows of expired or revoked tokens are deleted 30 days after expiry or
   revocation; the origin marker on messages (label and suffix copied at the time) stays.
 
@@ -608,12 +608,12 @@ job answers `tokenRevoked` instead of the draft. Left open: a save that is alrea
 `POST /mcp`, MCP Streamable HTTP, stateless (every request carries its token; no session id). Protocol versions of the SDK
 `ModelContextProtocol.AspNetCore` 2.4.0, the current one and `2025-06-18`. Answers may be SSE-framed (`text/event-stream`).
 
-- Sign-in: `Authorization: Bearer pennino_mcp_…` only; the session cookie does not open `/mcp`, and the token opens nothing else.
+- Sign-in: `Authorization: Bearer dictor_mcp_…` only; the session cookie does not open `/mcp`, and the token opens nothing else.
   A malformed, unknown, expired or revoked token, or two `Authorization` headers: `401`, empty body, `WWW-Authenticate: Bearer`.
   After 20 failed sign-ins in a window of 60 s from one address, every request from that address is `429` (no `Retry-After`)
   until the window ends, answered before the sign-in (no hash, no lookup). All local tools share `127.0.0.1`, so a valid token
   waits too. A request without any `Authorization` header is not counted. Failed sign-ins are not logged (the library raises the
-  handler's log category to Warning; Pennino also silences the SDK's category for the Windows event log).
+  handler's log category to Warning; Dictor also silences the SDK's category for the Windows event log).
 - `Origin` header present (any value): `403`, before anything is counted or looked up. Other methods than `POST` on the route
   (any letter case, with or without a trailing slash): `405`, `Allow: POST`, for the signed-in owner; without the session the
   app's fallback policy answers `401` first. A body that is not JSON matches no MCP endpoint and gets the same `401`.
@@ -621,14 +621,14 @@ job answers `tokenRevoked` instead of the draft. Left open: a save that is alrea
   owner, 1200 in all): `429`. Every answer has `Cache-Control: no-store`.
 - One JSON-RPC message per POST: a batch (JSON array) is refused by the SDK with `400` and `-32600`, so the call limit counts every
   message (checked with a test against 2.4.0, `McpGateTests`).
-- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `klacks-pennino`, version the app's own (`serverInfo.version` `0.1.0` from `<Version>` of the API project, without the commit hash; Klacks.Common since f1e7fc9);
+- Capabilities: tools only (no resources, prompts, sampling, logging). Server name `cogiart-dictor`, version the app's own (`serverInfo.version` `0.1.0` from `<Version>` of the API project, without the commit hash; CogiArt.Common since f1e7fc9);
   the instructions tell the tool that release, filing, discarding and sending stay with the owner.
 
 ### Tools
 
 Annotations: `create_draft` and `revise_draft` are not read-only and open-world (they call the model); `revise_draft` is also
 destructive (its new draft replaces the draft awaiting release and deletes that draft's files); the three reading tools are
-read-only and idempotent. Both writing tools need the scope `own-orders` or `all-orders` (a token whose scope Pennino does not
+read-only and idempotent. Both writing tools need the scope `own-orders` or `all-orders` (a token whose scope Dictor does not
 declare sees no tool; a call outside the scope is `scope_not_allowed`).
 
 | Tool | Arguments | Result |
@@ -641,13 +641,13 @@ declare sees no tool; a call outside the scope is `scope_not_allowed`).
 
 Unknown arguments are `invalidInput`. A Turn is `{"status":"done","turn":{orderId,state,round,question,draft}}`; a draft view has
 id, round, state, template, format, subject, fields and body (body cut at 40000 characters on a paragraph boundary, messages at
-2000, with a `truncated` flag), never `sha256`, size, filing or preview, and `openPlaceholders`: the number of distinct Distill placeholders still open in the whole
+2000, with a `truncated` flag), never `sha256`, size, filing or preview, and `openPlaceholders`: the number of distinct Auditus placeholders still open in the whole
 draft (counted before any cut), and `insertedValues`. Rule "names last" (lead decision 2026-12-18): real values never leave over MCP. A
-draft with `insertedValues: true` (the owner typed values into it in Pennino) is shown with id, round, state, template, format,
+draft with `insertedValues: true` (the owner typed values into it in Dictor) is shown with id, round, state, template, format,
 `createdUtc`, `openPlaceholders`, `insertedValues: true` and the fixed `notice` (English and German: values were inserted locally,
 the content is not shared with tools), never subject, fields or body; this holds for `get_draft` (latest or by `draftId`), the turn of
 `get_writing_result` and `create_draft`/`revise_draft`. From the first round with such a draft on, `get_draft` also leaves out the order's
-`subject` (`null`) and every message of a later round, the owner's and Pennino's (`insertedValues: true` and the notice instead of text and attachment names), and the
+`subject` (`null`) and every message of a later round, the owner's and Dictor's (`insertedValues: true` and the notice instead of text and attachment names), and the
 order carries `insertedValues: true`; `list_drafts` leaves out `subject` and `pendingQuestion` of an order whose latest draft has the mark
 and shows `insertedValues` on the order and its `latestDraft`. `revise_draft` on such an order is refused with `insertedValues` before
 anything goes to a model. For a PowerPoint draft `body` is a plain-text outline
@@ -660,7 +660,7 @@ built by the server (`SlideOutline`: `1. <title>`, the subtitle, bullets as `- `
 
 Refusals are tool results with `isError: true` and `{"code":"…","reason":…}`: the codes of the table above (`notFound`,
 `unknownTemplate`, `emptyText`, `orderReleased`, `roundConflict`, `noModel`, `modelFailed` with its kind) and `busy` (a job of
-this token runs, `jobId` given while Pennino still knows it; or both slots are taken), `writeLimit` (10 job starts per token and hour, `McpDefaults.JobStartsPerTokenPerHour`; the library default is 20),
+this token runs, `jobId` given while Dictor still knows it; or both slots are taken), `writeLimit` (10 job starts per token and hour, `McpDefaults.JobStartsPerTokenPerHour`; the library default is 20),
 `unknownJob`, `invalidInput`, `failed`, `tokenRevoked` (the token was revoked while its job ran). An empty or blank instruction is
 `emptyText` before a job starts and costs no writing budget. An order outside the token's scope is `notFound`. Writing is narrower
 than reading: `revise_draft` works only on orders created with the same token, whatever its scope; an order the token may read but

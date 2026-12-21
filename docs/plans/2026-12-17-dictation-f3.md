@@ -1,25 +1,25 @@
 # F3 Dictation: plan (2026-12-17)
 
-**Owner (2026-12-17, Slack): Pennino writes on its own, on instruction — not only dictation.** The microphone is one more input
+**Owner (2026-12-17, Slack): Dictor writes on its own, on instruction — not only dictation.** The microphone is one more input
 for the same instruction: speech → text → the planning call writes the document. It never just types out what was said; verbatim
 stays the exception switch it is today.
 
 ## Dependency
 
-Speech recognition, the name list (glossary) and the AI correction of transcripts are being extracted from Distill into
-**Klacks.Common** on PC 2 (hand-off `docs/superpowers/handoffs/2026-12-17-klacks-common-shared-settings.md` in the super repo).
-Pennino does **not** copy Distill's speech code meanwhile; F3 starts when Klacks.Common's speech module is ready and integrates it.
+Speech recognition, the name list (glossary) and the AI correction of transcripts are being extracted from Auditus into
+**CogiArt.Common** on PC 2 (hand-off `docs/superpowers/handoffs/2026-12-17-cogiart-common-shared-settings.md` in the super repo).
+Dictor does **not** copy Auditus' speech code meanwhile; F3 starts when CogiArt.Common's speech module is ready and integrates it.
 Until then the mic button stays disabled ("kommt bald").
 
-Distill's path for reference (read-only): UI `infrastructure/media/audio-capture.service.ts` (ScriptProcessorNode, 16 kHz request
+Auditus' path for reference (read-only): UI `infrastructure/media/audio-capture.service.ts` (ScriptProcessorNode, 16 kHz request
 with fallback + resampling, WAV), `microphone-access.service.ts`, `application/speech/microphone-test.service.ts`; API
 `SpeechController` (`api/speech`), `TranscribeSpeechCommandHandler`, `SpeechTranscriptRefiner`, `SpeechGlossaryController`.
 
-## Flow in Pennino
+## Flow in Dictor
 
 1. Mic button in the bar (and in `/w`): press to record, press again (or speech pause) to stop; recording state visible on the bar
    and on the circle.
-2. WAV goes to Pennino's API, which transcribes via the provider set in the shared speech settings (cloud model or local Klacks.Stt).
+2. WAV goes to Dictor's API, which transcribes via the provider set in the shared speech settings (cloud model or local Klacks.Stt).
 3. The transcript appears in the input field **editable**; the owner sends it (or a setting "send after dictation" — off by default).
 4. Sending is exactly the typed path: order or revision, planning call, draft or follow-up question.
 
@@ -35,10 +35,10 @@ with fallback + resampling, WAV), `microphone-access.service.ts`, `application/s
 
 ## Privacy
 
-Recordings go only to the configured speech service, are not stored by Pennino after transcription, never logged. The privacy page
+Recordings go only to the configured speech service, are not stored by Dictor after transcription, never logged. The privacy page
 and the privacy line under the input say so.
 
 ## Before F3: the STT test
 
-The name "Pennino" may be heard as "Pinocchio": ten test sentences with the name and typical order phrases through the chosen
-provider; add "Pennino" to the name list if needed.
+The name "Dictor" may be heard as "Pinocchio": ten test sentences with the name and typical order phrases through the chosen
+provider; add "Dictor" to the name list if needed.

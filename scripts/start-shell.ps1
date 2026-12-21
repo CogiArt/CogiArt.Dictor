@@ -2,7 +2,7 @@
 
 <#
 .SYNOPSIS
-Starts the Pennino desktop shell (floating circle + text window). Builds it first when the exe is missing or -Rebuild is
+Starts the Dictor desktop shell (floating circle + text window). Builds it first when the exe is missing or -Rebuild is
 given: npm ci (first time), then `tauri build --debug --no-bundle` with two cargo jobs (little RAM on this PC).
 .PARAMETER Rebuild
 Build even when the exe already exists.
@@ -16,15 +16,15 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$shellDir = Join-Path $root 'Klacks.Pennino.Shell'
-$exe = Join-Path $shellDir 'src-tauri\target\debug\pennino-shell.exe'
+$shellDir = Join-Path $root 'CogiArt.Dictor.Shell'
+$exe = Join-Path $shellDir 'src-tauri\target\debug\dictor-shell.exe'
 $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
 $nodeDir = 'C:\Program Files\nodejs'
 $buildJobs = '2'
 
-$running = Get-Process -Name 'pennino-shell' -ErrorAction SilentlyContinue
+$running = Get-Process -Name 'dictor-shell' -ErrorAction SilentlyContinue
 if ($running) {
-    Write-Host "Pennino shell already runs (PID $($running.Id -join ', '))"
+    Write-Host "Dictor shell already runs (PID $($running.Id -join ', '))"
     exit 0
 }
 
@@ -45,7 +45,7 @@ if ($Rebuild -or -not (Test-Path $exe)) {
     }
 }
 
-$env:PENNINO_SCRIPTS_DIR = $PSScriptRoot
+$env:DICTOR_SCRIPTS_DIR = $PSScriptRoot
 $arguments = @()
 if ($Open) { $arguments += '--open' }
 $process = if ($arguments.Count -gt 0) {
@@ -53,4 +53,4 @@ $process = if ($arguments.Count -gt 0) {
 } else {
     Start-Process -FilePath $exe -PassThru
 }
-Write-Host "Pennino shell started (PID $($process.Id)); the × on the circle or the tray menu (Beenden) quits Pennino as a whole."
+Write-Host "Dictor shell started (PID $($process.Id)); the × on the circle or the tray menu (Beenden) quits Dictor as a whole."

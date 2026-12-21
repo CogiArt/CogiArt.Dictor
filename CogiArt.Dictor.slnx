@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CogiArt.Dictor.Api/CogiArt.Dictor.Api.csproj" />
+  <Project Path="CogiArt.Dictor.Tests/CogiArt.Dictor.Tests.csproj" />
+</Solution>

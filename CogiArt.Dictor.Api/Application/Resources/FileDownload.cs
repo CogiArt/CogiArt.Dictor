@@ -1,0 +1,13 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using CogiArt.Dictor.Api.Domain.Enums;
+
+namespace CogiArt.Dictor.Api.Application.Resources;
+
+/// <summary>
+/// The bytes of a released document, the file name of its download and its format (Word, Markdown or Excel).
+/// </summary>
+public sealed record FileDownload(byte[] Bytes, string FileName, DraftFormat Format)
+{
+    public override string ToString() => $"{nameof(FileDownload)} {FileName}";
+}

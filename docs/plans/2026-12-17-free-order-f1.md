@@ -1,9 +1,9 @@
-# Pennino F1 – free order, Word and Markdown (plan)
+# Dictor F1 – free order, Word and Markdown (plan)
 
 Design: `docs/design-free-order-2026-12-17.md` (owner approved 2026-12-17: "Passt so, fang mit Word und Markdown an").
 Base: P1 on main (orders, draft rounds, preview, release bound to SHA-256, filing, model settings, LlmComposer — live call works,
-see `docs/e2e-2026-12-17.md`). Global rules from `docs/plans/2026-12-16-pennino-p1-local.md` keep applying (header, one type per file,
-English comments only, constants, guards, no send code, loopback only, X-Pennino-Request on writes).
+see `docs/e2e-2026-12-17.md`). Global rules from `docs/plans/2026-12-16-dictor-p1-local.md` keep applying (header, one type per file,
+English comments only, constants, guards, no send code, loopback only, X-Dictor-Request on writes).
 
 ## Backend
 1. **"Meine Angaben" settings** (`GET/PUT api/settings/profile`): sender block, place, signature, default language (de|en). Stored in
@@ -33,11 +33,11 @@ English comments only, constants, guards, no send code, loopback only, X-Pennino
 ## UI
 1. **Compact route `/w`** for the floating window (~420 px wide): conversation view. Bottom: one large textarea "Was brauchst du?",
    send button, a "Text genau so übernehmen" toggle with a format select (shown when toggled or when no model is configured),
-   microphone and paperclip shown disabled with tooltip "kommt bald" (F2/F3). Above: messages (the user's orders, Pennino's
+   microphone and paperclip shown disabled with tooltip "kommt bald" (F2/F3). Above: messages (the user's orders, Dictor's
    questions) and the draft card (format chip "Brief · Word" / "Ticket · Markdown", preview, Freigeben / Überarbeiten / Verwerfen).
    Revise = type into the same field. Progress state while the model works (up to 120 s), cancel not needed.
 2. Markdown preview: rendered with a safe renderer (no raw HTML, links not clickable or opened externally), plus "Als Text zeigen".
-3. A one-line privacy note in `/w`: "Dein Auftrag geht an <Modellname>. Pennino versendet nichts." Local model → "bleibt auf deinem PC".
+3. A one-line privacy note in `/w`: "Dein Auftrag geht an <Modellname>. Dictor versendet nichts." Local model → "bleibt auf deinem PC".
 4. Settings page: new section "Meine Angaben". The old `/new` form is removed; `/` redirects to `/w`. Drafts, filed, help stay.
 5. i18n de/en, guard specs green, lint clean, `npm run build` into wwwroot.
 

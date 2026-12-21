@@ -1,7 +1,7 @@
 # Security review of the MCP interface (2026-12-18) and its fixes
 
 **Note (later on 2026-12-18):** the code named below (`McpWritingJobs`, `RevokeMcpTokenCommandHandler`, `McpGateMiddleware`,
-the own token handler and throttle) was replaced by the MCP area of Klacks.Common. The properties stay and are tested again on the
+the own token handler and throttle) was replaced by the MCP area of CogiArt.Common. The properties stay and are tested again on the
 composed host (`McpRevocationApiTests`, `McpGateTests`, `McpSchemeIsolationTests`, `McpTokenMigrationTests`); see `docs/api.md`,
 section "External AI tools (MCP)", for the current behaviour and the differences (`405` vs. `401` without a session, `413` only
 after sign-in).
@@ -39,13 +39,13 @@ the end.
 
 ## Minor
 
-- **m1 Bare `RequireAuthorization()` on the Klacks.Common owner endpoints** (LLM, preferences, speech). **Fixed (c0415c1):** the
-  named policy `PenninoOwnerSession` (`OwnerSessionPolicy`: cookie scheme plus an authenticated user, the same policy as the
+- **m1 Bare `RequireAuthorization()` on the CogiArt.Common owner endpoints** (LLM, preferences, speech). **Fixed (c0415c1):** the
+  named policy `DictorOwnerSession` (`OwnerSessionPolicy`: cookie scheme plus an authenticated user, the same policy as the
   fallback). `AuthorizationSchemePinGuardTests` fails on any endpoint authorization without a scheme and proves itself with a bad
   sample.
 - **m2 Sign-in noise in the log.** The framework base `AuthenticationHandler` logs every failed sign-in and every challenge at
   Information, under the derived handler's full type name, which the `Microsoft.AspNetCore` filter does not cover.
-  **Fixed (f717d9b):** that category is filtered to Warning in `AddPenninoMcpServer`. The proof is a test, not a reading of the
+  **Fixed (f717d9b):** that category is filtered to Warning in `AddDictorMcpServer`. The proof is a test, not a reading of the
   source: `McpSignInLogTests` with a capturing logger provider finds no entry after 5 bad tokens. A control run with the category
   opened to Trace finds at least 5 Information entries. Live: 25 bad tokens added no log line.
 - **m3 Model-chosen strings in a log line** (`LlmOrderPlanner`, refused planning answer). **Fixed (cc1968f):** the line logs only the
@@ -60,7 +60,7 @@ Not in this round: m5. It was not part of the brief for this fix round, and its 
 
 ## Decisions kept
 
-- **Origin rule:** every request with an `Origin` header is 403 (Pennino local), unchanged.
+- **Origin rule:** every request with an `Origin` header is 403 (Dictor local), unchanged.
 - **D-a Batching:** `ModelContextProtocol.AspNetCore` 2.4.0 refuses a JSON-RPC array on `POST /mcp` with `400` and `-32600`
   ("Expected StartObject token"), checked with a test host. One POST is one message, so the call limit already counts per message.
   `McpGateTests.A_json_rpc_batch_is_400_so_the_call_limit_counts_every_message` pins this behaviour for SDK updates.
@@ -68,7 +68,7 @@ Not in this round: m5. It was not part of the brief for this fix round, and its 
   rounds. This is documented in `docs/mcp-setup.md`, `docs/api.md` and the key dialog hint (`settings.mcp.visibility-own-long`, plus
   `help.mcp-2`) (3a99b87).
 
-## Live check (2026-12-17 23:44 UTC, running Pennino, DeepSeek configured)
+## Live check (2026-12-17 23:44 UTC, running Dictor, DeepSeek configured)
 
 - The owner created a test token. A `create_draft` (short note) was started, and the token was revoked 1.5 s later (204). DeepSeek had
   answered after 0.4 s, and the job was cancelled in the draft step (`TaskCanceledException`, logged by type only). The waiting call

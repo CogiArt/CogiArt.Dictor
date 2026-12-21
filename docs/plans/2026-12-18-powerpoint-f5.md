@@ -132,7 +132,7 @@ and apply another design in PowerPoint. Tables are a `graphicFrame` with `a:tbl`
 per cell** (header fill and bold white text, banded rows, thin borders) without a `tableStyleId`, because a built-in style id has no
 part behind it and LibreOffice may not draw it.
 
-**Theme "Pennino"** (colours from the shell circle `Klacks.Pennino.Shell/frontend/circle.css`):
+**Theme "Dictor"** (colours from the shell circle `CogiArt.Dictor.Shell/frontend/circle.css`):
 
 | Role | Colour |
 |---|---|
@@ -197,13 +197,13 @@ not ask to change.
 ## i18n (de/en), help, privacy, docs
 
 - `templates.slides.name` "Präsentation" / "Presentation", `templates.slides.description` "PowerPoint-Folien mit
-  Sprechernotizen; Pennino gestaltet die Folien selbst" / English equivalent.
+  Sprechernotizen; Dictor gestaltet die Folien selbst" / English equivalent.
 - `draft.format-pptx` "PowerPoint", `draft.slide-count` / `-value` "Folien: {{slides}}", `draft.preview-not-powerpoint`,
   `draft.outline-title` "Gliederung", `draft.notes-label` "Sprechernotizen".
 - Help page: what a deck contains (six layouts, notes, no pictures, no links), the preview note.
 - Privacy: `privacy.storage-files` and `privacy.retention-dropped` add PowerPoint. No new data flow (the order and attachments
   already go to the model; notes come from the model), so no new section.
-- README "Was Pennino kann": a PowerPoint bullet; remove "(PowerPoint kommt später)". `docs/api.md`: template list, `format`
+- README "Was Dictor kann": a PowerPoint bullet; remove "(PowerPoint kommt später)". `docs/api.md`: template list, `format`
   `Pptx`, media type `application/vnd.openxmlformats-officedocument.presentationml.presentation`, file name `.pptx`, a section
   "PowerPoint drafts (template `slides`, F5)" like the Excel one, MCP `get_draft` outline. `docs/mcp-setup.md` if it lists formats.
 

@@ -1,0 +1,108 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { DOCUMENT } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { ShellSignalService } from './shell-signal.service';
+
+describe('ShellSignalService', () => {
+  let assign: ReturnType<typeof vi.fn>;
+  let search: string;
+  let marked: boolean;
+
+  const service = (): ShellSignalService => {
+    const view: Record<string, unknown> = { location: { assign, get search() { return search; } } };
+    if (marked) view['__DICTOR_SHELL__'] = true;
+    const fakeDocument = { defaultView: view };
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument }] });
+    return TestBed.inject(ShellSignalService);
+  };
+
+  beforeEach(() => {
+    assign = vi.fn();
+    search = '';
+    marked = false;
+  });
+
+  it('signals the reserved paths the shell mirrors', () => {
+    const signals = service();
+
+    signals.close();
+    signals.login();
+    signals.toggleAnswer();
+    signals.openSettings();
+    signals.sent('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual([
+      '/bar/__close',
+      '/bar/__login',
+      '/bar/__toggle-answer',
+      '/bar/__settings',
+      '/bar/__sent?orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff7788',
+    ]);
+  });
+
+  it('sends Escape of the bar as its own signal, so the shell can hide the chat panel first', () => {
+    service().escape();
+
+    expect(assign).toHaveBeenCalledWith('/bar/__escape');
+  });
+
+  it('signals the chat panel paths only inside a shell window', () => {
+    marked = true;
+    const signals = service();
+
+    signals.closePanel();
+    signals.openOrderInWindow('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual([
+      '/panel/__close',
+      '/panel/__open?orderId=0b6e11aa-22bb-43cc-84dd-55ee66ff7788',
+    ]);
+  });
+
+  it('never leaves the chat panel page in a plain browser', () => {
+    const signals = service();
+
+    signals.closePanel();
+    signals.openOrderInWindow('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('reports ready and asks for a drag only when the shell loaded the page', () => {
+    search = '?shell=1';
+    const signals = service();
+    signals.readyIfInShell();
+    signals.dragIfInShell();
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__ready', '/bar/__drag']);
+  });
+
+  it('stays on the page in a plain browser', () => {
+    search = '';
+    const signals = service();
+    signals.readyIfInShell();
+    signals.dragIfInShell();
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('asks a shell window to open the Windows microphone privacy settings', () => {
+    marked = true;
+    const signals = service();
+
+    expect(signals.inShellWindow()).toBe(true);
+    signals.openMicPrivacy();
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/__shell/mic-privacy']);
+  });
+
+  it('never leaves the page for the microphone settings in a plain browser', () => {
+    const signals = service();
+
+    expect(signals.inShellWindow()).toBe(false);
+    signals.openMicPrivacy();
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+});
