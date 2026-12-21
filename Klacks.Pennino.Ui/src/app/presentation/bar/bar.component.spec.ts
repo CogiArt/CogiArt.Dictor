@@ -450,7 +450,7 @@ describe('BarComponent', () => {
     fixture.detectChanges();
 
     expect(shell.openSettings).toHaveBeenCalledTimes(1);
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('opens the settings like the gear from the hint that the local speech service does not answer, inside the shell', async () => {
@@ -478,15 +478,17 @@ describe('BarComponent', () => {
   it('toggles the chat panel through the shell and flips its tooltip', async () => {
     await create();
 
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
     query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
 
     expect(shell.toggleAnswer).toHaveBeenCalledTimes(1);
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('true');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('true');
+    expect(query('.kc-bar-conversation')?.hasAttribute('aria-pressed')).toBe(false);
+    expect(query('.kc-bar-conversation')?.hasAttribute('aria-controls')).toBe(false);
     query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('folds back on the close command and leaves Escape to the shell, which hides a visible chat panel first', async () => {
@@ -498,7 +500,7 @@ describe('BarComponent', () => {
     fixture.detectChanges();
     expect(shell.escape).toHaveBeenCalledTimes(1);
     expect(shell.close).not.toHaveBeenCalled();
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
 
     (query('.kc-bar-fold') as HTMLButtonElement).click();
     expect(shell.close).toHaveBeenCalledTimes(1);
@@ -508,12 +510,12 @@ describe('BarComponent', () => {
     await create();
     query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('true');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('true');
 
     panelClosed.next();
     fixture.detectChanges();
 
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-pressed')).toBe('false');
+    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('starts a new order after the owner started a new conversation in the chat panel', async () => {
