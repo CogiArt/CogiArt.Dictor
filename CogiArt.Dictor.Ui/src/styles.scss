@@ -44,6 +44,10 @@ app-bar .kc-bar-row > input.bar-field:enabled {
   min-width: calc(var(--controlHeight) * 2);
 }
 
+app-bar .kc-bar-row:has(#bar-handover) > input.bar-field {
+  min-width: min(10rem, 30%);
+}
+
 @container (max-width: 479px) {
   app-bar .kc-bar-row .bar-revising {
     display: none;

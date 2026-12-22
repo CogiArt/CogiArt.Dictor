@@ -12,7 +12,7 @@
   "ai-settings.readiness.lead": "Dictor ne peut pas rédiger de documents avec l'IA pour le moment, car",
   "ai-settings.sync-log.hint": "Une ligne par fournisseur et par mise à jour qui a changé quelque chose. Vous voyez ici les {{shown}} lignes les plus récentes ; Dictor conserve les {{kept}} plus récentes. La mise à jour ne désactive que les modèles qu'elle a ajoutés elle-même.",
   "ai-settings.sync.skipped.budget-exhausted": "Budget épuisé, non testé",
-  "bar.handover-check-first": "Rien ne prouve que ce texte vient de cet ordinateur : vérifie-le et appuie sur Entrée.",
+  "bar.handover-check-first": "Vérifie le texte, puis Entrée.",
   "bar.handover-files": "Les fichiers joints ne sont pas transmis. Retire-les d’abord.",
   "bar.new-letter": "Nouvelle lettre (Alt+N) – le brouillon reste dans les brouillons",
   "bar.retry": "Réessayer",

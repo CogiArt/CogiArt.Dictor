@@ -12,7 +12,7 @@
   "ai-settings.readiness.lead": "Dictor kann im Moment keine Dokumente mit KI schreiben, weil",
   "ai-settings.sync-log.hint": "Eine Zeile je Anbieter und Abgleich, der etwas verändert hat. Hier siehst du die neuesten {{shown}} Zeilen; Dictor behält die neuesten {{kept}}. Der Abgleich schaltet nur Modelle aus, die er selbst angelegt hat.",
   "ai-settings.sync.skipped.budget-exhausted": "Budget aufgebraucht, nicht getestet",
-  "bar.handover-check-first": "Der Text kommt nicht nachweislich von diesem Computer: Prüfe ihn und drücke Enter.",
+  "bar.handover-check-first": "Prüfe den Text, dann Enter.",
   "bar.handover-files": "Angehängte Dateien werden nicht übergeben. Entferne sie zuerst.",
   "bar.new-letter": "Neuer Brief (Alt+N) – der Entwurf bleibt unter Entwürfe",
   "bar.retry": "Erneut versuchen",

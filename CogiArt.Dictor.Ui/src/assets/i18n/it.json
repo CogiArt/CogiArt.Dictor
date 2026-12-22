@@ -12,7 +12,7 @@
   "ai-settings.readiness.lead": "Dictor al momento non può scrivere documenti con l'IA, perché",
   "ai-settings.sync-log.hint": "Una riga per ogni fornitore e aggiornamento che ha cambiato qualcosa. Qui vedi le ultime {{shown}} righe; Dictor conserva le ultime {{kept}}. L'aggiornamento disabilita solo i modelli che ha aggiunto lui stesso.",
   "ai-settings.sync.skipped.budget-exhausted": "Budget esaurito, non testato",
-  "bar.handover-check-first": "Non è provato che questo testo venga da questo computer: controllalo e premi Invio.",
+  "bar.handover-check-first": "Controlla il testo, poi Invio.",
   "bar.handover-files": "I file allegati non vengono passati. Rimuovili prima.",
   "bar.new-letter": "Nuova lettera (Alt+N) – la bozza resta nelle bozze",
   "bar.retry": "Riprova",

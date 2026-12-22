@@ -12,7 +12,7 @@
   "ai-settings.readiness.lead": "Dictor cannot write documents with AI right now, because",
   "ai-settings.sync-log.hint": "One line per provider and update that changed something. Here you see the newest {{shown}} lines; Dictor keeps the newest {{kept}}. The update disables only models it added itself.",
   "ai-settings.sync.skipped.budget-exhausted": "Budget used up, not tested",
-  "bar.handover-check-first": "This text is not proven to come from this computer: check it and press Enter.",
+  "bar.handover-check-first": "Check the text, then press Enter.",
   "bar.handover-files": "Attached files are not handed over. Remove them first.",
   "bar.new-letter": "New letter (Alt+N) – the draft stays in Drafts",
   "bar.retry": "Try again",
