@@ -36,6 +36,10 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 - **Diktat:** Das Mikrofon in der Eingabeleiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern
   und schickst ihn selbst ab; Dictor schreibt nie einfach mit. Die Erkennung macht Klacks.Stt auf deinem PC oder in deinem Netz,
   oder ein Cloud-Modell (OpenAI, Mistral oder Groq), wenn dieser Anbieter unter «KI-Modelle» einen Schlüssel hat.
+- **In Ianus: Text an die anderen Apps.** Die Leiste erkennt beim Tippen und Diktieren, für welche App der Text gedacht ist
+  (nur Symbol und Farbe wechseln); Enter übergibt ihn, ein Klick auf das Symbol sofort. Der Text bleibt, bis die andere App ihn
+  angenommen hat; angehängte Dateien gehen nie mit. Text von einer anderen App beginnt in Dictor einen neuen Brief und wird nur
+  dann selbst geschickt, wenn er nachweislich von diesem Computer kommt. Im Browser gibt es das nicht.
 - **Noch nicht:** Mail-Entwürfe.
 
 ## Was Dictor nie tut
@@ -89,6 +93,7 @@ Dictor ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem Wi
 | PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nur automatisch geöffnet (ohne Fehler), von Auge nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis, auf der gemeinsamen Leiste von CogiArt.Common (Rolle «Schreiben» mit violettem Streifen und Mund-Symbol, Griff, Einklappen, Feld, Mikrofon, Senden, Sprechblase; Büroklammer, Zahnrad und Anmeldehinweise sind Dictors Teil) | Tests grün; Griff ziehen und Einklappen in der Hülle, Diktat mit echtem Mikrofon und das Verhalten von `beforeinput` in WebView2 von Hand nicht geprüft |
 | «Neuer Brief» in der Leiste (auch Alt+N), solange ein Entwurf überarbeitet wird; Einklappen der neuen Hülle (Vertrag 2) behält Text und Auftrag und beendet Aufnahme und Vorlesen | Tests grün; in der echten Hülle nicht geprüft |
+| Rollen-Erkennung und Textübergabe in der Leiste (Ianus, Vertrag 2; Dienste aus CogiArt.Common) | Tests grün; in einer echten Ianus-Hülle noch nicht geprüft |
 | Gesprächsfenster an der Leiste (Sprechblase; im gemeinsamen Panel-Rahmen von CogiArt.Common, über der Leiste in der unteren Bildschirmhälfte, sonst darunter) | Tests grün, in der Hülle gestartet; Ziehen mit der Maus, mehrere Bildschirme und Download aus dem Panel von Hand nicht geprüft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus CogiArt.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |
