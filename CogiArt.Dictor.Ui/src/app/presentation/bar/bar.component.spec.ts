@@ -10,6 +10,7 @@ import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
+import { ShellFoldService } from '../../application/shell/shell-fold.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import * as barSignals from '../../domain/constants/bar-signal.constants';
 import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
@@ -51,6 +52,7 @@ describe('BarComponent', () => {
   let elsewhere: Subject<string>;
   let cleared: Subject<void>;
   let panelClosed: Subject<void>;
+  let folded: Subject<void>;
   let sessionAnswer: SessionState | null;
   const state = signal<SessionState | null>(null);
   const checkFailed = signal(false);
@@ -137,6 +139,7 @@ describe('BarComponent', () => {
     posting.touchedElsewhere = elsewhere.asObservable();
     cleared = new Subject<void>();
     panelClosed = new Subject<void>();
+    folded = new Subject<void>();
     conversation.clearedElsewhere = cleared.asObservable();
     conversation.closedElsewhere = panelClosed.asObservable();
     orders.templates.mockReturnValue(of([]));
@@ -160,6 +163,7 @@ describe('BarComponent', () => {
         { provide: WritingModelService, useValue: llm },
         { provide: ShellSignalService, useValue: shell },
         { provide: SpeechSettingsOpenerService, useValue: speechSettings },
+        { provide: ShellFoldService, useValue: { folded$: folded } },
       ],
     });
     useEnglish();
@@ -592,6 +596,98 @@ describe('BarComponent', () => {
 
     expect(fixture.componentInstance.text()).toBe('Offerte an');
     expect(runs().map((run) => run.text).join('')).toBe('Offerte an');
+  });
+
+  describe('new letter', () => {
+    const revise = async (): Promise<void> => {
+      posting.post.mockReturnValue(of(questionTurn));
+      await create();
+      typeInField('Mach mir eine Offerte');
+      pressEnter();
+      await settle();
+    };
+    const newLetter = (): HTMLButtonElement | null => query<HTMLButtonElement>('#bar-new-letter');
+
+    it('offers no new letter and no revising status without an open draft', async () => {
+      await create();
+
+      expect(newLetter()).toBeNull();
+      expect(query('#bar-revising')).toBeNull();
+    });
+
+    it('says that a letter is being revised and offers a new letter beside the field', async () => {
+      await revise();
+
+      expect(query('#bar-revising')?.textContent).toContain('Revising');
+      expect(newLetter()?.getAttribute('aria-label')).toContain('New letter');
+      expect(newLetter()?.getAttribute('title')).toContain('Alt+N');
+      expect(newLetter()?.getAttribute('aria-keyshortcuts')).toBe('Alt+N');
+      const order = [...element().querySelectorAll('#bar-field, #bar-new-letter, .kc-bar-microphone')].map((node) => node.id);
+      expect(order.slice(0, 2)).toEqual(['bar-field', 'bar-new-letter']);
+    });
+
+    it.each([
+      ['the command', (): void => newLetter()!.click()],
+      [
+        'Alt+N',
+        (): void => {
+          field().dispatchEvent(new KeyboardEvent('keydown', { key: 'n', altKey: true, bubbles: true, cancelable: true }));
+        },
+      ],
+    ])('starts a new letter with %s, keeps the unsent text and leaves the old draft alone', async (_way, start) => {
+      await revise();
+      typeInField('Lieber Herr Muster');
+
+      start();
+      await settle();
+
+      expect(newLetter()).toBeNull();
+      expect(query('#bar-revising')).toBeNull();
+      expect(field().value).toBe('Lieber Herr Muster');
+      expect(posting.revise).not.toHaveBeenCalled();
+      pressEnter();
+      await settle();
+      expect(posting.post).toHaveBeenCalledTimes(2);
+      expect(posting.revise).not.toHaveBeenCalled();
+    });
+
+    it('does not take the old letter up again when a check that was still running answers', async () => {
+      await revise();
+      const late = new Subject<OrderDetail>();
+      orders.get.mockReturnValue(late);
+      fixture.componentInstance.onFocus();
+
+      newLetter()!.click();
+      late.next(orderOf());
+      await settle();
+
+      expect(newLetter()).toBeNull();
+    });
+
+    it('asks again for the writing model when it gets the focus, since the bar is no longer loaded anew', async () => {
+      llm.get.mockReturnValue(of({ configured: false, modelName: null, local: false }));
+      await create();
+      llm.get.mockReturnValue(of({ configured: true, modelName: 'deepseek-chat', local: false }));
+
+      fixture.componentInstance.onFocus();
+      await settle();
+
+      expect(fixture.componentInstance.modelConfigured()).toBe(true);
+    });
+
+    it('ends a recording when the shell folds and keeps text and draft', async () => {
+      await revise();
+      typeInField('Ungesendet');
+      const toggle = vi.spyOn(fixture.componentInstance.speech, 'toggle');
+      vi.spyOn(fixture.componentInstance.speech, 'phase').mockReturnValue('recording');
+
+      folded.next();
+      await settle();
+
+      expect(toggle).toHaveBeenCalledOnce();
+      expect(field().value).toBe('Ungesendet');
+      expect(newLetter()).not.toBeNull();
+    });
   });
 
   describe('signals to the shell', () => {

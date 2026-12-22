@@ -19,7 +19,9 @@
  * which shows the chat panel. Escape during a recording only drops the recording; otherwise it hides a visible chat panel, else folds like the fold
  * command (the shell decides). answerShown is what the bar last asked for or caused, and it turns off when the panel reports that it was closed
  * (its cross or Escape there). When the owner starts a new conversation in the panel (the bin), the bar forgets its current order, so the next text
- * starts a new order. Without a session the bar shows a short sign-in hint whose command opens the text window on the sign-in page; the session
+ * starts a new order. While a draft is being revised the bar says so and offers "New letter" beside the field (also Alt+N): the next text starts a
+ * new letter, the old draft stays in the drafts and the unsent text stays in the field. The client shell of contract 2 only hides a folded bar
+ * (ShellFoldService): a recording ends and nothing is cleared; so the writing model is asked for again whenever the bar gets the focus. Without a session the bar shows a short sign-in hint whose command opens the text window on the sign-in page; the session
  * is checked again when the bar gets the focus. The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is
  * transparent. When the shell loaded the page it reports ready at once (the shell shows the bar only then).
  */
@@ -54,7 +56,7 @@ import {
 import { KC_SPEECH_SETTINGS_OPENER } from '@cogiart/common/core';
 import { SpeechInputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faGear, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { faFileCirclePlus, faGear, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
@@ -63,6 +65,7 @@ import { ConversationChannelService } from '../../application/panel/conversation
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
+import { ShellFoldService } from '../../application/shell/shell-fold.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { SpeechSettingsOpenerService } from '../../application/speech/speech-settings-opener.service';
 import { OWNER_TEXT_MAX_LENGTH } from '../../domain/constants/order-limits.constants';
@@ -109,6 +112,7 @@ const barSpeechSettingsOpener = (): (() => void) => {
     '(window:focus)': 'onFocus()',
     '(dragover)': 'onDragOver($event)',
     '(drop)': 'onDrop($event)',
+    '(keydown.alt.n)': 'onNewLetterKey($event)',
   },
 })
 export class BarComponent implements OnInit {
@@ -118,6 +122,7 @@ export class BarComponent implements OnInit {
   private readonly conversation = inject(ConversationChannelService);
   private readonly writingModel = inject(WritingModelService);
   private readonly shell = inject(ShellSignalService);
+  private readonly fold = inject(ShellFoldService);
   private readonly speechSettings = inject(SpeechSettingsOpenerService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -130,6 +135,7 @@ export class BarComponent implements OnInit {
   readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
   readonly settingsIcon = faGear;
   readonly signInIcon = faRightToBracket;
+  readonly newLetterIcon = faFileCirclePlus;
 
   readonly templates = signal<DocumentTemplate[]>([]);
   readonly modelConfigured = signal(false);
@@ -149,6 +155,7 @@ export class BarComponent implements OnInit {
   readonly sessionKnown = computed(() => this.session.state() !== null);
   readonly unreachable = computed(() => this.session.state() === null && this.session.checkFailed());
   readonly revising = computed(() => this.orderId() !== null && this.orderState() !== RELEASED);
+  readonly canStartNewLetter = computed(() => this.signedIn() && this.revising() && !this.busy());
   readonly revisingVerbatim = computed(() => this.revising() && this.orderVerbatim());
   readonly barState = computed(() => ({
     modelConfigured: this.modelConfigured(),
@@ -176,6 +183,7 @@ export class BarComponent implements OnInit {
   private readonly attachments = viewChild(BarAttachmentsComponent);
   private talkModeSeen = false;
   private loaded = false;
+  private followRun = 0;
   private timer: Subscription | null = null;
 
   constructor() {
@@ -213,6 +221,7 @@ export class BarComponent implements OnInit {
     });
     this.conversation.clearedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.forgetOrder());
     this.conversation.closedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.answerShown.set(false));
+    this.fold.folded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.endRecording());
   }
 
   submit(order: OrderInput, confirmInsertedValues = false): void {
@@ -253,6 +262,17 @@ export class BarComponent implements OnInit {
 
   cancelInsertedValues(): void {
     this.awaitingConsent.set(null);
+  }
+
+  startNewLetter(): void {
+    this.forgetOrder();
+    this.focus();
+  }
+
+  onNewLetterKey(event: Event): void {
+    if (!this.canStartNewLetter()) return;
+    event.preventDefault();
+    this.startNewLetter();
   }
 
   close(): void {
@@ -329,6 +349,7 @@ export class BarComponent implements OnInit {
       return;
     }
     this.speech.refresh();
+    this.refreshWritingModel();
     const id = this.orderId();
     if (id !== null && !this.busy()) this.follow(id);
     this.focus();
@@ -351,10 +372,20 @@ export class BarComponent implements OnInit {
         this.errorKey.set(apiErrorKey(error));
       },
     });
+    this.refreshWritingModel();
+  }
+
+  private refreshWritingModel(): void {
     this.writingModel.get().subscribe((model) => this.modelConfigured.set(model.configured));
   }
 
+  private endRecording(): void {
+    if (this.speech.phase() === 'recording') this.speech.toggle();
+    else if (this.speech.phase() === 'starting') this.speech.cancel();
+  }
+
   private forgetOrder(): void {
+    this.followRun++;
     this.orderId.set(null);
     this.orderState.set(null);
     this.orderVerbatim.set(false);
@@ -364,8 +395,10 @@ export class BarComponent implements OnInit {
   }
 
   private follow(orderId: string): void {
+    const run = this.followRun;
     this.orders.get(orderId).subscribe({
       next: (order) => {
+        if (run !== this.followRun) return;
         if (order.id !== this.orderId()) this.awaitingConsent.set(null);
         this.orderId.set(order.id);
         this.orderState.set(order.state);

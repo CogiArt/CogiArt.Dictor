@@ -45,6 +45,10 @@ app-bar .kc-bar-row > input.bar-field:enabled {
 }
 
 @container (max-width: 479px) {
+  app-bar .kc-bar-row .bar-revising {
+    display: none;
+  }
+
   app-bar .kc-bar-row:has(app-inserted-values-confirm, .kc-bar-level) > input.bar-field {
     min-width: 0;
   }

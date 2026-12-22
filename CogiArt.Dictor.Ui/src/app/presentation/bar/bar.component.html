@@ -8,6 +8,9 @@
       {{ 'bar.working' | translate: { seconds: elapsed() } }}
     </span>
   }
+  @if (canStartNewLetter() && errorKey() === null && awaitingConsent() === null) {
+    <span kcBarStatus class="bar-status bar-revising" id="bar-revising" role="status">{{ 'bar.revising' | translate }}</span>
+  }
   @if (signedIn() && errorKey(); as key) {
     <span kcBarStatus class="bar-status bar-error" id="bar-error" role="alert"
           [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}</span>
@@ -40,6 +43,12 @@
   }
   @if (showLoading()) {
     <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
+  }
+  @if (canStartNewLetter()) {
+    <button kcBarFieldActions type="button" appIconCommand id="bar-new-letter" aria-keyshortcuts="Alt+N"
+            [label]="'bar.new-letter' | translate" (click)="startNewLetter()">
+      <fa-icon [icon]="newLetterIcon" aria-hidden="true" />
+    </button>
   }
   @if (signedIn()) {
     <app-bar-attachments kcBarFieldActions [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"

@@ -25,6 +25,7 @@ import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPaperclip, faPlu
 import { TranslateModule } from '@ngx-translate/core';
 import { SpeechOutputController } from '@cogiart/common/speech';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
+import { ShellFoldService } from '../../application/shell/shell-fold.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
@@ -72,6 +73,7 @@ export class WindowComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fold = inject(ShellFoldService);
 
   readonly voice = inject(SpeechOutputController);
 
@@ -125,6 +127,7 @@ export class WindowComponent implements OnInit {
 
   ngOnInit(): void {
     this.voice.refresh();
+    this.fold.folded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.voice.stop());
     this.orders.templates().subscribe({
       next: (templates) => this.templates.set(templates),
       error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
