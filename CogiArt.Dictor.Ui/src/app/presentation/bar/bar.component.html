@@ -44,7 +44,7 @@
   @if (showLoading()) {
     <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
   }
-  @if (canStartNewLetter()) {
+  @if (canStartNewLetter() && awaitingConsent() === null && speech.phase() === 'idle') {
     <button kcBarFieldActions type="button" appIconCommand id="bar-new-letter" aria-keyshortcuts="Alt+N"
             [label]="'bar.new-letter' | translate" (click)="startNewLetter()">
       <fa-icon [icon]="newLetterIcon" aria-hidden="true" />

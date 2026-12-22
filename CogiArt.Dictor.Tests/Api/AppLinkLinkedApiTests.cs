@@ -194,6 +194,7 @@ public class AppLinkLinkedApiTests
         var provider = await ProviderRowAsync();
         provider.ProtectedApiKey.ShouldBeNull();
         provider.IsEnabled.ShouldBeFalse();
+        provider.IsShared.ShouldBeFalse();
     }
 
     [Test]

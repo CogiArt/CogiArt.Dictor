@@ -651,6 +651,28 @@ describe('BarComponent', () => {
       expect(posting.revise).not.toHaveBeenCalled();
     });
 
+    it('leaves the row to the question about inserted values while it is asked', async () => {
+      await revise();
+
+      fixture.componentInstance.awaitingConsent.set({ text: 'x', verbatim: false, templateKey: null, files: [] });
+      await settle();
+
+      expect(newLetter()).toBeNull();
+    });
+
+    it('leaves the row to the level meter while a recording runs', async () => {
+      localStorage.setItem(TALK_MODE_STORAGE_KEY, 'on');
+      await revise();
+
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      expect(query('.kc-bar-level')).not.toBeNull();
+      expect(newLetter()).toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
     it('does not take the old letter up again when a check that was still running answers', async () => {
       await revise();
       const late = new Subject<OrderDetail>();
@@ -686,7 +708,7 @@ describe('BarComponent', () => {
 
       expect(toggle).toHaveBeenCalledOnce();
       expect(field().value).toBe('Ungesendet');
-      expect(newLetter()).not.toBeNull();
+      expect(fixture.componentInstance.revising()).toBe(true);
     });
   });
 

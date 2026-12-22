@@ -88,6 +88,7 @@ Dictor ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem Wi
 | Excel-Tabellen (Vorschau, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft Excel nicht geprüft |
 | PowerPoint-Präsentationen (Vorschau, Gliederung mit Sprechernotizen, Freigabe, Ablage) | läuft, echter Aufruf erfolgreich; in Microsoft PowerPoint nur automatisch geöffnet (ohne Fehler), von Auge nicht geprüft |
 | Eingabeleiste per Klick auf den Kreis, auf der gemeinsamen Leiste von CogiArt.Common (Rolle «Schreiben» mit violettem Streifen und Mund-Symbol, Griff, Einklappen, Feld, Mikrofon, Senden, Sprechblase; Büroklammer, Zahnrad und Anmeldehinweise sind Dictors Teil) | Tests grün; Griff ziehen und Einklappen in der Hülle, Diktat mit echtem Mikrofon und das Verhalten von `beforeinput` in WebView2 von Hand nicht geprüft |
+| «Neuer Brief» in der Leiste (auch Alt+N), solange ein Entwurf überarbeitet wird; Einklappen der neuen Hülle (Vertrag 2) behält Text und Auftrag und beendet Aufnahme und Vorlesen | Tests grün; in der echten Hülle nicht geprüft |
 | Gesprächsfenster an der Leiste (Sprechblase; im gemeinsamen Panel-Rahmen von CogiArt.Common, über der Leiste in der unteren Bildschirmhälfte, sonst darunter) | Tests grün, in der Hülle gestartet; Ziehen mit der Maus, mehrere Bildschirme und Download aus dem Panel von Hand nicht geprüft |
 | Anhänge | läuft |
 | Farbschema und Sprache aus CogiArt.Common (acht Farbschemata, auf dem Server gespeichert) | läuft, Darstellung im Browser nicht geprüft |

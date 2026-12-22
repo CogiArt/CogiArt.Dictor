@@ -49,6 +49,10 @@ app-bar .kc-bar-row > input.bar-field:enabled {
     display: none;
   }
 
+  app-bar .kc-bar-row:has(#bar-new-letter):has(#bar-attach-clear) #bar-settings {
+    display: none;
+  }
+
   app-bar .kc-bar-row:has(app-inserted-values-confirm, .kc-bar-level) > input.bar-field {
     min-width: 0;
   }

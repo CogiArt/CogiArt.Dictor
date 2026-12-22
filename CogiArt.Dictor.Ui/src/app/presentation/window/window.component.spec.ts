@@ -3,6 +3,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { ShellFoldService } from '../../application/shell/shell-fold.service';
 import { SpeechAnswerEvent, SpeechOutputController } from '@cogiart/common/speech';
 import { of, Subject, throwError } from 'rxjs';
 import { DraftsService } from '../../application/drafts/drafts.service';
@@ -51,6 +52,7 @@ describe('WindowComponent', () => {
   let fixture: ComponentFixture<WindowComponent>;
   let settings: WritingModel;
   let elsewhere: Subject<string>;
+  let folded: Subject<void>;
   const orders = { templates: vi.fn(), get: vi.fn(), list: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
@@ -73,6 +75,7 @@ describe('WindowComponent', () => {
   };
 
   beforeEach(() => {
+    folded = new Subject<void>();
     vi.clearAllMocks();
     settings = settingsOf();
     elsewhere = new Subject<string>();
@@ -89,6 +92,7 @@ describe('WindowComponent', () => {
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
         { provide: WritingModelService, useValue: llm },
+        { provide: ShellFoldService, useValue: { folded$: folded } },
         { provide: DraftsService, useValue: drafts },
       ],
     });
@@ -268,6 +272,16 @@ describe('WindowComponent', () => {
     await create();
     expect(query('#window-privacy')?.textContent).toContain('No model set up');
     expect(query('#window-link-providers')?.getAttribute('href')).toBe('/settings#settings-app-link');
+  });
+
+  it('stops reading aloud when the shell folds it away', async () => {
+    const stop = vi.spyOn(TestBed.inject(SpeechOutputController), 'stop');
+    await create();
+    stop.mockClear();
+
+    folded.next();
+
+    expect(stop).toHaveBeenCalledOnce();
   });
 
   describe('voice', () => {
