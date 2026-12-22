@@ -45,7 +45,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 - **Dictor gibt nichts ohne deine Freigabe heraus.** Eine Freigabe gilt genau für die Datei mit der angezeigten Prüfsumme (SHA-256).
   Heruntergeladen wird immer diese gespeicherte Datei, nie eine neu erzeugte.
 - **Dictor nimmt sich keine Rechte im Internet.** Es ruft nur das Sprachmodell auf, das du in den Einstellungen wählst, und beim
-  Diktieren den eingestellten Sprachdienst. Aufnahmen speichert Dictor nicht.
+  Diktieren den eingestellten Sprachdienst. Verbindest du Dictor mit einer anderen App, fragt es dort regelmässig nach den KI-Anbietern;
+  deine Texte schickt es dabei nicht. Aufnahmen speichert Dictor nicht.
 - **Ein verbundenes KI-Werkzeug gibt nichts frei.** Über die MCP-Schnittstelle (unten) kann ein Werkzeug Entwürfe erstellen, lesen
   und überarbeiten, aber nie freigeben, ablegen, verwerfen, herunterladen, senden oder Einstellungen ändern. Tests
   (`McpCommandAllowListGuardTests`, `McpSchemeIsolationTests`) brechen den Build, wenn der MCP-Code eine andere Funktion erreicht.
