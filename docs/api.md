@@ -559,6 +559,31 @@ An answer of the model client is capped at 2 MB (`Llm.MaxResponseBytes`, library
 and is never passed on. At start the library checks that Dictor's EF model and the area switches agree (speech on with the `speech_`
 tables, LLM on with the `llm_` tables: `ApplyCogiArtCommonConfigurations(CogiArtCommonAreas.Llm)`); a mismatch stops the start.
 
+## App link: AI providers from another app (CogiArt.Common, linked side)
+
+Dictor can be linked to one other CogiArt app and pull that app's AI providers, keys and models. Dictor is never a source. Without a
+link nothing differs: no call goes out and the status is `{"state":"None", … ,"problem":"None","notes":null}`. There is no page for
+this yet (the cards come with a later version of CogiArt.Common); the routes are:
+
+| Route | Needs | Answer |
+|---|---|---|
+| `GET api/app-link/source` | owner session | status: `state`, `sourceName`, `sourceAddress`, `lastCheckUtc`, `lastSuccessUtc`, `problem`, `notes` |
+| `POST api/app-link/source` `{ "code": "…" }` | owner session, **fresh sign-in** (403 with `X-Kc-Fresh-Sign-In: required` otherwise) | connects; status with `state` `Preview` |
+| `GET api/app-link/source/preview` | owner session | `contentTag`, `sourceName`, `sourceAddress`, `notes` (what "use these" would do) |
+| `POST api/app-link/source/apply` `{ "contentTag": "…" }` | owner session, **fresh sign-in** | takes the providers over; status `Active`. `contentTag` is the one of the preview; 409 `appLinkPreviewOutdated` when the source or Dictor's own settings changed since |
+| `POST api/app-link/source/refresh` | owner session | asks the source once; status |
+| `DELETE api/app-link/source` | owner session | 204; the providers stay and are Dictor's own again |
+
+Writes need `X-Dictor-Request: 1` like every other write. Enum values are text (`state`: `None`, `Preview`, `Active`, `Revoked`;
+`problem`: `None`, `Unreachable`, `Refused`, `Unreadable`, `ReconnectNeeded`, `ApplyFailed`; `notes.providers[].kind`: `Shared`,
+`Replaces`, `OnlyHere`, `AddressRefused`, `Removed`, `NotAccepted`, `AwaitsConfirmation`: the source now shares a provider Dictor uses
+as its own; it stays until the owner applies a preview again). No answer holds a key, token or code. While linked, changes to a
+shared provider or its models answer 409 (`llmManagedElsewhere`); `PUT api/llm/providers/{providerId}` can also answer 409
+`llmProviderChanged` when the row was written in between (read again and repeat); which model does which task stays Dictor's choice. Dictor checks the source at start and
+every 5 minutes. Token, link key and the shared provider keys are stored encrypted under Dictor's own key ring (purpose
+`CogiArt.Dictor.AppLink.v1` for the link, the usual one for provider keys). Table `app_link_source`, column
+`llm_provider_setting.is_shared` (migration `AppLink`, additive).
+
 ## External AI tools (MCP)
 
 Dictor offers a Model Context Protocol server so a local AI tool (Claude Code, Claude Desktop through `mcp-remote`) can write

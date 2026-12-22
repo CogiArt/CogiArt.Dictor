@@ -28,7 +28,9 @@ namespace CogiArt.Dictor.Tests.Architecture;
 /// <c>DelegatingHandler</c> of the McpClient area, which is off in Dictor and never registered. Model and speech HTTP is allowed: an order goes to the model the owner configured, a recording to the configured
 /// recognition, a text to be read to the configured Klacks.Stt, never to a person; Dictor still never sends a message to third
 /// parties (<c>NoSendCodeGuardTests</c>). Only the callers may make a call (<c>SendAsync</c>, <c>CreateClient</c>). A new library file
-/// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it.
+/// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it. At 505f9d7 the linked side of
+/// AppLink is on in Dictor: <c>AppLink/Linked/AppLinkSourceClient.cs</c> calls the one source the owner connected (nothing without a
+/// link), three further files of that folder only name HTTP types.
 /// </summary>
 [TestFixture]
 public class OutboundHttpGuardTests
@@ -42,6 +44,7 @@ public class OutboundHttpGuardTests
 
     private static readonly string[] LibraryCallers =
     [
+        CommonApi + "AppLink/Linked/AppLinkSourceClient.cs",
         CommonApi + "Llm/Clients/Anthropic/AnthropicLlmProviderClient.cs",
         CommonApi + "Llm/Clients/BaseHttpLlmProviderClient.cs",
         CommonApi + "Llm/Clients/DeepSeekLlmProviderClient.cs",
@@ -68,6 +71,9 @@ public class OutboundHttpGuardTests
 
     private static readonly string[] LibraryTypeNamers =
     [
+        CommonApi + "AppLink/Linked/AppLinkHttpClientNames.cs",
+        CommonApi + "AppLink/Linked/AppLinkHttpClientSetup.cs",
+        CommonApi + "AppLink/Linked/AppLinkLinkedServiceCollectionExtensions.cs",
         CommonApi + "Auth/Throttle/AuthThrottleCounters.cs",
         CommonApi + "Core/Http/CappedContentReader.cs",
         CommonApi + "Core/Outbound/KcAddressRanges.cs",

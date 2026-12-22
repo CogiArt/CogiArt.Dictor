@@ -8,6 +8,7 @@ using CogiArt.Common.Api.Llm.Settings;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Constants;
+using CogiArt.Dictor.Api.Infrastructure.AppLink;
 using CogiArt.Dictor.Api.Infrastructure.Documents;
 using CogiArt.Dictor.Api.Infrastructure.Llm;
 using CogiArt.Dictor.Api.Infrastructure.Llm.Speech;
@@ -61,6 +62,7 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     DictorHostingSettings.Apply(options.Hosting);
     DictorMcpSetup.Apply(options.Mcp, builder.Configuration);
     DictorAuthSettings.Apply(options.Auth);
+    DictorAppLinkSettings.Apply(options.AppLink);
 });
 
 var app = builder.Build();
@@ -98,6 +100,7 @@ app.MapControllers();
 app.MapDictorPreferences();
 app.MapDictorSpeech();
 app.MapDictorLlm();
+app.MapDictorAppLink();
 app.MapDictorFallbacks(uiFiles);
 app.Run();
 return 0;

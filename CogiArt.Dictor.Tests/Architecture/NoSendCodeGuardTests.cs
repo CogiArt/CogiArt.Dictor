@@ -22,6 +22,7 @@ namespace CogiArt.Dictor.Tests.Architecture;
 /// never name the client side. Since f1e7fc9 <c>Mcp/KcMcpOptions.cs</c> names <c>McpClient.McpClientFieldLimits</c> only for the length
 /// cap of the server version it reports; it opens no client, so it is exempt too. Since 7e96bb5 <c>Core/Outbound/KcAddressRanges.cs</c>
 /// names <c>McpClient</c> only in a comment about the private address range; it opens no client, so it is exempt by exact path.
+/// Since 505f9d7 <c>AppLink/KcAppLinkOptions.cs</c> names the McpClient area only in the text of a purpose check; it opens no client.
 /// Microsoft.Extensions.Hosting.WindowsServices 10.0.16 (MIT, Windows service hosting for the installer, 2026-12-18, same version as
 /// CogiArt.Auditus) depends only on Microsoft.Extensions.Hosting, Logging.EventLog and System.ServiceProcess.ServiceController: no network.
 /// </summary>
@@ -66,6 +67,7 @@ public class NoSendCodeGuardTests
     private static readonly string[] LibraryMcpClientAreaFiles =
     [
         CommonApi + "McpClient/",
+        CommonApi + "AppLink/KcAppLinkOptions.cs",
         CommonApi + "Mcp/KcMcpOptions.cs",
         CommonApi + "Auth/Maintenance/OwnerReset.cs",
         CommonApi + "Core/CogiArtCommonAreas.cs",

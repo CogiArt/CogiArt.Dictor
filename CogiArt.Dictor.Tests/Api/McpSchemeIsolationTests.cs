@@ -74,6 +74,12 @@ public partial class McpSchemeIsolationTests
         checkedRoutes.ShouldContain("GET /api/llm/providers");
         checkedRoutes.ShouldContain($"PUT /api/llm/tasks/{RouteValue}");
         checkedRoutes.ShouldContain("GET /api/mcp/tokens");
+        checkedRoutes.ShouldContain("GET /api/app-link/source");
+        checkedRoutes.ShouldContain("POST /api/app-link/source");
+        checkedRoutes.ShouldContain("GET /api/app-link/source/preview");
+        checkedRoutes.ShouldContain("POST /api/app-link/source/apply");
+        checkedRoutes.ShouldContain("POST /api/app-link/source/refresh");
+        checkedRoutes.ShouldContain("DELETE /api/app-link/source");
     }
 
     [Test]
