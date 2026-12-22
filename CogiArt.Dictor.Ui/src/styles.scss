@@ -57,3 +57,8 @@ app-bar .kc-bar-row > input.bar-field:enabled {
     width: var(--spaceXs);
   }
 }
+
+.settings-app-link kc-app-link-source-card .card {
+  border: 0;
+  background: transparent;
+}

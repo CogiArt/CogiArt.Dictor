@@ -46,7 +46,7 @@ const provider = (changes: object = {}) => ({
   isShared: false,
   ...changes,
 });
-const PRESETS = [provider(), provider({ providerId: 'ollama', providerName: 'Ollama (local)', requiresApiKey: false })];
+const PRESETS = [provider(), provider({ providerId: 'ollama', providerName: 'Ollama (local)', baseUrl: 'http://localhost:11434/v1/', requiresApiKey: false })];
 const SHARED = [provider({ hasApiKey: true, isEnabled: true, isShared: true })];
 
 describe('SettingsComponent AI providers from another app', () => {
