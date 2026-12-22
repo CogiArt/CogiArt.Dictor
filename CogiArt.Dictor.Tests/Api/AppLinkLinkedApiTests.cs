@@ -42,6 +42,7 @@ public class AppLinkLinkedApiTests
     private const string LocalKey = "sk-local-key-that-must-never-come-back-1192";
     private const string SharedKey = "sk-shared-key-that-must-never-come-back-5530";
     private const string DeepSeek = "deepseek";
+    private const string OpenAi = "openai";
     private const string ChatModelId = "deepseek-chat-test";
     private const string ReasonerModelId = "deepseek-reasoner-test";
     private const string UnlinkedStatus =
@@ -115,7 +116,7 @@ public class AppLinkLinkedApiTests
         fresh.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         clock.Advance(TimeSpan.FromMinutes(OwnerSessionDefaults.FreshMinutes + 1));
-        var staleApply = await client.PostAsJsonAsync(ApplyPath, new { contentTag = FakeAppLinkSource.ContentTag });
+        var staleApply = await client.PostAsJsonAsync(ApplyPath, new { contentTag = "a-stale-tag" });
 
         staleApply.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         staleApply.Headers.GetValues(KcFreshSignIn.HeaderName).ShouldBe([KcFreshSignIn.HeaderValue]);
@@ -180,6 +181,101 @@ public class AppLinkLinkedApiTests
         (await client.GetStringAsync(SourcePath)).ShouldBe(UnlinkedStatus);
     }
 
+    [Test]
+    public async Task A_revocation_by_the_source_deletes_the_shared_key_and_switches_the_provider_off()
+    {
+        using var client = await StartAsync();
+        await LinkAsync(client);
+        _source.IsRevoked = true;
+
+        var status = await ReadAsync(await client.PostAsync(RefreshPath, null), "revoked");
+
+        status.GetProperty("state").GetString().ShouldBe("Revoked");
+        var provider = await ProviderRowAsync();
+        provider.ProtectedApiKey.ShouldBeNull();
+        provider.IsEnabled.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task An_unreachable_source_leaves_the_copy_in_use_and_the_next_check_recovers()
+    {
+        using var client = await StartAsync();
+        await LinkAsync(client);
+        var keyBefore = (await ProviderRowAsync()).ProtectedApiKey;
+        _source.IsUnreachable = true;
+
+        var down = await ReadAsync(await client.PostAsync(RefreshPath, null), "unreachable");
+        var during = await ProviderRowAsync();
+        _source.IsUnreachable = false;
+        var up = await ReadAsync(await client.PostAsync(RefreshPath, null), "recovered");
+
+        down.GetProperty("state").GetString().ShouldBe("Active");
+        down.GetProperty("problem").GetString().ShouldBe("Unreachable");
+        during.ProtectedApiKey.ShouldBe(keyBefore);
+        during.IsEnabled.ShouldBeTrue();
+        during.IsShared.ShouldBeTrue();
+        up.GetProperty("problem").GetString().ShouldBe("None");
+    }
+
+    [Test]
+    public async Task A_newly_shared_provider_with_an_own_key_here_waits_for_the_owner()
+    {
+        using var client = await StartAsync();
+        await LinkAsync(client);
+        await client.PutAsJsonAsync($"{ProvidersPath}/{OpenAi}", new { apiKey = LocalKey, isEnabled = true });
+        var own = await ProviderRowAsync(OpenAi);
+        _source.Providers = [.. _source.Providers, SharedOpenAi(own.BaseUrl!)];
+
+        var waiting = await ReadAsync(await client.PostAsync(RefreshPath, null), "awaits confirmation");
+        var untouched = await ProviderRowAsync(OpenAi);
+        var preview = await ReadAsync(await client.GetAsync(PreviewPath), "preview of the change");
+        var applied = await ReadAsync(
+            await client.PostAsJsonAsync(ApplyPath, new { contentTag = preview.GetProperty("contentTag").GetString() }), "confirmed");
+        var replaced = await ProviderRowAsync(OpenAi);
+
+        Kinds(waiting)["openai"].ShouldBe("AwaitsConfirmation");
+        untouched.IsShared.ShouldBeFalse();
+        untouched.ProtectedApiKey.ShouldBe(own.ProtectedApiKey);
+        applied.GetProperty("state").GetString().ShouldBe("Active");
+        replaced.IsShared.ShouldBeTrue();
+        replaced.ProtectedApiKey.ShouldNotBe(own.ProtectedApiKey);
+    }
+
+    private async Task LinkAsync(HttpClient client)
+    {
+        var baseUrl = (await ProviderRowAsync()).BaseUrl!;
+        _source.Providers = [Shared(baseUrl)];
+        await ReadAsync(await client.PostAsJsonAsync(SourcePath, new { code = _source.Code }), "connected");
+        var preview = await ReadAsync(await client.GetAsync(PreviewPath), "first preview");
+        await ReadAsync(
+            await client.PostAsJsonAsync(ApplyPath, new { contentTag = preview.GetProperty("contentTag").GetString() }), "applied");
+    }
+
+    private static async Task<JsonElement> ReadAsync(HttpResponseMessage response, string step)
+    {
+        var text = await response.Content.ReadAsStringAsync();
+        await TestContext.Out.WriteLineAsync($"{step}: {text}");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, $"{step}: {text}");
+        text.ShouldNotContain(SharedKey);
+        text.ShouldNotContain(LocalKey);
+        return JsonDocument.Parse(text).RootElement;
+    }
+
+    private static Dictionary<string, string> Kinds(JsonElement status) =>
+        status.GetProperty("notes").GetProperty("providers").EnumerateArray().ToDictionary(
+            entry => entry.GetProperty("providerId").GetString()!, entry => entry.GetProperty("kind").GetString()!);
+
+    private static SharedAiProvider SharedOpenAi(string baseUrl) => new()
+    {
+        ProviderId = OpenAi,
+        ProviderName = "OpenAI",
+        ApiKey = SharedKey,
+        BaseUrl = baseUrl,
+        RequiresApiKey = true,
+        IsEnabled = true,
+        Models = [],
+    };
+
     private static SharedAiProvider Shared(string baseUrl) => new()
     {
         ProviderId = DeepSeek,
@@ -195,10 +291,10 @@ public class AppLinkLinkedApiTests
         ],
     };
 
-    private static async Task<LlmProviderSetting> ProviderRowAsync()
+    private static async Task<LlmProviderSetting> ProviderRowAsync(string providerId = DeepSeek)
     {
         await using var context = TestDatabase.CreateContext();
-        return await context.Set<LlmProviderSetting>().AsNoTracking().SingleAsync(provider => provider.ProviderId == DeepSeek);
+        return await context.Set<LlmProviderSetting>().AsNoTracking().SingleAsync(provider => provider.ProviderId == providerId);
     }
 
     private static async Task<List<string>> RowIdsAsync()

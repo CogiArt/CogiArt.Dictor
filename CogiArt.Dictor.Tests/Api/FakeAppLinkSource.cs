@@ -2,6 +2,7 @@
 
 using System.Buffers.Text;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.AppLink;
@@ -12,13 +13,13 @@ namespace CogiArt.Dictor.Tests.Api;
 
 /// <summary>
 /// The source side of an app link without a network, built from the library's own protocol pieces: it answers the exchange of one link
-/// code and then every section fetch with the sealed content of <see cref="Providers"/>.
+/// code and then every section fetch with the sealed content of <see cref="Providers"/> (its tag follows the content), with a sealed
+/// revocation when <see cref="IsRevoked"/>, or not at all when <see cref="IsUnreachable"/>.
 /// </summary>
 internal sealed class FakeAppLinkSource : HttpMessageHandler
 {
     internal const string Address = "https://source.example.com";
     internal const string Token = "kcl_fake-link-token-that-must-stay-secret-81";
-    internal const string ContentTag = "content-tag-1";
 
     private const string SourceName = "Example Source";
 
@@ -33,9 +34,21 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
 
     internal IReadOnlyList<SharedAiProvider> Providers { get; set; } = [];
 
+    internal bool IsRevoked { get; set; }
+
+    internal bool IsUnreachable { get; set; }
+
+    private string CurrentTag =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(Providers, AppLinkJson.Options)));
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _requests);
+        if (IsUnreachable)
+        {
+            throw new HttpRequestException("The source is not reachable.");
+        }
+
         var path = request.RequestUri!.AbsolutePath.TrimStart('/');
         if (path == AppLinkRoutes.Exchange)
         {
@@ -76,14 +89,15 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
 
     private HttpResponseMessage Section(byte[] requestNumber)
     {
-        var answer = JsonSerializer.SerializeToUtf8Bytes(
-            new AppLinkSectionAnswer
+        var section = IsRevoked
+            ? new AppLinkSectionAnswer { State = AppLinkAnswerStates.Revoked }
+            : new AppLinkSectionAnswer
             {
                 State = AppLinkAnswerStates.Content,
-                ContentTag = ContentTag,
+                ContentTag = CurrentTag,
                 Content = new AppLinkAiContent { Providers = Providers },
-            },
-            AppLinkJson.Options);
+            };
+        var answer = JsonSerializer.SerializeToUtf8Bytes(section, AppLinkJson.Options);
         var box = AppLinkCrypto.Seal(
             AppLinkCrypto.SectionKey(_linkKey!, requestNumber), answer,
             AppLinkCrypto.SectionData(_linkId, AppLinkProtocol.AiProvidersSection, requestNumber));
