@@ -316,6 +316,39 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(field().value).toBe(FOREIGN_SENTENCE);
     });
 
+    it('hands nothing over on Enter when files were attached after the role was chosen by click', async () => {
+      await ready();
+      await typeInField('hello ');
+      await clickRole();
+      await post(result('refused', 'busy'));
+      shellWindow.navigations.length = 0;
+      fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+      await settle();
+      await pressEnter();
+
+      expect(sentHandOvers()).toEqual([]);
+      expect(posting.post).not.toHaveBeenCalled();
+      expect(query('#bar-handover')?.textContent).toContain('Attached files');
+      expect(field().value).toBe('hello ');
+    });
+
+    it('follows a dictated opening with its icon', async () => {
+      await ready();
+      fixture.componentInstance.onDictated({ text: `${FOREIGN_SENTENCE.trim()}.`, origin: KcBarOrigin.DICTATED, beforeCleanup: null });
+      await settle();
+
+      expect(shownRole()).toBe('listen');
+    });
+
+    it('offers the click while a recording runs, also with an empty field', async () => {
+      await ready();
+      fixture.componentInstance.speech.toggle();
+      await settle();
+
+      expect(fixture.componentInstance.speech.phase()).toBe('recording');
+      expect(roleButton()).not.toBeNull();
+    });
+
     it('hands over on Enter, keeps the text until it is taken and then empties the field', async () => {
       await ready();
       await typeInField(FOREIGN_SENTENCE);

@@ -171,6 +171,7 @@ export class BarComponent implements OnInit {
   readonly answerShown = signal(false);
   readonly awaitingConsent = signal<OrderInput | null>(null);
   private readonly handOverNotice = signal<string | null>(null);
+  private readonly announcedRuns = signal(0);
   private readonly modelKnown = signal(false);
   private readonly templatesKnown = signal(false);
 
@@ -256,6 +257,7 @@ export class BarComponent implements OnInit {
     });
     afterRenderEffect(() => {
       this.text();
+      this.announcedRuns();
       this.roles.observe(this.field()?.runs() ?? [], this.roleLocked());
     });
   }
@@ -355,7 +357,8 @@ export class BarComponent implements OnInit {
     this.clearHandOverMessage();
     const target = this.roles.targetAtSend(submission.runs, this.roleLocked());
     if (target !== null) {
-      void this.handOverTo(target, MODE_SEND);
+      if (this.files().length > 0) this.handOverNotice.set(FILES_STAY_KEY);
+      else void this.handOverTo(target, MODE_SEND);
       return;
     }
     this.speech.resetCorrection();
@@ -370,6 +373,7 @@ export class BarComponent implements OnInit {
     const next = joined.slice(0, this.textMaxLength);
     this.field()?.adopt(next, dictation.origin);
     this.text.set(next);
+    afterNextRender(() => this.announcedRuns.update((count) => count + 1), { injector: this.injector });
     this.focus();
   }
 
