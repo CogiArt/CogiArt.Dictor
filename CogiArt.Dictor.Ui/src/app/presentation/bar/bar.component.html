@@ -1,4 +1,5 @@
-<kc-bar #frame class="bar" [role]="role" [roleName]="'bar.role' | translate" [speech]="signedIn() ? speech : null" [canSend]="canSend()"
+<kc-bar #frame class="bar" [role]="roles.shown()" [roleName]="roles.shownName() ?? ('bar.role' | translate)"
+        [roleSwitchable]="roleSwitchable()" (roleIconPressed)="onRoleIcon()" [speech]="signedIn() ? speech : null" [canSend]="canSend()"
         [showConversation]="signedIn()" [conversationShown]="answerShown()" [escapeScope]="escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
         (dictated)="onDictated($event)" (submitted)="onSubmitted($event)">
@@ -8,7 +9,11 @@
       {{ 'bar.working' | translate: { seconds: elapsed() } }}
     </span>
   }
-  @if (canStartNewLetter() && errorKey() === null && awaitingConsent() === null) {
+  @if (signedIn() && handOverKey(); as key) {
+    <span kcBarStatus class="bar-status bar-error" id="bar-handover" role="alert"
+          [title]="key | translate: handOverParams()">{{ key | translate: handOverParams() }}</span>
+  }
+  @if (canStartNewLetter() && errorKey() === null && awaitingConsent() === null && handOverKey() === null) {
     <span kcBarStatus class="bar-status bar-revising" id="bar-revising" role="status">{{ 'bar.revising' | translate }}</span>
   }
   @if (signedIn() && errorKey(); as key) {
@@ -23,7 +28,9 @@
            [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()"
            [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
            [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
-           [placeholder]="placeholderKey() | translate" (input)="onFieldInput($event)" (textRestored)="text.set($event)" />
+           [placeholder]="placeholderKey() | translate" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
+           (textChange)="onTextChange($event)" (compositionstart)="roles.setComposing(true)"
+           (compositionend)="roles.setComposing(false)" />
   }
   @if (showUnreachable()) {
     <span kcBarReplace class="bar-replace" id="bar-unreachable-row">
