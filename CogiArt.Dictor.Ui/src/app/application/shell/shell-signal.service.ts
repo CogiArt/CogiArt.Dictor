@@ -1,16 +1,17 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Page service of the input bar and the chat panel for their signals to the desktop shell: a real navigation of the page to a reserved same-origin path, which the shell
- * cancels and turns into an action (a router navigation would stay inside the page and never reach the shell). The ready and the drag
- * signal are sent only when the page was loaded by the shell (query shell=1), so the bar still works on its own in a browser.
- * inShellWindow tells whether the page runs in any shell window (bar or answer window, marked by the shell); openMicPrivacy asks the
- * shell to open the Windows privacy settings of the microphone and does nothing outside the shell. The chat panel's two signals (hide the
- * panel, open an order's full draft page in the text window) are sent only inside a shell window (marked by the shell), because in a plain
- * browser the navigation would leave the page.
+ * Page service of the input bar and the chat panel for their signals to the desktop shell: a real navigation of the page to a reserved
+ * same-origin path, which the shell cancels and turns into an action (a router navigation would stay inside the page and never reach the
+ * shell). The bar counts as hosted in a shell window (see isShellWindow) or when the shell loaded it with the query shell=1. Outside a
+ * shell no signal is sent, so the bar keeps its page in a plain browser; only sign-in and settings open the real pages there.
+ * inShellWindow tells whether the page runs in any shell window (bar or answer window); openMicPrivacy asks the shell to open the Windows
+ * privacy settings of the microphone. The chat panel's two signals (hide the panel, open an order's full draft page in the text window)
+ * are sent only inside a shell window.
  */
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
+import { LOGIN_URL, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
 import {
   BAR_CLOSE_URL,
   BAR_DRAG_URL,
@@ -33,11 +34,11 @@ export class ShellSignalService {
   private readonly document = inject(DOCUMENT);
 
   close(): void {
-    this.navigate(BAR_CLOSE_URL);
+    this.signalFromBar(BAR_CLOSE_URL);
   }
 
   escape(): void {
-    this.navigate(BAR_ESCAPE_URL);
+    this.signalFromBar(BAR_ESCAPE_URL);
   }
 
   closePanel(): void {
@@ -51,27 +52,27 @@ export class ShellSignalService {
 
   sent(orderId: string): void {
     const query = new URLSearchParams({ [BAR_ORDER_PARAMETER]: orderId });
-    this.navigate(`${BAR_SENT_URL}?${query.toString()}`);
+    this.signalFromBar(`${BAR_SENT_URL}?${query.toString()}`);
   }
 
   login(): void {
-    this.navigate(BAR_LOGIN_URL);
+    this.navigate(this.inShell() ? BAR_LOGIN_URL : LOGIN_URL);
   }
 
   toggleAnswer(): void {
-    this.navigate(BAR_TOGGLE_ANSWER_URL);
+    this.signalFromBar(BAR_TOGGLE_ANSWER_URL);
   }
 
   openSettings(): void {
-    this.navigate(BAR_SETTINGS_URL);
+    this.navigate(this.inShell() ? BAR_SETTINGS_URL : SETTINGS_URL);
   }
 
   readyIfInShell(): void {
-    if (this.inShell()) this.navigate(BAR_READY_URL);
+    this.signalFromBar(BAR_READY_URL);
   }
 
   dragIfInShell(): void {
-    if (this.inShell()) this.navigate(BAR_DRAG_URL);
+    this.signalFromBar(BAR_DRAG_URL);
   }
 
   inShellWindow(): boolean {
@@ -82,7 +83,12 @@ export class ShellSignalService {
     if (this.inShellWindow()) this.navigate(SHELL_MIC_PRIVACY_URL);
   }
 
+  private signalFromBar(url: string): void {
+    if (this.inShell()) this.navigate(url);
+  }
+
   private inShell(): boolean {
+    if (this.inShellWindow()) return true;
     const search = this.document.defaultView?.location.search ?? '';
     return new URLSearchParams(search).get(BAR_SHELL_PARAMETER) === BAR_SHELL_VALUE;
   }

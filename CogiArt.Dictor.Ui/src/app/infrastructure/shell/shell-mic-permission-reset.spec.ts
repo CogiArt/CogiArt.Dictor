@@ -15,4 +15,10 @@ describe('shellMicPermissionReset', () => {
     expect(shellMicPermissionReset(null)).toBeUndefined();
     expect(assign.mock.calls.map((call) => call[0])).toEqual(['/__shell/mic-reset']);
   });
+
+  it('is offered in a window of the client shell', () => {
+    const view = { __KC_SHELL__: { contract: 1 }, location: { assign: vi.fn() } } as unknown as Window;
+
+    expect(shellMicPermissionReset(view)).toBeDefined();
+  });
 });

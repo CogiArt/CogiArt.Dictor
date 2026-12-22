@@ -8,10 +8,12 @@ describe('ShellSignalService', () => {
   let assign: ReturnType<typeof vi.fn>;
   let search: string;
   let marked: boolean;
+  let hosted: boolean;
 
   const service = (): ShellSignalService => {
     const view: Record<string, unknown> = { location: { assign, get search() { return search; } } };
     if (marked) view['__DICTOR_SHELL__'] = true;
+    if (hosted) view['__KC_SHELL__'] = Object.freeze({ contract: 1 });
     const fakeDocument = { defaultView: view };
     TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument }] });
     return TestBed.inject(ShellSignalService);
@@ -21,9 +23,11 @@ describe('ShellSignalService', () => {
     assign = vi.fn();
     search = '';
     marked = false;
+    hosted = false;
   });
 
   it('signals the reserved paths the shell mirrors', () => {
+    search = '?shell=1';
     const signals = service();
 
     signals.close();
@@ -42,6 +46,7 @@ describe('ShellSignalService', () => {
   });
 
   it('sends Escape of the bar as its own signal, so the shell can hide the chat panel first', () => {
+    search = '?shell=1';
     service().escape();
 
     expect(assign).toHaveBeenCalledWith('/bar/__escape');
@@ -85,6 +90,47 @@ describe('ShellSignalService', () => {
     signals.dragIfInShell();
 
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the client shell marker', () => (hosted = true)],
+    ['the marker of the former Dictor shell', () => (marked = true)],
+    ['the query of the shell', () => (search = '?shell=1')],
+  ])('reports ready, asks for a drag and signals the bar paths with %s', (_name, mark) => {
+    mark();
+    const signals = service();
+
+    signals.readyIfInShell();
+    signals.dragIfInShell();
+    signals.close();
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__ready', '/bar/__drag', '/bar/__close']);
+  });
+
+  it('knows the client shell marker as a shell window', () => {
+    hosted = true;
+
+    expect(service().inShellWindow()).toBe(true);
+  });
+
+  it('sends no bar signal from a plain browser, so the bar page stays', () => {
+    const signals = service();
+
+    signals.close();
+    signals.escape();
+    signals.toggleAnswer();
+    signals.sent('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('opens the real sign-in and settings pages from a plain browser', () => {
+    const signals = service();
+
+    signals.login();
+    signals.openSettings();
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/login', '/settings']);
   });
 
   it('asks a shell window to open the Windows microphone privacy settings', () => {
