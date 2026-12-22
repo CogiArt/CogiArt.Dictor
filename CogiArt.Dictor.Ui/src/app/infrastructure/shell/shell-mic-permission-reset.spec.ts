@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { KC_SHELL_MARKER } from '@cogiart/common/core/shell/kc-shell.constants';
 import { shellMicPermissionReset } from './shell-mic-permission-reset';
 
 describe('shellMicPermissionReset', () => {
@@ -17,7 +18,7 @@ describe('shellMicPermissionReset', () => {
   });
 
   it('is offered in a window of the client shell', () => {
-    const view = { __KC_SHELL__: { contract: 1 }, location: { assign: vi.fn() } } as unknown as Window;
+    const view = { [KC_SHELL_MARKER]: { contract: 1 }, location: { assign: vi.fn() } } as unknown as Window;
 
     expect(shellMicPermissionReset(view)).toBeDefined();
   });

@@ -14,6 +14,8 @@ import { inject, Injectable } from '@angular/core';
 import { LOGIN_URL, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
 import {
   BAR_CLOSE_URL,
+  BAR_CONTRACT_PARAMETER,
+  BAR_CONTRACT_VALUE,
   BAR_DRAG_URL,
   BAR_ESCAPE_URL,
   BAR_LOGIN_URL,
@@ -68,7 +70,8 @@ export class ShellSignalService {
   }
 
   readyIfInShell(): void {
-    this.signalFromBar(BAR_READY_URL);
+    const query = new URLSearchParams({ [BAR_CONTRACT_PARAMETER]: BAR_CONTRACT_VALUE });
+    this.signalFromBar(`${BAR_READY_URL}?${query.toString()}`);
   }
 
   dragIfInShell(): void {

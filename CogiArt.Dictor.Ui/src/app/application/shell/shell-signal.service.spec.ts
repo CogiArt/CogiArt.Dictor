@@ -2,6 +2,7 @@
 
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { KC_SHELL_MARKER } from '@cogiart/common/core/shell/kc-shell.constants';
 import { ShellSignalService } from './shell-signal.service';
 
 describe('ShellSignalService', () => {
@@ -13,7 +14,7 @@ describe('ShellSignalService', () => {
   const service = (): ShellSignalService => {
     const view: Record<string, unknown> = { location: { assign, get search() { return search; } } };
     if (marked) view['__DICTOR_SHELL__'] = true;
-    if (hosted) view['__KC_SHELL__'] = Object.freeze({ contract: 1 });
+    if (hosted) view[KC_SHELL_MARKER] = Object.freeze({ contract: 1 });
     const fakeDocument = { defaultView: view };
     TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument }] });
     return TestBed.inject(ShellSignalService);
@@ -80,7 +81,7 @@ describe('ShellSignalService', () => {
     signals.readyIfInShell();
     signals.dragIfInShell();
 
-    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__ready', '/bar/__drag']);
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__ready?contract=1', '/bar/__drag']);
   });
 
   it('stays on the page in a plain browser', () => {
@@ -104,7 +105,7 @@ describe('ShellSignalService', () => {
     signals.dragIfInShell();
     signals.close();
 
-    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__ready', '/bar/__drag', '/bar/__close']);
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__ready?contract=1', '/bar/__drag', '/bar/__close']);
   });
 
   it('knows the client shell marker as a shell window', () => {

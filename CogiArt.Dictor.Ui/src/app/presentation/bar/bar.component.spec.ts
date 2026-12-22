@@ -619,7 +619,7 @@ describe('BarComponent', () => {
     const sentUrl = `${barSignals.BAR_SENT_URL}?${barSignals.BAR_ORDER_PARAMETER}=${ORDER_ID}`;
 
     const triggers: Record<string, { expected: string; act: () => Promise<void>; signedOut?: boolean }> = {
-      BAR_READY_URL: { expected: barSignals.BAR_READY_URL, act: async () => undefined },
+      BAR_READY_URL: { expected: `${barSignals.BAR_READY_URL}?contract=1`, act: async () => undefined },
       BAR_DRAG_URL: {
         expected: barSignals.BAR_DRAG_URL,
         act: async () => {
