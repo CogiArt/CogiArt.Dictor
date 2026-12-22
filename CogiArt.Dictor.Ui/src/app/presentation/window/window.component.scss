@@ -116,6 +116,12 @@
   color: var(--colorInactive);
 }
 
+.window-privacy-link {
+  display: block;
+  color: inherit;
+  text-decoration: underline;
+}
+
 .window-voice {
   display: flex;
   justify-content: flex-end;

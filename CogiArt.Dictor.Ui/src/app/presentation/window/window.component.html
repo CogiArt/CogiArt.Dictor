@@ -92,6 +92,11 @@
     @if (privacy(); as line) {
       <p class="window-privacy" id="window-privacy">{{ line.key | translate: { model: line.model } }}</p>
     }
+    @if (settings()?.configured === false) {
+      <a class="window-privacy window-privacy-link" id="window-link-providers" [routerLink]="settingsUrl" [fragment]="appLinkSectionId">
+        {{ 'window.link-providers' | translate }}
+      </a>
+    }
     <p class="window-privacy" id="window-privacy-speech">{{ 'window.privacy-speech' | translate }}</p>
   </footer>
 </div>

@@ -267,6 +267,7 @@ describe('WindowComponent', () => {
     settings = settingsOf({ configured: false, modelName: null });
     await create();
     expect(query('#window-privacy')?.textContent).toContain('No model set up');
+    expect(query('#window-link-providers')?.getAttribute('href')).toBe('/settings#settings-app-link');
   });
 
   describe('voice', () => {

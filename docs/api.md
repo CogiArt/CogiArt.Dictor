@@ -562,8 +562,9 @@ tables, LLM on with the `llm_` tables: `ApplyCogiArtCommonConfigurations(CogiArt
 ## App link: AI providers from another app (CogiArt.Common, linked side)
 
 Dictor can be linked to one other CogiArt app and pull that app's AI providers, keys and models. Dictor is never a source. Without a
-link nothing differs: no call goes out and the status is `{"state":"None", … ,"problem":"None","notes":null}`. There is no page for
-this yet (the cards come with a later version of CogiArt.Common); the routes are:
+link nothing differs: no call goes out and the status is `{"state":"None", … ,"problem":"None","notes":null}`. The settings page
+shows the card of CogiArt.Common inside the section "AI models" (`/settings#settings-app-link`); while no provider is entered it
+stands first and is recommended. The routes are:
 
 | Route | Needs | Answer |
 |---|---|---|

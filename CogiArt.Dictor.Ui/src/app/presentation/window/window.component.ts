@@ -30,6 +30,7 @@ import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, isRoundConflict, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
 import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
+import { SETTINGS_APP_LINK_SECTION } from '../../domain/constants/settings-sections.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
@@ -81,6 +82,8 @@ export class WindowComponent implements OnInit {
     { url: HELP_URL, labelKey: 'nav.help', icon: faCircleQuestion },
   ] as const;
   readonly newIcon = faPlus;
+  readonly settingsUrl = SETTINGS_URL;
+  readonly appLinkSectionId = SETTINGS_APP_LINK_SECTION;
   readonly attachIcon = faPaperclip;
   readonly stopIcon = faStop;
 

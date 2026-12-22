@@ -4,7 +4,14 @@
 
 <section class="settings-ai" aria-labelledby="settings-ai-heading">
   <h2 class="page-card-title settings-section-heading" id="settings-ai-heading">{{ 'settings.ai-section' | translate }}</h2>
-  <kc-llm-settings-section id="settings-ai" />
+  <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
+    <div class="settings-app-link" [id]="appLinkSectionId" appAiSourceFirst #aiSource="appAiSourceFirst">
+      @if (aiSource.recommended()) {
+        <p class="settings-app-link-recommended" id="settings-app-link-recommended">{{ 'settings.ai.app-link-recommended' | translate }}</p>
+      }
+      <kc-app-link-source-card />
+    </div>
+  </kc-llm-settings-section>
 </section>
 
 <app-mcp-settings />
