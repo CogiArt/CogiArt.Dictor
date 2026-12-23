@@ -19,6 +19,7 @@
  * @param id - The order (route parameter on the page)
  * @param embedded - Shown inside the answer window: smaller title, revisions are typed into the window's input
  * @param compact - Shown inside the chat panel (see above)
+ * @param inlineRevise - Embedded in a window without its own input (shell window): the card takes the revision itself
  * @param revision - Changed by the window after each turn, so the card loads the order again
  * @param reviseRequested - Embedded only: the owner wants to revise; carries the current body, the window focuses its input
  * @param changed - The draft was released or discarded
@@ -94,6 +95,7 @@ export class DraftCardComponent {
   readonly id = input.required<string>();
   readonly embedded = input(false);
   readonly compact = input(false);
+  readonly inlineRevise = input(false);
   readonly revision = input(0);
   readonly reviseRequested = output<string>();
   readonly changed = output<void>();
@@ -195,7 +197,7 @@ export class DraftCardComponent {
 
   startRevision(): void {
     const draft = this.draft();
-    if (this.embedded()) {
+    if (this.embedded() && !this.inlineRevise()) {
       this.reviseRequested.emit(draft?.body ?? '');
       return;
     }

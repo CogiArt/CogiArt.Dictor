@@ -15,6 +15,7 @@ import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { WritingModel } from '../../domain/models/settings/writing-model.interface';
 import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { WindowComponent } from './window.component';
 
 const ORDER: { text: string; verbatim: boolean; templateKey: null; files: File[] } = {
@@ -53,6 +54,8 @@ describe('WindowComponent', () => {
   let settings: WritingModel;
   let elsewhere: Subject<string>;
   let folded: Subject<void>;
+  let hosted: boolean;
+  const shell = { inShellWindow: () => hosted, openMicPrivacy: vi.fn() };
   const orders = { templates: vi.fn(), get: vi.fn(), list: vi.fn() };
   const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
   const llm = { get: vi.fn() };
@@ -76,6 +79,7 @@ describe('WindowComponent', () => {
 
   beforeEach(() => {
     folded = new Subject<void>();
+    hosted = false;
     vi.clearAllMocks();
     settings = settingsOf();
     elsewhere = new Subject<string>();
@@ -94,12 +98,31 @@ describe('WindowComponent', () => {
         { provide: WritingModelService, useValue: llm },
         { provide: ShellFoldService, useValue: { folded$: folded } },
         { provide: DraftsService, useValue: drafts },
+        { provide: ShellSignalService, useValue: shell },
       ],
     });
     useEnglish();
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('has a page title with the command for a new order and no header of its own', async () => {
+    await create();
+
+    expect(query('kc-page-title .page-title')?.textContent?.trim()).toBe('New order');
+    expect(query('kc-page-title #window-new')).not.toBeNull();
+    expect(query('header')).toBeNull();
+    expect(query('app-order-input')).not.toBeNull();
+  });
+
+  it('has no input of its own in a shell window, where the bar is the input, and keeps the privacy lines', async () => {
+    hosted = true;
+    await create();
+
+    expect(query('app-order-input')).toBeNull();
+    expect(query('#window-privacy')).not.toBeNull();
+    expect(query('#window-privacy-speech')).not.toBeNull();
+  });
 
   it('posts a new order, shows the question of Dictor and keeps the order in the address', async () => {
     posting.post.mockReturnValue(of(questionTurn));

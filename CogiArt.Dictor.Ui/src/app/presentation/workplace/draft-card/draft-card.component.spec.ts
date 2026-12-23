@@ -151,6 +151,26 @@ describe('DraftCardComponent', () => {
     expect(drafts.discard).toHaveBeenCalledWith('d1');
   });
 
+  it('hands a revision to the window when embedded and takes it itself when the window has no input', async () => {
+    await create();
+    const asked: string[] = [];
+    fixture.componentInstance.reviseRequested.subscribe((body) => asked.push(body));
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+    expect(asked).toEqual([draft.body]);
+    expect(query('#draft-revision')).toBeNull();
+
+    fixture.componentRef.setInput('inlineRevise', true);
+    query('#draft-revise')?.click();
+    fixture.detectChanges();
+
+    expect(asked).toHaveLength(1);
+    expect(query('#draft-revision')).not.toBeNull();
+  });
+
   it('prefills a revision of a verbatim order with the body and sends it as a new round', async () => {
     orders.revise.mockReturnValue(of({ orderId: 'o1', state: 'Open', round: 2, question: null, draft: draftOf({ id: 'd2', round: 2 }) }));
     await create();

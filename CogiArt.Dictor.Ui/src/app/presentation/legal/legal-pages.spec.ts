@@ -38,11 +38,11 @@ describe('legal pages', () => {
     expect(routes.findIndex((route) => route.path === AppPaths.IMPRINT)).toBeLessThan(routes.findIndex((route) => route.path === '**'));
   });
 
-  it('keeps the bar and the window outside the shell, which carries the footer', () => {
+  it('keeps the bar outside the shell, which carries the footer, and puts the window inside it', () => {
     const shellRoute = routes.find((candidate) => candidate.component === ShellComponent);
     const shellChildren = (shellRoute?.children ?? []).map((child) => child.path);
     expect(shellChildren).not.toContain(AppPaths.BAR);
-    expect(shellChildren).not.toContain(AppPaths.WINDOW);
+    expect(shellChildren).toContain(AppPaths.WINDOW);
   });
 
   it('names Klacks Software as a sole proprietorship, never a company with a UID', () => {

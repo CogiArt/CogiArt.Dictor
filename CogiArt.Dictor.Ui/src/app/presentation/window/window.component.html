@@ -1,20 +1,12 @@
 <div class="window">
-  <header class="window-head">
-    <span class="window-name">{{ 'login.title' | translate }}</span>
-    <span class="filler"></span>
-    <button type="button" appIconCommand id="window-new" [label]="'window.new' | translate" [disabled]="busy()" (click)="startNew()">
+  <kc-page-title [heading]="(orderId() === null ? 'nav.new-order' : 'window.conversation') | translate">
+    <button kcPageTitleCommands type="button" appIconCommand id="window-new" [label]="'window.new' | translate" [disabled]="busy()"
+            (click)="startNew()">
       <fa-icon [icon]="newIcon" aria-hidden="true" />
     </button>
-    <nav class="window-links" [attr.aria-label]="'nav.label' | translate">
-      @for (link of links; track link.url) {
-        <a class="window-link" [routerLink]="link.url" [attr.aria-label]="link.labelKey | translate" [title]="link.labelKey | translate">
-          <fa-icon [icon]="link.icon" aria-hidden="true" />
-        </a>
-      }
-    </nav>
-  </header>
+  </kc-page-title>
 
-  <main class="window-main" id="main-content">
+  <div class="window-main">
     @if (orderId() === null) {
       <p class="window-hello" id="window-hello">{{ 'window.hello' | translate }}</p>
     }
@@ -82,13 +74,15 @@
     }
 
     @if (orderId(); as id) {
-      <app-draft-card [id]="id" [embedded]="true" [revision]="cardRevision()" (reviseRequested)="reviseDraft($event)" (changed)="refresh()" />
+      <app-draft-card [id]="id" [embedded]="true" [inlineRevise]="hosted" [revision]="cardRevision()" (reviseRequested)="reviseDraft($event)" (changed)="refresh()" />
     }
-  </main>
+  </div>
 
-  <footer class="window-foot">
-    <app-order-input [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
-                     [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
+  <div class="window-foot">
+    @if (!hosted) {
+      <app-order-input [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
+                       [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
+    }
     @if (privacy(); as line) {
       <p class="window-privacy" id="window-privacy">{{ line.key | translate: { model: line.model } }}</p>
     }
@@ -98,5 +92,5 @@
       </a>
     }
     <p class="window-privacy" id="window-privacy-speech">{{ 'window.privacy-speech' | translate }}</p>
-  </footer>
+  </div>
 </div>

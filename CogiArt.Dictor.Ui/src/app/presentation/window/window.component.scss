@@ -1,6 +1,6 @@
 :host {
   display: block;
-  height: 100vh;
+  height: 100%;
 }
 
 .window {
@@ -8,36 +8,11 @@
   flex-direction: column;
   height: 100%;
   max-width: 100%;
-  background-color: var(--backgroundColorWorkplace);
-}
-
-.window-head {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceSm);
-  padding: var(--spaceSm) var(--spaceMd);
-  background-color: var(--backgroundColorHeaderNav);
-}
-
-.window-name {
-  font-size: var(--fontSizeCardHeader);
-  font-weight: 600;
-}
-
-.window-links {
-  display: flex;
-  gap: var(--spaceXs);
-}
-
-.window-link {
-  padding: var(--spaceXs);
-  color: var(--colorLabel);
 }
 
 .window-main {
   flex: 1;
   overflow: auto;
-  padding: var(--spaceMd);
 }
 
 .window-hello {
@@ -105,9 +80,8 @@
 }
 
 .window-foot {
-  padding: var(--spaceSm) var(--spaceMd) var(--spaceMd);
+  padding-top: var(--spaceSm);
   border-top: var(--borderWidthThin) solid var(--colorLine);
-  background-color: var(--backgroundColorWindow);
 }
 
 .window-privacy {

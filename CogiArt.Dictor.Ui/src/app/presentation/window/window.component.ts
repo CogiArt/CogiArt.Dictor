@@ -15,13 +15,14 @@
  * a refusal, the history and orders sent from the bar are never read. A stop command shows while the voice speaks; a new recording
  * stops it too. When the latest draft holds values typed in for placeholders, the server asks for consent before a revision of a model
  * order: the window asks once that the values go to the model and sends the same text again with the consent. An owner message an external AI tool wrote carries a badge with the label and the last four characters of the
- * tool's key.
+ * tool's key. In a shell window the input bar is the only input: the window shows no field of its own, and the draft card takes
+ * a revision itself.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBoxArchive, faCircleQuestion, faFileLines, faGear, faPaperclip, faPlus, faStop } from '@fortawesome/free-solid-svg-icons';
+import { faPaperclip, faPlus, faStop } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { SpeechOutputController } from '@cogiart/common/speech';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
@@ -30,7 +31,7 @@ import { OrderPostingService } from '../../application/orders/order-posting.serv
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, isRoundConflict, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
-import { DRAFTS_URL, FILED_URL, HELP_URL, ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
+import { ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
 import { SETTINGS_APP_LINK_SECTION } from '../../domain/constants/settings-sections.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
@@ -40,6 +41,8 @@ import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { WritingModel } from '../../domain/models/settings/writing-model.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confirm/inserted-values-confirm.component';
+import { KcPageTitleComponent } from '@cogiart/common/frame';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { OrderInputComponent } from '../shared/order-input/order-input.component';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
@@ -51,6 +54,7 @@ const RELEASED: OrderState = 'Released';
   selector: 'app-window',
   imports: [
     TranslateModule,
+    KcPageTitleComponent,
     RouterLink,
     FaIconComponent,
     IconCommandDirective,
@@ -77,18 +81,13 @@ export class WindowComponent implements OnInit {
 
   readonly voice = inject(SpeechOutputController);
 
-  readonly links = [
-    { url: DRAFTS_URL, labelKey: 'nav.drafts', icon: faFileLines },
-    { url: FILED_URL, labelKey: 'nav.filed', icon: faBoxArchive },
-    { url: SETTINGS_URL, labelKey: 'nav.settings', icon: faGear },
-    { url: HELP_URL, labelKey: 'nav.help', icon: faCircleQuestion },
-  ] as const;
   readonly newIcon = faPlus;
   readonly settingsUrl = SETTINGS_URL;
   readonly appLinkSectionId = SETTINGS_APP_LINK_SECTION;
   readonly attachIcon = faPaperclip;
   readonly stopIcon = faStop;
 
+  readonly hosted = inject(ShellSignalService).inShellWindow();
   readonly templates = signal<DocumentTemplate[]>([]);
   readonly settings = signal<WritingModel | null>(null);
   readonly orderId = signal<string | null>(null);
