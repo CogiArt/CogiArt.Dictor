@@ -14,6 +14,7 @@
  * the language file is loaded; the server's values are loaded once the session is signed in. A page whose part cannot be loaded
  * (after an update the old file names are gone) is loaded in full by the library (kcReloadOnChunkError).
  */
+import { SessionStateService } from '@cogiart/common/auth';
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
@@ -32,6 +33,7 @@ import { kcReloadOnCatalogueError, kcReloadOnChunkError } from '@cogiart/common/
 import { ThemeService } from '@cogiart/common/theme';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
+import { LibrarySessionStateService } from './application/session/library-session-state.service';
 import { followLinkedSourceOnSignIn } from './application/linked/follow-linked-source';
 import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
 import { backgroundRequestsInterceptor } from './application/shared/background-requests.interceptor';
@@ -78,6 +80,7 @@ export const appConfig: ApplicationConfig = {
     }),
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     { provide: KC_ERROR_HANDLED_BY_APP, useFactory: mcpTokenStepUp },
+    { provide: SessionStateService, useClass: LibrarySessionStateService },
     { provide: KC_MCP_PUBLIC_BASE_URL, useValue: MCP_PUBLIC_BASE_URL },
     importProvidersFrom(
       TranslateModule.forRoot({

@@ -1,0 +1,46 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Stands in for the SessionStateService of CogiArt.Common, so the library's parts (the step-up hint in the AI provider dialog, which
+ * names this app's OWN password after a sign-in through the source) see the session Dictor already loaded. It reads Dictor's
+ * SessionService and never asks the API a second time.
+ */
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { Observable, switchMap, catchError, of, map } from 'rxjs';
+import { SessionSignedInViaValue, SessionState, SessionStateService } from '@cogiart/common/auth';
+import { SessionService } from './session.service';
+
+@Injectable()
+export class LibrarySessionStateService implements Pick<SessionStateService, 'state' | 'errorKey' | 'load' | 'signOut'> {
+  private readonly session = inject(SessionService);
+
+  readonly state = computed<SessionState | null>(() => {
+    const state = this.session.state();
+    if (state === null) {
+      return null;
+    }
+    return {
+      state,
+      passwordMinLength: this.session.passwordMinLength(),
+      passwordMaxLength: this.session.passwordMaxLength(),
+      secondFactorRequired: this.session.secondFactorRequired(),
+      setupCodeRequired: false,
+      passkeysEnabled: false,
+      serverMode: false,
+      signedInVia: this.session.throughSource() ? SessionSignedInViaValue.SOURCE : SessionSignedInViaValue.PASSWORD,
+    };
+  });
+
+  readonly errorKey = signal<string | null>(null).asReadonly();
+
+  load(): Observable<SessionState | null> {
+    return this.session.refresh().pipe(map(() => this.state()));
+  }
+
+  signOut(): Observable<SessionState | null> {
+    return this.session.logout().pipe(
+      catchError(() => of(undefined)),
+      switchMap(() => this.load()),
+    );
+  }
+}

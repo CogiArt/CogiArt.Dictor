@@ -178,7 +178,7 @@ describe('BarComponent', () => {
         },
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
-        
+
         { provide: KcShellSignOutService, useValue: commonSignOut },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },

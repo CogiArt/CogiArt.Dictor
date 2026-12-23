@@ -5,7 +5,7 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
-import { KcLinkedSignInService, KcShellSignOutService } from '@cogiart/common/auth';
+import { KcLinkedSignInService, KcShellSignOutService, SessionStateService } from '@cogiart/common/auth';
 import { KC_PAGE_LOADER, KcPageLoader } from '@cogiart/common/reload';
 import de from '../assets/i18n/de.json';
 import en from '../assets/i18n/en.json';
@@ -81,6 +81,25 @@ describe('appConfig with CogiArt.Common', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('dictor.theme')).toBe('warm');
     expect(localStorage.getItem('dictor.language')).toBe('en');
+  });
+
+  it('gives the library the session state Dictor already has, without asking again', async () => {
+    await start();
+    const session = TestBed.inject(SessionService);
+    const library = TestBed.inject(SessionStateService);
+    expect(library.state()).toBeNull();
+
+    session.refresh().subscribe();
+    backend.expectOne('/api/session').flush({
+      state: 'SignedIn', passwordMinLength: 12, passwordMaxLength: 128, setupCodeRequired: false, secondFactorRequired: true,
+      serverMode: false, signedInVia: 'Source',
+    });
+
+    expect(library.state()).toMatchObject({ state: 'SignedIn', signedInVia: 'Source', secondFactorRequired: true });
+    backend.expectNone('/api/session');
+
+    session.markSignedOut();
+    expect(library.state()?.state).toBe('SignedOut');
   });
 
   it('can build the sign-out and the shared sign-in of the library from its own providers', async () => {

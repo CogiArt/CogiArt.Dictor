@@ -66,7 +66,7 @@ export class LoginComponent {
   readonly sharedSignIn = computed(() => this.linked.takesPart() && this.session.state() === 'SignedOut');
 
   readonly sourceName = this.linked.sourceName;
-  readonly sourceNotUsable = computed(() => 
+  readonly sourceNotUsable = computed(() =>
     this.sharedSignIn() && this.linked.phase() === KcSignInPhase.OWN_SIGN_IN && typeof this.linked.connection() === 'string',
   );
 

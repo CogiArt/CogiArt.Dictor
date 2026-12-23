@@ -69,7 +69,7 @@ describe('LoginComponent with the shared sign-in', () => {
         englishTranslation(),
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
-        
+
         { provide: KcShellBridgeService, useValue: bridge },
       ],
     });

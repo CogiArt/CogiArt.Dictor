@@ -569,12 +569,14 @@ stands first and is recommended. The routes are:
 
 | Route | Needs | Answer |
 |---|---|---|
-| `GET api/app-link/source` | owner session | status: `state`, `sourceName`, `sourceAddress`, `lastCheckUtc`, `lastSuccessUtc`, `problem`, `notes` |
+| `GET api/app-link/source` | owner session | status: `state`, `sourceName`, `sourceAddress`, `lastCheckUtc`, `lastSuccessUtc`, `problem`, `notes`, `missingSections` (shared settings the source does not allow Dictor), `profileName`, `pictureVersion` (both null while no profile is shared) |
 | `POST api/app-link/source` `{ "code": "…" }` | owner session, **fresh sign-in** (403 with `X-Kc-Fresh-Sign-In: required` otherwise) | connects; status with `state` `Preview` |
 | `GET api/app-link/source/preview` | owner session | `contentTag`, `sourceName`, `sourceAddress`, `notes` (what "use these" would do) |
 | `POST api/app-link/source/apply` `{ "contentTag": "…" }` | owner session, **fresh sign-in** | takes the providers over; status `Active`. `contentTag` is the one of the preview; 409 `appLinkPreviewOutdated` when the source or Dictor's own settings changed since |
 | `POST api/app-link/source/refresh` | owner session | asks the source once; status |
 | `POST api/app-link/source/adopt` `{ "providers": [{ "providerId", "address" }] }` | owner session, **fresh sign-in** | for Dictor without usable providers of its own taking the source's place: the chosen copies become own entries, the other copies are deleted, shared speech settings, names and profile move into Dictor's own stores, the link is removed. 204, or 200 `{"stillListedAtSource":true}` |
+| `POST api/app-link/sign-in/start` `{}` | nothing (anonymous; `X-Dictor-Request`, same origin) | opens one attempt: `{ "attemptId", "request" }` and a `kc_signin_…` cookie; `request` goes to the source through the client shell. 409 `{ "reason" }` (for example `no-right`, `unreachable`, `sign-out-pending`); flood brake 429 |
+| `POST api/app-link/sign-in/finish` `{ "attemptId", "release" }` | nothing (anonymous; the attempt cookie) | `release` is the source's approval; 204 with Dictor's session cookie, else 409 |
 | `GET api/app-link/sign-in/source` | nothing (anonymous) | the linked source's name for the sign-in page, `{"name":null}` without a link |
 | `DELETE api/app-link/source` | owner session | 204; the providers stay and are Dictor's own again |
 
