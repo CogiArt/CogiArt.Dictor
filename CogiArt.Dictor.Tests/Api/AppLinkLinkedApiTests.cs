@@ -238,6 +238,30 @@ public class AppLinkLinkedApiTests
     }
 
     [Test]
+    public async Task The_shared_profile_of_the_source_is_copied_and_a_withheld_one_is_named_as_missing()
+    {
+        var clock = new SettableClock(DateTimeOffset.UtcNow);
+        using var client = await StartAsync(collection =>
+        {
+            collection.RemoveAll<TimeProvider>();
+            collection.AddSingleton<TimeProvider>(clock);
+        });
+        await LinkAsync(client);
+        _source.ProfileName = "Example Owner";
+        clock.Advance(TimeSpan.FromSeconds(AppLinkLimits.RefreshBrakeSeconds));
+
+        var shared = await ReadAsync(await client.PostAsync(RefreshPath, null), "shared");
+        _source.IsProfileWithheld = true;
+        clock.Advance(TimeSpan.FromSeconds(AppLinkLimits.RefreshBrakeSeconds));
+        var withheld = await ReadAsync(await client.PostAsync(RefreshPath, null), "withheld");
+
+        shared.GetProperty("profileName").GetString().ShouldBe("Example Owner");
+        shared.GetProperty("missingSections").GetArrayLength().ShouldBe(0);
+        withheld.GetProperty("profileName").ValueKind.ShouldBe(JsonValueKind.Null);
+        withheld.GetProperty("missingSections").EnumerateArray().Select(entry => entry.GetString()).ShouldBe(["profile"]);
+    }
+
+    [Test]
     public async Task A_newly_shared_provider_with_an_own_key_here_waits_for_the_owner()
     {
         using var client = await StartAsync();

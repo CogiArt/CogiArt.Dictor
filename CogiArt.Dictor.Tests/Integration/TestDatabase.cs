@@ -35,7 +35,7 @@ internal static class TestDatabase
     {
         await using var context = CreateContext();
         await EnsureMigratedAsync(context);
-        await context.Database.ExecuteSqlRawAsync("TRUNCATE app_sign_in_session, app_sign_in_link_mark, app_sign_in_sign_off, app_link_source, mcp_access_token, speech_glossary_entry, speech_setting, owner_preference, owner_profile, llm_task_model, llm_model_sync_log, llm_model_setting, llm_provider_setting, filing, draft_file, draft, order_message, writing_order, owner_recovery_code, sign_in_event, auth_throttle, owner_session, owner_account CASCADE");
+        await context.Database.ExecuteSqlRawAsync("TRUNCATE app_link_shared_section, app_sign_in_session, app_sign_in_link_mark, app_sign_in_sign_off, app_link_source, mcp_access_token, speech_glossary_entry, speech_setting, owner_preference, owner_profile, llm_task_model, llm_model_sync_log, llm_model_setting, llm_provider_setting, filing, draft_file, draft, order_message, writing_order, owner_recovery_code, sign_in_event, auth_throttle, owner_session, owner_account CASCADE");
     }
 
     /// <summary>Removes the owner and, by cascade, every session and recovery code, and the brake counters, so the next test starts at the first-start setup with no lock.</summary>

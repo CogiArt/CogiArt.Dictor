@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.AppLink.Sections;
 using CogiArt.Common.Api.AppLink.Protocol;
 using CogiArt.Common.Api.AppLink.Wire;
 
@@ -41,6 +42,12 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
 
     internal bool IsSignedOff { get; private set; }
 
+    /// <summary>The profile name the source shares; null while it shares none.</summary>
+    internal string? ProfileName { get; set; }
+
+    /// <summary>Whether the owner has not allowed the profile to this app.</summary>
+    internal bool IsProfileWithheld { get; set; }
+
     private string CurrentTag =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(Providers, AppLinkJson.Options)));
 
@@ -64,9 +71,38 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
             return Exchange(await request.Content!.ReadAsStringAsync(cancellationToken));
         }
 
-        return path == AppLinkRoutes.AiProvidersSection && _linkKey is not null && request.Headers.Authorization?.Parameter == Token
-            ? Section(Base64Url.DecodeFromChars(request.Headers.GetValues(AppLinkRoutes.RequestNumberHeader).Single()))
-            : new HttpResponseMessage(HttpStatusCode.Unauthorized);
+        if (_linkKey is null || request.Headers.Authorization?.Parameter != Token)
+        {
+            return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+        }
+
+        if (path == AppLinkRoutes.AiProvidersSection)
+        {
+            return Section(RequestNumber(request));
+        }
+
+        return path == AppLinkRoutes.ProfileSection ? Profile(RequestNumber(request)) : new HttpResponseMessage(HttpStatusCode.Unauthorized);
+    }
+
+    private static byte[] RequestNumber(HttpRequestMessage request) =>
+        Base64Url.DecodeFromChars(request.Headers.GetValues(AppLinkRoutes.RequestNumberHeader).Single());
+
+    private HttpResponseMessage Profile(byte[] requestNumber)
+    {
+        var content = ProfileName is null
+            ? null
+            : JsonSerializer.SerializeToUtf8Bytes(new SharedProfile(ProfileName, null), AppLinkJson.Options);
+        var profile = IsProfileWithheld
+            ? new AppLinkSharedAnswer { State = AppLinkAnswerStates.NotGranted }
+            : content is null
+                ? new AppLinkSharedAnswer { State = AppLinkAnswerStates.NotOffered }
+                : new AppLinkSharedAnswer
+                {
+                    State = AppLinkAnswerStates.Content,
+                    ContentTag = Convert.ToHexString(SHA256.HashData(content)),
+                    Content = content,
+                };
+        return Sealed(profile, AppLinkProtocol.ProfileSection, requestNumber);
     }
 
     private HttpResponseMessage Exchange(string body)
@@ -106,10 +142,14 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
                 ContentTag = CurrentTag,
                 Content = new AppLinkAiContent { Providers = Providers },
             };
-        var answer = JsonSerializer.SerializeToUtf8Bytes(section, AppLinkJson.Options);
+        return Sealed(section, AppLinkProtocol.AiProvidersSection, requestNumber);
+    }
+
+    private HttpResponseMessage Sealed<T>(T answer, string section, byte[] requestNumber)
+    {
         var box = AppLinkCrypto.Seal(
-            AppLinkCrypto.SectionKey(_linkKey!, requestNumber), answer,
-            AppLinkCrypto.SectionData(_linkId, AppLinkProtocol.AiProvidersSection, requestNumber));
+            AppLinkCrypto.SectionKey(_linkKey!, requestNumber), JsonSerializer.SerializeToUtf8Bytes(answer, AppLinkJson.Options),
+            AppLinkCrypto.SectionData(_linkId, section, requestNumber));
         return Json(AppLinkSealedResponse.From(box));
     }
 
