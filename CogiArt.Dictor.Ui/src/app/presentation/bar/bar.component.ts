@@ -325,7 +325,7 @@ export class BarComponent implements OnInit {
           this.boundByFocus = false;
         }
         this.retargeted.set(false);
-        if (this.orderSubject() === null) this.loadSubject(result.orderId);
+        this.loadSubject(result.orderId);
         this.answerShown.set(true);
         this.shell.sent(result.orderId);
       },

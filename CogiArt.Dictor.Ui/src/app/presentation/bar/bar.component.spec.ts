@@ -617,6 +617,18 @@ describe('BarComponent', () => {
       expect(status()?.contains(newLetter())).toBe(true);
     });
 
+    it('takes the subject again after every turn, since a draft renames the order', async () => {
+      await revise();
+      orders.get.mockReturnValue(of(orderOf({ subject: 'Zusage an den Maler' })));
+      posting.revise.mockReturnValue(of(questionTurn));
+
+      typeInField('An den Maler');
+      pressEnter();
+      await settle();
+
+      expect(field().placeholder).toBe('Answer to: Zusage an den Maler');
+    });
+
     it('shows the target briefly beside a typed text, with the full subject as title and for screen readers', async () => {
       await revise();
       typeInField('Am Freitag');
