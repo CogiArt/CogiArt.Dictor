@@ -76,6 +76,13 @@ describe('ProfileComponent', () => {
     expect(element().querySelector('#kc-section-write app-security-settings')).not.toBeNull();
   });
 
+  it('leads to the help from a card under Dictor, after sign-in and security', async () => {
+    await render('de');
+
+    expect(element().querySelector('#kc-section-write #profile-help-card a')?.getAttribute('href')).toBe('/help');
+    expect(text('#profile-help-card a')).toBe('Hilfe öffnen');
+  });
+
   it('offers the eight themes and only German and English', async () => {
     await render('en');
 

@@ -7,5 +7,9 @@
   <div kcSectionOwn>
     <app-profile-settings id="profile-sender-card" />
     <app-security-settings />
+    <kc-settings-card id="profile-help-card" [heading]="'help.title' | translate">
+      <p>{{ 'profile.help-text' | translate }}</p>
+      <a [routerLink]="helpUrl">{{ 'profile.help-open' | translate }}</a>
+    </kc-settings-card>
   </div>
 </kc-app-sections>

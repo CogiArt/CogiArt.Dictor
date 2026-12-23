@@ -43,13 +43,12 @@ describe('ShellComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('lists drafts, filed letters and help above profile and settings', () => {
+  it('lists drafts and filed letters above profile and settings', () => {
     const links = [...element().querySelectorAll('.kc-frame-nav a')].map((link) => [link.getAttribute('href'), link.getAttribute('aria-label')]);
 
     expect(links).toEqual([
       ['/drafts', 'Drafts'],
       ['/filed', 'Filed'],
-      ['/help', 'Help'],
       ['/profile', 'Profile'],
       ['/settings', 'Settings'],
     ]);

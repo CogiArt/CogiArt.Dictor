@@ -2,7 +2,7 @@
 
 /**
  * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
- * and the sign-out on top, the rail with drafts, filed letters and help above profile and settings, the page in the main
+ * and the sign-out on top, the rail with drafts and filed letters above profile and settings, the page in the main
  * area and the footer with the legal links. The header carries search, filter and bell (see ShellHeaderFacade); the logo leads to the
  * start page. The orders and filed letters are loaded again on every page change and when the window gets the focus. The client shell can move this window to a section of settings or profile. Only a
  * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
