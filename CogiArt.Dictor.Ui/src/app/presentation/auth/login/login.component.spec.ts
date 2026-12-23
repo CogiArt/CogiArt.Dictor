@@ -6,8 +6,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { KcLinkedSignInService, KcSignInPhase, KcSignInPhaseName } from '@cogiart/common/auth';
-import { KcSectionJumpService } from '@cogiart/common/frame';
-import { of } from 'rxjs';
+import { KcShellBridgeService } from '@cogiart/common/core';
+import { of, Subject } from 'rxjs';
 import { SessionService } from '../../../application/session/session.service';
 import { SessionState } from '../../../domain/models/session/session-state.type';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -34,7 +34,13 @@ describe('LoginComponent with the shared sign-in', () => {
     signIn: vi.fn(() => Promise.resolve(false)),
     signedIn: vi.fn(),
   };
-  const jumps = { start: vi.fn() };
+  let shellSays: (message: { type: string }) => void;
+  const bridge = {
+    onMessage: (listener: (message: { type: string }) => void) => {
+      shellSays = listener;
+      return () => undefined;
+    },
+  };
 
   const query = <T extends HTMLElement = HTMLElement>(selector: string): T | null => (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
 
@@ -59,7 +65,7 @@ describe('LoginComponent with the shared sign-in', () => {
         englishTranslation(),
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
-        { provide: KcSectionJumpService, useValue: jumps },
+        { provide: KcShellBridgeService, useValue: bridge },
       ],
     });
     useEnglish();
@@ -70,7 +76,6 @@ describe('LoginComponent with the shared sign-in', () => {
 
     expect(linked.open).toHaveBeenCalled();
     expect(query('#login-password')).toBeNull();
-    expect(jumps.start).toHaveBeenCalled();
   });
 
   it('keeps the own password as the way out when the source cannot be reached', async () => {
@@ -80,6 +85,31 @@ describe('LoginComponent with the shared sign-in', () => {
 
     expect(query('#login-password')).not.toBeNull();
     expect(query('.emergency-title, .status')).not.toBeNull();
+  });
+
+  it('says that the source can not be used', async () => {
+    phase.set(KcSignInPhase.OWN_SIGN_IN);
+
+    await create();
+
+    expect(query('.source-hint')?.textContent).toContain('Auditus');
+  });
+
+  it('drops a running password sign-in when the shell signs out', async () => {
+    takesPart = false;
+    const answer = new Subject<undefined>();
+    session.login.mockReturnValueOnce(answer);
+    await create();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    fixture.componentInstance.password.set('secret');
+    fixture.componentInstance.submit(new Event('submit'));
+
+    shellSays({ type: 'signed-out' });
+    answer.next(undefined);
+
+    expect(answer.observed).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.busy()).toBe(false);
   });
 
   it('opens the wanted page once the source signed it in', async () => {
@@ -102,6 +132,5 @@ describe('LoginComponent with the shared sign-in', () => {
     expect(query('#login-password')).not.toBeNull();
     expect(query('kc-linked-sign-in')).toBeNull();
     expect(linked.open).not.toHaveBeenCalled();
-    expect(jumps.start).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,9 @@
 </div>
 
 <ng-template #ownSignIn>
+  @if (sourceNotUsable() && sourceName(); as name) {
+    <p class="source-hint" role="status">{{ 'login.source-not-usable' | translate: { name } }}</p>
+  }
     <form class="auth-form" (submit)="submit($event)" novalidate>
       <label class="form-label" for="login-password">{{ 'login.password' | translate }}</label>
       <input

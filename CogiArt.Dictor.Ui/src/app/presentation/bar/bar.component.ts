@@ -239,10 +239,11 @@ export class BarComponent implements OnInit {
   readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());
   readonly signInRow = computed((): SignInRow => {
     const name = this.linked.sourceName();
-    const phase = this.linked.takesPart() ? this.linked.phase() : KcSignInPhase.OWN_SIGN_IN;
+    const asksSource = this.linked.takesPart() && this.session.state() === SIGNED_OUT;
+    const phase = asksSource ? this.linked.phase() : KcSignInPhase.OWN_SIGN_IN;
     switch (phase) {
       case KcSignInPhase.OWN_SIGN_IN:
-        return { key: 'bar.sign-in-needed', name, command: 'window' };
+        return { key: asksSource && name !== null ? 'bar.source-not-usable' : 'bar.sign-in-needed', name, command: 'window' };
       case KcSignInPhase.SOURCE_UNREACHABLE:
         return { key: name === null ? 'bar.source-unreachable-generic' : 'bar.source-unreachable', name, command: 'window' };
       case KcSignInPhase.NEEDS_PERSON:
@@ -522,7 +523,7 @@ export class BarComponent implements OnInit {
 
   private checkSession(): void {
     this.session.refresh().subscribe((state) => {
-      if (state === 'SignedIn') this.loadChoices();
+      if (state === 'SignedIn') this.background.run(() => this.loadChoices());
       this.focus();
     });
   }

@@ -7,17 +7,18 @@
  * Below the form: the legal links. Both fields are emptied when the request is sent, whatever the answer.
  * When the API did not answer the state request, the page says so and offers to ask again. Inside a shell with the shared sign-in
  * the source is asked first (kc-linked-sign-in of CogiArt.Common) and the form is the emergency password; the window also takes the
- * jumps of the shell there, so that a waiting request is answered after the sign-in.
+ * jumps of the shell there, so that a waiting request is answered after the sign-in. A sign-out from the shell aborts a running
+ * password sign-in. When the source can not be used (not connected, no right, refused) the page says so.
  * @param returnUrl - Query parameter: the page to open after sign-in (accepted only inside the app)
  */
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { finalize } from 'rxjs';
-import { KcLinkedSignInComponent, KcLinkedSignInService } from '@cogiart/common/auth';
-import { KcSectionJumpService } from '@cogiart/common/frame';
+import { finalize, Subject, takeUntil } from 'rxjs';
+import { KcLinkedSignInComponent, KcLinkedSignInService, KcSignInPhase } from '@cogiart/common/auth';
+import { KcShellBridgeService, KcShellMessageType } from '@cogiart/common/core';
 import { SessionService } from '../../../application/session/session.service';
 import { apiErrorKey, retryAfterSeconds } from '../../../application/shared/api-error.helper';
 import { SETUP_URL } from '../../../domain/constants/app-paths.constants';
@@ -60,10 +61,18 @@ export class LoginComponent {
   readonly secondFactorRequired = this.session.secondFactorRequired;
   readonly secondFactorMaxLength = SECOND_FACTOR_MAX_LENGTH;
 
+  private readonly signedOutByShell = new Subject<void>();
+
   readonly sharedSignIn = computed(() => this.linked.takesPart() && this.session.state() === 'SignedOut');
 
+  readonly sourceName = this.linked.sourceName;
+  readonly sourceNotUsable = computed(() => this.sharedSignIn() && this.linked.phase() === KcSignInPhase.OWN_SIGN_IN);
+
   constructor() {
-    if (this.linked.takesPart()) inject(KcSectionJumpService).start();
+    const forget = inject(KcShellBridgeService).onMessage((message) => {
+      if (message.type === KcShellMessageType.SIGNED_OUT) this.signedOutByShell.next();
+    });
+    inject(DestroyRef).onDestroy(forget);
   }
 
   onLinkedSignedIn(): void {
@@ -87,7 +96,7 @@ export class LoginComponent {
     this.errorKey.set(null);
     this.session
       .login(password, this.secondFactorRequired() ? secondFactor : undefined)
-      .pipe(finalize(() => this.busy.set(false)))
+      .pipe(takeUntil(this.signedOutByShell), finalize(() => this.busy.set(false)))
       .subscribe({
         next: () => {
           if (this.linked.takesPart()) this.linked.signedIn();

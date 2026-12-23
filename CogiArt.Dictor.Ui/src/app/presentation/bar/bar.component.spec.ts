@@ -654,6 +654,26 @@ describe('BarComponent', () => {
       expect(field()).not.toBeNull();
     });
 
+    it('says that the source can not be used and leads to the own password', async () => {
+      await signedOut(KcSignInPhase.OWN_SIGN_IN);
+
+      expect(hint()).toBe('No sign-in through Auditus. Use your own password.');
+      query('#bar-sign-in')?.click();
+      expect(shell.login).toHaveBeenCalled();
+    });
+
+    it('leads to the setup when there is no owner yet', async () => {
+      takesPart = true;
+      sessionAnswer = 'SetupRequired';
+
+      await create();
+
+      expect(linked.open).not.toHaveBeenCalled();
+      expect(hint()).toBe('Please sign in');
+      query('#bar-sign-in')?.click();
+      expect(shell.login).toHaveBeenCalled();
+    });
+
     it('asks nothing in a plain browser', async () => {
       sessionAnswer = 'SignedOut';
       await create();
