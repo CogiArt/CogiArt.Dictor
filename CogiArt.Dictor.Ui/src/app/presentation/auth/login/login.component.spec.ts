@@ -8,7 +8,6 @@ import { provideRouter, Router } from '@angular/router';
 import { KcLinkedSignInService, KcSignInPhase, KcSignInPhaseName } from '@cogiart/common/auth';
 import { KcShellBridgeService } from '@cogiart/common/core';
 import { of, Subject } from 'rxjs';
-import { SourceNameService } from '../../../application/linked/source-name.service';
 import { SessionService } from '../../../application/session/session.service';
 import { SessionState } from '../../../domain/models/session/session-state.type';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -27,9 +26,13 @@ describe('LoginComponent with the shared sign-in', () => {
     login: vi.fn(() => of(undefined)),
     refresh: vi.fn(() => of('SignedIn')),
   };
+  let connection: string | null = 'My Source';
   const linked = {
     takesPart: () => takesPart,
-    sourceName: () => null,
+    sourceName: () => 'My Source',
+    connection: () => connection,
+    loadSource: vi.fn(),
+    useOwnPassword: vi.fn(),
     phase,
     open: vi.fn(() => Promise.resolve(false)),
     signIn: vi.fn(() => Promise.resolve(false)),
@@ -66,7 +69,7 @@ describe('LoginComponent with the shared sign-in', () => {
         englishTranslation(),
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
-        { provide: SourceNameService, useValue: { name: () => 'My Source' } },
+        
         { provide: KcShellBridgeService, useValue: bridge },
       ],
     });
@@ -95,6 +98,19 @@ describe('LoginComponent with the shared sign-in', () => {
     await create();
 
     expect(query('.source-hint')?.textContent).toContain('My Source');
+  });
+
+  it('says nothing about a source after the own choice or without a link', async () => {
+    phase.set(KcSignInPhase.OWN_CHOSEN);
+    await create();
+    expect(query('.source-hint')).toBeNull();
+    expect(query('#login-password')).not.toBeNull();
+
+    connection = null;
+    phase.set(KcSignInPhase.OWN_SIGN_IN);
+    await create();
+    expect(query('.source-hint')).toBeNull();
+    connection = 'My Source';
   });
 
   it('drops a running password sign-in when the shell signs out', async () => {

@@ -25,7 +25,7 @@
   "bar.role": "Dictor",
   "bar.sign-in": "Anmelden",
   "bar.sign-in-needed": "Bitte anmelden",
-  "bar.signed-out-copy": "Du bist abgemeldet. Kopiere deinen Text.",
+  "bar.signed-out-copy": "Abgemeldet. Text kopieren.",
   "bar.source-not-usable": "Keine Anmeldung über {{name}}. Eigenes Passwort verwenden.",
   "bar.source-unreachable": "{{name}} nicht erreichbar. Eigenes Passwort verwenden.",
   "bar.source-unreachable-generic": "Anmeldung nicht erreichbar. Eigenes Passwort verwenden.",

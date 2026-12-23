@@ -79,6 +79,9 @@ bleibt alles bei dir; ein Modell ohne Schlüssel in deinem Netz geht auch. Eine 
 verschlüsselt gespeichert, nie zurückgegeben und über unverschlüsseltes `http` nur an diesen Computer geschickt. Ohne Modell übernimmt
 Dictor deinen Text wörtlich.
 
+Wenn du einen KI-Anbieter neu anlegst, seinen Schlüssel änderst oder seine Adresse umlenkst und deine Anmeldung älter als 15
+Minuten ist, fragt Dictor im Dialog noch einmal nach deinem Passwort und macht dann mit deinen Eingaben weiter.
+
 ## Stand (Dezember 2026)
 
 Dictor ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem Windows-PC.
@@ -101,6 +104,7 @@ Dictor ist früh in der Entwicklung und läuft bisher **nur lokal** auf einem Wi
 | Diktat (CogiArt.Common: Spracheingabe, Namensliste, Mikrofontest) | läuft mit einem Ersatz-Sprachdienst; mit echter Sprache, echtem Mikrofon und in der Hülle nicht geprüft |
 | Sprachausgabe (CogiArt.Common: Stimme, Rückfragen im Antwortfenster vorlesen) | Tests grün; mit echter Stimme und hörbar nicht geprüft |
 | MCP-Schnittstelle für KI-Werkzeuge (Entwürfe erstellen, lesen, überarbeiten; Tokens in den Einstellungen, MCP-Bereich von CogiArt.Common seit 2026-12-18) | Tests grün, mit rohem HTTP lokal geprüft; mit echtem Claude Code und Claude Desktop nicht geprüft |
+| Gemeinsame Anmeldung und Einstellungen aus einer verbundenen App; unter einem «Haus» (Ianus) eine Einstellungsseite für alle Apps. Ohne Verbindung und ohne Haus läuft Dictor allein wie bisher | Tests grün; im echten Ianus nicht geprüft |
 | Mail-Entwürfe, Formulare im Browser ausfüllen (per Browser-Erweiterung, nie absenden) | geplant |
 | Betrieb auf einem Server, Verbinden eines PCs als Client | geplant |
 | Vorbereitung Windows-Installer auf Atrium (eine Datenbank und ein Sprachdienst pro PC für Auditus, Dictor, Ratio): Server als Windows-Dienst, `/health`, Datenordner `Dictor:DataRoot`, Schlüsselring mit Zertifikat, Einstellungen aus dem Geheimnisordner von Atrium, die Hülle erkennt den installierten Dienst am Port | Tests grün; als echter Windows-Dienst nie gestartet, der Installer selbst fehlt (Plan `docs/plans/2026-12-18-windows-installer.md`, Einstellungen in `docs/api.md`) |

@@ -10,7 +10,7 @@
     }
 
     @if (sharedSignIn()) {
-      <kc-linked-sign-in [sourceName]="sourceName()" (signedIn)="onLinkedSignedIn()">
+      <kc-linked-sign-in (signedIn)="onLinkedSignedIn()">
         <ng-template><ng-container [ngTemplateOutlet]="ownSignIn" /></ng-template>
       </kc-linked-sign-in>
     } @else {

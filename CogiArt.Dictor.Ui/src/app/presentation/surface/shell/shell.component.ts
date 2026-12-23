@@ -26,13 +26,20 @@ import { toSourceCodeUrl } from '../../../domain/helpers/source-code-url.helper'
 import { ToastService } from '../../toast/toast.service';
 import { ShellHeaderFacade } from './shell-header.facade';
 import { NAV_PAGES } from './nav-pages.constants';
+import { FRAME_SETTINGS_SECTIONS } from './settings-sections.constants';
 
 const PRODUCT_NAME = 'Dictor';
 const SIGN_OUT_ERROR_KEY = 'header.sign-out-failed';
 const IMPRINT_KEY = 'footer.imprint';
 const PRIVACY_KEY = 'footer.privacy';
 const SOURCE_KEY = 'footer.source-code';
-const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVACY_KEY, SOURCE_KEY];
+const TEXT_KEYS = [
+  ...NAV_PAGES.map((page) => page.labelKey),
+  ...FRAME_SETTINGS_SECTIONS.map((section) => section.labelKey),
+  IMPRINT_KEY,
+  PRIVACY_KEY,
+  SOURCE_KEY,
+];
 
 @Component({
   selector: 'app-shell',
@@ -63,6 +70,9 @@ export class ShellComponent {
   readonly signingOut = signal(false);
   readonly pages = computed<readonly KcFramePage[]>(() =>
     NAV_PAGES.map(({ id, path, labelKey, icon }) => ({ id, path, icon, label: this.texts()[labelKey] ?? '' })),
+  );
+  readonly settingsSections = computed(() =>
+    FRAME_SETTINGS_SECTIONS.map(({ id, labelKey, path, fragment }) => ({ id, path, fragment, label: this.texts()[labelKey] ?? '' })),
   );
   readonly footerLinks = computed<readonly KcFrameLink[]>(() => [
     { id: 'imprint', label: this.texts()[IMPRINT_KEY] ?? '', path: `/${AppPaths.IMPRINT}` },

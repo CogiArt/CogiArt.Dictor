@@ -5,12 +5,10 @@
  * providers, the connections for external AI tools (MCP) and the section "Sprache" with the speech cards of CogiArt.Common and
  * Dictor's own dictation card. Theme, language, sender details and sign-in security are on the profile page. The page is laid
  * out in the outline of CogiArt.Common: what Dictor alone owns stands under its own name, so theme and language are only pointed to. Opened with the
- * fragment of the speech section (the hint that the local speech service does not answer) or of the card "Settings from another
- * app" (the hint of the window without a model), the page scrolls there.
+ * fragment of a section (the hint that the local speech service does not answer, the hint of the window without a model, the
+ * house's settings page), the page scrolls there.
  */
-import { afterNextRender, ChangeDetectionStrategy, Component, DOCUMENT, inject, Injector } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcAppLinkSourceCardComponent } from '@cogiart/common/app-link';
 import { KcAppSectionsComponent, KcPageTitleComponent, KcSectionHeaderComponent } from '@cogiart/common/frame';
@@ -21,7 +19,13 @@ import {
   SpeechSettingsCardComponent,
   SpeechVoiceCardComponent,
 } from '@cogiart/common/speech';
-import { SETTINGS_APP_LINK_SECTION, SETTINGS_SPEECH_SECTION } from '../../../domain/constants/settings-sections.constants';
+import {
+  SETTINGS_AI_SECTION,
+  SETTINGS_APP_LINK_SECTION,
+  SETTINGS_CONNECTIONS_SECTION,
+  SETTINGS_SPEECH_SECTION,
+} from '../../../domain/constants/settings-sections.constants';
+import { scrollToSection } from '../../shared/fragment-scroll/scroll-to-section';
 import { DictationSettingsComponent } from './dictation-settings.component';
 import { McpSettingsComponent } from './mcp-settings.component';
 
@@ -50,28 +54,14 @@ export class SettingsComponent {
 
   readonly appLinkSectionId = SETTINGS_APP_LINK_SECTION;
 
-  private fragment: string | null = null;
-  private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
-
-  constructor() {
-    inject(ActivatedRoute)
-      .fragment.pipe(takeUntilDestroyed())
-      .subscribe((fragment) => {
-        this.fragment = fragment;
-        if (fragment === SETTINGS_SPEECH_SECTION || fragment === SETTINGS_APP_LINK_SECTION) {
-          afterNextRender(() => this.show(fragment), { injector: this.injector });
-        }
-      });
-  }
+  private readonly scrollAgain = scrollToSection([
+    SETTINGS_AI_SECTION,
+    SETTINGS_CONNECTIONS_SECTION,
+    SETTINGS_SPEECH_SECTION,
+    SETTINGS_APP_LINK_SECTION,
+  ]);
 
   onAiLoaded(): void {
-    if (this.fragment === SETTINGS_APP_LINK_SECTION) {
-      afterNextRender(() => this.show(SETTINGS_APP_LINK_SECTION), { injector: this.injector });
-    }
-  }
-
-  private show(sectionId: string): void {
-    this.document.getElementById(sectionId)?.scrollIntoView({ block: 'start' });
+    this.scrollAgain();
   }
 }

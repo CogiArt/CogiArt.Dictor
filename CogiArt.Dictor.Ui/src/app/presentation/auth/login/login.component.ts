@@ -19,7 +19,6 @@ import { TranslateModule } from '@ngx-translate/core';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { KcLinkedSignInComponent, KcLinkedSignInService, KcSignInPhase } from '@cogiart/common/auth';
 import { KcShellBridgeService, KcShellMessageType } from '@cogiart/common/core';
-import { SourceNameService } from '../../../application/linked/source-name.service';
 import { SessionService } from '../../../application/session/session.service';
 import { apiErrorKey, retryAfterSeconds } from '../../../application/shared/api-error.helper';
 import { SETUP_URL } from '../../../domain/constants/app-paths.constants';
@@ -66,9 +65,10 @@ export class LoginComponent {
 
   readonly sharedSignIn = computed(() => this.linked.takesPart() && this.session.state() === 'SignedOut');
 
-  private readonly linkName = inject(SourceNameService).name;
-  readonly sourceName = computed(() => this.linkName() || this.linked.sourceName());
-  readonly sourceNotUsable = computed(() => this.sharedSignIn() && this.linked.phase() === KcSignInPhase.OWN_SIGN_IN);
+  readonly sourceName = this.linked.sourceName;
+  readonly sourceNotUsable = computed(() => 
+    this.sharedSignIn() && this.linked.phase() === KcSignInPhase.OWN_SIGN_IN && typeof this.linked.connection() === 'string',
+  );
 
   constructor() {
     const forget = inject(KcShellBridgeService).onMessage((message) => {

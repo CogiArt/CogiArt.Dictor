@@ -2,7 +2,8 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { KcSectionJumpService } from '@cogiart/common/frame';
+import { By } from '@angular/platform-browser';
+import { KcAppFrameComponent, KcSectionJumpService } from '@cogiart/common/frame';
 
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { KcShellSignOutService } from '@cogiart/common/auth';
@@ -71,6 +72,19 @@ describe('ShellComponent', () => {
     window.dispatchEvent(new Event('focus'));
 
     expect(overview.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('names its settings sections to the frame for the house, where the shared pages live then', () => {
+    const frame = fixture.debugElement.query(By.directive(KcAppFrameComponent)).componentInstance as KcAppFrameComponent;
+
+    expect(frame.sharedInHouse()).toBe(true);
+    expect(frame.settingsSections().map((section) => `${section.label}: ${section.path}#${section.fragment}`)).toEqual([
+      'AI models: /settings#settings-ai',
+      'External AI tools (MCP): /settings#settings-mcp',
+      'Speech: /settings#settings-speech',
+      'My details: /profile#profile-sender-card',
+      'Sign-in and security: /profile#settings-security',
+    ]);
   });
 
   it('puts the legal links into the footer', () => {

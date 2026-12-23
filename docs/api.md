@@ -540,7 +540,8 @@ model; the encrypted key was copied as it was).
   (`{ providerName?, requiresApiKey?, apiVersion?, priority?, apiKey?, clearApiKey?, baseUrl?, isEnabled? }` → `204`; the key is
   write-only, the list says only `hasApiKey` and `keyUnreadable`: `true` when a stored key no longer opens with Dictor's key ring
   and purpose; the provider is then not usable and the settings say "Schlüssel nicht lesbar – bitte neu eingeben"),
-  `POST api/llm/providers/discover`, `POST api/llm/providers/{providerId}/models/sync`.
+  `POST api/llm/providers/discover`, `POST api/llm/providers/{providerId}/models/sync`. Adding a provider, and a `PUT` that sends a new
+  key or another address, need a **fresh sign-in** (403 with `X-Kc-Fresh-Sign-In: required`); the settings ask for it inside the dialog.
 - Models: `GET|POST api/llm/models`, `DELETE api/llm/models/{modelId}`, `PUT api/llm/models/{modelId}/enabled`,
   `PUT api/llm/models/{modelId}/default`, `POST api/llm/models/sync`, `GET api/llm/models/sync-log?limit=`.
 - Tasks: `GET api/llm/tasks`, `PUT api/llm/tasks/{taskKey}` `{ "modelId": "..." | null }` (null = default model). Dictor declares
@@ -573,6 +574,8 @@ stands first and is recommended. The routes are:
 | `GET api/app-link/source/preview` | owner session | `contentTag`, `sourceName`, `sourceAddress`, `notes` (what "use these" would do) |
 | `POST api/app-link/source/apply` `{ "contentTag": "…" }` | owner session, **fresh sign-in** | takes the providers over; status `Active`. `contentTag` is the one of the preview; 409 `appLinkPreviewOutdated` when the source or Dictor's own settings changed since |
 | `POST api/app-link/source/refresh` | owner session | asks the source once; status |
+| `POST api/app-link/source/adopt` `{ "providers": [{ "providerId", "address" }] }` | owner session, **fresh sign-in** | for Dictor without usable providers of its own taking the source's place: the chosen copies become own entries, the other copies are deleted, shared speech settings, names and profile move into Dictor's own stores, the link is removed. 204, or 200 `{"stillListedAtSource":true}` |
+| `GET api/app-link/sign-in/source` | nothing (anonymous) | the linked source's name for the sign-in page, `{"name":null}` without a link |
 | `DELETE api/app-link/source` | owner session | 204; the providers stay and are Dictor's own again |
 
 Writes need `X-Dictor-Request: 1` like every other write. Enum values are text (`state`: `None`, `Preview`, `Active`, `Revoked`;

@@ -11,6 +11,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AppearanceCardComponent } from '@cogiart/common/appearance/card';
 import { KcAppSectionsComponent, KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { HELP_URL } from '../../../domain/constants/app-paths.constants';
+import { PROFILE_SECURITY_SECTION, PROFILE_SENDER_SECTION } from '../../../domain/constants/settings-sections.constants';
+import { scrollToSection } from '../../shared/fragment-scroll/scroll-to-section';
 import { ProfileSettingsComponent } from '../settings/profile-settings.component';
 import { SecuritySettingsComponent } from '../settings/security-settings.component';
 
@@ -33,4 +35,8 @@ import { SecuritySettingsComponent } from '../settings/security-settings.compone
 })
 export class ProfileComponent {
   readonly helpUrl = HELP_URL;
+
+  constructor() {
+    scrollToSection([PROFILE_SENDER_SECTION, PROFILE_SECURITY_SECTION]);
+  }
 }

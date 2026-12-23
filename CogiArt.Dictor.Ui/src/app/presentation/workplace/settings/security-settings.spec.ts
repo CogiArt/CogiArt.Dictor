@@ -3,7 +3,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KcLinkedSignInService } from '@cogiart/common/auth';
-import { SourceNameService } from '../../../application/linked/source-name.service';
 import { SessionService } from '../../../application/session/session.service';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { SignInOriginComponent } from './sign-in-origin.component';
@@ -27,8 +26,7 @@ describe('SignInOriginComponent', () => {
       providers: [
         englishTranslation(),
         { provide: SessionService, useValue: { throughSource } },
-        { provide: KcLinkedSignInService, useValue: { takesPart: () => takesPart, sourceName: () => null } },
-        { provide: SourceNameService, useValue: { name: () => name ?? '' } },
+        { provide: KcLinkedSignInService, useValue: { takesPart: () => takesPart, sourceName: () => name } },
       ],
     });
     useEnglish();

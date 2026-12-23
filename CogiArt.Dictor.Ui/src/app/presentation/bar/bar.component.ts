@@ -84,7 +84,6 @@ import { OrderFocusService } from '../../application/orders/order-focus.service'
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
-import { SourceNameService } from '../../application/linked/source-name.service';
 import { SessionService } from '../../application/session/session.service';
 import { BackgroundRequestsService } from '../../application/shared/background-requests.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
@@ -151,7 +150,6 @@ export class BarComponent implements OnInit {
   private readonly linked = inject(KcLinkedSignInService);
   private readonly shellSignOut = inject(KcShellSignOutService);
   private readonly background = inject(BackgroundRequestsService);
-  private readonly sourceName = inject(SourceNameService);
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
   private readonly orderFocus = inject(OrderFocusService);
@@ -240,12 +238,15 @@ export class BarComponent implements OnInit {
   readonly showUnreachable = computed(() => !this.signedIn() && this.unreachable());
   readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());
   readonly signInRow = computed((): SignInRow => {
-    const name = this.sourceName.name() || this.linked.sourceName();
+    const name = this.linked.sourceName();
     const asksSource = this.linked.takesPart() && this.session.state() === SIGNED_OUT;
     const phase = asksSource ? this.linked.phase() : KcSignInPhase.OWN_SIGN_IN;
+    const linked = typeof this.linked.connection() === 'string';
     switch (phase) {
       case KcSignInPhase.OWN_SIGN_IN:
-        return { key: asksSource && name !== null ? 'bar.source-not-usable' : 'bar.sign-in-needed', name, command: 'window' };
+        return { key: asksSource && name !== null && linked ? 'bar.source-not-usable' : 'bar.sign-in-needed', name, command: 'window' };
+      case KcSignInPhase.OWN_CHOSEN:
+        return { key: 'bar.sign-in-needed', name, command: 'window' };
       case KcSignInPhase.SOURCE_UNREACHABLE:
         return { key: name === null ? 'bar.source-unreachable-generic' : 'bar.source-unreachable', name, command: 'window' };
       case KcSignInPhase.NEEDS_PERSON:
@@ -281,7 +282,12 @@ export class BarComponent implements OnInit {
   constructor() {
     kcReportUnsavedInput({ input: () => this.text().trim() !== '' || this.files().length > 0 });
     effect(() => {
-      if (this.session.state() === SIGNED_OUT && this.linked.takesPart()) untracked(() => void this.linked.open());
+      if (this.session.state() === SIGNED_OUT && this.linked.takesPart()) {
+        untracked(() => {
+          this.linked.loadSource();
+          void this.linked.open();
+        });
+      }
     });
     effect(() => {
       if (this.linked.phase() === KcSignInPhase.SIGNED_IN) untracked(() => {

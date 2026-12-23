@@ -1,7 +1,7 @@
 <kc-app-frame [role]="role" [logoLabel]="productName" [pages]="pages()" [footerLinks]="footerLinks()" [searchHidden]="!header.hasList()" [searchPlaceholder]="header.searchPlaceholder()" [searchValue]="header.term()" (searchValueChange)="header.term.set($event)"
               (searchSubmitted)="header.showList()" [filterHidden]="!header.hasList()" [filterOptions]="header.filterOptions()"
               [filterValue]="header.filterValue()" (filterValueChange)="header.choose($event)" [notificationCount]="header.events().length"
-              [notificationPanel]="bellPanel" [signOutBusy]="signingOut()" [logoPath]="startPath" [profilePicture]="profilePicture()" (signOutSelected)="signOut()">
+              [notificationPanel]="bellPanel" [signOutBusy]="signingOut()" [logoPath]="startPath" [profilePicture]="profilePicture()" [sharedInHouse]="true" [settingsSections]="settingsSections()" (signOutSelected)="signOut()">
   <router-outlet />
 </kc-app-frame>
 

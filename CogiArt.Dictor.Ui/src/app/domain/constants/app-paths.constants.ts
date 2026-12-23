@@ -29,5 +29,6 @@ export const FILED_URL = '/filed';
 export const LOGIN_URL = '/login';
 export const SETUP_URL = '/setup';
 export const SETTINGS_URL = '/settings';
+export const PROFILE_URL = '/profile';
 export const HELP_URL = '/help';
 export const RETURN_URL_PARAMETER = 'returnUrl';

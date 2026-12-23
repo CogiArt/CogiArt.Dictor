@@ -8,7 +8,6 @@ import { of, Subject, throwError } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
-import { SourceNameService } from '../../application/linked/source-name.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
@@ -87,9 +86,12 @@ describe('BarComponent', () => {
   let takesPart = false;
   const phase = signal<KcSignInPhaseName>(KcSignInPhase.IDLE);
   const holding = signal(false);
+  let connection: string | null = 'My Source';
   const linked = {
     takesPart: () => takesPart,
-    sourceName: () => null,
+    sourceName: () => 'My Source',
+    connection: () => connection,
+    loadSource: vi.fn(),
     phase,
     open: vi.fn(() => Promise.resolve(false)),
     signIn: vi.fn(() => Promise.resolve(false)),
@@ -176,7 +178,7 @@ describe('BarComponent', () => {
         },
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
-        { provide: SourceNameService, useValue: { name: () => 'My Source' } },
+        
         { provide: KcShellSignOutService, useValue: commonSignOut },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
@@ -662,6 +664,24 @@ describe('BarComponent', () => {
       expect(hint()).toBe('No sign-in through My Source. Use your own password.');
       query('#bar-sign-in')?.click();
       expect(shell.login).toHaveBeenCalled();
+    });
+
+    it('asks no questions about a source after the own password was chosen', async () => {
+      await signedOut(KcSignInPhase.OWN_CHOSEN);
+
+      expect(hint()).toBe('Please sign in');
+      query('#bar-sign-in')?.click();
+      expect(shell.login).toHaveBeenCalled();
+    });
+
+    it('names no source while there is no link', async () => {
+      connection = null;
+
+      await signedOut(KcSignInPhase.OWN_SIGN_IN);
+
+      expect(hint()).toBe('Please sign in');
+      expect(linked.loadSource).toHaveBeenCalled();
+      connection = 'My Source';
     });
 
     it('leads to the setup when there is no owner yet', async () => {

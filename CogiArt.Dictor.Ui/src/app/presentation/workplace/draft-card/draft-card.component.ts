@@ -300,13 +300,14 @@ export class DraftCardComponent {
   private reload(orderId: string): void {
     this.loadErrorKey.set(null);
     this.revisionConsent.set(false);
+    const carried = this.background.carry();
     this.orders
       .get(orderId)
       .pipe(
         switchMap((order) => {
           this.order.set(order);
           const latest = [...order.drafts].sort((first, second) => second.round - first.round)[0];
-          return latest ? this.drafts.get(latest.id) : of(null);
+          return latest ? carried(this.drafts.get(latest.id)) : of(null);
         }),
       )
       .subscribe({
