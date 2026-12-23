@@ -55,6 +55,85 @@ jobs:
           name: test-results-dotnet
           path: TestResults/*.trx
 
+  # The server target: the tests on Linux, then the release archive installed and started under its systemd unit
+  dotnet-linux:
+    name: dotnet (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.24@sha256:35e905948140421ac0f2eb620a4c387d3d9de12d20e6654f14917dbd2851e0df
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: admin
+        # 5434 is the port of the test fixture's default connection string
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ^24.15.0
+      - name: Build
+        run: dotnet build CogiArt.Dictor.slnx --configuration Release
+      - name: Test
+        run: dotnet test CogiArt.Dictor.slnx --configuration Release --no-build --logger trx --results-directory TestResults
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-dotnet-linux
+          path: TestResults/*.trx
+      - name: Release archive
+        if: ${{ !cancelled() }}
+        run: |
+          bash deploy/build-release.sh "$RUNNER_TEMP/release"
+      - name: Start the release under its unit
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/release" && sha256sum --check *.sha256)
+          sudo useradd --system --home-dir /var/lib/dictor --shell /usr/sbin/nologin dictor
+          sudo groupadd --system dictor-proxy
+          sudo install -d -o root -g root -m 0755 /opt/dictor /opt/dictor/releases /etc/dictor
+          sudo install -d -o dictor -g dictor -m 0700 /var/lib/dictor
+          sudo tar -C /opt/dictor/releases -xzf "$RUNNER_TEMP"/release/dictor-*.tar.gz
+          sudo ln -s /opt/dictor/releases/dictor-* /opt/dictor/current
+          [ -x /usr/bin/dotnet ] || sudo ln -s "$(command -v dotnet)" /usr/bin/dotnet
+          # The runner has no local PostgreSQL socket: the throwaway account of the service container instead of peer sign-in
+          sed -e 's#<dictor-host>#dictor.example.org#' \
+              -e 's#^ConnectionStrings__Default=.*#ConnectionStrings__Default=Host=127.0.0.1;Port=5434;Database=dictor;Username=postgres;Password=admin#' \
+              /opt/dictor/current/deploy/dictor.env.example | sudo tee /etc/dictor/dictor.env >/dev/null
+          sudo chown root:dictor /etc/dictor/dictor.env && sudo chmod 0640 /etc/dictor/dictor.env
+          sudo bash /opt/dictor/current/deploy/create-keyring-certificate.sh
+          sudo install -m 0644 /opt/dictor/current/deploy/systemd/dictor-api.service /etc/systemd/system/
+          sudo systemctl daemon-reload
+          sudo systemctl start dictor-api
+          ask() { sudo curl -fsS -D - --unix-socket /run/dictor/api.sock -H 'X-Forwarded-Proto: https' "http://dictor.example.org$1"; }
+          for attempt in $(seq 1 60); do ask /healthz >/dev/null 2>&1 && break; sleep 1; done
+          ask /healthz >/dev/null
+          ask /api/session | tee session.txt
+          grep -q '"serverMode":true' session.txt
+          grep -qi '^strict-transport-security:' session.txt
+          ask / | grep -qi '<app-root'
+          test "$(sudo stat -c '%a %G' /run/dictor/api.sock)" = "660 dictor-proxy"
+          sudo test -s /var/lib/dictor/setup-code
+          ! sudo ss -ltnp | grep -q dotnet
+      - name: Service log
+        if: ${{ failure() }}
+        run: sudo journalctl -u dictor-api --no-pager | tail -100
+
   ui:
     name: ui (ubuntu-latest)
     runs-on: ubuntu-latest
