@@ -30,7 +30,7 @@ for the setup code and forces an authenticator app.
 4. Database: role and database `dictor`, peer sign-in over the local socket; `REVOKE CONNECT ... FROM PUBLIC`.
 5. `/etc/dictor/dictor.env` from `dictor.env.example` (root:dictor 0640), then `create-keyring-certificate.sh`. Keep a copy of the
    certificate and its password outside the server.
-6. `deploy/systemd/dictor-api.service` to `/etc/systemd/system/`, enable and start. `GET /healthz` answers over the socket with the
+6. `deploy/systemd/dictor-api.service` to `/etc/systemd/system/`, enable and start. `GET /health` answers over the socket with the
    public host name.
 
 ## Before the server is reachable

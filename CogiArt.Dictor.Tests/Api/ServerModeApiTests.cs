@@ -7,8 +7,10 @@ using System.Text.Json;
 using CogiArt.Common.Api.Core;
 using CogiArt.Dictor.Api.Infrastructure.Files;
 using CogiArt.Dictor.Api.Infrastructure.Security;
+using CogiArt.Dictor.Api.Infrastructure.Time;
 using CogiArt.Dictor.Api.Presentation.Hosting;
 using CogiArt.Dictor.Tests.Integration;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,6 +77,23 @@ public class ServerModeApiTests
         (await client.SendAsync(request)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [TestCase("/api/instance/busy")]
+    [TestCase("/api/instance/ping?nonce=0000000000000000000000000000000000000000000000000000000000000000")]
+    public async Task The_instance_endpoints_of_the_desktop_client_are_gone_even_for_a_local_caller(string path)
+    {
+        using var client = StartServer();
+
+        (await client.GetAsync(path)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public void The_app_runs_on_the_clock_of_the_configured_time_zone()
+    {
+        _factory = new DictorApiFactory(settings: new Dictionary<string, string?> { [DictorTimeZone.Key] = "Asia/Tokyo" });
+
+        _factory.Services.GetRequiredService<TimeProvider>().LocalTimeZone.BaseUtcOffset.ShouldBe(TimeSpan.FromHours(9));
+    }
+
     [Test]
     public void An_unknown_hosting_mode_stops_the_start()
     {
@@ -101,7 +120,24 @@ public class ServerModeApiTests
             [DictorDataRoot.Key] = Path.Combine(_folder, "data"),
             [DataProtectionSetup.CertificatePathKey] = certificate,
             [DataProtectionSetup.CertificatePasswordKey] = Password,
-        }, services: services => services.PostConfigure<CogiArtCommonOptions>(options => options.Hosting.TrustedProxyNetwork = ProxyNetwork));
+        }, services: services =>
+        {
+            services.PostConfigure<CogiArtCommonOptions>(options => options.Hosting.TrustedProxyNetwork = ProxyNetwork);
+            services.AddTransient<IStartupFilter, LoopbackCallerFilter>();
+        });
         return _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
+    }
+
+    private sealed class LoopbackCallerFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, following) =>
+            {
+                context.Connection.RemoteIpAddress = IPAddress.Loopback;
+                return following(context);
+            });
+            next(app);
+        };
     }
 }

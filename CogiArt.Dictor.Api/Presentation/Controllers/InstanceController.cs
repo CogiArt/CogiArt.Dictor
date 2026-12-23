@@ -1,11 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Core;
 using System.Net;
 using CogiArt.Dictor.Api.Infrastructure.Security;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace CogiArt.Dictor.Api.Presentation.Controllers;
 
@@ -21,7 +23,7 @@ namespace CogiArt.Dictor.Api.Presentation.Controllers;
 /// <param name="rounds">The writing rounds that run right now</param>
 [ApiController]
 [Route("api/instance")]
-public sealed class InstanceController(InstanceSecret secret, RunningRounds rounds) : ControllerBase
+public sealed class InstanceController(InstanceSecret secret, RunningRounds rounds, IOptions<CogiArtCommonOptions> options) : ControllerBase
 {
     private static readonly string[] ProxyHeaders = ["X-Forwarded-For", "Forwarded", "X-Real-IP"];
 
@@ -46,7 +48,9 @@ public sealed class InstanceController(InstanceSecret secret, RunningRounds roun
         return Ok(new InstancePingResponse(secret.Prove(Convert.FromHexString(nonce))));
     }
 
+    // Never in the server mode: behind the reverse proxy a caller on the server itself would look local.
     private bool FromThisComputer() =>
+        !options.Value.Hosting.IsServer &&
         HttpContext.Connection.RemoteIpAddress is { } remote && IPAddress.IsLoopback(remote) &&
         !ProxyHeaders.Any(Request.Headers.ContainsKey);
 }

@@ -121,8 +121,8 @@ jobs:
           sudo systemctl daemon-reload
           sudo systemctl start dictor-api
           ask() { sudo curl -fsS -D - --unix-socket /run/dictor/api.sock -H 'X-Forwarded-Proto: https' "http://dictor.example.org$1"; }
-          for attempt in $(seq 1 60); do ask /healthz >/dev/null 2>&1 && break; sleep 1; done
-          ask /healthz >/dev/null
+          for attempt in $(seq 1 60); do ask /health >/dev/null 2>&1 && break; sleep 1; done
+          ask /health >/dev/null
           ask /api/session | tee session.txt
           grep -q '"serverMode":true' session.txt
           grep -qi '^strict-transport-security:' session.txt

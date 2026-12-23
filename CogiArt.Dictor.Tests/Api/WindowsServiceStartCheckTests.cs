@@ -15,9 +15,9 @@ namespace CogiArt.Dictor.Tests.Api;
 [TestFixture]
 public class WindowsServiceStartCheckTests
 {
-    private const string AbsoluteRoot = @"C:\ProgramData\CogiArtDictor\data";
+    private static readonly string AbsoluteRoot = Absolute("data");
     private const string RelativeValue = @"relative\secret-place";
-    private const string AbsoluteCertificate = @"C:\ProgramData\CogiArtDictor\config\keyring.pfx";
+    private static readonly string AbsoluteCertificate = Absolute("keyring.pfx");
 
     [Test]
     public void A_console_start_is_never_checked()
@@ -97,6 +97,9 @@ public class WindowsServiceStartCheckTests
         exception.Message.ShouldContain(DictorDataRoot.Key);
         exception.Message.ShouldContain(DataProtectionSetup.KeyRingPathKey);
     }
+
+    // Fully qualified on the system the tests run on: a drive path is relative on Linux.
+    private static string Absolute(string name) => Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "CogiArtDictor", name);
 
     private static IEnumerable<string> PathKeys() => WindowsServiceStartCheck.PathKeys;
 
