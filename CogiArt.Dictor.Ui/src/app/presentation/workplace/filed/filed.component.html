@@ -24,11 +24,14 @@
         @if (filing.excerpt) {
           <p>{{ filing.excerpt }}</p>
         }
-        <p>{{ 'filed.hash' | translate }}: <span class="hash-text" [title]="filing.sha256">{{ shortHash(filing.sha256) }}</span></p>
         <p class="note-todo">
           <span class="note-todo-label">{{ 'drafts.todo-label' | translate }}</span>
           {{ 'drafts.todo-none' | translate }}
         </p>
+        <details>
+          <summary>{{ 'filed.details' | translate }}</summary>
+          <p>{{ 'filed.hash' | translate }}: <span class="hash-text" [title]="filing.sha256">{{ shortHash(filing.sha256) }}</span></p>
+        </details>
       </kc-note-card>
     }
   </div>

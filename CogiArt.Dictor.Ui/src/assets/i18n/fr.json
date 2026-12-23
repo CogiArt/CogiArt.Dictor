@@ -145,6 +145,7 @@
   "errors.wrong-password": "Mot de passe incorrect.",
   "errors.wrong-password-or-code": "Mot de passe ou code incorrect.",
   "filed.as": "Classé au format {{format}}",
+  "filed.details": "Détails",
   "filed.download-file": "Télécharger {{name}}",
   "filed.empty": "Rien n'est encore classé.",
   "filed.hash": "Somme de contrôle",

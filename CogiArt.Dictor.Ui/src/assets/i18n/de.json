@@ -145,6 +145,7 @@
   "errors.wrong-password": "Falsches Passwort.",
   "errors.wrong-password-or-code": "Passwort oder Code falsch.",
   "filed.as": "Als {{format}} abgelegt",
+  "filed.details": "Einzelheiten",
   "filed.download-file": "{{name}} herunterladen",
   "filed.empty": "Noch nichts abgelegt.",
   "filed.hash": "Prüfsumme",

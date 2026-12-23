@@ -145,6 +145,7 @@
   "errors.wrong-password": "Password errata.",
   "errors.wrong-password-or-code": "Password o codice errati.",
   "filed.as": "Archiviato come {{format}}",
+  "filed.details": "Dettagli",
   "filed.download-file": "Scarica {{name}}",
   "filed.empty": "Ancora nulla archiviato.",
   "filed.hash": "Checksum",

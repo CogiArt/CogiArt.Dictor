@@ -58,6 +58,14 @@ describe('FiledComponent', () => {
     expect(card.querySelector('.note-todo')?.textContent).toContain('Nothing to do.');
   });
 
+  it('keeps the checksum behind the details, not in the text of the card', () => {
+    const [card] = cards(render([filing()]));
+
+    expect(card.querySelector('details > summary')?.textContent?.trim()).toBe('Details');
+    expect(card.querySelector('details .hash-text')).not.toBeNull();
+    expect(card.querySelectorAll('.hash-text')).toHaveLength(1);
+  });
+
   it('is searched by subject and text and filtered by kind', () => {
     const fixture = render([filing(), filing({ id: 'f2', subject: 'Offerte', templateKey: 'offer', excerpt: 'Drei Tage' })]);
     const query = TestBed.inject(ListQueryStore);
