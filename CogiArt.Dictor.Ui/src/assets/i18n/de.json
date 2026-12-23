@@ -322,7 +322,7 @@
   "settings.profile-title": "Meine Angaben",
   "settings.save": "Speichern",
   "settings.saved": "Gespeichert.",
-  "settings.security.intro": "Passwort, Authentifizierungs-App und deine Anmeldungen. Auf diesem Rechner genügt das Passwort, bis du hier eine App einrichtest. Eine Liste offener Sitzungen gibt es nicht: Ein neues Passwort meldet alle anderen Sitzungen ab. Tokens externer KI-Werkzeuge bleiben gültig; widerrufe sie oben einzeln.",
+  "settings.security.intro": "Passwort, Authentifizierungs-App und deine Anmeldungen. Auf diesem Rechner genügt das Passwort, bis du hier eine App einrichtest. Eine Liste offener Sitzungen gibt es nicht: Ein neues Passwort meldet alle anderen Sitzungen ab. Tokens externer KI-Werkzeuge bleiben gültig; widerrufe sie einzeln in den Einstellungen.",
   "settings.security.password-changed": "Das Passwort ist geändert. Alle anderen Sitzungen sind abgemeldet.",
   "settings.security.password-current": "Aktuelles Passwort",
   "settings.security.password-current-wrong": "Das aktuelle Passwort stimmt nicht.",

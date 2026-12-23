@@ -322,7 +322,7 @@
   "settings.profile-title": "I miei dati",
   "settings.save": "Salva",
   "settings.saved": "Salvato.",
-  "settings.security.intro": "Password, app di autenticazione e i tuoi accessi. Su questo computer la password basta finché non configuri qui un'app. Non c'è un elenco delle sessioni aperte: una nuova password disconnette ogni altra sessione. I token degli strumenti di IA esterni restano validi; revocali uno per uno più sopra.",
+  "settings.security.intro": "Password, app di autenticazione e i tuoi accessi. Su questo computer la password basta finché non configuri qui un'app. Non c'è un elenco delle sessioni aperte: una nuova password disconnette ogni altra sessione. I token degli strumenti di IA esterni restano validi; revocali uno per uno nelle impostazioni.",
   "settings.security.password-changed": "La password è stata cambiata. Ogni altra sessione è stata disconnessa.",
   "settings.security.password-current": "Password attuale",
   "settings.security.password-current-wrong": "La password attuale non è corretta.",
