@@ -30,7 +30,8 @@ namespace CogiArt.Dictor.Tests.Architecture;
 /// parties (<c>NoSendCodeGuardTests</c>). Only the callers may make a call (<c>SendAsync</c>, <c>CreateClient</c>). A new library file
 /// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it. At 505f9d7 the linked side of
 /// AppLink is on in Dictor: <c>AppLink/Linked/AppLinkSourceClient.cs</c> calls the one source the owner connected (nothing without a
-/// link), three further files of that folder only name HTTP types.
+/// link), three further files of that folder only name HTTP types. At bd37d34 the shared sign-in is on:
+/// <c>AppLink/SignIn/Linked/SignInSourceClient.cs</c> asks the same source about the sessions opened through it.
 /// </summary>
 [TestFixture]
 public class OutboundHttpGuardTests
@@ -45,6 +46,7 @@ public class OutboundHttpGuardTests
     private static readonly string[] LibraryCallers =
     [
         CommonApi + "AppLink/Linked/AppLinkSourceClient.cs",
+        CommonApi + "AppLink/SignIn/Linked/SignInSourceClient.cs",
         CommonApi + "Llm/Clients/Anthropic/AnthropicLlmProviderClient.cs",
         CommonApi + "Llm/Clients/BaseHttpLlmProviderClient.cs",
         CommonApi + "Llm/Clients/DeepSeekLlmProviderClient.cs",

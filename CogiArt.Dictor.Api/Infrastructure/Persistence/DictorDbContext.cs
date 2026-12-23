@@ -13,7 +13,7 @@ namespace CogiArt.Dictor.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// EF Core context of CogiArt.Dictor (PostgreSQL, snake case names): the orders with their texts,
-/// attachments, drafts, draft files and filings, the owner's details, the owner's display preferences (theme, UI language) of CogiArt.Common, tied to the owner row (cascade), and the speech, LLM, MCP and Auth tables of CogiArt.Common (the owner, its sessions, recovery codes, sign-in log and brake counters; providers, models, model sync log, model per task; the access tokens of external AI tools, with Dictor's check that the stored hash is 64 lower-case hex characters; the one row of the app Dictor is linked to). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
+/// attachments, drafts, draft files and filings, the owner's details, the owner's display preferences (theme, UI language) of CogiArt.Common, tied to the owner row (cascade), and the speech, LLM, MCP and Auth tables of CogiArt.Common (the owner, its sessions, recovery codes, sign-in log and brake counters; providers, models, model sync log, model per task; the access tokens of external AI tools, with Dictor's check that the stored hash is 64 lower-case hex characters; the one row of the app Dictor is linked to; the sessions opened through that app, the mark of its sign-out and the sign-outs still to be delivered). A filing keeps its draft (restrict), so a released letter cannot vanish with its order.
 /// </summary>
 /// <param name="options">Provider and connection configuration</param>
 public class DictorDbContext(DbContextOptions<DictorDbContext> options) : DbContext(options)
@@ -34,7 +34,8 @@ public class DictorDbContext(DbContextOptions<DictorDbContext> options) : DbCont
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyCogiArtCommonConfigurations(CogiArtCommonAreas.Llm | CogiArtCommonAreas.Mcp | CogiArtCommonAreas.Auth | CogiArtCommonAreas.AppLinkLinked);
+        modelBuilder.ApplyCogiArtCommonConfigurations(CogiArtCommonAreas.Llm | CogiArtCommonAreas.Mcp | CogiArtCommonAreas.Auth | CogiArtCommonAreas.AppLinkLinked
+            | CogiArtCommonAreas.SignInLinked);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()

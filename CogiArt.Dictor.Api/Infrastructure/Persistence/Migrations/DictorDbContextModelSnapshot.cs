@@ -90,6 +90,112 @@ namespace CogiArt.Dictor.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("app_link_source", (string)null);
                 });
 
+            modelBuilder.Entity("CogiArt.Common.Api.AppLink.SignIn.Linked.SignInDerivedSession", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTime?>("AskedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asked_utc");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attempt_id");
+
+                    b.Property<DateTime>("ConfirmedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_utc");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("link_id");
+
+                    b.Property<string>("ProtectedReference")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("protected_reference");
+
+                    b.Property<DateTime>("SourceEndsUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_ends_utc");
+
+                    b.Property<string>("VerifierHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("verifier_hash");
+
+                    b.HasKey("SessionId")
+                        .HasName("pk_app_sign_in_session");
+
+                    b.ToTable("app_sign_in_session", (string)null);
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.AppLink.SignIn.Linked.SignInLinkMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("AskedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asked_utc");
+
+                    b.Property<Guid?>("RevokedLinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revoked_link_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_sign_in_link_mark");
+
+                    b.ToTable("app_sign_in_link_mark", (string)null);
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.AppLink.SignIn.Linked.SignInPendingSignOff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attempt_id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("link_id");
+
+                    b.Property<string>("ProtectedReference")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("protected_reference");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_sign_in_sign_off");
+
+                    b.ToTable("app_sign_in_sign_off", (string)null);
+                });
+
             modelBuilder.Entity("CogiArt.Common.Api.Auth.Accounts.OwnerAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -1093,6 +1199,16 @@ namespace CogiArt.Dictor.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_owner_profile_single_row", "id = 1");
                         });
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.AppLink.SignIn.Linked.SignInDerivedSession", b =>
+                {
+                    b.HasOne("CogiArt.Common.Api.Auth.Sessions.OwnerSession", null)
+                        .WithOne()
+                        .HasForeignKey("CogiArt.Common.Api.AppLink.SignIn.Linked.SignInDerivedSession", "SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_app_sign_in_session_owner_session_session_id");
                 });
 
             modelBuilder.Entity("CogiArt.Common.Api.Auth.Accounts.OwnerRecoveryCode", b =>

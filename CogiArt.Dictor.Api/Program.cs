@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Serialization;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Auth.Endpoints;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
@@ -64,6 +65,7 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     DictorAuthSettings.Apply(options.Auth);
     DictorAppLinkSettings.Apply(options.AppLink);
 });
+builder.Services.AddCogiArtCommonSignInLinked<DictorDbContext>();
 
 var app = builder.Build();
 
