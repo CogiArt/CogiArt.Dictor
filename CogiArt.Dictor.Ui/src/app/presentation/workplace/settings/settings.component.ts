@@ -11,7 +11,7 @@
  * speech section (the hint that the local speech service does not answer) or of the card "Settings from another app" (the hint of
  * the window without a model), the page scrolls there.
  * The AI section holds that card of CogiArt.Common (link to the app that keeps the AI providers); while no provider is entered it
- * stands first and is recommended (AiSourceFirstDirective).
+ * stands first and is recommended (AiSourceRecommendedDirective).
  */
 import { afterNextRender, ChangeDetectionStrategy, Component, DOCUMENT, inject, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,7 +27,7 @@ import {
   SpeechVoiceCardComponent,
 } from '@cogiart/common/speech';
 import { SETTINGS_APP_LINK_SECTION, SETTINGS_SPEECH_SECTION } from '../../../domain/constants/settings-sections.constants';
-import { AiSourceFirstDirective } from './ai-source-first.directive';
+import { AiSourceRecommendedDirective } from './ai-source-recommended.directive';
 import { DictationSettingsComponent } from './dictation-settings.component';
 import { McpSettingsComponent } from './mcp-settings.component';
 import { ProfileSettingsComponent } from './profile-settings.component';
@@ -40,7 +40,7 @@ import { SecuritySettingsComponent } from './security-settings.component';
     ProfileSettingsComponent,
     KcLlmSettingsSectionComponent,
     KcAppLinkSourceCardComponent,
-    AiSourceFirstDirective,
+    AiSourceRecommendedDirective,
     AppearanceCardComponent,
     SpeechSettingsCardComponent,
     SpeechGlossaryCardComponent,

@@ -153,17 +153,18 @@ describe('SettingsComponent AI providers from another app', () => {
   it('puts the card first and recommends it while no provider is entered', async () => {
     await open(status('None'));
 
-    expect(tile().classList).toContain('is-first');
+    expect(find('.container-profilline > :first-child')).toBe(tile());
+    expect(find('#settings-app-link-recommended')).not.toBeNull();
     expect(text('#settings-app-link-recommended')).toContain('never have to enter a key in Dictor');
   });
 
   it.each([
     ['a stored key', [provider({ hasApiKey: true })]],
     ['an enabled local provider', [provider({ requiresApiKey: false, isEnabled: true })]],
-  ])('leaves the card in its place with %s', async (_case, providers) => {
+  ])('keeps the card first without recommending it with %s', async (_case, providers) => {
     await open(status('None'), providers);
 
-    expect(tile().classList).not.toContain('is-first');
+    expect(find('.container-profilline > :first-child')).toBe(tile());
     expect(find('#settings-app-link-recommended')).toBeNull();
   });
 
@@ -175,7 +176,7 @@ describe('SettingsComponent AI providers from another app', () => {
     await answer('GET', STATUS_URL, status('None'));
     await answerLists(PRESETS);
 
-    expect(tile().classList).not.toContain('is-first');
+    expect(find('#settings-app-link-recommended')).toBeNull();
     expect(find('#kc-app-link-code-input')).toBeNull();
   });
 
@@ -214,7 +215,7 @@ describe('SettingsComponent AI providers from another app', () => {
     await settle();
     await answerLists(SHARED);
 
-    expect(tile().classList).not.toContain('is-first');
+    expect(find('#settings-app-link-recommended')).toBeNull();
     expect(text('.managed-note')).toBe('Managed in Example Source');
   });
 
@@ -222,7 +223,7 @@ describe('SettingsComponent AI providers from another app', () => {
     await open(status('Active', 'Unreachable', notes(entry('deepseek', 'DeepSeek', 'Shared'))), SHARED);
 
     expect(text('#settings-app-link .alert-warning')).toContain('Example Source could not be reached');
-    expect(tile().classList).not.toContain('is-first');
+    expect(find('#settings-app-link-recommended')).toBeNull();
   });
 
   it('offers the preview when a provider waits for the owner', async () => {
@@ -239,7 +240,7 @@ describe('SettingsComponent AI providers from another app', () => {
     await open(status('Revoked'));
 
     expect(text('#settings-app-link .alert-warning')).toContain('ended the connection');
-    expect(tile().classList).toContain('is-first');
+    expect(find('#settings-app-link-recommended')).not.toBeNull();
     expect(find('#kc-app-link-code-input')).not.toBeNull();
   });
 

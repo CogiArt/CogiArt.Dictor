@@ -34,10 +34,6 @@
   border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
   border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
-
-  &.is-first {
-    order: -1;
-  }
 }
 
 .settings-app-link-recommended {
