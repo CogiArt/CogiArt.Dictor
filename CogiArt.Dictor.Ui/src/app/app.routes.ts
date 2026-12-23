@@ -39,17 +39,16 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/legal/licence/licence.component').then((m) => m.LicenceComponent),
   },
   {
-    path: AppPaths.WINDOW,
-    canActivate: [signedInGuard],
-    loadComponent: () => import('./presentation/window/window.component').then((m) => m.WindowComponent),
-  },
-  {
     path: '',
     component: ShellComponent,
     canActivate: [signedInGuard],
     runGuardsAndResolvers: 'always',
     children: [
       { path: '', pathMatch: 'full', redirectTo: `/${AppPaths.WINDOW}` },
+      {
+        path: AppPaths.WINDOW,
+        loadComponent: () => import('./presentation/window/window.component').then((m) => m.WindowComponent),
+      },
       {
         path: AppPaths.DRAFTS,
         loadComponent: () => import('./presentation/workplace/drafts/drafts.component').then((m) => m.DraftsComponent),
@@ -65,6 +64,10 @@ export const routes: Routes = [
       {
         path: AppPaths.SETTINGS,
         loadComponent: () => import('./presentation/workplace/settings/settings.component').then((m) => m.SettingsComponent),
+      },
+      {
+        path: AppPaths.PROFILE,
+        loadComponent: () => import('./presentation/workplace/profile/profile.component').then((m) => m.ProfileComponent),
       },
       {
         path: AppPaths.HELP,

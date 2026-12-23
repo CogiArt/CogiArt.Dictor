@@ -1,24 +1,70 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Frame of every signed-in page: header on top, icon rail on the left (new order, drafts, filed letters; help and settings at its
- * foot), the page in the main area and the footer with the legal links below it.
+ * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
+ * and the sign-out on top, the rail with new order, drafts, filed letters and help above profile and settings, the page in the main
+ * area and the footer with the legal links. Dictor has no search, no filter and no notifications, so none is configured. Only a
+ * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
+ * while one runs does nothing.
  */
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { FooterComponent } from '../footer/footer.component';
-import { HeaderComponent } from '../header/header.component';
-import { NAV_BOTTOM_ITEMS, NAV_ITEMS } from '../nav/nav-items.constants';
-import { NavComponent } from '../nav/nav.component';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterOutlet } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { finalize, Observable } from 'rxjs';
+import { KcBarRole } from '@cogiart/common/bar';
+import { KcAppFrameComponent, KcFrameLink, KcFramePage } from '@cogiart/common/frame';
+import { BUILD_INFO_VALUE } from '../../../../build-info';
+import { SessionService } from '../../../application/session/session.service';
+import { AppPaths, LOGIN_URL } from '../../../domain/constants/app-paths.constants';
+import { SOURCE_CODE_URL } from '../../../domain/constants/source-code.constants';
+import { toSourceCodeUrl } from '../../../domain/helpers/source-code-url.helper';
+import { ToastService } from '../../toast/toast.service';
+import { NAV_PAGES } from './nav-pages.constants';
+
+const PRODUCT_NAME = 'Dictor';
+const SIGN_OUT_ERROR_KEY = 'header.sign-out-failed';
+const IMPRINT_KEY = 'footer.imprint';
+const PRIVACY_KEY = 'footer.privacy';
+const SOURCE_KEY = 'footer.source-code';
+const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVACY_KEY, SOURCE_KEY];
 
 @Component({
   selector: 'app-shell',
-  imports: [FooterComponent, HeaderComponent, NavComponent, RouterOutlet],
+  imports: [KcAppFrameComponent, RouterOutlet],
   templateUrl: './shell.component.html',
-  styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {
-  readonly navItems = NAV_ITEMS;
-  readonly navBottomItems = NAV_BOTTOM_ITEMS;
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly translate = inject(TranslateService);
+  private readonly texts = toSignal(this.translate.stream(TEXT_KEYS) as Observable<Record<string, string>>, {
+    initialValue: {} as Record<string, string>,
+  });
+
+  readonly role = KcBarRole.WRITE;
+  readonly productName = PRODUCT_NAME;
+  readonly signingOut = signal(false);
+  readonly pages = computed<readonly KcFramePage[]>(() =>
+    NAV_PAGES.map(({ id, path, labelKey, icon }) => ({ id, path, icon, label: this.texts()[labelKey] ?? '' })),
+  );
+  readonly footerLinks = computed<readonly KcFrameLink[]>(() => [
+    { id: 'imprint', label: this.texts()[IMPRINT_KEY] ?? '', path: `/${AppPaths.IMPRINT}` },
+    { id: 'privacy', label: this.texts()[PRIVACY_KEY] ?? '', path: `/${AppPaths.PRIVACY}` },
+    { id: 'source-code', label: this.texts()[SOURCE_KEY] ?? '', href: toSourceCodeUrl(SOURCE_CODE_URL, BUILD_INFO_VALUE) },
+  ]);
+
+  signOut(): void {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    this.session
+      .logout()
+      .pipe(finalize(() => this.signingOut.set(false)))
+      .subscribe({
+        next: () => void this.router.navigateByUrl(LOGIN_URL),
+        error: () => this.toast.showError(this.translate.instant(SIGN_OUT_ERROR_KEY)),
+      });
+  }
 }

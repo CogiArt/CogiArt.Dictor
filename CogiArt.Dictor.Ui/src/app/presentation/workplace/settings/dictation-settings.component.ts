@@ -9,11 +9,12 @@
  */
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
+import { KcSettingsCardComponent } from '@cogiart/common/frame';
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
 
 @Component({
   selector: 'app-dictation-settings',
-  imports: [TranslateModule],
+  imports: [KcSettingsCardComponent, TranslateModule],
   templateUrl: './dictation-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

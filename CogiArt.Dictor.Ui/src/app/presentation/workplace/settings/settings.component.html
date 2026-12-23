@@ -1,9 +1,7 @@
-<h1 class="page-title">{{ 'settings.title' | translate }}</h1>
+<kc-page-title [heading]="'settings.title' | translate" />
 
-<app-profile-settings />
-
-<section class="settings-ai" aria-labelledby="settings-ai-heading">
-  <h2 class="page-card-title settings-section-heading" id="settings-ai-heading">{{ 'settings.ai-section' | translate }}</h2>
+<section class="settings-ai">
+  <kc-section-header id="settings-ai-heading" [heading]="'settings.ai-section' | translate" />
   <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
     <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
   </kc-llm-settings-section>
@@ -11,19 +9,13 @@
 
 <app-mcp-settings />
 
-<app-security-settings />
-
-<div class="settings-tile">
-  <kc-appearance-card id="settings-appearance-card" />
-</div>
-
-<section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
-  <h2 class="page-card-title settings-section-heading" id="settings-speech-heading">{{ 'settings.speech-section' | translate }}</h2>
-  <div class="settings-tiles" id="settings-speech-row">
-    <kc-speech-settings-card id="settings-speech-card" class="settings-tile" />
-    <app-dictation-settings id="settings-dictation-card" class="settings-tile" />
-    <kc-speech-glossary-card id="settings-glossary-card" class="settings-tile" />
-    <kc-speech-microphone-test-card id="settings-microphone-card" class="settings-tile" />
-    <kc-speech-voice-card id="settings-voice-card" class="settings-tile" />
+<section [id]="speechSectionId">
+  <kc-section-header id="settings-speech-heading" [heading]="'settings.speech-section' | translate" />
+  <div class="container-profilline" id="settings-speech-row">
+    <kc-speech-settings-card id="settings-speech-card" class="container-setting-small border-right-card border-bottom-card" />
+    <app-dictation-settings id="settings-dictation-card" class="container-setting-small border-right-card border-bottom-card" />
+    <kc-speech-glossary-card id="settings-glossary-card" class="container-setting-small border-right-card border-bottom-card" />
+    <kc-speech-microphone-test-card id="settings-microphone-card" class="container-setting-small border-right-card border-bottom-card" />
+    <kc-speech-voice-card id="settings-voice-card" class="container-setting-small border-right-card border-bottom-card" />
   </div>
 </section>

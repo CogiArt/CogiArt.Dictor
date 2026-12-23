@@ -3,26 +3,6 @@
   margin-bottom: var(--space3xl);
 }
 
-.settings-section-heading {
-  text-transform: uppercase;
-}
-
-.settings-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--spaceLg);
-}
-
-.settings-tile {
-  display: block;
-  width: min(400px, 100%);
-  border-inline-end: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusMd);
-  background-color: var(--backgroundColorCard);
-}
-
 .settings-section-intro {
   max-width: 940px;
   margin-bottom: var(--spaceLg);

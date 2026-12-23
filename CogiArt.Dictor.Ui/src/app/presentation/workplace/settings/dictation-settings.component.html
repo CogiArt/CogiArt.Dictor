@@ -1,15 +1,9 @@
-<section class="card" aria-labelledby="dictation-settings-title">
-  <div class="card-head">
-    <h3 class="container-header" id="dictation-settings-title">{{ 'settings.dictation.title' | translate }}</h3>
-  </div>
-  <div class="container-line"></div>
-  <div class="card-body">
-    <p class="card-note" id="dictation-settings-intro">{{ 'settings.dictation.intro' | translate }}</p>
-    @if (inShell) {
-      <p class="card-note" id="dictation-windows-hint">{{ 'settings.dictation.windows-hint' | translate }}</p>
-      <button type="button" class="btn btn-sm normal-btn" id="dictation-windows-privacy" (click)="openWindowsPrivacy()">
-        {{ 'settings.dictation.windows-open' | translate }}
-      </button>
-    }
-  </div>
-</section>
+<kc-settings-card [heading]="'settings.dictation.title' | translate">
+  <p class="page-note" id="dictation-settings-intro">{{ 'settings.dictation.intro' | translate }}</p>
+  @if (inShell) {
+    <p class="page-note" id="dictation-windows-hint">{{ 'settings.dictation.windows-hint' | translate }}</p>
+    <button type="button" class="btn btn-sm normal-btn" id="dictation-windows-privacy" (click)="openWindowsPrivacy()">
+      {{ 'settings.dictation.windows-open' | translate }}
+    </button>
+  }
+</kc-settings-card>

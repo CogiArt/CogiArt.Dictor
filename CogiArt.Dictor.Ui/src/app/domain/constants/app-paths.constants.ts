@@ -10,6 +10,7 @@ export const AppPaths = {
   ORDERS: 'orders',
   FILED: 'filed',
   SETTINGS: 'settings',
+  PROFILE: 'profile',
   HELP: 'help',
   IMPRINT: 'imprint',
   PRIVACY: 'privacy',

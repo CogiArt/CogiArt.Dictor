@@ -1,5 +1,4 @@
-<section class="page-card" aria-labelledby="profile-title">
-  <h2 class="page-card-title" id="profile-title">{{ 'settings.profile-title' | translate }}</h2>
+<kc-settings-card [heading]="'settings.profile-title' | translate">
   <p class="page-note">{{ 'settings.profile-intro' | translate }}</p>
 
   @if (loaded()) {
@@ -53,4 +52,4 @@
       {{ key | translate }}
     }
   </div>
-</section>
+</kc-settings-card>

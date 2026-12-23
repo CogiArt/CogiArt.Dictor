@@ -10,6 +10,7 @@
  */
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
+import { KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { KcMcpTokenCardComponent } from '@cogiart/common/mcp';
 import { McpTokenStepUpService } from '../../../application/session/mcp-token-step-up.service';
 import { StepUpPanelComponent } from '../../shared/step-up-panel/step-up-panel.component';
@@ -17,7 +18,7 @@ import { McpConnectInstructionsComponent } from './mcp-connect-instructions.comp
 
 @Component({
   selector: 'app-mcp-settings',
-  imports: [TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
+  imports: [KcSectionHeaderComponent, KcSettingsCardComponent, TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
   templateUrl: './mcp-settings.component.html',
   styleUrl: './mcp-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

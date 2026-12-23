@@ -15,6 +15,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { KcSettingsCardComponent } from '@cogiart/common/frame';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthErrorText, authErrorText, authFailure } from '@cogiart/common/auth';
 import { statusOf } from '@cogiart/common/core';
@@ -32,9 +33,8 @@ const STEPPED_UP_KEY = 'auth.step-up.done';
 
 @Component({
   selector: 'app-password-change',
-  imports: [TranslateModule, FormsModule, StepUpPanelComponent],
+  imports: [KcSettingsCardComponent, TranslateModule, FormsModule, StepUpPanelComponent],
   templateUrl: './password-change.component.html',
-  styleUrl: './password-change.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PasswordChangeComponent {

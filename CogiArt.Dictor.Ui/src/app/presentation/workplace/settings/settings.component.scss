@@ -10,24 +10,3 @@
 .settings-app-link {
   width: min(460px, 100%);
 }
-
-.settings-tile {
-  display: block;
-  width: min(400px, 100%);
-  margin-bottom: var(--space3xl);
-  border-inline-end: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusMd);
-  background-color: var(--backgroundColorCard);
-}
-
-.settings-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--spaceLg);
-}
-
-.settings-section-heading {
-  text-transform: uppercase;
-}

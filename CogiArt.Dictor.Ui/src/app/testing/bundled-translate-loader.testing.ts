@@ -9,10 +9,12 @@ import { TranslateLoader } from '@ngx-translate/core';
 import { Observable, of } from 'rxjs';
 import barDe from '@cogiart/common/bar/i18n/de.json';
 import barEn from '@cogiart/common/bar/i18n/en.json';
+import frameDe from '@cogiart/common/frame/i18n/de.json';
+import frameEn from '@cogiart/common/frame/i18n/en.json';
 import de from '../../assets/i18n/de.json';
 import en from '../../assets/i18n/en.json';
 
-const CATALOGUES: Readonly<Record<string, Record<string, string>>> = { de: { ...barDe, ...de }, en: { ...barEn, ...en } };
+const CATALOGUES: Readonly<Record<string, Record<string, string>>> = { de: { ...barDe, ...frameDe, ...de }, en: { ...barEn, ...frameEn, ...en } };
 
 export class BundledTranslateLoader implements TranslateLoader {
   getTranslation(lang: string): Observable<Record<string, string>> {

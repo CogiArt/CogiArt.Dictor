@@ -90,7 +90,7 @@ describe('PasswordChangeComponent', () => {
     expect(query('#password-change-current')?.getAttribute('autocomplete')).toBe('current-password');
     expect(query('#password-change-new')?.getAttribute('autocomplete')).toBe('new-password');
     expect(query('#password-change-repeat')?.getAttribute('autocomplete')).toBe('new-password');
-    expect(text('#password-change-title')).toBe('Passwort ändern');
+    expect(text('h3')).toBe('Passwort ändern');
     expect(text('label[for="password-change-new"]')).toBe('Neues Passwort (mindestens 12 Zeichen)');
     expect(element().textContent).not.toMatch(/\bsettings\.security\.[a-z-]+/);
   });

@@ -4,7 +4,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SOURCE_CODE_URL } from '../../../domain/constants/source-code.constants';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
-import { FooterComponent } from '../../surface/footer/footer.component';
 import { LegalLinksComponent } from './legal-links.component';
 
 describe('LegalLinksComponent', () => {
@@ -32,17 +31,5 @@ describe('LegalLinksComponent', () => {
     expect(source.getAttribute('target')).toBe('_blank');
     expect(source.getAttribute('rel')).toBe('noopener noreferrer');
     expect([imprint, privacy, source].map((link) => link.textContent?.trim())).toEqual(['Legal notice', 'Privacy policy', 'Source code (AGPL-3.0)']);
-  });
-
-  it('puts the links into the footer', async () => {
-    TestBed.configureTestingModule({ imports: [FooterComponent], providers: [provideRouter([]), englishTranslation()] });
-    useEnglish();
-    const fixture = TestBed.createComponent(FooterComponent);
-    fixture.detectChanges();
-    const host = fixture.nativeElement as HTMLElement;
-
-    expect(host.querySelector('footer #footer-imprint-link')).not.toBeNull();
-    expect(host.querySelector('footer #footer-privacy-link')).not.toBeNull();
-    expect(host.querySelector('footer #footer-source-code-link')).not.toBeNull();
   });
 });

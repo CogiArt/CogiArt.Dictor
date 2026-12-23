@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Section "Anmeldung und Sicherheit" of the settings: Dictor's password change, the authenticator card of CogiArt.Common (set up with
+ * Section "Anmeldung und Sicherheit" of the profile page: Dictor's password change, the authenticator card of CogiArt.Common (set up with
  * QR code and the key to type in, confirm with a code, recovery codes shown once, new recovery codes, remove; each with its own
  * step-up when the API asks) and the sign-in log of CogiArt.Common. In the local mode the authenticator stays optional: the sign-in
  * asks for a code only after the owner set one up here. There is no list of open sessions (the library has none); a password change
@@ -10,11 +10,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcSignInLogCardComponent, KcTotpCardComponent } from '@cogiart/common/auth';
+import { KcSectionHeaderComponent } from '@cogiart/common/frame';
 import { PasswordChangeComponent } from './password-change.component';
 
 @Component({
   selector: 'app-security-settings',
-  imports: [TranslateModule, PasswordChangeComponent, KcTotpCardComponent, KcSignInLogCardComponent],
+  imports: [TranslateModule, KcSectionHeaderComponent, PasswordChangeComponent, KcTotpCardComponent, KcSignInLogCardComponent],
   templateUrl: './security-settings.component.html',
   styleUrl: './security-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

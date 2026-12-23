@@ -7,6 +7,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { KcSettingsCardComponent } from '@cogiart/common/frame';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@cogiart/common/language';
 import { finalize } from 'rxjs';
@@ -26,7 +27,7 @@ const SAVED_KEY = 'settings.saved';
 
 @Component({
   selector: 'app-profile-settings',
-  imports: [TranslateModule, FormsModule],
+  imports: [KcSettingsCardComponent, TranslateModule, FormsModule],
   templateUrl: './profile-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

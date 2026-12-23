@@ -5,7 +5,6 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { kcTranslateLoader, KcNotifier, provideCogiArtCommon } from '@cogiart/common/core';
-import { THEME_OPTIONS } from '@cogiart/common/theme';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
@@ -16,7 +15,7 @@ import { SettingsComponent } from './settings.component';
 
 const RAW_KEY = /\b(?:profile|theme|settings)\.[a-z-]+(?:\.[a-z-]+)?\b/;
 
-describe('SettingsComponent appearance', () => {
+describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
   const notifier: KcNotifier = { error: vi.fn() };
   let fragment: BehaviorSubject<string | null>;
@@ -54,49 +53,23 @@ describe('SettingsComponent appearance', () => {
     });
   });
 
-  it('shows the appearance card of CogiArt.Common in its tile with Dictor\'s language hint', async () => {
-    await render('de');
-
-    expect(element().querySelector('.settings-tile kc-appearance-card#settings-appearance-card')).not.toBeNull();
-    expect(text('#kc-appearance-header')).toBe('Persönliche Einstellungen');
-    expect(text('#kc-appearance-language-hint')).toContain('Dictor');
-    expect(element().querySelector('#settings-language')).toBeNull();
-    expect(element().querySelector('#settings-theme')).toBeNull();
-  });
-
-  it('shows the AI section of CogiArt.Common under its heading, between the details and the external AI tools', async () => {
+  it('shows the AI section of CogiArt.Common under its heading, before the external AI tools', async () => {
     await render('de');
 
     expect(text('#settings-ai-heading')).toBe('KI-Modelle');
     expect(element().querySelector('section.settings-ai kc-llm-settings-section#settings-ai')).not.toBeNull();
     expect(element().querySelector('#settings-model-title')).toBeNull();
-    const order = [...element().querySelectorAll('app-profile-settings, kc-llm-settings-section, app-mcp-settings')].map((node) =>
+    const order = [...element().querySelectorAll('app-profile-settings, kc-llm-settings-section, app-mcp-settings, app-security-settings, kc-appearance-card')].map((node) =>
       node.tagName.toLowerCase(),
     );
-    expect(order).toEqual(['app-profile-settings', 'kc-llm-settings-section', 'app-mcp-settings']);
-  });
-
-  it('offers the eight themes and only German and English', async () => {
-    await render('en');
-
-    expect(element().querySelectorAll('#kc-appearance-theme-select option')).toHaveLength(THEME_OPTIONS.length);
-    const languages = [...element().querySelectorAll<HTMLOptionElement>('#kc-appearance-language-select option')].map(
-      (option) => option.value,
-    );
-    expect(languages).toEqual([...CORE_LANGUAGES]);
-  });
-
-  it.each([['de'], ['en']])('shows no raw key of the card in %s', async (language) => {
-    await render(language);
-
-    expect(text('#settings-appearance-card')).not.toMatch(RAW_KEY);
+    expect(order).toEqual(['kc-llm-settings-section', 'app-mcp-settings']);
   });
 
   it('shows the speech tiles of CogiArt.Common (with the voice) and Dictor\'s dictation tile in the section Sprache', async () => {
     await render('de');
 
     expect(text('#settings-speech-heading')).toBe('Sprache');
-    const tiles = [...element().querySelectorAll('#settings-speech-row > .settings-tile')].map((tile) => tile.id);
+    const tiles = [...element().querySelectorAll('#settings-speech-row > *')].map((tile) => tile.id);
     expect(tiles).toEqual([
       'settings-speech-card',
       'settings-dictation-card',
@@ -104,7 +77,7 @@ describe('SettingsComponent appearance', () => {
       'settings-microphone-card',
       'settings-voice-card',
     ]);
-    expect(text('#dictation-settings-title')).toBe('Diktieren in Dictor');
+    expect(text('#settings-dictation-card h3')).toBe('Diktieren in Dictor');
     expect(element().querySelector('#dictation-windows-privacy')).toBeNull();
   });
 
@@ -116,25 +89,6 @@ describe('SettingsComponent appearance', () => {
     expect(text('#settings-microphone-card')).not.toMatch(/\bsettings\.speech\./);
     expect(text('#settings-voice-card')).not.toMatch(/\b(?:settings\.speech|speech\.voice-error)\./);
   });
-  it.each([
-    ['de', 'Anmeldung und Sicherheit', 'Passwort ändern'],
-    ['en', 'Sign-in and security', 'Change password'],
-  ])('shows the section sign-in and security after the external AI tools in %s', async (language, heading, password) => {
-    await render(language);
-
-    expect(text('#settings-security-heading')).toBe(heading);
-    const tiles = [...element().querySelectorAll('#settings-security-row > .settings-tile')].map((tile) => tile.id);
-    expect(tiles).toEqual(['settings-password-card', 'settings-totp-card', 'settings-sign-in-log-card']);
-    expect(text('#password-change-title')).toBe(password);
-    expect(element().querySelector('#settings-totp-card #kc-totp-title')).not.toBeNull();
-    expect(element().querySelector('#settings-sign-in-log-card')).not.toBeNull();
-    const order = [...element().querySelectorAll('app-mcp-settings, app-security-settings, kc-appearance-card')].map((node) =>
-      node.tagName.toLowerCase(),
-    );
-    expect(order).toEqual(['app-mcp-settings', 'app-security-settings', 'kc-appearance-card']);
-    expect(text('#settings-security')).not.toMatch(/\b(?:settings\.security|auth)\.[a-z-]+/);
-  });
-
   it('scrolls the speech section into view when opened with its fragment (the hint of an unreachable speech service)', async () => {
     const scrolled: Element[] = [];
     const scrollIntoView = vi.fn(function (this: Element) {

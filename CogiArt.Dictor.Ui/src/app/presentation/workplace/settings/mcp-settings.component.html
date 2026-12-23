@@ -1,5 +1,5 @@
-<section class="mcp-settings" id="settings-mcp" aria-labelledby="mcp-title">
-  <h2 class="page-card-title settings-section-heading" id="mcp-title">{{ 'settings.mcp.title' | translate }}</h2>
+<section class="mcp-settings" id="settings-mcp">
+  <kc-section-header id="mcp-title" [heading]="'settings.mcp.title' | translate" />
   @if (stepUpRequested()) {
     <div class="mcp-tile alert alert-warning" id="settings-mcp-step-up" role="group" aria-labelledby="settings-mcp-step-up-title">
       <p class="mcp-step-up-title" id="settings-mcp-step-up-title">{{ 'settings.mcp.step-up' | translate }}</p>
@@ -9,7 +9,7 @@
     <p class="mcp-tile alert alert-success" id="settings-mcp-stepped-up" role="status">{{ 'settings.mcp.stepped-up' | translate }}</p>
   }
   <kc-mcp-token-card id="settings-mcp-tokens" class="mcp-tile" />
-  <div class="mcp-tile">
+  <kc-settings-card class="mcp-tile" [heading]="'settings.mcp.connect-title' | translate">
     <app-mcp-connect-instructions />
-  </div>
+  </kc-settings-card>
 </section>
