@@ -1,6 +1,6 @@
 <kc-page-title [heading]="'settings.title' | translate" />
 
-<section class="settings-ai">
+<section class="settings-ai" aria-labelledby="settings-ai-heading">
   <kc-section-header id="settings-ai-heading" [heading]="'settings.ai-section' | translate" />
   <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
     <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
@@ -9,7 +9,7 @@
 
 <app-mcp-settings />
 
-<section [id]="speechSectionId">
+<section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
   <kc-section-header id="settings-speech-heading" [heading]="'settings.speech-section' | translate" />
   <div class="container-profilline" id="settings-speech-row">
     <kc-speech-settings-card id="settings-speech-card" class="container-setting-small border-right-card border-bottom-card" />
