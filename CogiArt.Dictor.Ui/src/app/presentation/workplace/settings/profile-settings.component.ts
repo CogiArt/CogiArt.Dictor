@@ -53,10 +53,10 @@ export class ProfileSettingsComponent implements OnInit {
   readonly loaded = signal(false);
   readonly busy = signal(false);
   readonly errorKey = signal<string | null>(null);
-  private stored = '';
+  private readonly stored = signal('');
 
   constructor() {
-    kcReportUnsavedInput({ input: () => this.loaded() && this.entered() !== this.stored });
+    kcReportUnsavedInput({ input: () => this.loaded() && this.entered() !== this.stored() });
   }
 
   ngOnInit(): void {
@@ -97,7 +97,7 @@ export class ProfileSettingsComponent implements OnInit {
     this.countryCodes.set(profile.countries);
     this.language.set(profile.languages.includes(profile.language) ? profile.language : DEFAULT_DOCUMENT_LANGUAGE);
     this.country.set(profile.countries.includes(profile.country) ? profile.country : DEFAULT_PROFILE_COUNTRY);
-    this.stored = this.entered();
+    this.stored.set(this.entered());
     this.loaded.set(true);
   }
 

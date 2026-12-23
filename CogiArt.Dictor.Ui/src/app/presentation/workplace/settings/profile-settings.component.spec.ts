@@ -4,7 +4,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { kcTranslateLoader, KcNotifier, provideCogiArtCommon } from '@cogiart/common/core';
+import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { kcTranslateLoader, KcNotifier, KcUnsavedInputService, provideCogiArtCommon } from '@cogiart/common/core';
+import { kcUnsavedInputGuard } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -107,4 +109,32 @@ describe('ProfileSettingsComponent', () => {
     expect(request.request.body).toEqual({ sender: 'Hans Muster', place: 'Bern', country: 'FR', signature: 'Hans', language: 'fr' });
     expect(fixture.componentInstance.country()).toBe('FR');
   });
+
+  it('counts as unsaved from the first change until it is saved', async () => {
+    await render('de');
+    const unsaved = TestBed.inject(KcUnsavedInputService);
+    expect(unsaved.hasUnsavedInput()).toBe(false);
+
+    fixture.componentInstance.sender.set('Muster Gartenbau');
+    expect(unsaved.hasUnsavedInput()).toBe(true);
+    fixture.componentInstance.save(new Event('submit'));
+    http.expectOne(ApiRoutes.SETTINGS_PROFILE).flush({ ...PROFILE, sender: 'Muster Gartenbau' });
+
+    expect(unsaved.hasUnsavedInput()).toBe(false);
+  });
+
+  it('asks in a dialog before the page with unsaved sender details is left', async () => {
+    await render('de');
+    fixture.componentInstance.sender.set('Muster Gartenbau');
+
+    const answer = TestBed.runInInjectionContext(() =>
+      kcUnsavedInputGuard({}, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot),
+    ) as Promise<boolean>;
+    await fixture.whenStable();
+
+    expect(document.body.querySelector('.modal')?.textContent).toContain('Änderungen verwerfen?');
+    document.body.querySelector<HTMLElement>('.modal .btn-close, .modal .cancel-btn, .modal button')!.click();
+    expect(await answer).toBe(false);
+  });
 });
+
