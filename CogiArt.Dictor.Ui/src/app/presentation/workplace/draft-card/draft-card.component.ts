@@ -27,6 +27,7 @@
  */
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { KcRefuseHeldKeyDirective, kcReportUnsavedInput } from '@cogiart/common/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -96,6 +97,7 @@ export class DraftCardComponent {
   private readonly changes = inject(OrderChangesService);
   private readonly orderFocus = inject(OrderFocusService);
   private readonly posting = inject(OrderPostingService);
+  private readonly background = inject(BackgroundRequestsService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
   private readonly uiLanguage = toSignal(this.translate.onLangChange.pipe(map((change) => change.lang)), {
@@ -190,7 +192,7 @@ export class DraftCardComponent {
     });
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed()).subscribe((orderId) => {
       const idle = !this.busy() && this.mode() === 'view';
-      if (!this.embedded() && orderId === this.id() && idle) this.reload(orderId);
+      if (!this.embedded() && orderId === this.id() && idle) this.background.run(() => this.reload(orderId));
     });
   }
 

@@ -15,6 +15,7 @@
  */
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
+import { BackgroundRequestsService } from '../../application/shared/background-requests.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { KcBarRole, KcPanelFrameComponent } from '@cogiart/common/bar';
@@ -47,6 +48,7 @@ const ESCAPE_KEY = 'Escape';
 export class PanelComponent implements OnInit {
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
+  private readonly background = inject(BackgroundRequestsService);
   private readonly conversation = inject(ConversationChannelService);
   private readonly shell = inject(ShellSignalService);
   private readonly route = inject(ActivatedRoute);
@@ -74,7 +76,7 @@ export class PanelComponent implements OnInit {
   ngOnInit(): void {
     const first = this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER);
     if (first) this.load(first, true);
-    this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.load(orderId, true));
+    this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.background.run(() => this.load(orderId, true)));
   }
 
   clear(): void {

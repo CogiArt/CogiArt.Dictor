@@ -142,8 +142,10 @@ export class WindowComponent implements OnInit {
     });
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
       if (this.busy()) return;
-      if (orderId === this.orderId()) this.refresh();
-      else this.show(orderId);
+      this.background.run(() => {
+        if (orderId === this.orderId()) this.refresh();
+        else this.show(orderId);
+      });
     });
     if (this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER) === null) this.openLatest();
   }
