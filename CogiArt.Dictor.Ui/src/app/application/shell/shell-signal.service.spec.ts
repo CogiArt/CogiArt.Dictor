@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { KcKeepPageService } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { KC_SHELL_MARKER } from '@cogiart/common/core/shell/kc-shell.constants';
@@ -25,6 +26,13 @@ describe('ShellSignalService', () => {
     search = '';
     marked = false;
     hosted = false;
+  });
+
+  it('keeps the page for a shell signal, so unsaved input is not asked about', () => {
+    search = '?shell=1';
+    service().close();
+
+    expect(TestBed.inject(KcKeepPageService).consume()).toBe(true);
   });
 
   it('signals the reserved paths the shell mirrors', () => {

@@ -41,7 +41,13 @@ export class SessionExpiryService {
     this.showSignedOut();
   }
 
-  showSignedOut(): void {
+  openSignIn(): void {
+    this.session.markSignedOut();
+    const pageUrl = this.currentPageUrl();
+    if (!isAuthPageUrl(pageUrl) && !isDockedPageUrl(pageUrl)) void this.router.navigate([LOGIN_URL]);
+  }
+
+  private showSignedOut(): void {
     const alreadySignedOut = this.session.state() === SIGNED_OUT;
     this.session.markSignedOut();
     const pageUrl = this.currentPageUrl();

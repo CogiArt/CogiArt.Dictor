@@ -5,14 +5,15 @@ import { provideRouter, Router } from '@angular/router';
 import { KcSectionJumpService } from '@cogiart/common/frame';
 import { Subject, throwError } from 'rxjs';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
-import { SessionService } from '../../../application/session/session.service';
+import { KcShellSignOutService } from '@cogiart/common/auth';
+import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
 
 describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
-  const session = { logout: vi.fn() };
+  const commonSignOut = { signOut: vi.fn<() => Promise<boolean>>() };
   const toast = { showError: vi.fn() };
   const jumps = { start: vi.fn() };
   const overview = { refresh: vi.fn(), orders: () => null, ordersErrorKey: () => null };
@@ -28,7 +29,7 @@ describe('ShellComponent', () => {
       providers: [
         provideRouter([]),
         englishTranslation(),
-        { provide: SessionService, useValue: session },
+        { provide: KcShellSignOutService, useValue: commonSignOut },
         { provide: ToastService, useValue: toast },
         { provide: KcSectionJumpService, useValue: jumps },
         { provide: OrderOverviewStore, useValue: overview },
@@ -78,33 +79,40 @@ describe('ShellComponent', () => {
     expect(links).toEqual(['Legal notice', 'Privacy policy', 'Source code (AGPL-3.0)']);
   });
 
-  it('opens the sign-in page after a confirmed sign-out and signs out only once at a time', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const answer = new Subject<void>();
-    session.logout.mockReturnValue(answer);
+  it('signs out through the common sign-out and only once at a time', async () => {
+    let confirm!: (done: boolean) => void;
+    commonSignOut.signOut.mockReturnValue(new Promise((resolve) => (confirm = resolve)));
 
     signOut();
     fixture.detectChanges();
     expect(query<HTMLButtonElement>('.kc-frame-sign-out')?.disabled).toBe(true);
     signOut();
-    answer.next();
-    answer.complete();
+    confirm(true);
+    await fixture.whenStable();
 
-    expect(session.logout).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(commonSignOut.signOut).toHaveBeenCalledTimes(1);
+    expect(toast.showError).not.toHaveBeenCalled();
+  });
+
+  it('loads the lists again on focus as background work', () => {
+    let marked = false;
+    overview.refresh.mockImplementationOnce(() => (marked = TestBed.inject(BackgroundRequestsService).active));
+
+    window.dispatchEvent(new Event('focus'));
+
+    expect(marked).toBe(true);
   });
 
   it('listens for the jumps of the client shell', () => {
     expect(jumps.start).toHaveBeenCalled();
   });
 
-  it('says when the sign-out failed', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    session.logout.mockReturnValue(throwError(() => new Error('down')));
+  it('says when the sign-out failed', async () => {
+    commonSignOut.signOut.mockResolvedValue(false);
 
     signOut();
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(toast.showError).toHaveBeenCalledTimes(1);
-    expect(navigate).not.toHaveBeenCalled();
   });
 });

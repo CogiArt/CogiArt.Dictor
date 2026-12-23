@@ -9,6 +9,7 @@
  * privacy settings of the microphone. The chat panel's two signals (hide the panel, open an order's full draft page in the text window)
  * are sent only inside a shell window.
  */
+import { KcKeepPageService } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { LOGIN_URL, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
@@ -34,6 +35,7 @@ import { isShellWindow } from '../../domain/helpers/shell-window.helper';
 @Injectable({ providedIn: 'root' })
 export class ShellSignalService {
   private readonly document = inject(DOCUMENT);
+  private readonly keptPage = inject(KcKeepPageService);
 
   close(): void {
     this.signalFromBar(BAR_CLOSE_URL);
@@ -97,6 +99,8 @@ export class ShellSignalService {
   }
 
   private navigate(url: string): void {
-    this.document.defaultView?.location.assign(url);
+    const assign = (): void => this.document.defaultView?.location.assign(url);
+    if (this.inShell()) this.keptPage.run(assign);
+    else assign();
   }
 }

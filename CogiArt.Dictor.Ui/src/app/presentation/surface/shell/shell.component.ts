@@ -5,21 +5,21 @@
  * and the sign-out on top, the rail with drafts and filed letters above profile and settings, the page in the main
  * area and the footer with the legal links. The header carries search, filter and bell (see ShellHeaderFacade); the logo leads to the
  * start page. The orders and filed letters are loaded again on every page change and when the window gets the focus. The client shell can move this window to a section of settings or profile. Only a
- * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
- * while one runs does nothing.
+ * confirmed sign-out opens the sign-in page (CogiArt.Common signs out every app of the client); a failed one says that the owner may
+ * still be signed in, and a second click while one runs does nothing.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { filter, finalize, Observable } from 'rxjs';
+import { filter, Observable } from 'rxjs';
+import { KcShellSignOutService } from '@cogiart/common/auth';
 import { KcBarRole } from '@cogiart/common/bar';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
-import { SessionService } from '../../../application/session/session.service';
-import { AppPaths, LOGIN_URL } from '../../../domain/constants/app-paths.constants';
+import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { SOURCE_CODE_URL } from '../../../domain/constants/source-code.constants';
 import { toSourceCodeUrl } from '../../../domain/helpers/source-code-url.helper';
 import { ToastService } from '../../toast/toast.service';
@@ -44,7 +44,7 @@ const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVA
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {
-  private readonly session = inject(SessionService);
+  private readonly shellSignOut = inject(KcShellSignOutService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly background = inject(BackgroundRequestsService);
@@ -86,12 +86,9 @@ export class ShellComponent {
   signOut(): void {
     if (this.signingOut()) return;
     this.signingOut.set(true);
-    this.session
-      .logout()
-      .pipe(finalize(() => this.signingOut.set(false)))
-      .subscribe({
-        next: () => void this.router.navigateByUrl(LOGIN_URL),
-        error: () => this.toast.showError(this.translate.instant(SIGN_OUT_ERROR_KEY)),
-      });
+    void this.shellSignOut.signOut().then((done) => {
+      this.signingOut.set(false);
+      if (!done) this.toast.showError(this.translate.instant(SIGN_OUT_ERROR_KEY));
+    });
   }
 }
