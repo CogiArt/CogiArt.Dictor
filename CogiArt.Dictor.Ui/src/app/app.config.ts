@@ -41,7 +41,7 @@ import { McpTokenStepUpService } from './application/session/mcp-token-step-up.s
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
 import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
 import { DICTOR_APP_NAME, DICTOR_STORAGE_PREFIX } from './domain/constants/cogiart-common.constants';
-import { MCP_PUBLIC_BASE_URL } from './domain/constants/mcp.constants';
+import { mcpBaseUrl } from './domain/helpers/mcp-base-url.helper';
 import { CORE_LANGUAGES, DEFAULT_LANGUAGE } from './domain/constants/ui-languages.constants';
 import { dictorRequestInterceptor } from './infrastructure/http/dictor-request.interceptor';
 import { DictorTranslateLoader } from './infrastructure/i18n/dictor-translate-loader';
@@ -81,7 +81,7 @@ export const appConfig: ApplicationConfig = {
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     { provide: KC_ERROR_HANDLED_BY_APP, useFactory: mcpTokenStepUp },
     { provide: SessionStateService, useClass: LibrarySessionStateService },
-    { provide: KC_MCP_PUBLIC_BASE_URL, useValue: MCP_PUBLIC_BASE_URL },
+    { provide: KC_MCP_PUBLIC_BASE_URL, useFactory: () => mcpBaseUrl(window.location) },
     importProvidersFrom(
       TranslateModule.forRoot({
         loader: { provide: TranslateLoader, useFactory: createTranslateLoader },

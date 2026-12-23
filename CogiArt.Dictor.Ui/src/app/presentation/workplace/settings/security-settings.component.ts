@@ -7,10 +7,11 @@
  * asks for a code only after the owner set one up here. There is no list of open sessions (the library has none); a password change
  * signs out every other session.
  */
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcSignInLogCardComponent, KcTotpCardComponent } from '@cogiart/common/auth';
 import { KcSectionHeaderComponent } from '@cogiart/common/frame';
+import { SessionService } from '../../../application/session/session.service';
 import { PasswordChangeComponent } from './password-change.component';
 import { SignInOriginComponent } from './sign-in-origin.component';
 
@@ -21,4 +22,6 @@ import { SignInOriginComponent } from './sign-in-origin.component';
   styleUrl: './security-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SecuritySettingsComponent {}
+export class SecuritySettingsComponent {
+  readonly serverMode = inject(SessionService).serverMode;
+}

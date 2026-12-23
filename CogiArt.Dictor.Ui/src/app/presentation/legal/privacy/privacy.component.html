@@ -4,15 +4,15 @@
     <p>{{ 'privacy.intro' | translate }}</p>
 
     <h2>{{ 'privacy.responsible-title' | translate }}</h2>
-    <p>{{ 'privacy.responsible-text' | translate }}</p>
+    <p>{{ (serverMode() ? 'privacy.responsible-text-server' : 'privacy.responsible-text') | translate }}</p>
     <p>
       <a id="privacy-imprint-link" [routerLink]="imprintPath">{{ 'footer.imprint' | translate }}</a>
     </p>
 
     <h2>{{ 'privacy.storage-title' | translate }}</h2>
     <p>{{ 'privacy.storage-database' | translate }}</p>
-    <p>{{ 'privacy.storage-files' | translate }}</p>
-    <p>{{ 'privacy.storage-key' | translate }}</p>
+    <p>{{ (serverMode() ? 'privacy.storage-files-server' : 'privacy.storage-files') | translate }}</p>
+    <p>{{ (serverMode() ? 'privacy.storage-key-server' : 'privacy.storage-key') | translate }}</p>
 
     <h2>{{ 'privacy.never-title' | translate }}</h2>
     <p>{{ 'privacy.never-text' | translate }}</p>
@@ -37,7 +37,7 @@
     <p>{{ 'privacy.mcp-marker' | translate }}</p>
 
     <h2>{{ 'privacy.outside-title' | translate }}</h2>
-    <p>{{ 'privacy.outside-text' | translate }}</p>
+    <p>{{ (serverMode() ? 'privacy.outside-text-server' : 'privacy.outside-text') | translate }}</p>
 
     <h2>{{ 'privacy.browser-title' | translate }}</h2>
     <p>{{ 'privacy.browser-cookie' | translate }}</p>
