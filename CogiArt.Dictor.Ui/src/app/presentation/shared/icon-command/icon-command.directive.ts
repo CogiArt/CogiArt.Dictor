@@ -6,7 +6,7 @@
  * `<button type="button" appIconCommand [label]="text" (click)="remove()"><fa-icon [icon]="faTrash" aria-hidden="true" /></button>`.
  * The label becomes both the tooltip (title) and the accessible name (aria-label). The look comes from the global style sheet
  * standard-icon-command.scss of CogiArt.Common (loaded by its kc-global.scss), which styles the class icon-command; a component stylesheet never includes it and
- * overrides only what is special to it (size, margin).
+ * overrides only what is special to it (size, margin). A command that opens another page sits on a link instead.
  * @param label - The translated text of the command, with the name of its object where there is one
  * @param tone - default (grey), attention (the command is the next thing to do), danger (red on hover, for a real deletion), active (a state is on)
  */
@@ -14,7 +14,7 @@ import { Directive, input } from '@angular/core';
 import { IconCommandTone } from './icon-command-tone.type';
 
 @Directive({
-  selector: 'button[appIconCommand]',
+  selector: 'button[appIconCommand], a[appIconCommand]',
   host: {
     class: 'icon-command',
     '[class.tone-attention]': "tone() === 'attention'",

@@ -1,37 +1,22 @@
-<h1 class="page-title">{{ 'filed.title' | translate }}</h1>
+<kc-page-title [heading]="'filed.title' | translate" />
 
-<section class="page-card">
-  @if (errorKey(); as key) {
-    <div class="field-error" role="alert">{{ key | translate }}</div>
-  } @else if (list() === null) {
-    <p class="load-state">{{ 'common.loading' | translate }}</p>
-  } @else if (list()!.length === 0) {
-    <p>{{ 'filed.empty' | translate }}</p>
-  } @else {
-    <table class="page-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ 'filed.date' | translate }}</th>
-          <th scope="col">{{ 'filed.subject' | translate }}</th>
-          <th scope="col">{{ 'filed.hash' | translate }}</th>
-          <th scope="col"><span class="sr-only">{{ 'filed.download' | translate }}</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (filing of list(); track filing.id) {
-          <tr>
-            <td>{{ filing.filedUtc | date: dateFormat }}</td>
-            <td>{{ filing.subject || filing.fileName }}</td>
-            <td><span class="hash-text" [title]="filing.sha256">{{ shortHash(filing.sha256) }}</span></td>
-            <td>
-              <button type="button" appIconCommand [label]="'filed.download-file' | translate: { name: filing.fileName }"
-                      (click)="download(filing)">
-                <fa-icon [icon]="icons.download" aria-hidden="true" />
-              </button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
-</section>
+@if (errorKey(); as key) {
+  <div class="field-error" role="alert">{{ key | translate }}</div>
+} @else if (list() === null) {
+  <p class="load-state">{{ 'common.loading' | translate }}</p>
+} @else if (list()!.length === 0) {
+  <p>{{ 'filed.empty' | translate }}</p>
+} @else {
+  <div class="note-grid">
+    @for (filing of list(); track filing.id) {
+      <kc-note-card [heading]="filing.subject || filing.fileName">
+        <span kcNoteCardMeta>{{ filing.filedUtc | date: dateFormat }}</span>
+        <button kcNoteCardCommands type="button" appIconCommand [label]="'filed.download-file' | translate: { name: filing.fileName }"
+                (click)="download(filing)">
+          <fa-icon [icon]="icons.download" aria-hidden="true" />
+        </button>
+        <p>{{ 'filed.hash' | translate }}: <span class="hash-text" [title]="filing.sha256">{{ shortHash(filing.sha256) }}</span></p>
+      </kc-note-card>
+    }
+  </div>
+}

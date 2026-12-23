@@ -1,10 +1,9 @@
-<h1 class="page-title">{{ 'help.title' | translate }}</h1>
+<kc-page-title [heading]="'help.title' | translate" />
 
 @for (topic of topics; track topic.id) {
-  <section class="page-card" [id]="'help-' + topic.id" [attr.aria-labelledby]="'help-' + topic.id + '-title'">
-    <h2 class="page-card-title" [id]="'help-' + topic.id + '-title'">{{ topic.titleKey | translate }}</h2>
+  <kc-settings-card class="help-topic" [id]="'help-' + topic.id" [heading]="topic.titleKey | translate">
     @for (key of topic.textKeys; track key) {
       <p>{{ key | translate }}</p>
     }
-  </section>
+  </kc-settings-card>
 }

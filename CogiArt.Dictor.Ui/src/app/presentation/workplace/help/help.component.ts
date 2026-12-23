@@ -6,12 +6,14 @@
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
+import { KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { HELP_TOPICS } from './help-topics.constants';
 
 @Component({
   selector: 'app-help',
-  imports: [TranslateModule],
+  imports: [KcPageTitleComponent, KcSettingsCardComponent, TranslateModule],
   templateUrl: './help.component.html',
+  styleUrl: './help.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpComponent {

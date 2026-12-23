@@ -1,31 +1,47 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The orders with the state of their current draft, newest first; each row opens the draft card of its order. An order an
+ * The orders with the state of their current draft, newest first, one note card each with the command that opens
+ * the draft card of its order. An order an
  * external AI tool created carries a badge with the label and the last four characters of the tool's key.
  */
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
+import { KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey } from '../../../application/shared/api-error.helper';
 import { ORDERS_URL } from '../../../domain/constants/app-paths.constants';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
 import { DATE_TIME_DISPLAY_FORMAT } from '../../shared/formats/date-formats.constants';
+import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
+import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { ViaToolBadgeComponent } from '../../shared/via-tool-badge/via-tool-badge.component';
 import { DRAFT_STATE_KEYS } from './draft-state-keys.constants';
 
 @Component({
   selector: 'app-drafts',
-  imports: [TranslateModule, RouterLink, DatePipe, ViaToolBadgeComponent],
+  imports: [
+    TranslateModule,
+    RouterLink,
+    DatePipe,
+    FaIconComponent,
+    IconCommandDirective,
+    KcNoteCardComponent,
+    KcPageTitleComponent,
+    ViaToolBadgeComponent,
+  ],
   templateUrl: './drafts.component.html',
+  styleUrl: './drafts.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DraftsComponent implements OnInit {
   private readonly orders = inject(OrdersService);
 
   readonly ordersUrl = ORDERS_URL;
+  readonly openIcon = COMMAND_ICONS.open;
   readonly dateFormat = DATE_TIME_DISPLAY_FORMAT;
   readonly stateKeys = DRAFT_STATE_KEYS;
   readonly list = signal<OrderSummary[] | null>(null);

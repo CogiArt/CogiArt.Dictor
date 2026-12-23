@@ -29,6 +29,7 @@
   "draft.composed-by": "Written by",
   "draft.composed-model": "Model",
   "draft.composed-verbatim": "you (verbatim)",
+  "draft.details": "Details",
   "draft.discard": "Discard draft",
   "draft.discard-confirm": "Yes, discard",
   "draft.discard-question": "Discard this draft? The order stays open; \"Revise\" makes a new draft.",

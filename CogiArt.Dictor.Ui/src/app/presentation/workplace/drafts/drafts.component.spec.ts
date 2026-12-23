@@ -41,9 +41,17 @@ describe('DraftsComponent', () => {
   it('marks an order an external AI tool created with the label and the end of its key', () => {
     const host = render([orderOf({ viaTool: { label: 'Claude Code', displaySuffix: 'abcd' } }), orderOf({ id: 'o2', subject: 'Brief' })]);
 
-    const rows = [...host.querySelectorAll('tbody tr')];
+    const rows = [...host.querySelectorAll('kc-note-card')];
     expect(rows).toHaveLength(2);
     expect(rows[0].querySelector('app-via-tool-badge')?.textContent?.trim()).toBe('via Claude Code (…abcd)');
     expect(rows[1].querySelector('app-via-tool-badge')).toBeNull();
+  });
+
+  it('opens the draft card of an order from its note card', () => {
+    const host = render([orderOf()]);
+
+    const card = host.querySelector('kc-note-card')!;
+    expect(card.querySelector('.note-title')?.textContent?.trim()).toBe('Offerte Muster AG');
+    expect(card.querySelector('a.note-open')?.getAttribute('href')).toBe('/orders/o1');
   });
 });

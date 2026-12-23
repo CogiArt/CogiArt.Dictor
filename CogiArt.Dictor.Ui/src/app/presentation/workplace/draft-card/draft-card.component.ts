@@ -32,6 +32,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrdersService } from '../../../application/orders/orders.service';
@@ -67,6 +68,8 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
 @Component({
   selector: 'app-draft-card',
   imports: [
+    KcPageTitleComponent,
+    KcSettingsCardComponent,
     TranslateModule,
     NgTemplateOutlet,
     FormsModule,

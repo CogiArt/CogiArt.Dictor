@@ -7,6 +7,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
+import { KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
 import { FilingsService } from '../../../application/filings/filings.service';
 import { apiErrorKey } from '../../../application/shared/api-error.helper';
 import { shortHash } from '../../../domain/helpers/short-hash.helper';
@@ -17,8 +18,9 @@ import { IconCommandDirective } from '../../shared/icon-command/icon-command.dir
 
 @Component({
   selector: 'app-filed',
-  imports: [TranslateModule, DatePipe, FaIconComponent, IconCommandDirective],
+  imports: [TranslateModule, DatePipe, FaIconComponent, IconCommandDirective, KcNoteCardComponent, KcPageTitleComponent],
   templateUrl: './filed.component.html',
+  styleUrl: './filed.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FiledComponent implements OnInit {
