@@ -614,7 +614,9 @@ describe('BarComponent', () => {
       expect(status()?.querySelector('[role="status"].sr-only')?.textContent?.trim()).toBe('Answer to: Offerte');
       expect(newLetter()?.getAttribute('aria-label')).toBe('New order instead of “Offerte” (Alt+N)');
       expect(newLetter()?.getAttribute('aria-keyshortcuts')).toBe('Alt+N');
-      expect(status()?.contains(newLetter())).toBe(true);
+      const order = [...element().querySelectorAll('#bar-field, #bar-unbind, app-bar-attachments')].map((node) => node.id || 'attachments');
+      expect(order).toEqual(['bar-field', 'bar-unbind', 'attachments']);
+      expect(field().classList).toContain('bar-field-unbindable');
     });
 
     it('takes the subject again after every turn, since a draft renames the order', async () => {
@@ -637,6 +639,8 @@ describe('BarComponent', () => {
       expect(shown?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('To: Offerte');
       expect(shown?.querySelector('.sr-only')?.textContent?.trim()).toBe('Answer to: Offerte');
       expect(shown?.getAttribute('title')).toBe('Answer to: Offerte');
+      expect(status()?.querySelector('button')).toBeNull();
+      expect(newLetter()).not.toBeNull();
     });
 
     it.each([

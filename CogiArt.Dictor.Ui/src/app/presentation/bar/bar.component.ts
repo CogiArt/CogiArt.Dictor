@@ -18,8 +18,8 @@
  * which shows the chat panel. Escape during a recording only drops the recording; otherwise it hides a visible chat panel, else folds like the fold
  * command (the shell decides). answerShown is what the bar last asked for or caused, and it turns off when the panel reports that it was closed
  * (its cross or Escape there). When the owner starts a new conversation in the panel (the bin), the bar forgets its current order, so the next text
- * starts a new order. While an order is held, the empty field names it, a typed text has the short target beside it, and a small × there
- * (also Alt+N) lets the order go: the next text starts a new order, the old draft stays in the drafts and the unsent text stays in the
+ * starts a new order. While an order is held, the empty field names it, a typed text has the short target above it, and a × in the
+ * right end of the field (also Alt+N) lets the order go: the next text starts a new order, the old draft stays in the drafts and the unsent text stays in the
  * field. The settings have no command of their own here: they are in the navigation, the tray and the circle. The client shell of contract 2 only hides a folded bar
  * (ShellFoldService): a recording ends and nothing is cleared; so the writing model is asked for again whenever the bar gets the focus. Without a session the bar shows a short sign-in hint whose command opens the text window on the sign-in page; the session
  * is checked again when the bar gets the focus.

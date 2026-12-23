@@ -21,6 +21,11 @@ describe('the bar keeps its field usable and nothing cut off', () => {
     expect(bar).toMatch(/\.bar-target\s*\{\s*position:\s*absolute;/);
   });
 
+  it('lays the command that lets the order go into the field, big enough to hit and without text under it', () => {
+    expect(bar).toMatch(/\.bar-unbind\.icon-command\s*\{[^}]*width:\s*var\(--controlHeight\);[^}]*height:\s*var\(--controlHeight\);/);
+    expect(bar).toMatch(/\.bar \.bar-field\.bar-field\.bar-field-unbindable\s*\{\s*padding-inline-end:\s*calc\(var\(--controlHeight\) \+ var\(--spaceMd\)\);/);
+  });
+
   it('keeps a minimum width of the field while it takes input', () => {
     expect(global).toMatch(/app-bar \.kc-bar-row > input\.bar-field:enabled\s*\{\s*min-width:\s*calc\(var\(--controlHeight\) \* 2\);/);
   });

@@ -27,12 +27,6 @@
           <span class="sr-only">{{ full }}</span>
         </span>
       }
-      @if (unbindShown()) {
-        <button type="button" appIconCommand id="bar-unbind" class="bar-unbind" aria-keyshortcuts="Alt+N"
-                [label]="'bar.unbind' | translate: { subject }" (click)="startNewLetter()">
-          <fa-icon [icon]="unbindIcon" aria-hidden="true" />
-        </button>
-      }
     </span>
   }
   @if (signedIn() && errorKey(); as key) {
@@ -44,7 +38,7 @@
   }
   @if (signedIn()) {
     <input id="bar-field" class="form-control bar-field" type="text" name="text" autocomplete="off"
-           [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()"
+           [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()" [class.bar-field-unbindable]="unbindShown()"
            [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
            [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
            [placeholder]="placeholder().key | translate: { subject: placeholder().subject || ('drafts.no-subject' | translate) }" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
@@ -69,6 +63,12 @@
   }
   @if (showLoading()) {
     <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
+  }
+  @if (unbindShown()) {
+    <button kcBarFieldActions type="button" appIconCommand id="bar-unbind" class="bar-unbind" aria-keyshortcuts="Alt+N"
+            [label]="'bar.unbind' | translate: { subject: target()?.subject || ('drafts.no-subject' | translate) }" (click)="startNewLetter()">
+      <fa-icon [icon]="unbindIcon" aria-hidden="true" />
+    </button>
   }
   @if (signedIn()) {
     <app-bar-attachments kcBarFieldActions [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"

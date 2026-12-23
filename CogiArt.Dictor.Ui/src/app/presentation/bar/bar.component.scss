@@ -82,7 +82,7 @@
   font-size: var(--fontSizeSmall);
   line-height: 1;
 
-  &:has(.bar-target-text, .bar-unbind) {
+  &:has(.bar-target-text) {
     padding-inline: var(--spaceSm);
     border: var(--borderWidthThin) solid var(--colorLine);
     border-radius: var(--radiusPill);
@@ -96,10 +96,18 @@
   text-overflow: ellipsis;
 }
 
+// Lies over the right end of the field: the negative margin takes back the row gap and its own width, so the field keeps its width.
 .bar-unbind.icon-command {
-  width: 1.5rem;
-  min-width: 1.5rem;
-  height: 1rem;
-  min-height: 1rem;
+  position: relative;
+  z-index: 1;
+  width: var(--controlHeight);
+  min-width: var(--controlHeight);
+  height: var(--controlHeight);
+  min-height: var(--controlHeight);
+  margin-inline: calc(-1 * (var(--controlHeight) + var(--spaceMd) + var(--spaceXs))) var(--spaceXs);
   padding: 0;
+}
+
+.bar .bar-field.bar-field.bar-field-unbindable {
+  padding-inline-end: calc(var(--controlHeight) + var(--spaceMd));
 }
