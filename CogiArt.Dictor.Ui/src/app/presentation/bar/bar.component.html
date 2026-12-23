@@ -54,12 +54,25 @@
     </span>
   }
   @if (showSignInHint()) {
+    @let row = signInRow();
+    @let hint = row.key | translate: { name: row.name };
     <span kcBarReplace class="bar-replace" id="bar-sign-in-row">
-      <span class="bar-hint" id="bar-sign-in-hint">{{ 'bar.sign-in-needed' | translate }}</span>
-      <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
-        <fa-icon [icon]="signInIcon" aria-hidden="true" />
-      </button>
+      <span class="bar-hint" id="bar-sign-in-hint" role="status" [title]="hint">{{ hint }}</span>
+      @if (row.command !== null) {
+        <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
+          <fa-icon [icon]="signInIcon" aria-hidden="true" />
+        </button>
+      }
     </span>
+  }
+  @if (holding()) {
+    <span kcBarStatus class="bar-status bar-error" id="bar-signed-out" role="alert" [title]="'auth.linked.kept-notice' | translate">
+      {{ 'bar.signed-out-copy' | translate }}
+    </span>
+    <button kcBarFieldActions type="button" appIconCommand id="bar-signed-out-continue" tone="attention"
+            [label]="'auth.linked.kept-continue' | translate" (click)="release()">
+      <fa-icon [icon]="signInIcon" aria-hidden="true" />
+    </button>
   }
   @if (showLoading()) {
     <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>

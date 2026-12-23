@@ -9,6 +9,19 @@
       </div>
     }
 
+    @if (sharedSignIn()) {
+      <kc-linked-sign-in (signedIn)="onLinkedSignedIn()">
+        <ng-template><ng-container [ngTemplateOutlet]="ownSignIn" /></ng-template>
+      </kc-linked-sign-in>
+    } @else {
+      <ng-container [ngTemplateOutlet]="ownSignIn" />
+    }
+
+    <p class="legal-hint"><app-legal-links idPrefix="login" /></p>
+  </main>
+</div>
+
+<ng-template #ownSignIn>
     <form class="auth-form" (submit)="submit($event)" novalidate>
       <label class="form-label" for="login-password">{{ 'login.password' | translate }}</label>
       <input
@@ -49,6 +62,4 @@
     </form>
 
     <p class="forgot-hint">{{ 'login.forgot' | translate }}</p>
-    <p class="legal-hint"><app-legal-links idPrefix="login" /></p>
-  </main>
-</div>
+</ng-template>

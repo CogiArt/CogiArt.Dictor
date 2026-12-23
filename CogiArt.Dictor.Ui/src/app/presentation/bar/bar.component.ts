@@ -51,6 +51,10 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
+import { kcReportUnsavedInput } from '@cogiart/common/core';
+import { SessionState } from '../../domain/models/session/session-state.type';
+import { SignInRow } from './sign-in-row.interface';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   KcBarComponent,
@@ -81,6 +85,7 @@ import { OrderPostingService } from '../../application/orders/order-posting.serv
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
 import { SessionService } from '../../application/session/session.service';
+import { BackgroundRequestsService } from '../../application/shared/background-requests.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
@@ -102,6 +107,8 @@ import { BarRoleController } from './bar-role.controller';
 const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
 const AWAITING_ANSWER: OrderState = 'AwaitingAnswer';
+const SIGNED_OUT: SessionState = 'SignedOut';
+
 const BAR_PAGE_CLASS = 'dictor-bar-page';
 const WORD_SEPARATOR = ' ';
 const MODE_SEND: KcShellHandOverModeName = 'send';
@@ -140,6 +147,9 @@ const barSpeechSettingsOpener = (): (() => void) => {
 })
 export class BarComponent implements OnInit {
   private readonly session = inject(SessionService);
+  private readonly linked = inject(KcLinkedSignInService);
+  private readonly shellSignOut = inject(KcShellSignOutService);
+  private readonly background = inject(BackgroundRequestsService);
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
   private readonly orderFocus = inject(OrderFocusService);
@@ -206,10 +216,11 @@ export class BarComponent implements OnInit {
   });
   readonly empty = computed(() => this.text() === '');
   readonly unbindShown = computed(
-    () => this.canStartNewLetter() && this.awaitingConsent() === null && this.speech.phase() === 'idle',
+    () => !this.holding() && this.canStartNewLetter() && this.awaitingConsent() === null && this.speech.phase() === 'idle',
   );
   readonly takesAttachments = computed(() => barTakesAttachments(this.barState()));
-  readonly canSend = computed(() => this.signedIn() && !this.busy() && !this.binding() && !this.handOver.pending() && this.text().trim() !== '');
+  readonly holding = this.shellSignOut.holding;
+  readonly canSend = computed(() => !this.holding() && this.signedIn() && !this.busy() && !this.binding() && !this.handOver.pending() && this.text().trim() !== '');
   readonly roleLocked = computed(
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
   );
@@ -226,6 +237,22 @@ export class BarComponent implements OnInit {
   readonly handOverParams = this.handOver.failureParams;
   readonly showUnreachable = computed(() => !this.signedIn() && this.unreachable());
   readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());
+  readonly signInRow = computed((): SignInRow => {
+    const name = this.linked.sourceName();
+    const phase = this.linked.takesPart() ? this.linked.phase() : KcSignInPhase.OWN_SIGN_IN;
+    switch (phase) {
+      case KcSignInPhase.OWN_SIGN_IN:
+        return { key: 'bar.sign-in-needed', name, command: 'window' };
+      case KcSignInPhase.SOURCE_UNREACHABLE:
+        return { key: name === null ? 'bar.source-unreachable-generic' : 'bar.source-unreachable', name, command: 'window' };
+      case KcSignInPhase.NEEDS_PERSON:
+        return { key: 'bar.sign-in-needed', name, command: 'source' };
+      case KcSignInPhase.WAITING:
+        return { key: 'auth.linked.waiting', name, command: 'source' };
+      default:
+        return { key: name === null ? 'auth.linked.opening-generic' : 'auth.linked.opening', name, command: null };
+    }
+  });
   readonly showLoading = computed(() => !this.signedIn() && !this.unreachable() && !this.sessionKnown());
   readonly talkModeShown = computed(() => this.speech.available() && this.speech.talkMode());
   readonly placeholder = computed(() => {
@@ -249,6 +276,15 @@ export class BarComponent implements OnInit {
   private timer: Subscription | null = null;
 
   constructor() {
+    kcReportUnsavedInput({ input: () => this.text().trim() !== '' || this.files().length > 0 });
+    effect(() => {
+      if (this.session.state() === SIGNED_OUT && this.linked.takesPart()) untracked(() => void this.linked.open());
+    });
+    effect(() => {
+      if (this.linked.phase() === KcSignInPhase.SIGNED_IN) untracked(() => {
+        if (!this.signedIn()) this.checkSession();
+      });
+    });
     const root = this.document.documentElement;
     root.classList.add(BAR_PAGE_CLASS);
     this.destroyRef.onDestroy(() => {
@@ -293,9 +329,9 @@ export class BarComponent implements OnInit {
         commit: (handOver) => this.receive(handOver),
       }),
     );
-    this.checkSession();
+    this.background.run(() => this.checkSession());
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
-      if (!this.busy() && !this.binding()) this.follow(orderId);
+      if (!this.busy() && !this.binding()) this.background.run(() => this.follow(orderId));
     });
     this.orderFocus.focusedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.rebind(orderId));
     this.orderFocus.releasedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.rebind(null));
@@ -305,7 +341,7 @@ export class BarComponent implements OnInit {
   }
 
   submit(order: OrderInput, confirmInsertedValues = false): void {
-    if (this.busy() || this.binding()) return;
+    if (this.busy() || this.binding() || this.holding()) return;
     this.awaitingConsent.set(null);
     const current = this.orderId();
     const turn: Observable<OrderTurn> =
@@ -447,7 +483,12 @@ export class BarComponent implements OnInit {
   }
 
   signIn(): void {
-    this.shell.login();
+    if (this.signInRow().command === 'source') void this.linked.signIn();
+    else this.shell.login();
+  }
+
+  release(): void {
+    this.shellSignOut.release();
   }
 
   retry(): void {
@@ -463,8 +504,13 @@ export class BarComponent implements OnInit {
   }
 
   onFocus(): void {
+    this.background.run(() => this.refreshOnFocus());
+  }
+
+  private refreshOnFocus(): void {
     if (!this.signedIn()) {
       this.checkSession();
+      if (this.linked.takesPart()) void this.linked.retryQuietly();
       return;
     }
     this.speech.refresh();

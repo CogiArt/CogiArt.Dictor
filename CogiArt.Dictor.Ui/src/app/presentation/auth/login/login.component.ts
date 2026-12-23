@@ -5,14 +5,19 @@
  * authenticator code or a recovery code. On success it opens the requested page; a refusal is shown by its status code only (400 the code
  * is missing, 401 wrong password or code, 409 no owner yet, 429 the sign-in brake locks: the page names the minutes from Retry-After).
  * Below the form: the legal links. Both fields are emptied when the request is sent, whatever the answer.
- * When the API did not answer the state request, the page says so and offers to ask again.
+ * When the API did not answer the state request, the page says so and offers to ask again. Inside a shell with the shared sign-in
+ * the source is asked first (kc-linked-sign-in of CogiArt.Common) and the form is the emergency password; the window also takes the
+ * jumps of the shell there, so that a waiting request is answered after the sign-in.
  * @param returnUrl - Query parameter: the page to open after sign-in (accepted only inside the app)
  */
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
+import { KcLinkedSignInComponent, KcLinkedSignInService } from '@cogiart/common/auth';
+import { KcSectionJumpService } from '@cogiart/common/frame';
 import { SessionService } from '../../../application/session/session.service';
 import { apiErrorKey, retryAfterSeconds } from '../../../application/shared/api-error.helper';
 import { SETUP_URL } from '../../../domain/constants/app-paths.constants';
@@ -34,7 +39,7 @@ const SECONDS_PER_MINUTE = 60;
 
 @Component({
   selector: 'app-login',
-  imports: [TranslateModule, FormsModule, LegalLinksComponent],
+  imports: [TranslateModule, FormsModule, NgTemplateOutlet, KcLinkedSignInComponent, LegalLinksComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +47,7 @@ const SECONDS_PER_MINUTE = 60;
 export class LoginComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly linked = inject(KcLinkedSignInService);
 
   readonly returnUrl = input<string | undefined>(undefined);
   readonly password = signal('');
@@ -53,6 +59,18 @@ export class LoginComponent {
   readonly maxLength = this.session.passwordMaxLength;
   readonly secondFactorRequired = this.session.secondFactorRequired;
   readonly secondFactorMaxLength = SECOND_FACTOR_MAX_LENGTH;
+
+  readonly sharedSignIn = computed(() => this.linked.takesPart() && this.session.state() === 'SignedOut');
+
+  constructor() {
+    if (this.linked.takesPart()) inject(KcSectionJumpService).start();
+  }
+
+  onLinkedSignedIn(): void {
+    this.session.refresh().subscribe((state) => {
+      if (state === 'SignedIn') void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+    });
+  }
 
   submit(event: Event): void {
     event.preventDefault();
@@ -71,7 +89,10 @@ export class LoginComponent {
       .login(password, this.secondFactorRequired() ? secondFactor : undefined)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
-        next: () => void this.router.navigateByUrl(safeReturnUrl(this.returnUrl())),
+        next: () => {
+          if (this.linked.takesPart()) this.linked.signedIn();
+          void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+        },
         error: (error: unknown) => this.refused(error),
       });
   }

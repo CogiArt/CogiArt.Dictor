@@ -19,6 +19,8 @@ import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { By } from '@angular/platform-browser';
 import { KcBarFieldDirective, KcBarOrigin } from '@cogiart/common/bar';
+import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase, KcSignInPhaseName } from '@cogiart/common/auth';
+import { KcKeepPageService, KcUnsavedInputService } from '@cogiart/common/core';
 import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
@@ -81,6 +83,18 @@ describe('BarComponent', () => {
     inShellWindow: vi.fn(() => true),
   };
   const speechSettings = { open: vi.fn() };
+  let takesPart = false;
+  const phase = signal<KcSignInPhaseName>(KcSignInPhase.IDLE);
+  const holding = signal(false);
+  const linked = {
+    takesPart: () => takesPart,
+    phase,
+    sourceName: () => 'Auditus',
+    open: vi.fn(() => Promise.resolve(false)),
+    signIn: vi.fn(() => Promise.resolve(false)),
+    retryQuietly: vi.fn(() => Promise.resolve(false)),
+  };
+  const commonSignOut = { holding, release: vi.fn() };
   let speechApi: FakeSpeechApi;
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -135,6 +149,9 @@ describe('BarComponent', () => {
     state.set(null);
     checkFailed.set(false);
     sessionAnswer = 'SignedIn';
+    takesPart = false;
+    phase.set(KcSignInPhase.IDLE);
+    holding.set(false);
     elsewhere = new Subject<string>();
     posting.touchedElsewhere = elsewhere.asObservable();
     cleared = new Subject<void>();
@@ -157,6 +174,8 @@ describe('BarComponent', () => {
           useValue: { probe: vi.fn(async (): Promise<MicrophoneProbe> => 'ok'), microphoneGranted: vi.fn(async () => false) },
         },
         { provide: SessionService, useValue: session },
+        { provide: KcLinkedSignInService, useValue: linked },
+        { provide: KcShellSignOutService, useValue: commonSignOut },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
         { provide: ConversationChannelService, useValue: conversation },
@@ -587,6 +606,87 @@ describe('BarComponent', () => {
     expect(runs().map((run) => run.text).join('')).toBe('Offerte an');
   });
 
+  describe('the shared sign-in', () => {
+    const hint = (): string => query('#bar-sign-in-hint')?.textContent?.trim() ?? '';
+    const signedOut = async (now: KcSignInPhaseName): Promise<void> => {
+      takesPart = true;
+      sessionAnswer = 'SignedOut';
+      phase.set(now);
+      await create();
+    };
+
+    it('asks the source silently as soon as there is no session, and again on focus', async () => {
+      await signedOut(KcSignInPhase.OPENING);
+
+      expect(linked.open).toHaveBeenCalled();
+      expect(hint()).toBe('auth.linked.opening');
+      expect(query('#bar-sign-in')).toBeNull();
+
+      window.dispatchEvent(new Event('focus'));
+      expect(linked.retryQuietly).toHaveBeenCalled();
+    });
+
+    it('offers "Sign in", which leads to the source', async () => {
+      await signedOut(KcSignInPhase.NEEDS_PERSON);
+
+      query('#bar-sign-in')?.click();
+
+      expect(linked.signIn).toHaveBeenCalled();
+      expect(shell.login).not.toHaveBeenCalled();
+    });
+
+    it('names the unreachable source and leads to the own password', async () => {
+      await signedOut(KcSignInPhase.SOURCE_UNREACHABLE);
+
+      expect(hint()).toBe('Auditus cannot be reached. Use your own password.');
+      query('#bar-sign-in')?.click();
+      expect(shell.login).toHaveBeenCalled();
+      expect(linked.signIn).not.toHaveBeenCalled();
+    });
+
+    it('checks the session again once the source signed it in', async () => {
+      await signedOut(KcSignInPhase.OPENING);
+      sessionAnswer = 'SignedIn';
+
+      phase.set(KcSignInPhase.SIGNED_IN);
+      await settle();
+
+      expect(field()).not.toBeNull();
+    });
+
+    it('asks nothing in a plain browser', async () => {
+      sessionAnswer = 'SignedOut';
+      await create();
+
+      expect(linked.open).not.toHaveBeenCalled();
+      expect(hint()).toBe('Please sign in');
+    });
+
+    it('reports a typed text, so a sign-out does not take it away', async () => {
+      await create();
+      const unsaved = TestBed.inject(KcUnsavedInputService);
+      expect(unsaved.state()).toBeNull();
+
+      typeInField('Am Freitag');
+
+      expect(unsaved.state()).toBe('input');
+    });
+
+    it('keeps the text after a sign-out elsewhere and goes on only when the owner says so', async () => {
+      await create();
+      typeInField('Am Freitag');
+
+      holding.set(true);
+      await settle();
+
+      expect(field().value).toBe('Am Freitag');
+      expect(query('#bar-signed-out')).not.toBeNull();
+      expect(fixture.componentInstance.canSend()).toBe(false);
+      query('#bar-signed-out-continue')?.click();
+      expect(commonSignOut.release).toHaveBeenCalled();
+    });
+  });
+
   describe('unbinding from the order', () => {
     const revise = async (): Promise<void> => {
       posting.post.mockReturnValue(of(questionTurn));
@@ -741,7 +841,7 @@ describe('BarComponent', () => {
       const assign = vi.fn();
       const view = { location: { assign, search: SHELL_SEARCH } };
       const injector = Injector.create({
-        providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }, ShellSignalService],
+        providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }, KcKeepPageService, ShellSignalService],
       });
       const real = injector.get(ShellSignalService);
       for (const name of FORWARDED_SIGNALS) shell[name].mockImplementation((...args: string[]) => real[name](...(args as [string])));

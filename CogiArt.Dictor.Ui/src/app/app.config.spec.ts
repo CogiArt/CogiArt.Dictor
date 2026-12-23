@@ -5,6 +5,7 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
+import { KcLinkedSignInService, KcShellSignOutService } from '@cogiart/common/auth';
 import { KC_PAGE_LOADER, KcPageLoader } from '@cogiart/common/reload';
 import de from '../assets/i18n/de.json';
 import en from '../assets/i18n/en.json';
@@ -62,6 +63,7 @@ describe('appConfig with CogiArt.Common', () => {
     signIn();
     const load = backend.expectOne(PREFERENCES);
     expect(load.request.headers.get(REQUEST_GUARD_HEADER_NAME)).toBe(REQUEST_GUARD_HEADER_VALUE);
+    expect(load.request.headers.get('X-Kc-Background')).toBe('1');
     load.flush({ theme: 'warm', language: 'en' });
     await languageFile('en', en);
 
@@ -69,6 +71,13 @@ describe('appConfig with CogiArt.Common', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('dictor.theme')).toBe('warm');
     expect(localStorage.getItem('dictor.language')).toBe('en');
+  });
+
+  it('can build the sign-out and the shared sign-in of the library from its own providers', async () => {
+    await start();
+
+    expect(TestBed.inject(KcShellSignOutService)).toBeTruthy();
+    expect(TestBed.inject(KcLinkedSignInService).takesPart()).toBe(false);
   });
 
   it('writes a choice through Dictor\'s HttpClient, so the request guard header goes along', async () => {

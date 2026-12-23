@@ -1,9 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { KcSectionJumpService } from '@cogiart/common/frame';
-import { Subject, throwError } from 'rxjs';
+
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { KcShellSignOutService } from '@cogiart/common/auth';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
