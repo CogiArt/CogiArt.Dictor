@@ -17,6 +17,7 @@ import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { WindowComponent } from './window.component';
+import { OrderChangesService } from '../../application/orders/order-changes.service';
 
 const ORDER: { text: string; verbatim: boolean; templateKey: null; files: File[] } = {
   text: 'Mach mir eine Offerte',
@@ -136,6 +137,21 @@ describe('WindowComponent', () => {
     expect(query('#window-conversation')?.textContent).toContain('An wen geht die Offerte?');
     expect(fixture.componentInstance.text()).toBe('');
     expect(TestBed.inject(Router).url).toBe('/?order=o1');
+  });
+
+  it('tells the lists of this window after every accepted text, so the bell is not left behind', async () => {
+    posting.post.mockReturnValue(of(questionTurn));
+    posting.revise.mockReturnValue(of({ ...questionTurn, state: 'Open', round: 2 }));
+    await create();
+    const changed = vi.fn();
+    TestBed.inject(OrderChangesService).changed.subscribe(changed);
+    fixture.componentInstance.submit(ORDER);
+    await settle();
+
+    fixture.componentInstance.submit({ ...ORDER, text: 'An die Muster AG' });
+    await settle();
+
+    expect(changed).toHaveBeenCalledTimes(2);
   });
 
   it('sends the next text of an open order as its next message', async () => {

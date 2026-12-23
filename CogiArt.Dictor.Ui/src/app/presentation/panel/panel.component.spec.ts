@@ -13,6 +13,11 @@ import { Draft } from '../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { PanelComponent } from './panel.component';
+import { LanguageService } from '@cogiart/common/language';
+import { FakeShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
+import { ThemeService } from '@cogiart/common/theme';
+import { shellBridgeTesting } from '../../testing/shell-bridge.testing';
+import { speechTesting } from '../../testing/speech.testing';
 
 const orderOf = (id: string, changes: Partial<OrderDetail> = {}): OrderDetail => ({
   id,
@@ -54,6 +59,7 @@ describe('PanelComponent', () => {
   let fixture: ComponentFixture<PanelComponent>;
   let elsewhere: Subject<string>;
   let queryOrder: string | null;
+  let shellWindow: FakeShell;
   let byId: Record<string, OrderDetail>;
   const orders = { get: vi.fn() };
   const drafts = { get: vi.fn() };
@@ -82,6 +88,7 @@ describe('PanelComponent', () => {
     vi.clearAllMocks();
     shell.inShellWindow.mockReturnValue(true);
     queryOrder = null;
+    shellWindow = fakeShell(2, true, true, true);
     byId = { o1: orderOf('o1'), o2: orderOf('o2') };
     elsewhere = new Subject<string>();
     posting.touchedElsewhere = elsewhere.asObservable();
@@ -92,6 +99,8 @@ describe('PanelComponent', () => {
       providers: [
         provideRouter([]),
         englishTranslation(),
+        ...speechTesting(),
+        shellBridgeTesting(() => shellWindow),
         { provide: ActivatedRoute, useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryOrder ? { order: queryOrder } : {}) } }) },
         { provide: OrdersService, useValue: orders },
         { provide: DraftsService, useValue: drafts },
@@ -104,6 +113,15 @@ describe('PanelComponent', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('shows the theme and language the client shell posts to the panel', async () => {
+    await create();
+
+    shellWindow.post({ kc: 2, type: 'appearance', theme: 'dark', language: 'fr' });
+
+    expect(TestBed.inject(ThemeService).theme()).toBe('dark');
+    expect(TestBed.inject(LanguageService).language()).toBe('fr');
+  });
 
   it('shows the head of the library panel frame with the write role and the cross, and an empty conversation with a hint to type into the bar', async () => {
     await create();

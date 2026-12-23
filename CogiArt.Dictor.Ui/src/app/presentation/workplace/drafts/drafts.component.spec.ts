@@ -81,7 +81,7 @@ describe('DraftsComponent', () => {
     expect(card.querySelector('.note-todo')?.textContent).toContain('Read and release.');
   });
 
-  it('shows the excerpt of the draft and finds it by the search', () => {
+  it('shows the excerpt of the draft', () => {
     const [card] = cards(render([{ ...ready, excerpt: 'Sehr geehrte Frau Beispiel' }]));
 
     expect(card.textContent).toContain('Sehr geehrte Frau Beispiel');

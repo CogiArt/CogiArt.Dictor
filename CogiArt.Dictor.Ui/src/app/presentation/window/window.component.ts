@@ -28,6 +28,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { SpeechOutputController } from '@cogiart/common/speech';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
+import { OrderChangesService } from '../../application/orders/order-changes.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
@@ -74,6 +75,7 @@ const RELEASED: OrderState = 'Released';
 export class WindowComponent implements OnInit {
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
+  private readonly changes = inject(OrderChangesService);
   private readonly writingModel = inject(WritingModelService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -155,6 +157,7 @@ export class WindowComponent implements OnInit {
         this.truncatedNote.set(result.attachments.some((attachment) => attachment.truncated));
         this.show(result.orderId);
         this.refresh();
+        this.changes.notify();
       },
       error: (error: unknown) => {
         this.voice.answer({ kind: 'cancel' });
