@@ -300,12 +300,11 @@ describe('BarComponent', () => {
     expect(shell.readyIfInShell).toHaveBeenCalledTimes(1);
   });
 
-  it('lays out role icon, grip, fold, field, paperclip, microphone, send, gear and speech bubbles on the library frame', async () => {
+  it('lays out role icon, grip, fold, field, paperclip, microphone, send and speech bubbles on the library frame, and no gear', async () => {
     await create();
 
     const labelOf = (node: Element): string | null => {
       if (node.id === 'bar-field') return 'field';
-      if (node.id === 'bar-settings') return 'settings';
       if (node.tagName === 'APP-BAR-ATTACHMENTS') return 'attachments';
       const known = ['kc-bar-role-icon', 'kc-bar-grip', 'kc-bar-fold', 'kc-bar-microphone-wrap', 'kc-bar-send', 'kc-bar-conversation'];
       const name = known.find((cls) => node.classList.contains(cls));
@@ -314,7 +313,8 @@ describe('BarComponent', () => {
     const order = Array.from(element().querySelectorAll('.kc-bar-row > *'))
       .map(labelOf)
       .filter((label) => label !== null);
-    expect(order).toEqual(['role-icon', 'grip', 'fold', 'field', 'attachments', 'microphone', 'send', 'settings', 'conversation']);
+    expect(order).toEqual(['role-icon', 'grip', 'fold', 'field', 'attachments', 'microphone', 'send', 'conversation']);
+    expect(query('#bar-settings')).toBeNull();
   });
 
   it('shows the write role: the violet stripe class, the mouth icon and the role name "Dictor"', async () => {
@@ -446,18 +446,7 @@ describe('BarComponent', () => {
     expect(query('#bar-settings')).toBeNull();
   });
 
-  it('asks the shell to open the settings from the gear without touching the state of the chat panel', async () => {
-    await create();
-
-    expect(query('#bar-settings')?.getAttribute('title')).toBe('Settings');
-    query('#bar-settings')?.click();
-    fixture.detectChanges();
-
-    expect(shell.openSettings).toHaveBeenCalledTimes(1);
-    expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('opens the settings like the gear from the hint that the local speech service does not answer, inside the shell', async () => {
+  it('opens the settings from the hint that the local speech service does not answer, inside the shell', async () => {
     speechApi.statusValue = UNREADY_SPEECH;
     await create();
 
@@ -468,7 +457,7 @@ describe('BarComponent', () => {
     expect(speechSettings.open).not.toHaveBeenCalled();
   });
 
-  it('opens the speech section of the settings from that hint in a plain browser, where the gear signal would end on the start page', async () => {
+  it('opens the speech section of the settings from that hint in a plain browser, where the settings signal would end on the start page', async () => {
     shell.inShellWindow.mockReturnValue(false);
     speechApi.statusValue = UNREADY_SPEECH;
     await create();
@@ -598,7 +587,7 @@ describe('BarComponent', () => {
     expect(runs().map((run) => run.text).join('')).toBe('Offerte an');
   });
 
-  describe('new letter', () => {
+  describe('unbinding from the order', () => {
     const revise = async (): Promise<void> => {
       posting.post.mockReturnValue(of(questionTurn));
       await create();
@@ -606,7 +595,7 @@ describe('BarComponent', () => {
       pressEnter();
       await settle();
     };
-    const newLetter = (): HTMLButtonElement | null => query<HTMLButtonElement>('#bar-new-letter');
+    const newLetter = (): HTMLButtonElement | null => query<HTMLButtonElement>('#bar-unbind');
 
     it('offers no new letter and no revising status without an open draft', async () => {
       await create();
@@ -615,15 +604,27 @@ describe('BarComponent', () => {
       expect(query('#bar-revising')).toBeNull();
     });
 
-    it('says that a letter is being revised and offers a new letter beside the field', async () => {
+    const status = (): HTMLElement | null => query('#bar-revising');
+
+    it('names the order in the empty field, without a line beside it, and offers to let it go', async () => {
       await revise();
 
-      expect(query('#bar-revising')?.textContent).toContain('Revising');
-      expect(newLetter()?.getAttribute('aria-label')).toContain('New letter');
-      expect(newLetter()?.getAttribute('title')).toContain('Alt+N');
+      expect(field().placeholder).toBe('Answer to: Offerte');
+      expect(status()?.querySelector('.bar-target-text')).toBeNull();
+      expect(status()?.querySelector('[role="status"].sr-only')?.textContent?.trim()).toBe('Answer to: Offerte');
+      expect(newLetter()?.getAttribute('aria-label')).toBe('New order instead of “Offerte” (Alt+N)');
       expect(newLetter()?.getAttribute('aria-keyshortcuts')).toBe('Alt+N');
-      const order = [...element().querySelectorAll('#bar-field, #bar-new-letter, .kc-bar-microphone')].map((node) => node.id);
-      expect(order.slice(0, 2)).toEqual(['bar-field', 'bar-new-letter']);
+      expect(status()?.contains(newLetter())).toBe(true);
+    });
+
+    it('shows the target briefly beside a typed text, with the full subject as title and for screen readers', async () => {
+      await revise();
+      typeInField('Am Freitag');
+
+      const shown = status()?.querySelector('.bar-target-text');
+      expect(shown?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('To: Offerte');
+      expect(shown?.querySelector('.sr-only')?.textContent?.trim()).toBe('Answer to: Offerte');
+      expect(shown?.getAttribute('title')).toBe('Answer to: Offerte');
     });
 
     it.each([
@@ -643,6 +644,7 @@ describe('BarComponent', () => {
 
       expect(newLetter()).toBeNull();
       expect(query('#bar-revising')).toBeNull();
+      expect(query('#bar-new-target')?.textContent).toContain('→ New order');
       expect(field().value).toBe('Lieber Herr Muster');
       expect(posting.revise).not.toHaveBeenCalled();
       pressEnter();
@@ -774,7 +776,7 @@ describe('BarComponent', () => {
       BAR_SETTINGS_URL: {
         expected: barSignals.BAR_SETTINGS_URL,
         act: async () => {
-          (query('#bar-settings') as HTMLButtonElement).click();
+          fixture.componentInstance.openSettings();
         },
       },
       BAR_LOGIN_URL: {

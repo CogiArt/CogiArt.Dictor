@@ -5,12 +5,11 @@
  * write: role stripe and icon, grip, fold, field, microphone, send, conversation toggle). Dictor fills the slots: the status (working,
  * error, consent for inserted values), the field (the text of the order; the field directive tags every change with its origin and the bar
  * announces the dictated text it writes), the paperclip with the number of attached files (files can also be dropped anywhere onto the bar,
- * unless the drop carries text, which the field takes as foreign text), the gear that opens the settings in the text window above the bar
- * and the sign-in or unreachable rows. The grip (a press with the primary button asks the shell to move the bar window while the button is
+ * unless the drop carries text, which the field takes as foreign text), and the sign-in or unreachable rows. The grip (a press with the primary button asks the shell to move the bar window while the button is
  * held; inert in a browser) and the fold (folds bar, chat panel and text window back into the circle) are the frame's. The microphone is the
  * headless speech input of CogiArt.Common (SpeechInputController, provided here, so the bar and the answer window each have their own); the frame
  * draws icon, level, speech message, the hint that the local speech service does not answer (KC_SPEECH_SETTINGS_OPENER, provided here: it opens
- * the settings like the gear inside a shell window and the speech section of /settings in a plain browser) and the "uncorrected" mark. A click on
+ * the settings in the text window inside a shell window and the speech section of /settings in a plain browser) and the "uncorrected" mark. A click on
  * the microphone switches the talk mode of this device (the field gets the focus), while it is on, holding the space bar in the field talks; the
  * recognised text is appended to the field, editable, and never sent by itself; a text that arrives while an order is being sent is dropped. The field is one line, only Enter without modifiers sends. The first text starts
  * an order, every further text answers Dictor's question or asks for a revision of the same order, until that order is released (checked again
@@ -19,8 +18,9 @@
  * which shows the chat panel. Escape during a recording only drops the recording; otherwise it hides a visible chat panel, else folds like the fold
  * command (the shell decides). answerShown is what the bar last asked for or caused, and it turns off when the panel reports that it was closed
  * (its cross or Escape there). When the owner starts a new conversation in the panel (the bin), the bar forgets its current order, so the next text
- * starts a new order. While a draft is being revised the bar says so and offers "New letter" beside the field (also Alt+N): the next text starts a
- * new letter, the old draft stays in the drafts and the unsent text stays in the field. The client shell of contract 2 only hides a folded bar
+ * starts a new order. While an order is held, the empty field names it, a typed text has the short target beside it, and a small × there
+ * (also Alt+N) lets the order go: the next text starts a new order, the old draft stays in the drafts and the unsent text stays in the
+ * field. The settings have no command of their own here: they are in the navigation, the tray and the circle. The client shell of contract 2 only hides a folded bar
  * (ShellFoldService): a recording ends and nothing is cleared; so the writing model is asked for again whenever the bar gets the focus. Without a session the bar shows a short sign-in hint whose command opens the text window on the sign-in page; the session
  * is checked again when the bar gets the focus.
  * With a client shell of contract 2 the bar recognises which app the typed or dictated text is meant for (BarRoleController): only the role
@@ -63,7 +63,6 @@ import {
   KcBarStatusDirective,
   KcBarSubmission,
   KcBarTextChange,
-  KcBarTrailingDirective,
   KcHandOver,
   KcHandOverRefusal,
   KcHandOverResults,
@@ -74,7 +73,7 @@ import {
 import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
 import { SpeechInputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faFileCirclePlus, faGear, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { faRightToBracket, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { OrderFocusService } from '../../application/orders/order-focus.service';
@@ -125,7 +124,6 @@ const barSpeechSettingsOpener = (): (() => void) => {
     KcBarStatusDirective,
     KcBarReplaceDirective,
     KcBarFieldActionsDirective,
-    KcBarTrailingDirective,
     BarAttachmentsComponent,
     InsertedValuesConfirmComponent,
   ],
@@ -161,9 +159,8 @@ export class BarComponent implements OnInit {
   readonly roles = inject(BarRoleController);
   readonly escapeScope = KcBarEscapeScope.DOCUMENT;
   readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
-  readonly settingsIcon = faGear;
   readonly signInIcon = faRightToBracket;
-  readonly newLetterIcon = faFileCirclePlus;
+  readonly unbindIcon = faXmark;
 
   readonly templates = signal<DocumentTemplate[]>([]);
   readonly modelConfigured = signal(false);
@@ -200,13 +197,17 @@ export class BarComponent implements OnInit {
   readonly target = computed(() => {
     if (this.canStartNewLetter()) {
       const subject = this.orderSubject();
-      if (subject === null) return { id: 'bar-revising', key: 'bar.revising', subject };
+      if (subject === null) return { id: 'bar-revising', key: 'bar.revising', fullKey: 'bar.revising', subject };
       const key = this.orderState() === AWAITING_ANSWER ? 'bar.answering' : 'bar.changing';
-      return { id: 'bar-revising', key, subject };
+      return { id: 'bar-revising', key, fullKey: this.subjectKey(), subject };
     }
     const newOrder = this.signedIn() && !this.busy() && !this.revising() && this.retargeted() && this.text().trim() !== '';
-    return newOrder ? { id: 'bar-new-target', key: 'bar.new-target', subject: null } : null;
+    return newOrder ? { id: 'bar-new-target', key: 'bar.new-target', fullKey: 'bar.new-target', subject: null } : null;
   });
+  readonly empty = computed(() => this.text() === '');
+  readonly unbindShown = computed(
+    () => this.canStartNewLetter() && this.awaitingConsent() === null && this.speech.phase() === 'idle',
+  );
   readonly takesAttachments = computed(() => barTakesAttachments(this.barState()));
   readonly canSend = computed(() => this.signedIn() && !this.busy() && !this.binding() && !this.handOver.pending() && this.text().trim() !== '');
   readonly roleLocked = computed(
@@ -227,15 +228,14 @@ export class BarComponent implements OnInit {
   readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());
   readonly showLoading = computed(() => !this.signedIn() && !this.unreachable() && !this.sessionKnown());
   readonly talkModeShown = computed(() => this.speech.available() && this.speech.talkMode());
-  readonly placeholderKey = computed(() =>
-    this.revisingVerbatim()
-      ? 'window.placeholder-revise-verbatim'
-      : this.revising()
-        ? 'window.placeholder-revise'
-        : this.talkModeShown()
-          ? TALK_PLACEHOLDER_KEY
-          : 'window.placeholder',
-  );
+  readonly placeholder = computed(() => {
+    if (this.revising()) {
+      const subject = this.orderSubject();
+      if (subject !== null) return { key: this.subjectKey(), subject };
+      return { key: this.revisingVerbatim() ? 'window.placeholder-revise-verbatim' : 'window.placeholder-revise', subject };
+    }
+    return { key: this.talkModeShown() ? TALK_PLACEHOLDER_KEY : 'window.placeholder', subject: null };
+  });
   readonly uncorrected = computed(() => this.speech.uncorrected() && this.text().trim() !== '');
 
   private readonly field = viewChild(KcBarFieldDirective);
@@ -325,6 +325,7 @@ export class BarComponent implements OnInit {
           this.boundByFocus = false;
         }
         this.retargeted.set(false);
+        if (this.orderSubject() === null) this.loadSubject(result.orderId);
         this.answerShown.set(true);
         this.shell.sent(result.orderId);
       },
@@ -597,6 +598,20 @@ export class BarComponent implements OnInit {
         this.forgetOrder();
         this.errorKey.set(apiErrorKey(error));
       },
+    });
+  }
+
+  private subjectKey(): string {
+    if (this.orderState() === AWAITING_ANSWER) return 'bar.placeholder-answer';
+    return this.orderVerbatim() ? 'bar.placeholder-replace' : 'bar.placeholder-change';
+  }
+
+  private loadSubject(orderId: string): void {
+    this.orders.get(orderId).subscribe({
+      next: (order) => {
+        if (order.id === this.orderId()) this.orderSubject.set(order.subject);
+      },
+      error: () => undefined,
     });
   }
 

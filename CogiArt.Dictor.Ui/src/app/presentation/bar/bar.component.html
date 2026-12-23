@@ -16,10 +16,24 @@
     </span>
   }
   @if (target(); as shown) {
-    @if (errorKey() === null && awaitingConsent() === null && handOverKey() === null) {
-      <span kcBarStatus class="bar-status bar-revising" [id]="shown.id" role="status"
-            [title]="shown.key | translate: { subject: shown.subject || ('drafts.no-subject' | translate) }">{{ shown.key | translate: { subject: shown.subject || ('drafts.no-subject' | translate) } }}</span>
-    }
+    <span kcBarStatus class="bar-target" [id]="shown.id">
+      @let subject = shown.subject || ('drafts.no-subject' | translate);
+      @let full = shown.fullKey | translate: { subject };
+      @if (empty()) {
+        <span class="sr-only" role="status">{{ full }}</span>
+      } @else if (errorKey() === null && awaitingConsent() === null && handOverKey() === null) {
+        <span class="bar-target-text" role="status" [title]="full">
+          <span aria-hidden="true">{{ shown.key | translate: { subject } }}</span>
+          <span class="sr-only">{{ full }}</span>
+        </span>
+      }
+      @if (unbindShown()) {
+        <button type="button" appIconCommand id="bar-unbind" class="bar-unbind" aria-keyshortcuts="Alt+N"
+                [label]="'bar.unbind' | translate: { subject }" (click)="startNewLetter()">
+          <fa-icon [icon]="unbindIcon" aria-hidden="true" />
+        </button>
+      }
+    </span>
   }
   @if (signedIn() && errorKey(); as key) {
     <span kcBarStatus class="bar-status bar-error" id="bar-error" role="alert"
@@ -33,7 +47,7 @@
            [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()"
            [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
            [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
-           [placeholder]="placeholderKey() | translate" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
+           [placeholder]="placeholder().key | translate: { subject: placeholder().subject || ('drafts.no-subject' | translate) }" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
            (textChange)="onTextChange($event)" (compositionstart)="roles.setComposing(true)"
            (compositionend)="roles.setComposing(false)" />
   }
@@ -56,19 +70,8 @@
   @if (showLoading()) {
     <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
   }
-  @if (canStartNewLetter() && awaitingConsent() === null && speech.phase() === 'idle') {
-    <button kcBarFieldActions type="button" appIconCommand id="bar-new-letter" aria-keyshortcuts="Alt+N"
-            [label]="'bar.new-letter' | translate" (click)="startNewLetter()">
-      <fa-icon [icon]="newLetterIcon" aria-hidden="true" />
-    </button>
-  }
   @if (signedIn()) {
     <app-bar-attachments kcBarFieldActions [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"
                          (focusRequested)="focus()" />
-  }
-  @if (signedIn()) {
-    <button kcBarTrailing type="button" appIconCommand id="bar-settings" [label]="'bar.settings' | translate" (click)="openSettings()">
-      <fa-icon [icon]="settingsIcon" aria-hidden="true" />
-    </button>
   }
 </kc-bar>

@@ -119,7 +119,7 @@ describe('two open questions', () => {
     await send('Offer for the garden');
 
     await openInMainWindow('o1');
-    expect(text()).toContain('To: Magazine');
+    expect(field().placeholder).toBe('Answer to: Magazine');
     await send('On Friday');
 
     expect(api.revise).toHaveBeenCalledWith('o1', { text: 'On Friday' }, []);
@@ -152,6 +152,7 @@ describe('two open questions', () => {
     bar = await create(BarComponent);
     await mainWindow((focus) => focus.focus('o1'));
     type('On Friday');
+    expect(text()).toContain('To: Magazine');
 
     await mainWindow((focus) => focus.release());
 

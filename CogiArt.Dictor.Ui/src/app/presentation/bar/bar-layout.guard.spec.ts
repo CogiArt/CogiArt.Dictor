@@ -17,6 +17,10 @@ describe('the bar keeps its field usable and nothing cut off', () => {
     expect(bar).toMatch(/\.bar-status\s*\{\s*flex:\s*0 1 auto;[^}]*min-width:\s*0;/);
   });
 
+  it('keeps the target of the next input out of the row, so it takes no width from the field', () => {
+    expect(bar).toMatch(/\.bar-target\s*\{\s*position:\s*absolute;/);
+  });
+
   it('keeps a minimum width of the field while it takes input', () => {
     expect(global).toMatch(/app-bar \.kc-bar-row > input\.bar-field:enabled\s*\{\s*min-width:\s*calc\(var\(--controlHeight\) \* 2\);/);
   });
