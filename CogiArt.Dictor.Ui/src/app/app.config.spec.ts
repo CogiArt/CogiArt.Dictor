@@ -3,7 +3,9 @@
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
+import { KC_PAGE_LOADER, KcPageLoader } from '@cogiart/common/reload';
 import de from '../assets/i18n/de.json';
 import en from '../assets/i18n/en.json';
 import { appConfig } from './app.config';
@@ -90,5 +92,25 @@ describe('appConfig with CogiArt.Common', () => {
     expect(texts).toHaveLength(1);
     expect(texts[0]).toContain('Dictor');
     expect(texts[0]).not.toContain('profile.settings');
+  });
+
+  it('loads the target page in full when a part of the app cannot be loaded after an update', async () => {
+    const loader: KcPageLoader = {
+      origin: 'http://localhost:3000',
+      baseUri: 'http://localhost:3000/',
+      assign: vi.fn(),
+      reachable: () => Promise.resolve(true),
+    };
+    TestBed.overrideProvider(KC_PAGE_LOADER, { useValue: loader });
+    sessionStorage.clear();
+    await start();
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      { path: 'gone', loadComponent: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /chunk-x.js')) },
+    ]);
+
+    await expect(router.navigateByUrl('/gone')).rejects.toThrow();
+
+    await vi.waitFor(() => expect(loader.assign).toHaveBeenCalledWith('http://localhost:3000/gone'));
   });
 });

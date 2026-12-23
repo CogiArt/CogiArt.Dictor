@@ -11,11 +11,12 @@
  * connect to (KC_MCP_PUBLIC_BASE_URL), not the page's origin, which differs under the development server. A fresh-sign-in refusal of
  * the token creation is Dictor's (KC_ERROR_HANDLED_BY_APP, McpTokenStepUpService): it opens the step-up panel next to the token card
  * instead of the card's generic text; every other error stays with the library. The first page waits until
- * the language file is loaded; the server's values are loaded once the session is signed in.
+ * the language file is loaded; the server's values are loaded once the session is signed in. A page whose part cannot be loaded
+ * (after an update the old file names are gone) is loaded in full by the library (kcReloadOnChunkError).
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   KC_ERROR_HANDLED_BY_APP,
@@ -26,6 +27,7 @@ import {
 } from '@cogiart/common/core';
 import { LanguageService } from '@cogiart/common/language';
 import { KC_MCP_PUBLIC_BASE_URL } from '@cogiart/common/mcp';
+import { kcReloadOnChunkError } from '@cogiart/common/reload';
 import { ThemeService } from '@cogiart/common/theme';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
@@ -59,7 +61,7 @@ const mcpTokenStepUp = (): KcErrorHandledByApp => {
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler(kcReloadOnChunkError)),
     provideHttpClient(withInterceptors([dictorRequestInterceptor, sessionExpiredInterceptor])),
     provideCogiArtCommon({
       storagePrefix: DICTOR_STORAGE_PREFIX,
