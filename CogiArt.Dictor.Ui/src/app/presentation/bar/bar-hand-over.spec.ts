@@ -504,6 +504,18 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(fixture.componentInstance.text()).toBe(FOREIGN_SENTENCE);
     });
 
+    it('offers no click while an order runs and the microphone is open', async () => {
+      await ready();
+      fixture.componentInstance.busy.set(true);
+      fixture.componentInstance.speech.toggle();
+      await settle();
+      expect(fixture.componentInstance.speech.phase()).toBe('recording');
+
+      await clickRole();
+
+      expect(switches()).toEqual([]);
+    });
+
     it('switches with an empty field and keeps attached files without a notice', async () => {
       await ready();
       fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);

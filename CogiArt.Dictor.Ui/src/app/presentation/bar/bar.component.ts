@@ -195,6 +195,7 @@ export class BarComponent implements OnInit {
   private readonly heldHere = computed(() => this.busy() || this.awaitingConsent() !== null);
   readonly roleSwitchable = computed(() => {
     if (this.handOver.pending()) return false;
+    if (this.heldHere() && this.speech.phase() !== 'idle') return false;
     if (this.nothingToMove() || this.heldHere()) return this.roles.switchable().length > 1;
     return this.signedIn() && this.roles.clickable().length > 1;
   });
