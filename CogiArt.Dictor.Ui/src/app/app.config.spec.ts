@@ -100,6 +100,14 @@ describe('appConfig with CogiArt.Common', () => {
 
     session.markSignedOut();
     expect(library.state()?.state).toBe('SignedOut');
+
+    library.load().subscribe();
+    backend.expectOne('/api/session').flush({
+      state: 'SignedIn', passwordMinLength: 12, passwordMaxLength: 128, setupCodeRequired: false, secondFactorRequired: false,
+      serverMode: false, signedInVia: 'Password',
+    });
+    expect(session.state()).toBe('SignedIn');
+    expect(library.state()).toMatchObject({ signedInVia: 'Password', secondFactorRequired: false });
   });
 
   it('can build the sign-out and the shared sign-in of the library from its own providers', async () => {

@@ -11,7 +11,7 @@ import { SessionSignedInViaValue, SessionState, SessionStateService } from '@cog
 import { SessionService } from './session.service';
 
 @Injectable()
-export class LibrarySessionStateService implements Pick<SessionStateService, 'state' | 'errorKey' | 'load' | 'signOut'> {
+export class LibrarySessionStateService implements Pick<SessionStateService, keyof SessionStateService> {
   private readonly session = inject(SessionService);
 
   readonly state = computed<SessionState | null>(() => {
