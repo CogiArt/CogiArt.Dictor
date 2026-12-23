@@ -14,4 +14,5 @@ public static class OrderLimits
     public const int StorageKeyMaxLength = 64;
     public const int FileNameMaxLength = 200;
     public const int TemplateKeyMaxLength = 50;
+    public const int ExcerptMaxLength = 160;
 }

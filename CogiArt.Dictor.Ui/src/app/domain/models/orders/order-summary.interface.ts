@@ -14,4 +14,5 @@ export interface OrderSummary {
   readonly latestDraft: DraftSummary | null;
   readonly viaTool: ViaTool | null;
   readonly pendingQuestion: string | null;
+  readonly excerpt: string | null;
 }

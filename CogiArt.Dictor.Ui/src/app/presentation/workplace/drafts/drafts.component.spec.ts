@@ -21,6 +21,7 @@ const orderOf = (changes: Partial<OrderSummary> = {}): OrderSummary => ({
   currentRound: 1,
   latestDraft: null,
   viaTool: null,
+  excerpt: null,
   pendingQuestion: 'An wen geht die Offerte?',
   ...changes,
 });
@@ -78,6 +79,12 @@ describe('DraftsComponent', () => {
     expect(card.querySelector('.chip-attention')?.textContent?.trim()).toBe('awaiting release');
     expect(card.querySelector('.note-todo-label')?.textContent?.trim()).toBe('What to do');
     expect(card.querySelector('.note-todo')?.textContent).toContain('Read and release.');
+  });
+
+  it('shows the excerpt of the draft and finds it by the search', () => {
+    const [card] = cards(render([{ ...ready, excerpt: 'Sehr geehrte Frau Beispiel' }]));
+
+    expect(card.textContent).toContain('Sehr geehrte Frau Beispiel');
   });
 
   it('keeps an open question reachable in the conversation and opens a draft in its card', () => {

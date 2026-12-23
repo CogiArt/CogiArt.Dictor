@@ -53,7 +53,7 @@ export class ShellHeaderFacade {
   readonly searchPlaceholder = computed(() => this.text(LIST_TEXT_KEYS[this.page()].search));
   readonly filterOptions = computed<readonly KcFrameFilterOption[]>(() => {
     const all = { value: '', label: this.text(LIST_TEXT_KEYS[this.page()].all) };
-    return this.page() === 'drafts' ? [all, ...this.draftOptions()] : [all];
+    return [all, ...(this.page() === 'drafts' ? this.draftOptions() : this.filedOptions())];
   });
   readonly events = computed(() =>
     draftOrders(this.overview.orders() ?? [])
@@ -79,7 +79,8 @@ export class ShellHeaderFacade {
     effect(() => {
       const options = this.filterOptions();
       const chosen = untracked(this.query.filter);
-      if (this.overview.orders() !== null && !options.some((option) => option.value === chosen)) this.query.filter.set('');
+      const loaded = this.page() === 'drafts' ? this.overview.orders() : this.overview.filings();
+      if (loaded !== null && !options.some((option) => option.value === chosen)) this.query.filter.set('');
     });
   }
 
@@ -100,12 +101,17 @@ export class ShellHeaderFacade {
       const key = SITUATION_LABEL_KEYS[situation];
       return key ? [{ value: `${SITUATION_FILTER_PREFIX}${situation}`, label: this.text(key) }] : [];
     });
-    const kinds = [...new Set(orders.flatMap((order) => (order.latestDraft ? [order.latestDraft.templateKey] : [])))].map((key) => ({
-      value: `${KIND_FILTER_PREFIX}${key}`,
-      label: this.text(`templates.${key}.name`),
-    }));
+    const kinds = this.kindOptions(orders.flatMap((order) => (order.latestDraft ? [order.latestDraft.templateKey] : [])));
     const tool = orders.some((order) => order.viaTool !== null) ? [{ value: VIA_TOOL_FILTER, label: this.text('list.via-tool') }] : [];
     return [...situations, ...kinds, ...tool];
+  }
+
+  private filedOptions(): KcFrameFilterOption[] {
+    return this.kindOptions((this.overview.filings() ?? []).map((filing) => filing.templateKey));
+  }
+
+  private kindOptions(templateKeys: readonly string[]): KcFrameFilterOption[] {
+    return [...new Set(templateKeys)].map((key) => ({ value: `${KIND_FILTER_PREFIX}${key}`, label: this.text(`templates.${key}.name`) }));
   }
 
   private text(key: string): string {

@@ -29,6 +29,10 @@ export function draftOrders(orders: readonly OrderSummary[]): OrderSummary[] {
   return orders.filter((order) => orderSituationOf(order) !== 'released');
 }
 
+export function filingMatchesFilter(filing: Filing, filter: string): boolean {
+  return filter === '' || `${KIND_FILTER_PREFIX}${filing.templateKey}` === filter;
+}
+
 export function filingFields(filing: Filing): (string | null | undefined)[] {
-  return [filing.subject, filing.fileName];
+  return [filing.subject, filing.fileName, filing.excerpt];
 }

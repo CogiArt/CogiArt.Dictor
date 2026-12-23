@@ -6,7 +6,7 @@ namespace CogiArt.Dictor.Api.Application.Resources;
 
 /// <summary>
 /// An order in <c>GET api/orders</c>, newest first, with its latest draft, the origin marker of its first owner text (null when the
-/// owner wrote it) and Dictor's open question (only while the order awaits an answer).
+/// owner wrote it) Dictor's open question (only while the order awaits an answer) and a short plain-text excerpt of the latest draft.
 /// </summary>
 public sealed record OrderSummaryResponse(
     Guid Id,
@@ -17,4 +17,5 @@ public sealed record OrderSummaryResponse(
     int CurrentRound,
     DraftSummaryResponse? LatestDraft,
     ToolOriginResponse? ViaTool,
-    string? PendingQuestion);
+    string? PendingQuestion,
+    string? Excerpt);

@@ -55,7 +55,8 @@ public static class OrderResponses
             order.CurrentRound,
             latest is null ? null : ToSummary(latest),
             opening is null ? null : Origin(opening),
-            pendingQuestion);
+            pendingQuestion,
+            latest is null ? null : DraftExcerpt.From(latest.Body));
 
     /// <param name="message">An owner message</param>
     public static ToolOriginResponse? Origin(OrderMessage message) =>
@@ -95,7 +96,10 @@ public static class OrderResponses
             view.Filing.FileName,
             view.Filing.Sha256,
             view.Filing.SizeBytes,
-            view.Filing.FiledUtc);
+            view.Filing.FiledUtc,
+            view.TemplateKey,
+            view.Format,
+            DraftExcerpt.From(view.Body));
 
     private static bool HasPreview(Draft draft) =>
         draft.PreviewAvailable && draft.State is not (DraftState.Discarded or DraftState.Superseded);

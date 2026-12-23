@@ -144,6 +144,7 @@
   "errors.validation": "A field is too long or not valid.",
   "errors.wrong-password": "Wrong password.",
   "errors.wrong-password-or-code": "Wrong password or code.",
+  "filed.as": "Filed as {{format}}",
   "filed.download-file": "Download {{name}}",
   "filed.empty": "Nothing filed yet.",
   "filed.hash": "Checksum",

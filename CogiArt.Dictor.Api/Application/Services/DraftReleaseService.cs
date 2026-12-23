@@ -58,6 +58,7 @@ public sealed class DraftReleaseService(IDraftRepository drafts, IFileStore file
         }
 
         return Outcome<FilingResponse>.Ok(new FilingResponse(
-            filingId.Value, draft.Id, draft.OrderId, draft.Subject, fileName, document.Sha256, document.SizeBytes, filedUtc));
+            filingId.Value, draft.Id, draft.OrderId, draft.Subject, fileName, document.Sha256, document.SizeBytes, filedUtc,
+            draft.TemplateKey, draft.Format, DraftExcerpt.From(draft.Body)));
     }
 }

@@ -33,6 +33,9 @@
         @if (entry.order.viaTool; as tool) {
           <app-via-tool-badge kcNoteCardBadges [viaTool]="tool" />
         }
+        @if (entry.order.excerpt) {
+          <p class="note-excerpt">{{ entry.order.excerpt }}</p>
+        }
         @if (entry.order.pendingQuestion) {
           <p>{{ entry.order.pendingQuestion }}</p>
         }

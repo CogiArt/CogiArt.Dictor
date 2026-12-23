@@ -28,6 +28,7 @@ const order = (changes: Partial<OrderSummary>): OrderSummary => ({
   currentRound: 1,
   latestDraft: null,
   viaTool: null,
+  excerpt: null,
   pendingQuestion: 'An wen?',
   ...changes,
 });

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CogiArt.Dictor.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Reads filings with the order, subject and file format of their draft.
+/// Reads filings with the order, subject, file format, template and body of their draft.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class FilingReader(DictorDbContext context) : IFilingReader
@@ -33,5 +33,5 @@ public sealed class FilingReader(DictorDbContext context) : IFilingReader
             context.Drafts.AsNoTracking(),
             filing => filing.DraftId,
             draft => draft.Id,
-            (filing, draft) => new FilingView(filing, draft.OrderId, draft.Subject, draft.Format));
+            (filing, draft) => new FilingView(filing, draft.OrderId, draft.Subject, draft.Format, draft.TemplateKey, draft.Body));
 }

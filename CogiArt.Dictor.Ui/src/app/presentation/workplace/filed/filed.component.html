@@ -19,6 +19,11 @@
                 (click)="download(filing)">
           <fa-icon [icon]="icons.download" aria-hidden="true" />
         </button>
+        <span kcNoteCardBadges class="chip">{{ 'templates.' + filing.templateKey + '.name' | translate }}</span>
+        <span kcNoteCardBadges class="chip">{{ 'filed.as' | translate: { format: (formatKeys[filing.format] | translate) } }}</span>
+        @if (filing.excerpt) {
+          <p>{{ filing.excerpt }}</p>
+        }
         <p>{{ 'filed.hash' | translate }}: <span class="hash-text" [title]="filing.sha256">{{ shortHash(filing.sha256) }}</span></p>
         <p class="note-todo">
           <span class="note-todo-label">{{ 'drafts.todo-label' | translate }}</span>

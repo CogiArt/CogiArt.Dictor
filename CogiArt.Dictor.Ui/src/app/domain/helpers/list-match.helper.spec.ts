@@ -12,6 +12,7 @@ const order = (changes: Partial<OrderSummary> = {}): OrderSummary => ({
   currentRound: 1,
   latestDraft: { id: 'd1', round: 1, state: 'AwaitingRelease', createdUtc: '', templateKey: 'offer', format: 'Docx', previewAvailable: true },
   viaTool: null,
+  excerpt: null,
   pendingQuestion: null,
   ...changes,
 });

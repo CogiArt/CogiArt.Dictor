@@ -67,7 +67,7 @@ export class DraftsComponent {
 
   private fieldsOf(order: OrderSummary): (string | null)[] {
     const template = order.latestDraft?.templateKey;
-    return [order.subject, order.pendingQuestion, template ? this.translate.instant(`templates.${template}.name`) : null];
+    return [order.subject, order.excerpt, order.pendingQuestion, template ? this.translate.instant(`templates.${template}.name`) : null];
   }
 
   private entryOf(order: OrderSummary) {
