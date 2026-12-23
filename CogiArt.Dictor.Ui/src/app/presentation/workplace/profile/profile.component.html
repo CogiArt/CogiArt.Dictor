@@ -1,8 +1,11 @@
 <kc-page-title [heading]="'frame.profile' | translate" />
 
-<div class="container-profilline" id="profile-row">
-  <kc-appearance-card id="settings-appearance-card" class="container-setting-small border-right-card border-bottom-card" />
-  <app-profile-settings id="profile-sender-card" />
-</div>
-
-<app-security-settings />
+<kc-app-sections page="profile" role="write">
+  <div kcSectionAll class="container-profilline" id="profile-row">
+    <kc-appearance-card id="settings-appearance-card" class="container-setting-small border-right-card border-bottom-card" />
+  </div>
+  <div kcSectionOwn>
+    <app-profile-settings id="profile-sender-card" />
+    <app-security-settings />
+  </div>
+</kc-app-sections>

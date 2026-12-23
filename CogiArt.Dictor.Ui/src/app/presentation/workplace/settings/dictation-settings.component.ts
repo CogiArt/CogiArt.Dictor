@@ -16,6 +16,7 @@ import { ShellSignalService } from '../../../application/shell/shell-signal.serv
   selector: 'app-dictation-settings',
   imports: [KcSettingsCardComponent, TranslateModule],
   templateUrl: './dictation-settings.component.html',
+  styleUrl: './dictation-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DictationSettingsComponent {

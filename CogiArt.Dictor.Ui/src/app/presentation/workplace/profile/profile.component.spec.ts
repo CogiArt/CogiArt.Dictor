@@ -5,6 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { kcTranslateLoader, KcNotifier, provideCogiArtCommon } from '@cogiart/common/core';
+import { provideRouter } from '@angular/router';
 import { THEME_OPTIONS } from '@cogiart/common/theme';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -36,6 +37,7 @@ describe('ProfileComponent', () => {
     TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { fragment } },
@@ -62,6 +64,16 @@ describe('ProfileComponent', () => {
     expect(text('#kc-appearance-language-hint')).toContain('Dictor');
     expect(element().querySelector('#settings-language')).toBeNull();
     expect(element().querySelector('#settings-theme')).toBeNull();
+  });
+
+  it('shows theme and language for all apps and the sender and sign-in under Dictor', async () => {
+    await render('de');
+
+    expect(text('#kc-section-all h2')).toBe('Allgemein');
+    expect(element().querySelector('#kc-section-all kc-appearance-card')).not.toBeNull();
+    expect(text('#kc-section-write h2')).toBe('Dictor');
+    expect(element().querySelector('#kc-section-write app-profile-settings')).not.toBeNull();
+    expect(element().querySelector('#kc-section-write app-security-settings')).not.toBeNull();
   });
 
   it('offers the eight themes and only German and English', async () => {

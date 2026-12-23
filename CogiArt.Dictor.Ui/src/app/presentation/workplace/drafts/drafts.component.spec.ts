@@ -1,7 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { LanguageService } from '@cogiart/common/language';
 import { of } from 'rxjs';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
@@ -28,7 +30,12 @@ describe('DraftsComponent', () => {
     orders.list.mockReturnValue(of(list));
     TestBed.configureTestingModule({
       imports: [DraftsComponent],
-      providers: [provideRouter([]), englishTranslation(), { provide: OrdersService, useValue: orders }],
+      providers: [
+        provideRouter([]),
+        englishTranslation(),
+        { provide: OrdersService, useValue: orders },
+        { provide: LanguageService, useValue: { language: signal('en') } },
+      ],
     });
     useEnglish();
     const fixture = TestBed.createComponent(DraftsComponent);

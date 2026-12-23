@@ -38,6 +38,11 @@ describe('session guards', () => {
       expect(await run(signedInGuard, 'SignedOut')).toBe('/login?returnUrl=%2Fdrafts');
     });
 
+    it('keeps a section of settings or profile through the sign-in', async () => {
+      expect(await run(signedInGuard, 'SignedOut', '/profile')).toBe('/login?returnUrl=%2Fprofile');
+      expect(await run(signedInGuard, 'SignedOut', '/settings#kc-section-write')).toBe('/login?returnUrl=%2Fsettings%23kc-section-write');
+    });
+
     it('never opens the page when the API did not answer, but the sign-in page that shows it', async () => {
       expect(await run(signedInGuard, null)).toBe('/login?returnUrl=%2Fdrafts');
     });

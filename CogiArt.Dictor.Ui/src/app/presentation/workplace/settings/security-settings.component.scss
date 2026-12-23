@@ -7,12 +7,3 @@
   max-width: 940px;
   margin-bottom: var(--spaceLg);
 }
-
-.container-profilline {
-  flex-wrap: wrap;
-  row-gap: var(--spaceLg);
-
-  > * {
-    max-width: 100%;
-  }
-}

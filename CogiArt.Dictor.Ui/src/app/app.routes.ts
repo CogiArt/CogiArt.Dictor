@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { Routes } from '@angular/router';
+import { kcUnsavedInputGuard } from '@cogiart/common/frame';
 import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { signedOutGuard } from './application/session/signed-out.guard';
@@ -63,10 +64,12 @@ export const routes: Routes = [
       },
       {
         path: AppPaths.SETTINGS,
+        canDeactivate: [kcUnsavedInputGuard],
         loadComponent: () => import('./presentation/workplace/settings/settings.component').then((m) => m.SettingsComponent),
       },
       {
         path: AppPaths.PROFILE,
+        canDeactivate: [kcUnsavedInputGuard],
         loadComponent: () => import('./presentation/workplace/profile/profile.component').then((m) => m.ProfileComponent),
       },
       {

@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { kcTranslateLoader, KcNotifier, provideCogiArtCommon } from '@cogiart/common/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { DICTOR_APP_NAME, DICTOR_STORAGE_PREFIX } from '../../../domain/constants/cogiart-common.constants';
@@ -35,6 +35,7 @@ describe('SettingsComponent', () => {
     TestBed.configureTestingModule({
       imports: [SettingsComponent],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { fragment } },
@@ -51,6 +52,16 @@ describe('SettingsComponent', () => {
         ),
       ],
     });
+  });
+
+  it('stands under Dictor in the shared outline and points to the profile for theme and language', async () => {
+    await render('de');
+
+    expect(element().querySelector('#kc-section-all a')?.getAttribute('href')).toBe('/profile');
+    expect(text('#kc-section-write h2')).toBe('Dictor');
+    for (const inner of ['#settings-ai', '#settings-mcp', '#settings-speech #settings-dictation-card']) {
+      expect(element().querySelector(`#kc-section-write ${inner}`), inner).not.toBeNull();
+    }
   });
 
   it('shows the AI section of CogiArt.Common under its heading, before the external AI tools', async () => {

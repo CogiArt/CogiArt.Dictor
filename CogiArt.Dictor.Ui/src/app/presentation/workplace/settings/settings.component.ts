@@ -3,7 +3,8 @@
 /**
  * Settings page of Dictor (how it works): the AI section of CogiArt.Common with the card "Settings from another app" before the
  * providers, the connections for external AI tools (MCP) and the section "Sprache" with the speech cards of CogiArt.Common and
- * Dictor's own dictation card. Theme, language, sender details and sign-in security are on the profile page. Opened with the
+ * Dictor's own dictation card. Theme, language, sender details and sign-in security are on the profile page. The page is laid
+ * out in the outline of CogiArt.Common: what Dictor alone owns stands under its own name, so theme and language are only pointed to. Opened with the
  * fragment of the speech section (the hint that the local speech service does not answer) or of the card "Settings from another
  * app" (the hint of the window without a model), the page scrolls there.
  */
@@ -12,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcAppLinkSourceCardComponent } from '@cogiart/common/app-link';
-import { KcPageTitleComponent, KcSectionHeaderComponent } from '@cogiart/common/frame';
+import { KcAppSectionsComponent, KcPageTitleComponent, KcSectionHeaderComponent } from '@cogiart/common/frame';
 import { KcLlmSettingsSectionComponent } from '@cogiart/common/llm';
 import {
   SpeechGlossaryCardComponent,
@@ -27,6 +28,7 @@ import { McpSettingsComponent } from './mcp-settings.component';
 @Component({
   selector: 'app-settings',
   imports: [
+    KcAppSectionsComponent,
     TranslateModule,
     KcLlmSettingsSectionComponent,
     KcAppLinkSourceCardComponent,

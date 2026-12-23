@@ -18,7 +18,7 @@ import { FormsModule } from '@angular/forms';
 import { KcSettingsCardComponent } from '@cogiart/common/frame';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthErrorText, authErrorText, authFailure } from '@cogiart/common/auth';
-import { statusOf } from '@cogiart/common/core';
+import { kcReportUnsavedInput, statusOf } from '@cogiart/common/core';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../application/session/session.service';
 import { HttpStatus } from '../../../domain/constants/http-status.constants';
@@ -35,6 +35,7 @@ const STEPPED_UP_KEY = 'auth.step-up.done';
   selector: 'app-password-change',
   imports: [KcSettingsCardComponent, TranslateModule, FormsModule, StepUpPanelComponent],
   templateUrl: './password-change.component.html',
+  styleUrl: './password-change.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PasswordChangeComponent {
@@ -51,6 +52,10 @@ export class PasswordChangeComponent {
   readonly busy = signal(false);
   readonly stepUp = signal(false);
   readonly error = signal<AuthErrorText | null>(null);
+
+  constructor() {
+    kcReportUnsavedInput({ input: () => [this.current(), this.next(), this.repeat()].some((value) => value !== '') });
+  }
 
   submit(event: Event): void {
     event.preventDefault();

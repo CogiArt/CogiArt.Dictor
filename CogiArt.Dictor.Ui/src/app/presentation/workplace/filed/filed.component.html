@@ -10,7 +10,7 @@
   <div class="note-grid">
     @for (filing of list(); track filing.id) {
       <kc-note-card [heading]="filing.subject || filing.fileName">
-        <span kcNoteCardMeta>{{ filing.filedUtc | date: dateFormat }}</span>
+        <span kcNoteCardMeta>{{ filing.filedUtc | localizedDateTime: language() }}</span>
         <button kcNoteCardCommands type="button" appIconCommand [label]="'filed.download-file' | translate: { name: filing.fileName }"
                 (click)="download(filing)">
           <fa-icon [icon]="icons.download" aria-hidden="true" />

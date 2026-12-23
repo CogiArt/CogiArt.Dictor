@@ -4,7 +4,7 @@
  * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
  * and the sign-out on top, the rail with new order, drafts, filed letters and help above profile and settings, the page in the main
  * area and the footer with the legal links. Dictor has no search, no filter and no notifications, so none is shown; the logo leads to the
- * start page. Only a
+ * start page. The client shell can move this window to a section of settings or profile. Only a
  * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
  * while one runs does nothing.
  */
@@ -14,7 +14,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 import { KcBarRole } from '@cogiart/common/bar';
-import { KcAppFrameComponent, KcFrameLink, KcFramePage } from '@cogiart/common/frame';
+import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
 import { SessionService } from '../../../application/session/session.service';
 import { AppPaths, LOGIN_URL } from '../../../domain/constants/app-paths.constants';
@@ -57,6 +57,10 @@ export class ShellComponent {
     { id: 'privacy', label: this.texts()[PRIVACY_KEY] ?? '', path: `/${AppPaths.PRIVACY}` },
     { id: 'source-code', label: this.texts()[SOURCE_KEY] ?? '', href: toSourceCodeUrl(SOURCE_CODE_URL, BUILD_INFO_VALUE) },
   ]);
+
+  constructor() {
+    inject(KcSectionJumpService).start();
+  }
 
   signOut(): void {
     if (this.signingOut()) return;

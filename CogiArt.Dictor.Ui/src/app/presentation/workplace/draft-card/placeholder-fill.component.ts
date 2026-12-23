@@ -11,6 +11,7 @@
  * @param fill - The typed values per placeholder
  */
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { PLACEHOLDER_VALUE_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
@@ -41,6 +42,7 @@ export class PlaceholderFillComponent {
   readonly hasValue = computed(() => Object.keys(this.filled()).length > 0);
 
   constructor() {
+    kcReportUnsavedInput({ input: () => this.hasValue() });
     effect(() => {
       this.placeholders();
       untracked(() => this.values.set({}));

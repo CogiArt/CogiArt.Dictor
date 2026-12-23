@@ -6,6 +6,7 @@
  * amounts are written; languages and countries come from the server and are named and sorted in the UI language by the browser. Saving stores them on the server (nothing in the browser).
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { FormsModule } from '@angular/forms';
 import { KcSettingsCardComponent } from '@cogiart/common/frame';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -52,6 +53,11 @@ export class ProfileSettingsComponent implements OnInit {
   readonly loaded = signal(false);
   readonly busy = signal(false);
   readonly errorKey = signal<string | null>(null);
+  private stored = '';
+
+  constructor() {
+    kcReportUnsavedInput({ input: () => this.loaded() && this.entered() !== this.stored });
+  }
 
   ngOnInit(): void {
     this.profiles.get().subscribe({
@@ -91,6 +97,11 @@ export class ProfileSettingsComponent implements OnInit {
     this.countryCodes.set(profile.countries);
     this.language.set(profile.languages.includes(profile.language) ? profile.language : DEFAULT_DOCUMENT_LANGUAGE);
     this.country.set(profile.countries.includes(profile.country) ? profile.country : DEFAULT_PROFILE_COUNTRY);
+    this.stored = this.entered();
     this.loaded.set(true);
+  }
+
+  private entered(): string {
+    return JSON.stringify([this.sender(), this.place(), this.country(), this.signature(), this.language()]);
   }
 }

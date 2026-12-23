@@ -5,17 +5,17 @@
  * the draft card of its order. An order an
  * external AI tool created carries a badge with the label and the last four characters of the tool's key.
  */
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
+import { LanguageService } from '@cogiart/common/language';
 import { KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey } from '../../../application/shared/api-error.helper';
 import { ORDERS_URL } from '../../../domain/constants/app-paths.constants';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
-import { DATE_TIME_DISPLAY_FORMAT } from '../../shared/formats/date-formats.constants';
+import { LocalizedDateTimePipe } from '../../shared/formats/localized-date-time.pipe';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { ViaToolBadgeComponent } from '../../shared/via-tool-badge/via-tool-badge.component';
@@ -26,7 +26,7 @@ import { DRAFT_STATE_KEYS } from './draft-state-keys.constants';
   imports: [
     TranslateModule,
     RouterLink,
-    DatePipe,
+    LocalizedDateTimePipe,
     FaIconComponent,
     IconCommandDirective,
     KcNoteCardComponent,
@@ -42,7 +42,7 @@ export class DraftsComponent implements OnInit {
 
   readonly ordersUrl = ORDERS_URL;
   readonly openIcon = COMMAND_ICONS.open;
-  readonly dateFormat = DATE_TIME_DISPLAY_FORMAT;
+  readonly language = inject(LanguageService).language;
   readonly stateKeys = DRAFT_STATE_KEYS;
   readonly list = signal<OrderSummary[] | null>(null);
   readonly errorKey = signal<string | null>(null);

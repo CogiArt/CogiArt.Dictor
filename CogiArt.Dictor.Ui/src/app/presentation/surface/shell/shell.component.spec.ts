@@ -2,6 +2,7 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { KcSectionJumpService } from '@cogiart/common/frame';
 import { Subject, throwError } from 'rxjs';
 import { SessionService } from '../../../application/session/session.service';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -12,6 +13,7 @@ describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
   const session = { logout: vi.fn() };
   const toast = { showError: vi.fn() };
+  const jumps = { start: vi.fn() };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement = HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -26,6 +28,7 @@ describe('ShellComponent', () => {
         englishTranslation(),
         { provide: SessionService, useValue: session },
         { provide: ToastService, useValue: toast },
+        { provide: KcSectionJumpService, useValue: jumps },
       ],
     });
     useEnglish();
@@ -79,6 +82,10 @@ describe('ShellComponent', () => {
 
     expect(session.logout).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('listens for the jumps of the client shell', () => {
+    expect(jumps.start).toHaveBeenCalled();
   });
 
   it('says when the sign-out failed', () => {

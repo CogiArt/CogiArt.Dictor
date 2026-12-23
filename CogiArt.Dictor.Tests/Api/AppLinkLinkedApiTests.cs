@@ -177,6 +177,7 @@ public class AppLinkLinkedApiTests
         }
 
         (await client.DeleteAsync(SourcePath)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        _source.IsSignedOff.ShouldBeTrue();
         (await ProviderRowAsync()).IsShared.ShouldBeFalse();
         (await client.GetStringAsync(SourcePath)).ShouldBe(UnlinkedStatus);
     }

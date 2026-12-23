@@ -14,7 +14,8 @@ namespace CogiArt.Dictor.Tests.Api;
 /// <summary>
 /// The source side of an app link without a network, built from the library's own protocol pieces: it answers the exchange of one link
 /// code and then every section fetch with the sealed content of <see cref="Providers"/> (its tag follows the content), with a sealed
-/// revocation when <see cref="IsRevoked"/>, or not at all when <see cref="IsUnreachable"/>.
+/// revocation when <see cref="IsRevoked"/>, or not at all when <see cref="IsUnreachable"/>. A linked app that leaves is
+/// remembered in <see cref="IsSignedOff"/>.
 /// </summary>
 internal sealed class FakeAppLinkSource : HttpMessageHandler
 {
@@ -38,6 +39,8 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
 
     internal bool IsUnreachable { get; set; }
 
+    internal bool IsSignedOff { get; private set; }
+
     private string CurrentTag =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(Providers, AppLinkJson.Options)));
 
@@ -50,6 +53,12 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
         }
 
         var path = request.RequestUri!.AbsolutePath.TrimStart('/');
+        if (path == AppLinkRoutes.Link && request.Method == HttpMethod.Delete && request.Headers.Authorization?.Parameter == Token)
+        {
+            IsSignedOff = true;
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
         if (path == AppLinkRoutes.Exchange)
         {
             return Exchange(await request.Content!.ReadAsStringAsync(cancellationToken));

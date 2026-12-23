@@ -1,21 +1,25 @@
 <kc-page-title [heading]="'settings.title' | translate" />
 
-<section class="settings-ai" aria-labelledby="settings-ai-heading">
-  <kc-section-header id="settings-ai-heading" [heading]="'settings.ai-section' | translate" />
-  <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
-    <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
-  </kc-llm-settings-section>
-</section>
+<kc-app-sections page="settings" role="write">
+  <div kcSectionOwn>
+    <section class="settings-ai" aria-labelledby="settings-ai-heading">
+      <kc-section-header id="settings-ai-heading" [heading]="'settings.ai-section' | translate" />
+      <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
+        <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
+      </kc-llm-settings-section>
+    </section>
 
-<app-mcp-settings />
+    <app-mcp-settings />
 
-<section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
-  <kc-section-header id="settings-speech-heading" [heading]="'settings.speech-section' | translate" />
-  <div class="container-profilline" id="settings-speech-row">
-    <kc-speech-settings-card id="settings-speech-card" class="container-setting-small border-right-card border-bottom-card" />
-    <app-dictation-settings id="settings-dictation-card" class="container-setting-small border-right-card border-bottom-card" />
-    <kc-speech-glossary-card id="settings-glossary-card" class="container-setting-small border-right-card border-bottom-card" />
-    <kc-speech-microphone-test-card id="settings-microphone-card" class="container-setting-small border-right-card border-bottom-card" />
-    <kc-speech-voice-card id="settings-voice-card" class="container-setting-small border-right-card border-bottom-card" />
+    <section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
+      <kc-section-header id="settings-speech-heading" [heading]="'settings.speech-section' | translate" />
+      <div class="container-profilline" id="settings-speech-row">
+        <kc-speech-settings-card id="settings-speech-card" class="container-setting-small border-right-card border-bottom-card" />
+        <app-dictation-settings id="settings-dictation-card" class="container-setting-small border-right-card border-bottom-card" />
+        <kc-speech-glossary-card id="settings-glossary-card" class="container-setting-small border-right-card border-bottom-card" />
+        <kc-speech-microphone-test-card id="settings-microphone-card" class="container-setting-small border-right-card border-bottom-card" />
+        <kc-speech-voice-card id="settings-voice-card" class="container-setting-small border-right-card border-bottom-card" />
+      </div>
+    </section>
   </div>
-</section>
+</kc-app-sections>

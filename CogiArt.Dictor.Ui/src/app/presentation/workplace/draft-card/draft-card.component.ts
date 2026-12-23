@@ -27,7 +27,7 @@
  */
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
+import { KcRefuseHeldKeyDirective, kcReportUnsavedInput } from '@cogiart/common/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -169,7 +169,10 @@ export class DraftCardComponent {
   readonly hasPlaceholders = computed(() => this.openPlaceholders().length > 0);
   readonly revisionNeedsConsent = computed(() => this.modelOrder() && (this.draft()?.insertedValues ?? false) && !this.revisionConsent());
 
+  private offeredRevision = '';
+
   constructor() {
+    kcReportUnsavedInput({ input: () => this.mode() === 'revise' && this.revisionText() !== this.offeredRevision });
     effect(() => {
       const id = this.id();
       this.revision();
@@ -205,7 +208,8 @@ export class DraftCardComponent {
       this.reviseRequested.emit(draft?.body ?? '');
       return;
     }
-    this.revisionText.set(!this.modelOrder() && draft ? draft.body : '');
+    this.offeredRevision = !this.modelOrder() && draft ? draft.body : '';
+    this.revisionText.set(this.offeredRevision);
     this.errorKey.set(null);
     this.mode.set(this.revisionNeedsConsent() ? 'confirm-revise' : 'revise');
   }

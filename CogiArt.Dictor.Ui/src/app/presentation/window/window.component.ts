@@ -19,6 +19,7 @@
  * a revision itself.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -121,6 +122,7 @@ export class WindowComponent implements OnInit {
   private timer: Subscription | null = null;
 
   constructor() {
+    kcReportUnsavedInput({ input: () => this.text().trim() !== '' || this.files().length > 0 });
     this.destroyRef.onDestroy(() => this.timer?.unsubscribe());
   }
 

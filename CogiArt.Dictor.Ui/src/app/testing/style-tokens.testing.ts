@@ -30,6 +30,7 @@ const COMMON_STANDARD_STYLES = `${COMMON_STYLES_FOLDER}/standard-styles`;
 
 export const TOKEN_DEFINITION_FILES: readonly string[] = [
   `${COMMON_STANDARD_STYLES}/standard-tokens.scss`,
+  `${COMMON_STANDARD_STYLES}/kc-role-tokens.scss`,
   `${COMMON_STANDARD_STYLES}/typography.scss`,
   `${COMMON_STANDARD_STYLES}/color-themes.scss`,
   `${COMMON_STANDARD_STYLES}/colors.scss`,
