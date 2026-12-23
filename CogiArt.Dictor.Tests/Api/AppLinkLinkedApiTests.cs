@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.Sections;
 using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Auth.Sessions;
 using CogiArt.Common.Api.Core;
@@ -46,7 +47,7 @@ public class AppLinkLinkedApiTests
     private const string ChatModelId = "deepseek-chat-test";
     private const string ReasonerModelId = "deepseek-reasoner-test";
     private const string UnlinkedStatus =
-        """{"state":"None","sourceName":null,"sourceAddress":null,"lastCheckUtc":null,"lastSuccessUtc":null,"problem":"None","notes":null}""";
+        """{"state":"None","sourceName":null,"sourceAddress":null,"lastCheckUtc":null,"lastSuccessUtc":null,"problem":"None","notes":null,"missingSections":null,"profileName":null,"pictureVersion":null}""";
 
     private DictorApiFactory? _factory;
     private FakeAppLinkSource _source = null!;
@@ -92,6 +93,17 @@ public class AppLinkLinkedApiTests
         options.AppLink.SourceEnabled.ShouldBeFalse();
         options.AppLink.AppName.ShouldBe("Dictor");
         options.AppLink.SecretPurpose.ShouldBe("CogiArt.Dictor.AppLink.v1");
+    }
+
+    [Test]
+    public void Dictor_takes_every_shared_settings_section_from_its_source()
+    {
+        _factory = new DictorApiFactory();
+        using var scope = _factory.Services.CreateScope();
+
+        var sections = scope.ServiceProvider.GetServices<IAppLinkSectionConsumer>().Select(consumer => consumer.Section);
+
+        sections.ShouldBe(["profile", "speech", "speech-glossary"], ignoreOrder: true);
     }
 
     [Test]
@@ -201,7 +213,12 @@ public class AppLinkLinkedApiTests
     [Test]
     public async Task An_unreachable_source_leaves_the_copy_in_use_and_the_next_check_recovers()
     {
-        using var client = await StartAsync();
+        var clock = new SettableClock(DateTimeOffset.UtcNow);
+        using var client = await StartAsync(collection =>
+        {
+            collection.RemoveAll<TimeProvider>();
+            collection.AddSingleton<TimeProvider>(clock);
+        });
         await LinkAsync(client);
         var keyBefore = (await ProviderRowAsync()).ProtectedApiKey;
         _source.IsUnreachable = true;
@@ -209,6 +226,7 @@ public class AppLinkLinkedApiTests
         var down = await ReadAsync(await client.PostAsync(RefreshPath, null), "unreachable");
         var during = await ProviderRowAsync();
         _source.IsUnreachable = false;
+        clock.Advance(TimeSpan.FromSeconds(AppLinkLimits.RefreshBrakeSeconds));
         var up = await ReadAsync(await client.PostAsync(RefreshPath, null), "recovered");
 
         down.GetProperty("state").GetString().ShouldBe("Active");
@@ -322,6 +340,8 @@ public class AppLinkLinkedApiTests
         private DateTimeOffset _now = start;
 
         public override DateTimeOffset GetUtcNow() => _now;
+
+        public override long GetTimestamp() => base.GetTimestamp() + (long)((_now - start).TotalSeconds * TimestampFrequency);
 
         public void Advance(TimeSpan by) => _now += by;
     }
