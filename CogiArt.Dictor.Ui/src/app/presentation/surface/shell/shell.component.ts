@@ -3,15 +3,15 @@
 /**
  * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
  * and the sign-out on top, the rail with drafts, filed letters and help above profile and settings, the page in the main
- * area and the footer with the legal links. Dictor has no search, no filter and no notifications, so none is shown; the logo leads to the
+ * area and the footer with the legal links. The header carries search, filter and bell (see ShellHeaderFacade); the logo leads to the
  * start page. The orders and filed letters are loaded again on every page change and when the window gets the focus. The client shell can move this window to a section of settings or profile. Only a
  * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
  * while one runs does nothing.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, finalize, Observable } from 'rxjs';
 import { KcBarRole } from '@cogiart/common/bar';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
@@ -22,6 +22,7 @@ import { AppPaths, LOGIN_URL } from '../../../domain/constants/app-paths.constan
 import { SOURCE_CODE_URL } from '../../../domain/constants/source-code.constants';
 import { toSourceCodeUrl } from '../../../domain/helpers/source-code-url.helper';
 import { ToastService } from '../../toast/toast.service';
+import { ShellHeaderFacade } from './shell-header.facade';
 import { NAV_PAGES } from './nav-pages.constants';
 
 const PRODUCT_NAME = 'Dictor';
@@ -33,8 +34,10 @@ const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVA
 
 @Component({
   selector: 'app-shell',
-  imports: [KcAppFrameComponent, RouterOutlet],
+  imports: [KcAppFrameComponent, RouterLink, RouterOutlet, TranslateModule],
+  providers: [ShellHeaderFacade],
   templateUrl: './shell.component.html',
+  styleUrl: './shell.component.scss',
   host: {
     '(window:focus)': 'overview.refresh()',
   },
@@ -50,6 +53,7 @@ export class ShellComponent {
   });
 
   readonly overview = inject(OrderOverviewStore);
+  readonly header = inject(ShellHeaderFacade);
   readonly role = KcBarRole.WRITE;
   readonly productName = PRODUCT_NAME;
   readonly startPath = `/${AppPaths.DRAFTS}`;

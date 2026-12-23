@@ -15,7 +15,7 @@ describe('ShellComponent', () => {
   const session = { logout: vi.fn() };
   const toast = { showError: vi.fn() };
   const jumps = { start: vi.fn() };
-  const overview = { refresh: vi.fn() };
+  const overview = { refresh: vi.fn(), orders: () => null, ordersErrorKey: () => null };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement = HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -55,13 +55,13 @@ describe('ShellComponent', () => {
     ]);
   });
 
-  it('wears the writing role, links the logo to the start page and has no search, no filter and no bell', () => {
+  it('wears the writing role, links the logo to the start page and has search, filter and bell', () => {
     expect(query('.kc-frame.kc-bar-role-write')).not.toBeNull();
     expect(query('a.kc-frame-logo')?.getAttribute('aria-label')).toBe('Dictor: start page');
     expect(query('a.kc-frame-logo')?.getAttribute('href')).toBe('/drafts');
-    expect(query('.kc-frame-bell')).toBeNull();
-    expect(query('.kc-frame-search')).toBeNull();
-    expect(query('.kc-frame-filter')).toBeNull();
+    expect(query('.kc-frame-bell')).not.toBeNull();
+    expect(query('.kc-frame-search')).not.toBeNull();
+    expect(query('.kc-frame-filter')).not.toBeNull();
   });
 
   it('loads the orders at the start and again when the window gets the focus', () => {

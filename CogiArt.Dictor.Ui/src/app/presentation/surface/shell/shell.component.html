@@ -1,5 +1,27 @@
-<kc-app-frame [role]="role" [logoLabel]="productName" [pages]="pages()" [footerLinks]="footerLinks()" [showSearch]="false"
-              [showFilter]="false" [showNotifications]="false" [signOutBusy]="signingOut()" [logoPath]="startPath"
-              (signOutSelected)="signOut()">
+<kc-app-frame [role]="role" [logoLabel]="productName" [pages]="pages()" [footerLinks]="footerLinks()" [showSearch]="header.hasList()"
+              [searchPlaceholder]="header.searchPlaceholder()" [searchValue]="header.term()" (searchValueChange)="header.term.set($event)"
+              (searchSubmitted)="header.showList()" [showFilter]="header.hasList()" [filterOptions]="header.filterOptions()"
+              [filterValue]="header.filterValue()" (filterValueChange)="header.choose($event)" [notificationCount]="header.events().length"
+              [notificationPanel]="bellPanel" [signOutBusy]="signingOut()" [logoPath]="startPath" (signOutSelected)="signOut()">
   <router-outlet />
 </kc-app-frame>
+
+<ng-template #bellPanel let-close>
+  @if (header.errorKey(); as key) {
+    <p class="bell-empty" role="alert">{{ key | translate }}</p>
+  }
+  @if (header.events().length > 0) {
+    <ul class="bell-list">
+      @for (event of header.events(); track event.id) {
+        <li>
+          <a [routerLink]="event.path" [queryParams]="event.query" (click)="close()">
+            <span class="bell-kind">{{ event.labelKey | translate }}</span>
+            {{ event.subject || ('drafts.no-subject' | translate) }}
+          </a>
+        </li>
+      }
+    </ul>
+  } @else if (header.loaded()) {
+    <p class="bell-empty">{{ 'bell.empty' | translate }}</p>
+  }
+</ng-template>

@@ -8,7 +8,7 @@
     <p class="load-state">{{ 'common.loading' | translate }}</p>
   }
 } @else if (list()!.length === 0) {
-  <p>{{ 'drafts.empty' | translate }}</p>
+  <p class="list-empty">{{ emptyKey() | translate }}</p>
 } @else {
   <div class="note-grid">
     @for (entry of list(); track entry.order.id) {
@@ -20,7 +20,7 @@
           }
           {{ entry.order.createdUtc | localizedDateTime: language() }}
         </span>
-        <a kcNoteCardCommands appIconCommand class="note-open" [routerLink]="entry.link" [queryParams]="entry.query"
+        <a kcNoteCardCommands appIconCommand class="note-open" [routerLink]="entry.path" [queryParams]="entry.query"
            [label]="'draft.open' | translate">
           <fa-icon [icon]="openIcon" aria-hidden="true" />
         </a>

@@ -36,6 +36,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
+import { OrderChangesService } from '../../../application/orders/order-changes.service';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey, isStaleDraft, needsInsertedValuesConsent } from '../../../application/shared/api-error.helper';
 import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
@@ -90,6 +91,7 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
 export class DraftCardComponent {
   private readonly orders = inject(OrdersService);
   private readonly drafts = inject(DraftsService);
+  private readonly changes = inject(OrderChangesService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
   private readonly uiLanguage = toSignal(this.translate.onLangChange.pipe(map((change) => change.lang)), {
@@ -266,6 +268,7 @@ export class DraftCardComponent {
         this.toast.showSuccess(this.translate.instant(doneKey));
         this.mode.set('view');
         this.reload(this.id());
+        this.changes.notify();
         if (notify) this.changed.emit();
       },
       error: (error: unknown) => {

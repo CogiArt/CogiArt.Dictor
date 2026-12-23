@@ -8,7 +8,7 @@
     <p class="load-state">{{ 'common.loading' | translate }}</p>
   }
 } @else if (list()!.length === 0) {
-  <p>{{ 'filed.empty' | translate }}</p>
+  <p class="list-empty">{{ emptyKey() | translate }}</p>
 } @else {
   <div class="note-grid">
     @for (filing of list(); track filing.id) {

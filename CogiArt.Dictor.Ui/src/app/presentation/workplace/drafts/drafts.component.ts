@@ -9,12 +9,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@cogiart/common/language';
 import { KcIconNotesComponent, KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
+import { ListQueryStore } from '../../../application/orders/list-query.store';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
-import { ORDER_QUERY_PARAMETER, ORDERS_URL, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
+import { draftOrders, matchesTerm, orderMatchesFilter } from '../../../domain/helpers/list-match.helper';
+import { orderLinkOf } from '../../../domain/helpers/order-link.helper';
 import { orderSituationOf } from '../../../domain/helpers/order-situation.helper';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
 import { LocalizedDateTimePipe } from '../../shared/formats/localized-date-time.pipe';
@@ -44,30 +46,39 @@ import { ATTENTION_SITUATIONS, SITUATION_LABEL_KEYS, SITUATION_TODO_KEYS } from 
 })
 export class DraftsComponent {
   private readonly overview = inject(OrderOverviewStore);
+  private readonly query = inject(ListQueryStore);
+  private readonly translate = inject(TranslateService);
 
   readonly openIcon = COMMAND_ICONS.open;
   readonly hosted = inject(ShellSignalService).inShellWindow();
   readonly language = inject(LanguageService).language;
   readonly errorKey = this.overview.ordersErrorKey;
+  private readonly drafts = computed(() => {
+    const orders = this.overview.orders();
+    return orders === null ? null : draftOrders(orders);
+  });
+  readonly emptyKey = computed(() => (this.drafts()?.length ? 'list.nothing-found' : 'drafts.empty'));
   readonly list = computed(
     () =>
-      this.overview
-        .orders()
-        ?.filter((order) => orderSituationOf(order) !== 'released')
+      this.drafts()
+        ?.filter((order) => orderMatchesFilter(order, this.query.filter()) && matchesTerm(this.query.term(), this.fieldsOf(order)))
         .map((order) => this.entryOf(order)) ?? null,
   );
 
+  private fieldsOf(order: OrderSummary): (string | null)[] {
+    const template = order.latestDraft?.templateKey;
+    return [order.subject, order.pendingQuestion, template ? this.translate.instant(`templates.${template}.name`) : null];
+  }
+
   private entryOf(order: OrderSummary) {
     const situation = orderSituationOf(order);
-    const question = situation === 'question';
     return {
       order,
       labelKey: SITUATION_LABEL_KEYS[situation],
       attention: ATTENTION_SITUATIONS.includes(situation),
       todoKey: SITUATION_TODO_KEYS[situation],
       kindKey: order.latestDraft ? `templates.${order.latestDraft.templateKey}.name` : null,
-      link: question ? WINDOW_URL : `${ORDERS_URL}/${order.id}`,
-      query: question ? { [ORDER_QUERY_PARAMETER]: order.id } : null,
+      ...orderLinkOf(order),
     };
   }
 }
