@@ -192,10 +192,11 @@ export class BarComponent implements OnInit {
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
   );
   private readonly nothingToMove = computed(() => this.text().trim() === '' && this.speech.phase() === 'idle');
+  private readonly heldHere = computed(() => this.busy() || this.awaitingConsent() !== null);
   readonly roleSwitchable = computed(() => {
     if (this.handOver.pending()) return false;
-    if (this.nothingToMove()) return this.roles.switchable().length > 1;
-    return this.signedIn() && !this.busy() && this.awaitingConsent() === null && this.roles.clickable().length > 1;
+    if (this.nothingToMove() || this.heldHere()) return this.roles.switchable().length > 1;
+    return this.signedIn() && this.roles.clickable().length > 1;
   });
   readonly handOverKey = computed(() => this.handOverNotice() ?? this.handOver.failureKey());
   readonly handOverParams = this.handOver.failureParams;
@@ -381,14 +382,14 @@ export class BarComponent implements OnInit {
     if (this.roles.isOwn(target)) {
       this.roles.choose(target);
     } else {
-      const takesText = this.roles.available().includes(target);
-      const moves = takesText && !this.nothingToMove();
+      const stays = this.heldHere() || (this.nothingToMove() && this.text() !== '');
+      const moves = !stays && !this.nothingToMove() && this.roles.available().includes(target);
       if (moves && this.files().length > 0) {
         this.handOverNotice.set(FILES_STAY_KEY);
         return;
       }
       if (moves) this.roles.choose(target);
-      if (this.nothingToMove() && this.text() !== '') this.handOver.switchTo(target);
+      if (stays) this.handOver.switchTo(target);
       else void this.pressRole(target);
     }
     this.focus();

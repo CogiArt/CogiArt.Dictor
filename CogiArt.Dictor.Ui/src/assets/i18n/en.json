@@ -179,7 +179,7 @@
   "help.release-3": "Under \"Filed\" you can download every released file again; Dictor checks the checksum on every download.",
   "help.release-title": "Release and download",
   "help.roles-1": "When Dictor runs in Ianus next to the other apps, the bar recognises while you type or dictate which app your text is meant for. At first only the icon and the colour change. Enter sends the text to that app. Pasted text and text from files do not count.",
-  "help.roles-2": "A click on the icon passes the text to the next app at once, and that choice holds until you send or the field is empty. This is also how you overrule a wrong guess. With an empty field the click only switches the app, also while a draft is open; nothing is passed on.",
+  "help.roles-2": "A click on the icon passes the text to the next app at once, and that choice holds until you send or the field is empty. This is also how you overrule a wrong guess. With an empty field the click only switches the app, also while a draft is open; nothing is passed on. Also while an order runs or a question is open it only switches; your text stays here.",
   "help.roles-3": "While a draft is being revised or a question is open, only a click changes the app. Attached files are never passed on. If the other app refuses, your text stays here and the bar says why.",
   "help.roles-4": "Another app can also give text to Dictor: it starts a new letter. If it is not proven to come from this computer, it is only put into the field and you send it yourself. None of this exists in a browser.",
   "help.roles-title": "The bar in Ianus: text for the other apps",

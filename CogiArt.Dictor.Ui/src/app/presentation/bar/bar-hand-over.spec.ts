@@ -486,6 +486,24 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(switches()).toEqual([SWITCH_TO_LISTEN]);
     });
 
+    it.each([
+      ['an order runs', (): void => fixture.componentInstance.busy.set(true)],
+      ['a question is open', (): void => fixture.componentInstance.awaitingConsent.set({} as never)],
+    ])('switches and leaves the text here while %s', async (_case, hold) => {
+      await ready();
+      await typeInField(FOREIGN_SENTENCE);
+      hold();
+      fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+      await settle();
+
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(sentHandOvers()).toEqual([]);
+      expect(query('#bar-handover')).toBeNull();
+      expect(fixture.componentInstance.text()).toBe(FOREIGN_SENTENCE);
+    });
+
     it('switches with an empty field and keeps attached files without a notice', async () => {
       await ready();
       fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
