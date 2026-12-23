@@ -7,6 +7,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcLinkedSignInService } from '@cogiart/common/auth';
+import { SourceNameService } from '../../../application/linked/source-name.service';
 import { SessionService } from '../../../application/session/session.service';
 
 @Component({
@@ -20,9 +21,10 @@ import { SessionService } from '../../../application/session/session.service';
 export class SignInOriginComponent {
   private readonly session = inject(SessionService);
   private readonly linked = inject(KcLinkedSignInService);
+  private readonly sourceName = inject(SourceNameService);
 
   readonly line = computed(() => {
-    const name = this.linked.sourceName();
+    const name = this.sourceName.name() || this.linked.sourceName();
     if (this.session.throughSource()) {
       return { key: name === null ? 'settings.security.signed-in-source-generic' : 'settings.security.signed-in-source', name };
     }

@@ -28,10 +28,11 @@ import {
 } from '@cogiart/common/core';
 import { LanguageService } from '@cogiart/common/language';
 import { KC_MCP_PUBLIC_BASE_URL } from '@cogiart/common/mcp';
-import { kcReloadOnChunkError } from '@cogiart/common/reload';
+import { kcReloadOnCatalogueError, kcReloadOnChunkError } from '@cogiart/common/reload';
 import { ThemeService } from '@cogiart/common/theme';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
+import { followLinkedSourceOnSignIn } from './application/linked/follow-linked-source';
 import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
 import { backgroundRequestsInterceptor } from './application/shared/background-requests.interceptor';
 import { McpTokenStepUpService } from './application/session/mcp-token-step-up.service';
@@ -49,7 +50,7 @@ import { ToastService } from './presentation/toast/toast.service';
 const notifier = new ToastKcNotifier();
 
 const createTranslateLoader = (): TranslateLoader =>
-  kcTranslateLoader(new DictorTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey));
+  kcTranslateLoader(new DictorTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey), undefined, kcReloadOnCatalogueError());
 
 const speechSettingsOpener = (): (() => void) => {
   const opener = inject(SpeechSettingsOpenerService);
@@ -86,6 +87,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       notifier.bind(inject(ToastService), inject(TranslateService));
       loadPreferencesOnSignIn();
+      followLinkedSourceOnSignIn();
       inject(ThemeService).start();
       return inject(LanguageService).start();
     }),

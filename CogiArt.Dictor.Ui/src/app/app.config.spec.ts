@@ -41,6 +41,15 @@ describe('appConfig with CogiArt.Common', () => {
     TestBed.tick();
   };
 
+  const answerLink = (): void => {
+    const asked = backend.match((request) => request.url.startsWith('/api/app-link/'));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const request of asked) {
+      expect(request.request.headers.get('X-Kc-Background')).toBe('1');
+      request.flush({ state: 'None', sourceName: null, pictureVersion: null });
+    }
+  };
+
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('dictor.language', 'de');
@@ -65,6 +74,7 @@ describe('appConfig with CogiArt.Common', () => {
     expect(load.request.headers.get(REQUEST_GUARD_HEADER_NAME)).toBe(REQUEST_GUARD_HEADER_VALUE);
     expect(load.request.headers.get('X-Kc-Background')).toBe('1');
     load.flush({ theme: 'warm', language: 'en' });
+    answerLink();
     await languageFile('en', en);
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('warm');

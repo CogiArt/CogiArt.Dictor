@@ -3,6 +3,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KcLinkedSignInService } from '@cogiart/common/auth';
+import { SourceNameService } from '../../../application/linked/source-name.service';
 import { SessionService } from '../../../application/session/session.service';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { SignInOriginComponent } from './sign-in-origin.component';
@@ -21,12 +22,13 @@ describe('SignInOriginComponent', () => {
   beforeEach(() => {
     throughSource.set(false);
     takesPart = true;
-    name = 'Auditus';
+    name = 'My Source';
     TestBed.configureTestingModule({
       providers: [
         englishTranslation(),
         { provide: SessionService, useValue: { throughSource } },
-        { provide: KcLinkedSignInService, useValue: { takesPart: () => takesPart, sourceName: () => name } },
+        { provide: KcLinkedSignInService, useValue: { takesPart: () => takesPart, sourceName: () => null } },
+        { provide: SourceNameService, useValue: { name: () => name ?? '' } },
       ],
     });
     useEnglish();
@@ -35,10 +37,10 @@ describe('SignInOriginComponent', () => {
   it('names the app the session came from', () => {
     throughSource.set(true);
 
-    expect(line()).toBe('Signed in through Auditus.');
+    expect(line()).toBe('Signed in through My Source.');
   });
 
-  it('says so without a name when the shell gives none', () => {
+  it('says so without a name when the link gives none', () => {
     throughSource.set(true);
     name = null;
 

@@ -8,6 +8,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
+import { SourceNameService } from '../../application/linked/source-name.service';
 import { SessionService } from '../../application/session/session.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
@@ -88,8 +89,8 @@ describe('BarComponent', () => {
   const holding = signal(false);
   const linked = {
     takesPart: () => takesPart,
+    sourceName: () => null,
     phase,
-    sourceName: () => 'Auditus',
     open: vi.fn(() => Promise.resolve(false)),
     signIn: vi.fn(() => Promise.resolve(false)),
     retryQuietly: vi.fn(() => Promise.resolve(false)),
@@ -175,6 +176,7 @@ describe('BarComponent', () => {
         },
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
+        { provide: SourceNameService, useValue: { name: () => 'My Source' } },
         { provide: KcShellSignOutService, useValue: commonSignOut },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
@@ -638,7 +640,7 @@ describe('BarComponent', () => {
     it('names the unreachable source and leads to the own password', async () => {
       await signedOut(KcSignInPhase.SOURCE_UNREACHABLE);
 
-      expect(hint()).toBe('Auditus cannot be reached. Use your own password.');
+      expect(hint()).toBe('My Source cannot be reached. Use your own password.');
       query('#bar-sign-in')?.click();
       expect(shell.login).toHaveBeenCalled();
       expect(linked.signIn).not.toHaveBeenCalled();
@@ -657,7 +659,7 @@ describe('BarComponent', () => {
     it('says that the source can not be used and leads to the own password', async () => {
       await signedOut(KcSignInPhase.OWN_SIGN_IN);
 
-      expect(hint()).toBe('No sign-in through Auditus. Use your own password.');
+      expect(hint()).toBe('No sign-in through My Source. Use your own password.');
       query('#bar-sign-in')?.click();
       expect(shell.login).toHaveBeenCalled();
     });

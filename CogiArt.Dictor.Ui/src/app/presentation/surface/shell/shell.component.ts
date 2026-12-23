@@ -14,6 +14,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, Observable } from 'rxjs';
 import { KcShellSignOutService } from '@cogiart/common/auth';
+import { KcLinkedPictureService } from '@cogiart/common/app-link';
 import { KcBarRole } from '@cogiart/common/bar';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
@@ -55,6 +56,7 @@ export class ShellComponent {
 
   readonly overview = inject(OrderOverviewStore);
   readonly header = inject(ShellHeaderFacade);
+  readonly profilePicture = inject(KcLinkedPictureService).url;
   readonly role = KcBarRole.WRITE;
   readonly productName = PRODUCT_NAME;
   readonly startPath = `/${AppPaths.DRAFTS}`;

@@ -5,6 +5,7 @@
  * details Dictor writes into documents, the way to the help (which has no place in the rail), both in the shared card grid, and the section sign-in and security (password, authenticator, sign-in log).
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { KcLinkedProfileCardComponent } from '@cogiart/common/app-link';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { AppearanceCardComponent } from '@cogiart/common/appearance/card';
@@ -16,6 +17,7 @@ import { SecuritySettingsComponent } from '../settings/security-settings.compone
 @Component({
   selector: 'app-profile',
   imports: [
+    KcLinkedProfileCardComponent,
     TranslateModule,
     RouterLink,
     AppearanceCardComponent,

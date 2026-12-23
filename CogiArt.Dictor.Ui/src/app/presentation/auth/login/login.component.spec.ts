@@ -8,6 +8,7 @@ import { provideRouter, Router } from '@angular/router';
 import { KcLinkedSignInService, KcSignInPhase, KcSignInPhaseName } from '@cogiart/common/auth';
 import { KcShellBridgeService } from '@cogiart/common/core';
 import { of, Subject } from 'rxjs';
+import { SourceNameService } from '../../../application/linked/source-name.service';
 import { SessionService } from '../../../application/session/session.service';
 import { SessionState } from '../../../domain/models/session/session-state.type';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -28,8 +29,8 @@ describe('LoginComponent with the shared sign-in', () => {
   };
   const linked = {
     takesPart: () => takesPart,
+    sourceName: () => null,
     phase,
-    sourceName: () => 'Auditus',
     open: vi.fn(() => Promise.resolve(false)),
     signIn: vi.fn(() => Promise.resolve(false)),
     signedIn: vi.fn(),
@@ -65,6 +66,7 @@ describe('LoginComponent with the shared sign-in', () => {
         englishTranslation(),
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
+        { provide: SourceNameService, useValue: { name: () => 'My Source' } },
         { provide: KcShellBridgeService, useValue: bridge },
       ],
     });
@@ -92,7 +94,7 @@ describe('LoginComponent with the shared sign-in', () => {
 
     await create();
 
-    expect(query('.source-hint')?.textContent).toContain('Auditus');
+    expect(query('.source-hint')?.textContent).toContain('My Source');
   });
 
   it('drops a running password sign-in when the shell signs out', async () => {

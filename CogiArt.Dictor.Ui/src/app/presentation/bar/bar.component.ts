@@ -84,6 +84,7 @@ import { OrderFocusService } from '../../application/orders/order-focus.service'
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
+import { SourceNameService } from '../../application/linked/source-name.service';
 import { SessionService } from '../../application/session/session.service';
 import { BackgroundRequestsService } from '../../application/shared/background-requests.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
@@ -150,6 +151,7 @@ export class BarComponent implements OnInit {
   private readonly linked = inject(KcLinkedSignInService);
   private readonly shellSignOut = inject(KcShellSignOutService);
   private readonly background = inject(BackgroundRequestsService);
+  private readonly sourceName = inject(SourceNameService);
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
   private readonly orderFocus = inject(OrderFocusService);
@@ -238,7 +240,7 @@ export class BarComponent implements OnInit {
   readonly showUnreachable = computed(() => !this.signedIn() && this.unreachable());
   readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());
   readonly signInRow = computed((): SignInRow => {
-    const name = this.linked.sourceName();
+    const name = this.sourceName.name() || this.linked.sourceName();
     const asksSource = this.linked.takesPart() && this.session.state() === SIGNED_OUT;
     const phase = asksSource ? this.linked.phase() : KcSignInPhase.OWN_SIGN_IN;
     switch (phase) {
