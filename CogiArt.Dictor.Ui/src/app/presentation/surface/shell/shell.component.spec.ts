@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { KcSectionJumpService } from '@cogiart/common/frame';
 import { Subject, throwError } from 'rxjs';
+import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { SessionService } from '../../../application/session/session.service';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { ToastService } from '../../toast/toast.service';
@@ -14,6 +15,7 @@ describe('ShellComponent', () => {
   const session = { logout: vi.fn() };
   const toast = { showError: vi.fn() };
   const jumps = { start: vi.fn() };
+  const overview = { refresh: vi.fn() };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const query = <T extends HTMLElement = HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -29,6 +31,7 @@ describe('ShellComponent', () => {
         { provide: SessionService, useValue: session },
         { provide: ToastService, useValue: toast },
         { provide: KcSectionJumpService, useValue: jumps },
+        { provide: OrderOverviewStore, useValue: overview },
       ],
     });
     useEnglish();
@@ -40,11 +43,10 @@ describe('ShellComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('lists new order, drafts, filed letters and help above profile and settings', () => {
+  it('lists drafts, filed letters and help above profile and settings', () => {
     const links = [...element().querySelectorAll('.kc-frame-nav a')].map((link) => [link.getAttribute('href'), link.getAttribute('aria-label')]);
 
     expect(links).toEqual([
-      ['/w', 'New order'],
       ['/drafts', 'Drafts'],
       ['/filed', 'Filed'],
       ['/help', 'Help'],
@@ -56,10 +58,19 @@ describe('ShellComponent', () => {
   it('wears the writing role, links the logo to the start page and has no search, no filter and no bell', () => {
     expect(query('.kc-frame.kc-bar-role-write')).not.toBeNull();
     expect(query('a.kc-frame-logo')?.getAttribute('aria-label')).toBe('Dictor: start page');
-    expect(query('a.kc-frame-logo')?.getAttribute('href')).toBe('/w');
+    expect(query('a.kc-frame-logo')?.getAttribute('href')).toBe('/drafts');
     expect(query('.kc-frame-bell')).toBeNull();
     expect(query('.kc-frame-search')).toBeNull();
     expect(query('.kc-frame-filter')).toBeNull();
+  });
+
+  it('loads the orders at the start and again when the window gets the focus', () => {
+    expect(overview.refresh).toHaveBeenCalled();
+    overview.refresh.mockClear();
+
+    window.dispatchEvent(new Event('focus'));
+
+    expect(overview.refresh).toHaveBeenCalledOnce();
   });
 
   it('puts the legal links into the footer', () => {

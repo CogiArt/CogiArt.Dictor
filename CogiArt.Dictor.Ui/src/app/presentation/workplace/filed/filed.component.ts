@@ -1,15 +1,16 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The filed letters, newest first: date, subject, the start of the SHA-256 and the download of exactly the released Word bytes.
+ * The filed letters, newest first, one note card each: subject, filing date, the start of the SHA-256, that there is nothing to do
+ * and the download of exactly the released bytes.
  */
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageService } from '@cogiart/common/language';
-import { KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
+import { KcIconTrayComponent, KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
 import { FilingsService } from '../../../application/filings/filings.service';
-import { apiErrorKey } from '../../../application/shared/api-error.helper';
+import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { shortHash } from '../../../domain/helpers/short-hash.helper';
 import { Filing } from '../../../domain/models/orders/filing.interface';
 import { LocalizedDateTimePipe } from '../../shared/formats/localized-date-time.pipe';
@@ -18,26 +19,20 @@ import { IconCommandDirective } from '../../shared/icon-command/icon-command.dir
 
 @Component({
   selector: 'app-filed',
-  imports: [TranslateModule, LocalizedDateTimePipe, FaIconComponent, IconCommandDirective, KcNoteCardComponent, KcPageTitleComponent],
+  imports: [TranslateModule, LocalizedDateTimePipe, FaIconComponent, IconCommandDirective, KcIconTrayComponent, KcNoteCardComponent, KcPageTitleComponent],
   templateUrl: './filed.component.html',
   styleUrl: './filed.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FiledComponent implements OnInit {
+export class FiledComponent {
   private readonly filings = inject(FilingsService);
+  private readonly overview = inject(OrderOverviewStore);
 
   readonly icons = COMMAND_ICONS;
   readonly language = inject(LanguageService).language;
   readonly shortHash = shortHash;
-  readonly list = signal<Filing[] | null>(null);
-  readonly errorKey = signal<string | null>(null);
-
-  ngOnInit(): void {
-    this.filings.list().subscribe({
-      next: (filings) => this.list.set(filings),
-      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
-    });
-  }
+  readonly list = this.overview.filings;
+  readonly errorKey = this.overview.filingsErrorKey;
 
   download(filing: Filing): void {
     this.filings.download(filing.id);

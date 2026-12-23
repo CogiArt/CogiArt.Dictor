@@ -84,18 +84,6 @@
   border-top: var(--borderWidthThin) solid var(--colorLine);
 }
 
-.window-privacy {
-  margin: var(--spaceXs) 0 0;
-  font-size: var(--fontSizeXSmall);
-  color: var(--colorInactive);
-}
-
-.window-privacy-link {
-  display: block;
-  color: inherit;
-  text-decoration: underline;
-}
-
 .window-voice {
   display: flex;
   justify-content: flex-end;

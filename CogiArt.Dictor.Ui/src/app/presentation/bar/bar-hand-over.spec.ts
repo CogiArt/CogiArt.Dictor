@@ -6,7 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { KC_HANDOVER_ID, KcBarFieldDirective, KcBarOrigin } from '@cogiart/common/bar';
 import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
-import { KcShellBridgeService } from '@cogiart/common/core';
+import { KcKeepPageService, KcShellBridgeService } from '@cogiart/common/core';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
 import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.type';
@@ -201,7 +201,7 @@ describe('BarComponent: role recognition and hand-over', () => {
           provide: KcShellBridgeService,
           useFactory: () =>
             Injector.create({
-              providers: [{ provide: DOCUMENT, useValue: { defaultView: shellWindow.view } }, { provide: KcShellBridgeService }],
+              providers: [{ provide: DOCUMENT, useValue: { defaultView: shellWindow.view } }, { provide: KcShellBridgeService }, { provide: KcKeepPageService }],
             }).get(KcShellBridgeService),
         },
         { provide: AudioCaptureService, useValue: fakeAudioCapture() },

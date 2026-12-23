@@ -2,20 +2,28 @@
 
 @if (errorKey(); as key) {
   <div class="field-error" role="alert">{{ key | translate }}</div>
-} @else if (list() === null) {
-  <p class="load-state">{{ 'common.loading' | translate }}</p>
+}
+@if (list() === null) {
+  @if (!errorKey()) {
+    <p class="load-state">{{ 'common.loading' | translate }}</p>
+  }
 } @else if (list()!.length === 0) {
   <p>{{ 'filed.empty' | translate }}</p>
 } @else {
   <div class="note-grid">
     @for (filing of list(); track filing.id) {
       <kc-note-card [heading]="filing.subject || filing.fileName">
+        <kc-icon-tray kcNoteCardIcon />
         <span kcNoteCardMeta>{{ filing.filedUtc | localizedDateTime: language() }}</span>
         <button kcNoteCardCommands type="button" appIconCommand [label]="'filed.download-file' | translate: { name: filing.fileName }"
                 (click)="download(filing)">
           <fa-icon [icon]="icons.download" aria-hidden="true" />
         </button>
         <p>{{ 'filed.hash' | translate }}: <span class="hash-text" [title]="filing.sha256">{{ shortHash(filing.sha256) }}</span></p>
+        <p class="note-todo">
+          <span class="note-todo-label">{{ 'drafts.todo-label' | translate }}</span>
+          {{ 'drafts.todo-none' | translate }}
+        </p>
       </kc-note-card>
     }
   </div>

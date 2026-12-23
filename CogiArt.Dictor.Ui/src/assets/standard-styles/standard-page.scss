@@ -29,6 +29,25 @@
   letter-spacing: var(--letterSpacingCode);
 }
 
+/// The note cards of drafts and filed letters, the label of a card that waits for the owner and its "what to do" part.
+.note-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: var(--spaceLg);
+}
+
+.chip.chip-attention {
+  border-color: var(--alertWarningBorder);
+  background-color: var(--alertWarningBackground);
+  color: var(--alertWarningText);
+}
+
+.note-todo-label {
+  display: block;
+  font-size: var(--fontSizeSmall);
+  font-weight: 600;
+}
+
 /// The card rows of settings and profile, the library's and Dictor's, form one grid, so their columns line up and fill the width.
 kc-app-sections .container-profilline.container-profilline {
   display: grid;

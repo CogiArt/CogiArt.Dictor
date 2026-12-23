@@ -21,7 +21,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip, faPlus, faStop } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -32,8 +32,7 @@ import { OrderPostingService } from '../../application/orders/order-posting.serv
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
 import { apiErrorKey, isRoundConflict, needsInsertedValuesConsent, refusedFileName } from '../../application/shared/api-error.helper';
-import { ORDER_QUERY_PARAMETER, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
-import { SETTINGS_APP_LINK_SECTION } from '../../domain/constants/settings-sections.constants';
+import { ORDER_QUERY_PARAMETER } from '../../domain/constants/app-paths.constants';
 import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderInput } from '../../domain/models/orders/order-input.interface';
@@ -45,6 +44,7 @@ import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confir
 import { KcPageTitleComponent } from '@cogiart/common/frame';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { OrderInputComponent } from '../shared/order-input/order-input.component';
+import { OrderPrivacyComponent } from '../shared/order-privacy/order-privacy.component';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
 
@@ -56,10 +56,10 @@ const RELEASED: OrderState = 'Released';
   imports: [
     TranslateModule,
     KcPageTitleComponent,
-    RouterLink,
     FaIconComponent,
     IconCommandDirective,
     OrderInputComponent,
+    OrderPrivacyComponent,
     DraftCardComponent,
     ViaToolBadgeComponent,
     InsertedValuesConfirmComponent,
@@ -83,8 +83,6 @@ export class WindowComponent implements OnInit {
   readonly voice = inject(SpeechOutputController);
 
   readonly newIcon = faPlus;
-  readonly settingsUrl = SETTINGS_URL;
-  readonly appLinkSectionId = SETTINGS_APP_LINK_SECTION;
   readonly attachIcon = faPaperclip;
   readonly stopIcon = faStop;
 
@@ -110,13 +108,6 @@ export class WindowComponent implements OnInit {
   });
   readonly revisingVerbatim = computed(() => this.revising() && (this.order()?.verbatim ?? false));
   readonly messages = computed(() => this.order()?.messages ?? []);
-  readonly privacy = computed(() => {
-    const settings = this.settings();
-    if (settings === null) return null;
-    if (!settings.configured) return { key: 'window.privacy-none', model: '' };
-    const model = settings.modelName ?? '';
-    return { key: settings.local ? 'window.privacy-local' : 'window.privacy-model', model };
-  });
 
   private readonly input = viewChild(OrderInputComponent);
   private timer: Subscription | null = null;

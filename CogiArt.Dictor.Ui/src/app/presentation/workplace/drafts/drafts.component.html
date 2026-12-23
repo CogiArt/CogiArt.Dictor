@@ -2,31 +2,49 @@
 
 @if (errorKey(); as key) {
   <div class="field-error" role="alert">{{ key | translate }}</div>
-} @else if (list() === null) {
-  <p class="load-state">{{ 'common.loading' | translate }}</p>
+}
+@if (list() === null) {
+  @if (!errorKey()) {
+    <p class="load-state">{{ 'common.loading' | translate }}</p>
+  }
 } @else if (list()!.length === 0) {
   <p>{{ 'drafts.empty' | translate }}</p>
 } @else {
   <div class="note-grid">
-    @for (order of list(); track order.id) {
-      <kc-note-card [heading]="order.subject || ('drafts.no-subject' | translate)">
-        <span kcNoteCardMeta>{{ order.createdUtc | localizedDateTime: language() }}</span>
-        <a kcNoteCardCommands appIconCommand class="note-open" [routerLink]="[ordersUrl, order.id]" [label]="'draft.open' | translate">
+    @for (entry of list(); track entry.order.id) {
+      <kc-note-card [heading]="entry.order.subject || ('drafts.no-subject' | translate)">
+        <kc-icon-notes kcNoteCardIcon />
+        <span kcNoteCardMeta>
+          @if (entry.kindKey; as kind) {
+            {{ kind | translate }} ·
+          }
+          {{ entry.order.createdUtc | localizedDateTime: language() }}
+        </span>
+        <a kcNoteCardCommands appIconCommand class="note-open" [routerLink]="entry.link" [queryParams]="entry.query"
+           [label]="'draft.open' | translate">
           <fa-icon [icon]="openIcon" aria-hidden="true" />
         </a>
-        @if (order.state === 'AwaitingAnswer') {
-          <span kcNoteCardBadges class="chip">{{ 'drafts.awaiting-answer' | translate }}</span>
-        } @else if (order.latestDraft; as draft) {
-          <span kcNoteCardBadges class="chip">{{ stateKeys[draft.state] | translate }}</span>
+        @if (entry.labelKey; as label) {
+          <span kcNoteCardBadges class="chip" [class.chip-attention]="entry.attention">{{ label | translate }}</span>
         }
-        @if (order.viaTool; as tool) {
+        @if (entry.kindKey; as kind) {
+          <span kcNoteCardBadges class="chip">{{ kind | translate }}</span>
+        }
+        @if (entry.order.viaTool; as tool) {
           <app-via-tool-badge kcNoteCardBadges [viaTool]="tool" />
         }
-        <p>{{ 'drafts.round' | translate }} {{ order.currentRound }}</p>
-        @if (order.pendingQuestion) {
-          <p>{{ order.pendingQuestion }}</p>
+        @if (entry.order.pendingQuestion) {
+          <p>{{ entry.order.pendingQuestion }}</p>
         }
+        <p class="note-todo">
+          <span class="note-todo-label">{{ 'drafts.todo-label' | translate }}</span>
+          {{ entry.todoKey | translate }}
+        </p>
       </kc-note-card>
     }
   </div>
+}
+
+@if (!hosted) {
+  <app-new-order />
 }

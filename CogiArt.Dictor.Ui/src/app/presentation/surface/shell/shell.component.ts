@@ -2,20 +2,21 @@
 
 /**
  * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
- * and the sign-out on top, the rail with new order, drafts, filed letters and help above profile and settings, the page in the main
+ * and the sign-out on top, the rail with drafts, filed letters and help above profile and settings, the page in the main
  * area and the footer with the legal links. Dictor has no search, no filter and no notifications, so none is shown; the logo leads to the
- * start page. The client shell can move this window to a section of settings or profile. Only a
+ * start page. The orders and filed letters are loaded again on every page change and when the window gets the focus. The client shell can move this window to a section of settings or profile. Only a
  * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
  * while one runs does nothing.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { finalize, Observable } from 'rxjs';
+import { filter, finalize, Observable } from 'rxjs';
 import { KcBarRole } from '@cogiart/common/bar';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
+import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { SessionService } from '../../../application/session/session.service';
 import { AppPaths, LOGIN_URL } from '../../../domain/constants/app-paths.constants';
 import { SOURCE_CODE_URL } from '../../../domain/constants/source-code.constants';
@@ -34,6 +35,9 @@ const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVA
   selector: 'app-shell',
   imports: [KcAppFrameComponent, RouterOutlet],
   templateUrl: './shell.component.html',
+  host: {
+    '(window:focus)': 'overview.refresh()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {
@@ -45,9 +49,10 @@ export class ShellComponent {
     initialValue: {} as Record<string, string>,
   });
 
+  readonly overview = inject(OrderOverviewStore);
   readonly role = KcBarRole.WRITE;
   readonly productName = PRODUCT_NAME;
-  readonly startPath = `/${AppPaths.WINDOW}`;
+  readonly startPath = `/${AppPaths.DRAFTS}`;
   readonly signingOut = signal(false);
   readonly pages = computed<readonly KcFramePage[]>(() =>
     NAV_PAGES.map(({ id, path, labelKey, icon }) => ({ id, path, icon, label: this.texts()[labelKey] ?? '' })),
@@ -60,6 +65,13 @@ export class ShellComponent {
 
   constructor() {
     inject(KcSectionJumpService).start();
+    this.overview.refresh();
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.overview.refresh());
   }
 
   signOut(): void {
