@@ -1,0 +1,86 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  NG_CLI_ANALYTICS: "false"
+
+jobs:
+  # Windows, because Dictor runs there: the tests use Windows paths and DPAPI
+  dotnet:
+    name: dotnet (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # Throwaway account of the PostgreSQL that is preinstalled on the runner image, not a secret. The tests refuse any database but dictor_test.
+      DICTOR_TEST_DB: Host=localhost;Port=5432;Database=dictor_test;Username=postgres;Password=root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # Service containers do not run on Windows runners; the image ships a stopped, disabled PostgreSQL service instead
+      - name: Start PostgreSQL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $service = Get-Service -Name 'postgresql*'
+          Set-Service -Name $service.Name -StartupType Manual
+          Start-Service -Name $service.Name
+          & (Join-Path $env:PGBIN 'pg_isready.exe') --host=localhost --port=5432 --timeout=60
+      - name: Build
+        run: dotnet build CogiArt.Dictor.slnx --configuration Release
+      - name: Test
+        run: dotnet test CogiArt.Dictor.slnx --configuration Release --no-build --logger trx --results-directory TestResults
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-dotnet
+          path: TestResults/*.trx
+
+  ui:
+    name: ui (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ^24.15.0
+      - name: Install
+        working-directory: CogiArt.Dictor.Ui
+        run: npm ci --no-audit --no-fund
+      - name: Tests
+        working-directory: CogiArt.Dictor.Ui
+        run: npm test
+      - name: Lint
+        if: ${{ !cancelled() }}
+        working-directory: CogiArt.Dictor.Ui
+        run: npm run lint
+      # npm run build also checks the built index.html against the API's Content-Security-Policy
+      - name: Production build and CSP check
+        if: ${{ !cancelled() }}
+        working-directory: CogiArt.Dictor.Ui
+        run: |
+          node scripts/check-index-csp.mjs --self-test
+          npm run build

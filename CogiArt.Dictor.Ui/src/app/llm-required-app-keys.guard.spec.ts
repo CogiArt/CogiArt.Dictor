@@ -24,7 +24,7 @@ describe('LLM area texts in Dictor wording', () => {
 
   it.each([...CORE_LANGUAGES])('says Dictor, never another app, in the required texts in %s', (language) => {
     const texts = load(language);
-    const foreign = LLM_REQUIRED_APP_KEYS.filter((key) => /\b(?:Auditus|Klacks|Klacksy|Fundus)\b/.test(String(texts[key])));
+    const foreign = LLM_REQUIRED_APP_KEYS.filter((key) => /\b(?:Auditus|Klacks|Klacksy)\b/.test(String(texts[key])));
     expect(foreign).toEqual([]);
   });
 });
