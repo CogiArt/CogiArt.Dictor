@@ -70,6 +70,7 @@ import {
   MicTalkModeLabelKeys,
   TALK_PLACEHOLDER_KEY,
 } from './order-input-mic.constants';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 
 const FILES_TYPE = 'Files';
 const NAME_SEPARATOR = '\n';
@@ -77,7 +78,7 @@ const WORD_SEPARATOR = ' ';
 
 @Component({
   selector: 'app-order-input',
-  imports: [TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, KcHoldToTalkDirective, KcSpeechLocalUnreachableHintComponent],
+  imports: [KcRefuseHeldKeyDirective, TranslateModule, FormsModule, FaIconComponent, IconCommandDirective, KcHoldToTalkDirective, KcSpeechLocalUnreachableHintComponent],
   providers: [SpeechInputController],
   templateUrl: './order-input.component.html',
   styleUrl: './order-input.component.scss',

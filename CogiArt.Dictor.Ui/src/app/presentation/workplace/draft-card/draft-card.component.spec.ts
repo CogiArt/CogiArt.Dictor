@@ -138,6 +138,20 @@ describe('DraftCardComponent', () => {
     expect(query('#draft-release')).not.toBeNull();
   });
 
+  it('lets no held Enter discard', async () => {
+    await create();
+    const held = (selector: string): boolean => {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+      query(selector)!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(held('#draft-discard')).toBe(true);
+    query('#draft-discard')!.click();
+    fixture.detectChanges();
+    expect(held('#draft-discard-confirm')).toBe(true);
+  });
+
   it('asks in the page before it discards', async () => {
     drafts.discard.mockReturnValue(of(draftOf({ state: 'Discarded' })));
     await create();

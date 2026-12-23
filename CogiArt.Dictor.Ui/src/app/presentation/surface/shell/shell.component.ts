@@ -3,7 +3,8 @@
 /**
  * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
  * and the sign-out on top, the rail with new order, drafts, filed letters and help above profile and settings, the page in the main
- * area and the footer with the legal links. Dictor has no search, no filter and no notifications, so none is configured. Only a
+ * area and the footer with the legal links. Dictor has no search, no filter and no notifications, so none is shown; the logo leads to the
+ * start page. Only a
  * confirmed sign-out (204) opens the sign-in page; a failed one says that the owner may still be signed in, and a second click
  * while one runs does nothing.
  */
@@ -46,6 +47,7 @@ export class ShellComponent {
 
   readonly role = KcBarRole.WRITE;
   readonly productName = PRODUCT_NAME;
+  readonly startPath = `/${AppPaths.WINDOW}`;
   readonly signingOut = signal(false);
   readonly pages = computed<readonly KcFramePage[]>(() =>
     NAV_PAGES.map(({ id, path, labelKey, icon }) => ({ id, path, icon, label: this.texts()[labelKey] ?? '' })),

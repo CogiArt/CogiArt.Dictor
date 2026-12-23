@@ -1,4 +1,5 @@
 <kc-app-frame [role]="role" [logoLabel]="productName" [pages]="pages()" [footerLinks]="footerLinks()" [showSearch]="false"
-              [showFilter]="false" (signOutSelected)="signOut()">
+              [showFilter]="false" [showNotifications]="false" [signOutBusy]="signingOut()" [logoPath]="startPath"
+              (signOutSelected)="signOut()">
   <router-outlet />
 </kc-app-frame>

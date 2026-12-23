@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.container-profilline {
+  flex-wrap: wrap;
+  row-gap: var(--spaceLg);
+
+  > * {
+    max-width: 100%;
+  }
+}
+
+#profile-sender-card {
+  display: block;
+  width: 940px;
+}

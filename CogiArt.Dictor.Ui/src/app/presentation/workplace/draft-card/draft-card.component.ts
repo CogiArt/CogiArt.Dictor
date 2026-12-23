@@ -27,6 +27,7 @@
  */
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -67,7 +68,7 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
 
 @Component({
   selector: 'app-draft-card',
-  imports: [
+  imports: [KcRefuseHeldKeyDirective, 
     KcPageTitleComponent,
     KcSettingsCardComponent,
     TranslateModule,

@@ -13,7 +13,7 @@
   }
 </button>
 @if (files().length > 0) {
-  <button type="button" appIconCommand id="bar-attach-clear" [disabled]="busy()" [label]="'window.attach-remove-all' | translate"
+  <button type="button" appIconCommand kcRefuseHeldKey id="bar-attach-clear" [disabled]="busy()" [label]="'window.attach-remove-all' | translate"
           (click)="removeAll()">
     <fa-icon [icon]="detachIcon" aria-hidden="true" />
   </button>

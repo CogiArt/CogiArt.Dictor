@@ -391,7 +391,10 @@ describe('BarComponent: role recognition and hand-over', () => {
       await post(result('refused', 'busy'));
 
       expect(field().value).toBe(FOREIGN_SENTENCE);
-      expect(query('#bar-handover')?.textContent).toContain('Auditus is busy');
+      const detail = 'Auditus is busy right now, so your text stays here.';
+      expect(query('#bar-handover')?.getAttribute('title')).toBe(detail);
+      expect(query('#bar-handover .sr-only')?.textContent).toBe(detail);
+      expect(query('#bar-handover [aria-hidden="true"]')?.textContent).toBe('App is busy.');
       expect(runs()).toEqual([{ origin: KcBarOrigin.TYPED, text: FOREIGN_SENTENCE }]);
 
       await typeInField('x');

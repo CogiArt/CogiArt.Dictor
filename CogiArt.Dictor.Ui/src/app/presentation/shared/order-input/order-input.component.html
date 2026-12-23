@@ -27,7 +27,7 @@
         <li class="order-input-chip">
           <span class="order-input-chip-name" [title]="file.name">{{ file.name }}</span>
           <span class="order-input-chip-size">{{ sizeLabel(file.size) }}</span>
-          <button type="button" appIconCommand class="order-input-chip-remove" [disabled]="busy()"
+          <button type="button" appIconCommand kcRefuseHeldKey class="order-input-chip-remove" [disabled]="busy()"
                   [label]="'window.attach-remove' | translate: { name: file.name }" (click)="remove(file)">
             <fa-icon [icon]="detachIcon" aria-hidden="true" />
           </button>

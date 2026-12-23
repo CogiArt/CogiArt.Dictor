@@ -4,6 +4,7 @@
 // is clipped to the bar's height, the "choose model" button stays visible at the end; the whole text is the tooltip).
 
 @use "assets/standard-styles/standard-page.scss";
+@use "../../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/standard-home-page.scss";
 
 @import "@fontsource/roboto/300.css";
 @import "@fontsource/roboto/400.css";

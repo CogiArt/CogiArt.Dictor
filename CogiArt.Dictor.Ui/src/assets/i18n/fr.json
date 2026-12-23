@@ -290,7 +290,7 @@
   "privacy.storage-key": "La clé du fournisseur d'IA est enregistrée chiffrée (ASP.NET Data Protection ; Windows protège son trousseau de clés pour votre compte utilisateur). Elle n'est plus jamais affichée et jamais écrite dans le journal.",
   "privacy.storage-title": "2. Où se trouvent les données",
   "privacy.title": "Protection des données",
-  "profile.settings.language-hint": "La langue s'applique à tous les textes de Dictor. La langue de vos lettres et de vos offres se choisit plus haut sous « Mes données ».",
+  "profile.settings.language-hint": "La langue s'applique à tous les textes de Dictor. La langue de vos lettres et de vos offres se choisit plus bas sous « Mes données ».",
   "settings.ai-section": "Modèles d'IA",
   "settings.ai.task.writing": "Rédaction de documents",
   "settings.dictation.intro": "Le microphone dans la barre et dans la fenêtre écrit ce que vous dites dans le champ de saisie. Vous pouvez modifier le texte et l'envoyer vous-même, comme une demande saisie au clavier ; Dictor rédige alors le document. Dans la barre et dans la fenêtre, un clic sur le microphone active ou désactive le mode vocal ; tant qu'il est activé, vous maintenez la barre d'espace dans le champ de saisie et vous parlez. Quand le service vocal local ne répond pas, Dictor propose de choisir un autre modèle dans les paramètres ; il ne bascule jamais de lui-même vers le cloud.",

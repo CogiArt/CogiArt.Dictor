@@ -11,6 +11,7 @@
  * @param focusRequested - The field should get the focus back (after files were added or removed)
  */
 import { ChangeDetectionStrategy, Component, computed, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -26,7 +27,7 @@ const NEEDS_MODEL_KEY = 'window.attach-needs-model';
 
 @Component({
   selector: 'app-bar-attachments',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective],
+  imports: [KcRefuseHeldKeyDirective, TranslateModule, FaIconComponent, IconCommandDirective],
   templateUrl: './bar-attachments.component.html',
   styleUrl: './bar-attachments.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

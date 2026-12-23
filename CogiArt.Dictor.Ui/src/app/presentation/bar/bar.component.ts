@@ -200,6 +200,7 @@ export class BarComponent implements OnInit {
     return this.signedIn() && this.roles.clickable().length > 1;
   });
   readonly handOverKey = computed(() => this.handOverNotice() ?? this.handOver.failureKey());
+  readonly handOverDetailKey = computed(() => this.handOverNotice() ?? this.handOver.failureDetailKey());
   readonly handOverParams = this.handOver.failureParams;
   readonly showUnreachable = computed(() => !this.signedIn() && this.unreachable());
   readonly showSignInHint = computed(() => !this.signedIn() && !this.unreachable() && this.sessionKnown());

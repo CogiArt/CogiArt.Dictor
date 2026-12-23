@@ -15,6 +15,7 @@ import { SecuritySettingsComponent } from '../settings/security-settings.compone
   selector: 'app-profile',
   imports: [TranslateModule, AppearanceCardComponent, KcPageTitleComponent, ProfileSettingsComponent, SecuritySettingsComponent],
   templateUrl: './profile.component.html',
+  styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileComponent {}

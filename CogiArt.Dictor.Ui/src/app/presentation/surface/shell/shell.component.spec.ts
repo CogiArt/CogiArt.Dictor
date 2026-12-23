@@ -50,9 +50,11 @@ describe('ShellComponent', () => {
     ]);
   });
 
-  it('wears the writing role with the product name on the logo and has no search and no filter', () => {
+  it('wears the writing role, links the logo to the start page and has no search, no filter and no bell', () => {
     expect(query('.kc-frame.kc-bar-role-write')).not.toBeNull();
-    expect(query('.kc-frame-logo')?.getAttribute('aria-label')).toBe('Dictor');
+    expect(query('a.kc-frame-logo')?.getAttribute('aria-label')).toBe('Dictor: start page');
+    expect(query('a.kc-frame-logo')?.getAttribute('href')).toBe('/w');
+    expect(query('.kc-frame-bell')).toBeNull();
     expect(query('.kc-frame-search')).toBeNull();
     expect(query('.kc-frame-filter')).toBeNull();
   });
@@ -69,6 +71,8 @@ describe('ShellComponent', () => {
     session.logout.mockReturnValue(answer);
 
     signOut();
+    fixture.detectChanges();
+    expect(query<HTMLButtonElement>('.kc-frame-sign-out')?.disabled).toBe(true);
     signOut();
     answer.next();
     answer.complete();

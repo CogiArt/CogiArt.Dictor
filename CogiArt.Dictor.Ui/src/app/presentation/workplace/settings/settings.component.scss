@@ -10,3 +10,12 @@
 .settings-app-link {
   width: min(460px, 100%);
 }
+
+.container-profilline {
+  flex-wrap: wrap;
+  row-gap: var(--spaceLg);
+
+  > * {
+    max-width: 100%;
+  }
+}

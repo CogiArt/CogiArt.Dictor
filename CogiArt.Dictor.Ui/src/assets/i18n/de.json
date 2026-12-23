@@ -290,7 +290,7 @@
   "privacy.storage-key": "Der Schlüssel des KI-Anbieters wird verschlüsselt gespeichert (ASP.NET Data Protection; den Schlüsselbund dazu schützt Windows für dein Benutzerkonto). Er wird nie wieder angezeigt und nie ins Protokoll geschrieben.",
   "privacy.storage-title": "2. Wo die Daten liegen",
   "privacy.title": "Datenschutz",
-  "profile.settings.language-hint": "Die Sprache gilt für alle Texte von Dictor. Die Sprache deiner Briefe und Offerten wählst du oben unter «Meine Angaben».",
+  "profile.settings.language-hint": "Die Sprache gilt für alle Texte von Dictor. Die Sprache deiner Briefe und Offerten wählst du unten unter «Meine Angaben».",
   "settings.ai-section": "KI-Modelle",
   "settings.ai.task.writing": "Dokumente schreiben",
   "settings.dictation.intro": "Das Mikrofon in der Leiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern und schickst ihn selbst ab, wie einen getippten Auftrag; Dictor schreibt dann das Dokument. In der Leiste und im Fenster schaltet ein Klick auf das Mikrofon den Sprachmodus ein oder aus; ist er an, hältst du im Eingabefeld die Leertaste und sprichst. Antwortet der lokale Sprachdienst nicht, bietet Dictor an, in den Einstellungen ein anderes Modell zu wählen; es wechselt nie von selbst in die Cloud.",

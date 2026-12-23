@@ -10,8 +10,10 @@
     </span>
   }
   @if (handOverKey(); as key) {
-    <span kcBarStatus class="bar-status bar-error" id="bar-handover" role="alert"
-          [title]="key | translate: handOverParams()">{{ key | translate: handOverParams() }}</span>
+    <span kcBarStatus class="bar-status bar-error" id="bar-handover" role="alert" [title]="handOverDetailKey()! | translate: handOverParams()">
+      <span aria-hidden="true">{{ key | translate: handOverParams() }}</span>
+      <span class="sr-only">{{ handOverDetailKey()! | translate: handOverParams() }}</span>
+    </span>
   }
   @if (canStartNewLetter() && errorKey() === null && awaitingConsent() === null && handOverKey() === null) {
     <span kcBarStatus class="bar-status bar-revising" id="bar-revising" role="status">{{ 'bar.revising' | translate }}</span>

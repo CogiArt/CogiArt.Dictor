@@ -13,10 +13,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcStepUpFormComponent } from '@cogiart/common/auth';
 import { SessionService } from '../../../application/session/session.service';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 
 @Component({
   selector: 'app-step-up-panel',
-  imports: [TranslateModule, KcStepUpFormComponent],
+  imports: [KcRefuseHeldKeyDirective, TranslateModule, KcStepUpFormComponent],
   templateUrl: './step-up-panel.component.html',
   styleUrl: './step-up-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

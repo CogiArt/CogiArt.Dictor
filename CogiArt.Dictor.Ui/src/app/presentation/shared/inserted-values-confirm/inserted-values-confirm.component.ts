@@ -10,6 +10,7 @@
  * @param cancelled - The owner does not want to revise
  */
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { COMMAND_ICONS } from '../icon-command/command-icons.constants';
@@ -17,7 +18,7 @@ import { IconCommandDirective } from '../icon-command/icon-command.directive';
 
 @Component({
   selector: 'app-inserted-values-confirm',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective],
+  imports: [KcRefuseHeldKeyDirective, TranslateModule, FaIconComponent, IconCommandDirective],
   templateUrl: './inserted-values-confirm.component.html',
   styleUrl: './inserted-values-confirm.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
