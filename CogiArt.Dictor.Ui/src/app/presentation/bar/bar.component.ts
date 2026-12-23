@@ -188,7 +188,7 @@ export class BarComponent implements OnInit {
   }));
   readonly takesAttachments = computed(() => barTakesAttachments(this.barState()));
   readonly canSend = computed(() => this.signedIn() && !this.busy() && !this.handOver.pending() && this.text().trim() !== '');
-  private readonly roleLocked = computed(
+  readonly roleLocked = computed(
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
   );
   private readonly nothingToMove = computed(() => this.text().trim() === '' && this.speech.phase() === 'idle');

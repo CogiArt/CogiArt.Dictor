@@ -135,11 +135,11 @@ describe('ShellComponent header', () => {
     expect(query('.bell-empty')?.textContent?.trim()).toBe('Nothing open.');
   });
 
-  it('has no search and no filter in settings and profile', async () => {
+  it('keeps the place of search and filter in settings and profile, invisible', async () => {
     for (const url of ['/settings', '/profile']) {
       await go(url);
-      expect(query('.kc-frame-search')).toBeNull();
-      expect(query('.kc-frame-filter')).toBeNull();
+      expect(query('.kc-frame-search')?.classList).toContain('kc-frame-concealed');
+      expect(query('.kc-frame-filter')?.classList).toContain('kc-frame-concealed');
       expect(query('.kc-frame-bell')).not.toBeNull();
     }
   });

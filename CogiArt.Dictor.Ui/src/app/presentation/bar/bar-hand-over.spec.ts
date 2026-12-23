@@ -1,16 +1,16 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { DOCUMENT } from '@angular/common';
-import { Injector, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { KC_HANDOVER_ID, KcBarFieldDirective, KcBarOrigin } from '@cogiart/common/bar';
 import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
-import { KcKeepPageService, KcShellBridgeService } from '@cogiart/common/core';
+import { LanguageService } from '@cogiart/common/language';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
 import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.type';
 import { FakeShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
+import { ThemeService } from '@cogiart/common/theme';
 import { of, Subject } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
@@ -25,6 +25,7 @@ import { SessionState } from '../../domain/models/session/session-state.type';
 import { fakeAudioCapture } from '../../testing/fake-audio-capture.testing';
 import { FakeSpeechApi } from '../../testing/fake-speech-api.testing';
 import { speechTesting } from '../../testing/speech.testing';
+import { shellBridgeTesting } from '../../testing/shell-bridge.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { BarComponent } from './bar.component';
 
@@ -197,13 +198,7 @@ describe('BarComponent: role recognition and hand-over', () => {
         englishTranslation(),
         ...speechTesting(speechApi),
         { provide: KC_HANDOVER_ID, useValue: () => HAND_OVER_ID },
-        {
-          provide: KcShellBridgeService,
-          useFactory: () =>
-            Injector.create({
-              providers: [{ provide: DOCUMENT, useValue: { defaultView: shellWindow.view } }, { provide: KcShellBridgeService }, { provide: KcKeepPageService }],
-            }).get(KcShellBridgeService),
-        },
+        shellBridgeTesting(() => shellWindow),
         { provide: AudioCaptureService, useValue: fakeAudioCapture() },
         {
           provide: MicrophoneAccessService,
@@ -223,6 +218,15 @@ describe('BarComponent: role recognition and hand-over', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('shows the theme and language the client shell posts to the bar', async () => {
+    await create(fakeShell(2, true, true, true));
+
+    await post({ kc: 2, type: 'appearance', theme: 'dark', language: 'fr' });
+
+    expect(TestBed.inject(ThemeService).theme()).toBe('dark');
+    expect(TestBed.inject(LanguageService).language()).toBe('fr');
+  });
 
   describe('in a plain browser', () => {
     it('recognises nothing, offers no role switch and sends as before', async () => {
@@ -452,6 +456,28 @@ describe('BarComponent: role recognition and hand-over', () => {
       await create(fakeShell(2, true, true));
       await post(roleList(listen));
     };
+
+    it('takes a bare app name for the answer while an order is open, instead of switching', async () => {
+      await ready();
+      await typeInField(OWN_SENTENCE);
+      await pressEnter();
+
+      await typeInField('Auditus');
+      await pressEnter();
+
+      expect(switches()).toEqual([]);
+      expect(posting.revise).toHaveBeenCalledTimes(1);
+    });
+
+    it('switches at a bare app name while nothing is open', async () => {
+      await ready();
+
+      await typeInField('Auditus');
+      await pressEnter();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(posting.post).not.toHaveBeenCalled();
+    });
 
     it('switches with a click on an empty field and pins nothing', async () => {
       await ready();

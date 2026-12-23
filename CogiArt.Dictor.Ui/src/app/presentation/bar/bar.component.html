@@ -1,5 +1,5 @@
 <kc-bar #frame class="bar" [role]="roles.shown()" [roleName]="roles.shownName() ?? ('bar.role' | translate)"
-        [roleSwitchable]="roleSwitchable()" (roleIconPressed)="onRoleIcon()" [speech]="signedIn() ? speech : null" [canSend]="canSend()"
+        [roleSwitchable]="roleSwitchable()" [awaitingAnswer]="roleLocked()" (roleIconPressed)="onRoleIcon()" [speech]="signedIn() ? speech : null" [canSend]="canSend()"
         [showConversation]="signedIn()" [conversationShown]="answerShown()" [escapeScope]="escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
         (dictated)="onDictated($event)" (submitted)="onSubmitted($event)">
