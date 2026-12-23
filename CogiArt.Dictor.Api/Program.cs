@@ -5,6 +5,7 @@ using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Auth.Endpoints;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Llm.Settings;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Services;
@@ -17,6 +18,7 @@ using CogiArt.Dictor.Api.Infrastructure.Mediator;
 using CogiArt.Dictor.Api.Infrastructure.Persistence;
 using CogiArt.Dictor.Api.Infrastructure.Repositories;
 using CogiArt.Dictor.Api.Infrastructure.Security;
+using CogiArt.Dictor.Api.Infrastructure.Time;
 using CogiArt.Dictor.Api.Presentation.Hosting;
 using CogiArt.Dictor.Api.Presentation.Mcp;
 using CogiArt.Dictor.Api.Presentation.Middleware;
@@ -29,7 +31,12 @@ builder.Services.AddWindowsService();
 var secretsDirectory = Environment.GetEnvironmentVariable(SecretFilesConfiguration.DirectoryVariable);
 WindowsServiceStartCheck.ThrowIfSecretsDirectoryRelative(secretsDirectory, isWindowsService);
 builder.Configuration.AddDictorSecretFiles(secretsDirectory);
-LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
+var isServer = DictorHostingMode.Read(builder.Configuration) == KcHostingMode.Server;
+if (!isServer)
+{
+    LocalBindingCheck.ThrowUnlessLoopback(builder.Configuration);
+}
+
 WindowsServiceStartCheck.ThrowIfUnfit(builder.Configuration, secretsDirectory, isWindowsService);
 UploadTempSetup.Prepare(builder.Configuration);
 
@@ -43,7 +50,7 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.C
 builder.Services.AddProblemDetails();
 builder.Services.AddDictorRequestErrorHandling();
 builder.Services.AddMediator(typeof(Program).Assembly);
-builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(DictorTimeZone.Create(builder.Configuration));
 builder.Services.AddSingleton<InstanceSecret>();
 builder.Services.AddSingleton<RunningRounds>();
 
@@ -60,9 +67,9 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     options.SupportedUiLanguages = DictorUiLanguages.All;
     DictorLlmSettings.Apply(options.Llm);
     DictorSpeechSettings.Bind(builder.Configuration, options.Speech);
-    DictorHostingSettings.Apply(options.Hosting);
     DictorMcpSetup.Apply(options.Mcp, builder.Configuration);
-    DictorAuthSettings.Apply(options.Auth);
+    DictorHostingSettings.Apply(options.Hosting, builder.Configuration, options.Mcp.Route);
+    DictorAuthSettings.Apply(options.Auth, DictorHostingSettings.SetupCodeFile(builder.Configuration));
     DictorAppLinkSettings.Apply(options.AppLink);
 });
 builder.Services.AddCogiArtCommonSignInLinked<DictorDbContext>();
@@ -81,7 +88,7 @@ if (!EF.IsDesignTime && KcOwnerCommandLine.IsRequested(args))
     return await KcOwnerCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
 }
 
-if (!EF.IsDesignTime)
+if (!EF.IsDesignTime && !isServer)
 {
     app.Services.GetRequiredService<InstanceSecret>().Publish();
 }
@@ -90,7 +97,11 @@ var uiFiles = app.FindUiFiles();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
-app.UseMiddleware<CanonicalLocalHostMiddleware>();
+if (!isServer)
+{
+    app.UseMiddleware<CanonicalLocalHostMiddleware>();
+}
+
 app.UseMiddleware<RequestGuardMiddleware>();
 app.UseDictorUiFiles(uiFiles);
 app.UseAuthentication();

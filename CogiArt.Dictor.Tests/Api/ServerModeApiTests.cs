@@ -1,0 +1,107 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
+using CogiArt.Common.Api.Core;
+using CogiArt.Dictor.Api.Infrastructure.Files;
+using CogiArt.Dictor.Api.Infrastructure.Security;
+using CogiArt.Dictor.Api.Presentation.Hosting;
+using CogiArt.Dictor.Tests.Integration;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace CogiArt.Dictor.Tests.Api;
+
+/// <summary>
+/// The server mode switched on by configuration: the public origin is the only host, HSTS is sent, the first set-up asks for the code
+/// from a file, nothing local (the instance secret) is written; an unknown mode stops the start.
+/// </summary>
+[TestFixture]
+public class ServerModeApiTests
+{
+    private const string PublicOrigin = "https://dictor.example.org";
+    private const string Password = "test-certificate-password-91ad";
+    private const string SessionPath = "/api/session";
+    private const int RsaKeyBits = 2048;
+
+    // The test server has no socket, so the start check needs a proxy network next to the factory's TCP binding.
+    private const string ProxyNetwork = "10.20.0.0/24";
+
+    private string _folder = null!;
+    private DictorApiFactory? _factory;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        await TestDatabase.ResetAsync();
+        _folder = Path.Combine(Path.GetTempPath(), $"dictor-server-mode-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_folder);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _factory?.Dispose();
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    [Test]
+    public async Task The_session_answers_on_the_public_origin_as_a_server_with_hsts()
+    {
+        using var client = StartServer();
+
+        var response = await client.GetAsync(SessionPath);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var state = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        state.GetProperty("serverMode").GetBoolean().ShouldBeTrue();
+        state.GetProperty("setupCodeRequired").GetBoolean().ShouldBeTrue();
+        response.Headers.Contains("Strict-Transport-Security").ShouldBeTrue();
+        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
+        File.Exists(_factory!.InstanceSecretPath).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task Another_host_is_refused()
+    {
+        using var client = StartServer();
+        using var request = new HttpRequestMessage(HttpMethod.Get, SessionPath);
+        request.Headers.Host = "localhost";
+
+        (await client.SendAsync(request)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public void An_unknown_hosting_mode_stops_the_start()
+    {
+        _factory = new DictorApiFactory(settings: new Dictionary<string, string?> { [DictorHostingMode.ModeKey] = "Sever" });
+
+        Should.Throw<InvalidOperationException>(() => _factory.CreateClient()).Message.ShouldBe(DictorHostingMode.UnknownModeProblem);
+    }
+
+    private HttpClient StartServer()
+    {
+        var certificate = Path.Combine(_folder, "keyring.pfx");
+        using (var rsa = RSA.Create(RsaKeyBits))
+        {
+            var request = new CertificateRequest("CN=Dictor server mode test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var created = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+            File.WriteAllBytes(certificate, created.Export(X509ContentType.Pkcs12, Password));
+        }
+
+        _factory = new DictorApiFactory(settings: new Dictionary<string, string?>
+        {
+            [WebHostDefaults.EnvironmentKey] = "Production",
+            [DictorHostingMode.ModeKey] = "Server",
+            [DictorHostingMode.PublicOriginKey] = PublicOrigin,
+            [DictorDataRoot.Key] = Path.Combine(_folder, "data"),
+            [DataProtectionSetup.CertificatePathKey] = certificate,
+            [DataProtectionSetup.CertificatePasswordKey] = Password,
+        }, services: services => services.PostConfigure<CogiArtCommonOptions>(options => options.Hosting.TrustedProxyNetwork = ProxyNetwork));
+        return _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
+    }
+}
