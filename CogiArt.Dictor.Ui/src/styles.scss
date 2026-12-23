@@ -55,6 +55,14 @@ app-bar .kc-bar-row > input.bar-field:enabled {
     display: none;
   }
 
+  app-bar .kc-bar-row:has(#bar-handover) > #bar-progress {
+    display: none;
+  }
+
+  app-bar .kc-bar-row:has(#bar-handover) #bar-settings {
+    display: none;
+  }
+
   app-bar .kc-bar-row:has(#bar-new-letter):has(#bar-attach-clear) #bar-settings {
     display: none;
   }
@@ -72,7 +80,3 @@ app-bar .kc-bar-row > input.bar-field:enabled {
   }
 }
 
-.settings-app-link kc-app-link-source-card .card {
-  border: 0;
-  background: transparent;
-}

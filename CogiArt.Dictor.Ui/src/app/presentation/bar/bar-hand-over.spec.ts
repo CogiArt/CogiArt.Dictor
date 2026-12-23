@@ -552,6 +552,44 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(query('#bar-handover')?.textContent).toContain('Auditus');
     });
 
+    it('shows why the shell did not switch also without a session', async () => {
+      sessionAnswer = 'SignedOut';
+      await ready();
+      await clickRole();
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+
+      await post({ kc: 2, type: 'switch-result', to: 'listen', status: 'failed', reason: 'unavailable' });
+
+      expect(query('#bar-handover')?.textContent).toContain('Auditus');
+    });
+
+    it('does not switch past a dictation that is still being transcribed, with files attached', async () => {
+      await ready();
+      fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+      fixture.componentInstance.speech.toggle();
+      await settle();
+      fixture.componentInstance.speech.toggle();
+      await settle();
+      expect(fixture.componentInstance.speech.phase()).toBe('sending');
+
+      await clickRole();
+
+      expect(switches()).toEqual([]);
+      expect(sentHandOvers()).toEqual([]);
+      expect(query('#bar-handover')?.textContent).toContain('Attached files');
+    });
+
+    it('goes to the next app from an empty field when three answer', async () => {
+      await create(fakeShell(2, true, true));
+      const list = roleList();
+      await post({ ...list, roles: [...list.roles, { role: 'conduct', name: 'Ratio', state: 'answers', handover: true }] });
+
+      await clickRole();
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN, SWITCH_TO_LISTEN]);
+    });
+
     it('offers no click while the other app does not answer', async () => {
       await ready({ state: 'silent' });
 

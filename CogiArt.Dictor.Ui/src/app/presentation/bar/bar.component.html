@@ -9,7 +9,7 @@
       {{ 'bar.working' | translate: { seconds: elapsed() } }}
     </span>
   }
-  @if (signedIn() && handOverKey(); as key) {
+  @if (handOverKey(); as key) {
     <span kcBarStatus class="bar-status bar-error" id="bar-handover" role="alert"
           [title]="key | translate: handOverParams()">{{ key | translate: handOverParams() }}</span>
   }

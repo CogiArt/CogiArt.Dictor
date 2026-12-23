@@ -191,7 +191,7 @@ export class BarComponent implements OnInit {
   private readonly roleLocked = computed(
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
   );
-  private readonly nothingToMove = computed(() => this.text().trim() === '' && this.speech.phase() !== 'recording');
+  private readonly nothingToMove = computed(() => this.text().trim() === '' && this.speech.phase() === 'idle');
   readonly roleSwitchable = computed(() => {
     if (this.handOver.pending()) return false;
     if (this.nothingToMove()) return this.roles.switchable().length > 1;
