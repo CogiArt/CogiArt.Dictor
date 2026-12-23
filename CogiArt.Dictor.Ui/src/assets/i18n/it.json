@@ -291,7 +291,6 @@
   "privacy.title": "Informativa sulla privacy",
   "profile.settings.language-hint": "La lingua vale per tutti i testi di Dictor. La lingua delle tue lettere e offerte si sceglie sopra, in «I miei dati».",
   "settings.ai-section": "Modelli di IA",
-  "settings.ai.app-link-recommended": "Consigliato: riprendi i fornitori di IA da un’altra app. Così non devi mai inserire una chiave in Dictor.",
   "settings.ai.task.writing": "Scrittura di documenti",
   "settings.dictation.intro": "Il microfono nella barra e nella finestra scrive ciò che dici nel campo di inserimento. Puoi modificare il testo e inviarlo tu stesso, come un incarico digitato; Dictor scrive poi il documento. Nella barra e nella finestra un clic sul microfono attiva o disattiva la modalità di conversazione; quando è attiva, tieni premuta la barra spaziatrice nel campo di inserimento e parli. Se il servizio vocale locale non risponde, Dictor propone di scegliere un altro modello nelle impostazioni; non passa mai al cloud da solo.",
   "settings.dictation.title": "Dettare in Dictor",

@@ -7,6 +7,10 @@
   margin-bottom: var(--space3xl);
 }
 
+.settings-app-link {
+  width: min(460px, 100%);
+}
+
 .settings-tile {
   display: block;
   width: min(400px, 100%);
@@ -26,18 +30,4 @@
 
 .settings-section-heading {
   text-transform: uppercase;
-}
-
-.settings-app-link {
-  width: min(460px, 100%);
-  border-inline-end: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusMd);
-  background-color: var(--backgroundColorCard);
-}
-
-.settings-app-link-recommended {
-  margin: 0;
-  padding: var(--spaceLg) var(--cardInset) 0;
-  font-weight: 600;
 }

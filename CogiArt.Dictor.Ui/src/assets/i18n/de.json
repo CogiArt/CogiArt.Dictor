@@ -291,7 +291,6 @@
   "privacy.title": "Datenschutz",
   "profile.settings.language-hint": "Die Sprache gilt für alle Texte von Dictor. Die Sprache deiner Briefe und Offerten wählst du oben unter «Meine Angaben».",
   "settings.ai-section": "KI-Modelle",
-  "settings.ai.app-link-recommended": "Empfohlen: Übernimm die KI-Anbieter von einer anderen App. Dann musst du in Dictor nie einen Schlüssel eingeben.",
   "settings.ai.task.writing": "Dokumente schreiben",
   "settings.dictation.intro": "Das Mikrofon in der Leiste und im Fenster schreibt das Gesprochene ins Eingabefeld. Du kannst den Text ändern und schickst ihn selbst ab, wie einen getippten Auftrag; Dictor schreibt dann das Dokument. In der Leiste und im Fenster schaltet ein Klick auf das Mikrofon den Sprachmodus ein oder aus; ist er an, hältst du im Eingabefeld die Leertaste und sprichst. Antwortet der lokale Sprachdienst nicht, bietet Dictor an, in den Einstellungen ein anderes Modell zu wählen; es wechselt nie von selbst in die Cloud.",
   "settings.dictation.title": "Diktieren in Dictor",

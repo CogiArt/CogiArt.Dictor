@@ -291,7 +291,6 @@
   "privacy.title": "Privacy policy",
   "profile.settings.language-hint": "The language applies to all texts of Dictor. The language of your letters and offers is chosen above under \"My details\".",
   "settings.ai-section": "AI models",
-  "settings.ai.app-link-recommended": "Recommended: take the AI providers from another app. Then you never have to enter a key in Dictor.",
   "settings.ai.task.writing": "Writing documents",
   "settings.dictation.intro": "The microphone in the bar and in the window writes what you say into the input field. You can change the text and send it yourself, like a typed order; Dictor then writes the document. In the bar and in the window a click on the microphone switches the talk mode on or off; while it is on, you hold the space bar in the input field and speak. When the local speech service does not answer, Dictor offers to choose another model in the settings; it never switches to the cloud by itself.",
   "settings.dictation.title": "Dictating in Dictor",
