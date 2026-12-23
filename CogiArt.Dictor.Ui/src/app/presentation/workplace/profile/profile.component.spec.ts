@@ -83,6 +83,13 @@ describe('ProfileComponent', () => {
     expect(text('#profile-help-card a')).toBe('Hilfe öffnen');
   });
 
+  it('puts the sender details and the help into the shared card grid, inside the wrapper of Dictor\'s own section', async () => {
+    await render('de');
+
+    const grid = element().querySelector('#kc-section-write .kc-sections-own .card-grid');
+    expect([...(grid?.children ?? [])].map((card) => card.id)).toEqual(['profile-sender-card', 'profile-help-card']);
+  });
+
   it('offers the eight themes and only German and English', async () => {
     await render('en');
 

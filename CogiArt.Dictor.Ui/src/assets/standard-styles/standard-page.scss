@@ -1,5 +1,6 @@
 /// Looks of the Dictor pages that the shared frame has no component for, loaded once by src/styles.scss: a row of icon commands, a
-/// grid of form fields, a hash and a small muted note. Page titles and cards are the components of CogiArt.Common.
+/// grid of form fields, a hash and a small muted note. Page titles and cards are the components of CogiArt.Common, the card grid, the note card parts and
+/// the bell list come with its global styles.
 
 .command-row {
   display: flex;
@@ -27,39 +28,6 @@
 .hash-text {
   font-family: var(--fontFamilyMono);
   letter-spacing: var(--letterSpacingCode);
-}
-
-/// The note cards of drafts and filed letters, the label of a card that waits for the owner and its "what to do" part.
-.note-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: var(--spaceLg);
-}
-
-.chip.chip-attention {
-  border-color: var(--alertWarningBorder);
-  background-color: var(--alertWarningBackground);
-  color: var(--alertWarningText);
-}
-
-.note-todo-label {
-  display: block;
-  font-size: var(--fontSizeSmall);
-  font-weight: 600;
-}
-
-/// The card rows of settings and profile, the library's and Dictor's, form one grid, so their columns line up and fill the width.
-kc-app-sections .container-profilline.container-profilline {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
-  gap: var(--space2xl);
-
-  > * {
-    width: auto;
-    height: auto;
-    min-width: 0;
-    margin-inline-end: 0;
-  }
 }
 
 @media (max-width: 639px) {

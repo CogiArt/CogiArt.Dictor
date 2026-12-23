@@ -2,7 +2,7 @@
 
 /**
  * Profile page of Dictor (who I am): theme and language (the appearance card of CogiArt.Common, stored on the server), the sender
- * details Dictor writes into documents, the section sign-in and security (password, authenticator, sign-in log) and the way to the help, which has no place in the rail.
+ * details Dictor writes into documents, the way to the help (which has no place in the rail), both in the shared card grid, and the section sign-in and security (password, authenticator, sign-in log).
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';

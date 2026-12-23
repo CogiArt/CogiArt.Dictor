@@ -37,7 +37,6 @@ const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVA
   imports: [KcAppFrameComponent, RouterLink, RouterOutlet, TranslateModule],
   providers: [ShellHeaderFacade],
   templateUrl: './shell.component.html',
-  styleUrl: './shell.component.scss',
   host: {
     '(window:focus)': 'overview.refresh()',
   },

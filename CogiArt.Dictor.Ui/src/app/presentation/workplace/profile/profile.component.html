@@ -5,11 +5,13 @@
     <kc-appearance-card id="settings-appearance-card" class="container-setting-small border-right-card border-bottom-card" />
   </div>
   <div kcSectionOwn>
-    <app-profile-settings id="profile-sender-card" />
+    <div class="card-grid" id="profile-own-row">
+      <app-profile-settings id="profile-sender-card" />
+      <kc-settings-card id="profile-help-card" [heading]="'help.title' | translate">
+        <p>{{ 'profile.help-text' | translate }}</p>
+        <a [routerLink]="helpUrl">{{ 'profile.help-open' | translate }}</a>
+      </kc-settings-card>
+    </div>
     <app-security-settings />
-    <kc-settings-card id="profile-help-card" [heading]="'help.title' | translate">
-      <p>{{ 'profile.help-text' | translate }}</p>
-      <a [routerLink]="helpUrl">{{ 'profile.help-open' | translate }}</a>
-    </kc-settings-card>
   </div>
 </kc-app-sections>
