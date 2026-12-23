@@ -39,4 +39,4 @@ for the setup code and forces an authenticator app.
   request body of about 51 MB (five attachments of 10 MB).
 - A security review of the server mode, the unit and the proxy.
 - `/mcp` must stay behind the allowlist: it takes a token only, there is no OAuth.
-- Not verified: LibreOffice inside this unit (`SystemCallFilter`, `MemoryMax`); real memory use.
+- CI converts a small text file under the sandbox of the unit; not verified: a preview of a large deck within `MemoryMax`, real memory use.

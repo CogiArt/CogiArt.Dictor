@@ -11,7 +11,10 @@ namespace CogiArt.Dictor.Api.Infrastructure.Preview;
 public sealed class PreviewSettings
 {
     public const string SectionName = "Preview";
-    public const string DefaultSofficePath = @"C:\Program Files\LibreOffice\program\soffice.exe";
+    public const string WindowsSofficePath = @"C:\Program Files\LibreOffice\program\soffice.exe";
+    public const string LinuxSofficePath = "/usr/bin/soffice";
+
+    public static string DefaultSofficePath { get; } = OperatingSystem.IsWindows() ? WindowsSofficePath : LinuxSofficePath;
 
     public string SofficePath { get; set; } = DefaultSofficePath;
 

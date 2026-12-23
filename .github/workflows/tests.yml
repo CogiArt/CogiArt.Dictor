@@ -85,6 +85,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ^24.15.0
+      - name: LibreOffice and the metric substitute for Calibri
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui fonts-crosextra-carlito
       - name: Build
         run: dotnet build CogiArt.Dictor.slnx --configuration Release
       - name: Test
@@ -130,6 +134,16 @@ jobs:
           test "$(sudo stat -c '%a %G' /run/dictor/api.sock)" = "660 dictor-proxy"
           sudo test -s /var/lib/dictor/setup-code
           ! sudo ss -ltnp | grep -q dotnet
+      - name: LibreOffice under the sandbox of the unit
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sandbox=()
+          while IFS= read -r property; do sandbox+=(-p "$property"); done < <(grep -E '^(UMask|NoNewPrivileges|Protect|Private|Restrict|LockPersonality|CapabilityBoundingSet|AmbientCapabilities|SystemCall|ReadWritePaths|MemoryMax)' deploy/systemd/dictor-api.service)
+          echo "Preview check" | sudo -u dictor tee /var/lib/dictor/check.txt >/dev/null
+          sudo systemd-run --wait --pipe --collect -p User=dictor "${sandbox[@]}" -E HOME=/var/lib/dictor /usr/bin/soffice --headless \
+            -env:UserInstallation=file:///var/lib/dictor/check-profile --convert-to pdf --outdir /var/lib/dictor /var/lib/dictor/check.txt
+          sudo test -s /var/lib/dictor/check.pdf
       - name: Service log
         if: ${{ failure() }}
         run: sudo journalctl -u dictor-api --no-pager | tail -100
