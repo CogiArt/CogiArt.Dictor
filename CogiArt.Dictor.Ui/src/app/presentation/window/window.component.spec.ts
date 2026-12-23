@@ -17,6 +17,8 @@ import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { WindowComponent } from './window.component';
+import { OrderFocusService } from '../../application/orders/order-focus.service';
+import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
 import { OrderChangesService } from '../../application/orders/order-changes.service';
 
 const ORDER: { text: string; verbatim: boolean; templateKey: null; files: File[] } = {
@@ -152,6 +154,19 @@ describe('WindowComponent', () => {
     await settle();
 
     expect(changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports an order opened from outside to the bar, and drops the order of the bar on "new"', async () => {
+    const focus = vi.spyOn(TestBed.inject(OrderFocusService), 'focus');
+    const startNew = vi.spyOn(TestBed.inject(ConversationChannelService), 'startNew');
+    await create();
+
+    await TestBed.inject(Router).navigate([], { queryParams: { order: 'o1' } });
+    await settle();
+    fixture.componentInstance.startNew();
+
+    expect(focus).toHaveBeenCalledExactlyOnceWith('o1');
+    expect(startNew).toHaveBeenCalledOnce();
   });
 
   it('sends the next text of an open order as its next message', async () => {

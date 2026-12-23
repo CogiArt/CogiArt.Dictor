@@ -11,7 +11,7 @@
  * the release and the download ask once in the page before they go on. When the draft holds values typed in for placeholders, a revision
  * of a model order asks once that they go to the model (also when the server asks for that consent). On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
- * offers the download of its filing. A round conflict reloads the order. An order without a draft yet (Dictor asked a question)
+ * offers the download of its filing. A round conflict reloads the order. On its own page the card reports its order to the input bar and loads it again when another window sent a new turn for it (not over a revision being written). An order without a draft yet (Dictor asked a question)
  * shows no card.
  * In the chat panel the card is compact: format symbol, title, type and state, and the commands open (the full page in the normal window),
  * release and download, plus the placeholder inputs and the in-page questions before release and download; revise and discard stay on the
@@ -28,7 +28,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { KcRefuseHeldKeyDirective, kcReportUnsavedInput } from '@cogiart/common/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -36,6 +36,8 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
+import { OrderFocusService } from '../../../application/orders/order-focus.service';
+import { OrderPostingService } from '../../../application/orders/order-posting.service';
 import { OrderChangesService } from '../../../application/orders/order-changes.service';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey, isStaleDraft, needsInsertedValuesConsent } from '../../../application/shared/api-error.helper';
@@ -92,6 +94,8 @@ export class DraftCardComponent {
   private readonly orders = inject(OrdersService);
   private readonly drafts = inject(DraftsService);
   private readonly changes = inject(OrderChangesService);
+  private readonly orderFocus = inject(OrderFocusService);
+  private readonly posting = inject(OrderPostingService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
   private readonly uiLanguage = toSignal(this.translate.onLangChange.pipe(map((change) => change.lang)), {
@@ -179,6 +183,14 @@ export class DraftCardComponent {
       const id = this.id();
       this.revision();
       untracked(() => this.reload(id));
+    });
+    effect(() => {
+      const id = this.id();
+      if (!untracked(this.embedded)) untracked(() => this.orderFocus.focus(id));
+    });
+    this.posting.touchedElsewhere.pipe(takeUntilDestroyed()).subscribe((orderId) => {
+      const idle = !this.busy() && this.mode() === 'view';
+      if (!this.embedded() && orderId === this.id() && idle) this.reload(orderId);
     });
   }
 

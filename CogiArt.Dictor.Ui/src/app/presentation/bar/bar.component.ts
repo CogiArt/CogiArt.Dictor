@@ -29,6 +29,11 @@
  * apps (KcHandOverTargetService): a new letter, sent at once only when the source is proven to run on this computer, else only put into
  * the field. The bar talks to the shell only through ShellSignalService (no Tauri IPC). The page background is
  * transparent. When the shell loaded the page it reports ready at once (the shell shows the bar only then).
+ *
+ * When the owner opens an order in the main window (OrderFocusService), the next text belongs to that order and the bar names it
+ * (to which subject, or which one it changes); typed text stays, and the line shows where it goes. Back on the drafts that binding is
+ * dropped and the bar says that the typed text starts a new order; an order the bar took up itself stays. While a turn is running,
+ * the change waits for it.
  */
 import { DOCUMENT } from '@angular/common';
 import {
@@ -72,6 +77,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faFileCirclePlus, faGear, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
+import { OrderFocusService } from '../../application/orders/order-focus.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
@@ -96,6 +102,7 @@ import { BarRoleController } from './bar-role.controller';
 
 const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
+const AWAITING_ANSWER: OrderState = 'AwaitingAnswer';
 const BAR_PAGE_CLASS = 'dictor-bar-page';
 const WORD_SEPARATOR = ' ';
 const MODE_SEND: KcShellHandOverModeName = 'send';
@@ -137,6 +144,7 @@ export class BarComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
+  private readonly orderFocus = inject(OrderFocusService);
   private readonly conversation = inject(ConversationChannelService);
   private readonly writingModel = inject(WritingModelService);
   private readonly shell = inject(ShellSignalService);
@@ -162,6 +170,9 @@ export class BarComponent implements OnInit {
   readonly orderId = signal<string | null>(null);
   readonly orderState = signal<OrderState | null>(null);
   readonly orderVerbatim = signal(false);
+  private readonly orderSubject = signal<string | null>(null);
+  private readonly binding = signal(false);
+  private readonly retargeted = signal(false);
   readonly text = signal('');
   readonly files = signal<readonly File[]>([]);
   readonly busy = signal(false);
@@ -186,8 +197,18 @@ export class BarComponent implements OnInit {
     revising: this.revising(),
     revisingVerbatim: this.revisingVerbatim(),
   }));
+  readonly target = computed(() => {
+    if (this.canStartNewLetter()) {
+      const subject = this.orderSubject();
+      if (subject === null) return { id: 'bar-revising', key: 'bar.revising', subject };
+      const key = this.orderState() === AWAITING_ANSWER ? 'bar.answering' : 'bar.changing';
+      return { id: 'bar-revising', key, subject };
+    }
+    const newOrder = this.signedIn() && !this.busy() && !this.revising() && this.retargeted() && this.text().trim() !== '';
+    return newOrder ? { id: 'bar-new-target', key: 'bar.new-target', subject: null } : null;
+  });
   readonly takesAttachments = computed(() => barTakesAttachments(this.barState()));
-  readonly canSend = computed(() => this.signedIn() && !this.busy() && !this.handOver.pending() && this.text().trim() !== '');
+  readonly canSend = computed(() => this.signedIn() && !this.busy() && !this.binding() && !this.handOver.pending() && this.text().trim() !== '');
   readonly roleLocked = computed(
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
   );
@@ -223,6 +244,8 @@ export class BarComponent implements OnInit {
   private talkModeSeen = false;
   private loaded = false;
   private followRun = 0;
+  private boundByFocus = false;
+  private waitingBinding: { readonly orderId: string | null } | null = null;
   private timer: Subscription | null = null;
 
   constructor() {
@@ -272,15 +295,17 @@ export class BarComponent implements OnInit {
     );
     this.checkSession();
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
-      if (!this.busy()) this.follow(orderId);
+      if (!this.busy() && !this.binding()) this.follow(orderId);
     });
+    this.orderFocus.focusedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.rebind(orderId));
+    this.orderFocus.releasedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.rebind(null));
     this.conversation.clearedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.forgetOrder());
     this.conversation.closedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.answerShown.set(false));
     this.fold.folded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.endRecording());
   }
 
   submit(order: OrderInput, confirmInsertedValues = false): void {
-    if (this.busy()) return;
+    if (this.busy() || this.binding()) return;
     this.awaitingConsent.set(null);
     const current = this.orderId();
     const turn: Observable<OrderTurn> =
@@ -294,7 +319,12 @@ export class BarComponent implements OnInit {
         this.files.set([]);
         this.orderId.set(result.orderId);
         this.orderState.set(result.state);
-        if (current !== result.orderId) this.orderVerbatim.set(order.verbatim);
+        if (current !== result.orderId) {
+          this.orderVerbatim.set(order.verbatim);
+          this.orderSubject.set(null);
+          this.boundByFocus = false;
+        }
+        this.retargeted.set(false);
         this.answerShown.set(true);
         this.shell.sent(result.orderId);
       },
@@ -439,7 +469,7 @@ export class BarComponent implements OnInit {
     this.speech.refresh();
     this.refreshWritingModel();
     const id = this.orderId();
-    if (id !== null && !this.busy()) this.follow(id);
+    if (id !== null && !this.busy() && !this.binding()) this.follow(id);
     this.focus();
   }
 
@@ -541,6 +571,10 @@ export class BarComponent implements OnInit {
     this.orderId.set(null);
     this.orderState.set(null);
     this.orderVerbatim.set(false);
+    this.orderSubject.set(null);
+    this.binding.set(false);
+    this.retargeted.set(true);
+    this.boundByFocus = false;
     this.awaitingConsent.set(null);
     this.errorKey.set(null);
     this.errorName.set(null);
@@ -555,9 +589,34 @@ export class BarComponent implements OnInit {
         this.orderId.set(order.id);
         this.orderState.set(order.state);
         this.orderVerbatim.set(order.verbatim);
+        this.orderSubject.set(order.subject);
+        this.binding.set(false);
       },
-      error: () => undefined,
+      error: (error: unknown) => {
+        if (run !== this.followRun || !this.binding()) return;
+        this.forgetOrder();
+        this.errorKey.set(apiErrorKey(error));
+      },
     });
+  }
+
+  private rebind(orderId: string | null): void {
+    if (this.busy()) {
+      this.waitingBinding = { orderId };
+      return;
+    }
+    if (orderId === null) {
+      if (this.boundByFocus) this.forgetOrder();
+      return;
+    }
+    this.followRun++;
+    this.boundByFocus = true;
+    this.binding.set(true);
+    this.retargeted.set(true);
+    this.errorKey.set(null);
+    this.errorName.set(null);
+    this.clearHandOverMessage();
+    this.follow(orderId);
   }
 
   private start(): void {
@@ -572,6 +631,9 @@ export class BarComponent implements OnInit {
     this.busy.set(false);
     this.timer?.unsubscribe();
     this.timer = null;
+    const waiting = this.waitingBinding;
+    this.waitingBinding = null;
+    if (waiting !== null) this.rebind(waiting.orderId);
     afterNextRender(() => this.focus(), { injector: this.injector });
   }
 }

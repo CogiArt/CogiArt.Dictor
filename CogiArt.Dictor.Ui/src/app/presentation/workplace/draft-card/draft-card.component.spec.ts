@@ -5,9 +5,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { DraftPreviewService } from '../../../application/drafts/draft-preview.service';
 import { DraftsService } from '../../../application/drafts/drafts.service';
+import { OrderFocusService } from '../../../application/orders/order-focus.service';
+import { OrderPostingService } from '../../../application/orders/order-posting.service';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { Draft } from '../../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../../domain/models/orders/order-detail.interface';
@@ -106,6 +108,32 @@ describe('DraftCardComponent', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('shows the new turn another window sent for its order, but not over a revision being written', async () => {
+    const touched = new Subject<string>();
+    Object.defineProperty(TestBed.inject(OrderPostingService), 'touchedElsewhere', { value: touched });
+    await create();
+
+    touched.next('o2');
+    expect(orders.get).toHaveBeenCalledTimes(1);
+    touched.next('o1');
+    expect(orders.get).toHaveBeenCalledTimes(2);
+    fixture.componentInstance.startRevision();
+    touched.next('o1');
+
+    expect(orders.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports an order opened on its own page to the bar, and not when it is embedded in the conversation', async () => {
+    const focus = vi.spyOn(TestBed.inject(OrderFocusService), 'focus');
+    await create();
+    const embedded = TestBed.createComponent(DraftCardComponent);
+    embedded.componentRef.setInput('id', 'o9');
+    embedded.componentRef.setInput('embedded', true);
+    embedded.detectChanges();
+
+    expect(focus).toHaveBeenCalledExactlyOnceWith('o1');
+  });
 
   it('shows the first twelve hex characters of the hash, the note that the preview is not Word and one canvas per page', async () => {
     await create();

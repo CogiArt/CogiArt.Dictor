@@ -4,7 +4,7 @@
  * The first page: the orders that are not released yet, newest first, one note card each with its state and kind as labels, the
  * open question and what there is to do. A card with an open question leads into the conversation /w of its order, every other one
  * to its draft card. An order an external AI tool created carries a badge with the label and the last four characters of the tool's
- * key. In a plain browser one simple input for a new order stands below the cards; in a shell window the input bar is the input.
+ * key. Arriving here drops the binding of the input bar to an opened order (OrderFocusService). In a plain browser one simple input for a new order stands below the cards; in a shell window the input bar is the input.
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@cogiart/common/language';
 import { KcIconNotesComponent, KcNoteCardComponent, KcPageTitleComponent } from '@cogiart/common/frame';
 import { ListQueryStore } from '../../../application/orders/list-query.store';
+import { OrderFocusService } from '../../../application/orders/order-focus.service';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
 import { draftOrders, matchesTerm, orderMatchesFilter } from '../../../domain/helpers/list-match.helper';
@@ -48,6 +49,10 @@ export class DraftsComponent {
   private readonly overview = inject(OrderOverviewStore);
   private readonly query = inject(ListQueryStore);
   private readonly translate = inject(TranslateService);
+
+  constructor() {
+    inject(OrderFocusService).release();
+  }
 
   readonly openIcon = COMMAND_ICONS.open;
   readonly hosted = inject(ShellSignalService).inShellWindow();

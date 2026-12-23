@@ -16,7 +16,8 @@
  * stops it too. When the latest draft holds values typed in for placeholders, the server asks for consent before a revision of a model
  * order: the window asks once that the values go to the model and sends the same text again with the consent. An owner message an external AI tool wrote carries a badge with the label and the last four characters of the
  * tool's key. In a shell window the input bar is the only input: the window shows no field of its own, and the draft card takes
- * a revision itself.
+ * a revision itself. An order opened from outside (a card, a link) is reported to the input bar (OrderFocusService), and "new"
+ * makes the bar drop its order too.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { kcReportUnsavedInput } from '@cogiart/common/core';
@@ -29,6 +30,8 @@ import { SpeechOutputController } from '@cogiart/common/speech';
 import { finalize, interval, Observable, Subscription } from 'rxjs';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
 import { OrderChangesService } from '../../application/orders/order-changes.service';
+import { OrderFocusService } from '../../application/orders/order-focus.service';
+import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
@@ -76,6 +79,8 @@ export class WindowComponent implements OnInit {
   private readonly orders = inject(OrdersService);
   private readonly posting = inject(OrderPostingService);
   private readonly changes = inject(OrderChangesService);
+  private readonly orderFocus = inject(OrderFocusService);
+  private readonly conversation = inject(ConversationChannelService);
   private readonly writingModel = inject(WritingModelService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -129,7 +134,9 @@ export class WindowComponent implements OnInit {
     this.writingModel.get().subscribe((model) => this.settings.set(model));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((parameters) => {
       const id = parameters.get(ORDER_QUERY_PARAMETER);
-      if (id !== this.orderId()) this.open(id);
+      if (id === this.orderId()) return;
+      this.open(id);
+      if (id !== null) this.orderFocus.focus(id);
     });
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
       if (this.busy()) return;
@@ -188,6 +195,7 @@ export class WindowComponent implements OnInit {
     this.errorName.set(null);
     this.truncatedNote.set(false);
     this.show(null);
+    this.conversation.startNew();
     this.input()?.focus();
   }
 

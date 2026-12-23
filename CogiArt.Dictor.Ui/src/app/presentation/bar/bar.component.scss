@@ -29,6 +29,10 @@
   }
 }
 
+.bar .bar-field.form-control {
+  min-width: 7.5rem;
+}
+
 .bar-field-uncorrected {
   text-decoration: underline dotted var(--colorWarning);
   text-underline-offset: var(--spaceXs);
@@ -65,4 +69,8 @@
   flex: 1;
   min-width: 0;
   color: var(--colorLabel);
+}
+
+.bar-revising {
+  display: inline-block;
 }

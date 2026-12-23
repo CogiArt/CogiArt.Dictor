@@ -15,8 +15,11 @@
       <span class="sr-only">{{ handOverDetailKey()! | translate: handOverParams() }}</span>
     </span>
   }
-  @if (canStartNewLetter() && errorKey() === null && awaitingConsent() === null && handOverKey() === null) {
-    <span kcBarStatus class="bar-status bar-revising" id="bar-revising" role="status">{{ 'bar.revising' | translate }}</span>
+  @if (target(); as shown) {
+    @if (errorKey() === null && awaitingConsent() === null && handOverKey() === null) {
+      <span kcBarStatus class="bar-status bar-revising" [id]="shown.id" role="status"
+            [title]="shown.key | translate: { subject: shown.subject || ('drafts.no-subject' | translate) }">{{ shown.key | translate: { subject: shown.subject || ('drafts.no-subject' | translate) } }}</span>
+    }
   }
   @if (signedIn() && errorKey(); as key) {
     <span kcBarStatus class="bar-status bar-error" id="bar-error" role="alert"

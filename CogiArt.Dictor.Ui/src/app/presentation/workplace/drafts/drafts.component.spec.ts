@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LanguageService } from '@cogiart/common/language';
+import { OrderFocusService } from '../../../application/orders/order-focus.service';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
@@ -61,6 +62,15 @@ describe('DraftsComponent', () => {
 
   beforeEach(() => (hosted = false));
   afterEach(() => TestBed.resetTestingModule());
+
+  it('drops the binding of the bar to an opened order when the drafts are shown', () => {
+    const release = vi.fn();
+    TestBed.overrideProvider(OrderFocusService, { useValue: { release } });
+
+    render([]);
+
+    expect(release).toHaveBeenCalledOnce();
+  });
 
   it('marks an order an external AI tool created with the label and the end of its key', () => {
     const host = render([orderOf({ viaTool: { label: 'Claude Code', displaySuffix: 'abcd' } }), orderOf({ id: 'o2', subject: 'Brief' })]);
