@@ -5,6 +5,6 @@ import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { NavPage } from './nav-page.interface';
 
 export const NAV_PAGES: readonly NavPage[] = [
-  { id: 'drafts', path: `/${AppPaths.DRAFTS}`, labelKey: 'nav.drafts', icon: KcIconNotesComponent },
-  { id: 'filed', path: `/${AppPaths.FILED}`, labelKey: 'nav.filed', icon: KcIconTrayComponent },
+  { id: 'drafts', path: `/${AppPaths.DRAFTS}`, labelKey: 'nav.drafts', icon: KcIconNotesComponent, symbol: 'notes' },
+  { id: 'filed', path: `/${AppPaths.FILED}`, labelKey: 'nav.filed', icon: KcIconTrayComponent, symbol: 'tray' },
 ];

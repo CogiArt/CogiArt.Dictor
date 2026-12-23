@@ -69,7 +69,7 @@ export class ShellComponent {
   readonly startPath = `/${AppPaths.DRAFTS}`;
   readonly signingOut = signal(false);
   readonly pages = computed<readonly KcFramePage[]>(() =>
-    NAV_PAGES.map(({ id, path, labelKey, icon }) => ({ id, path, icon, label: this.texts()[labelKey] ?? '' })),
+    NAV_PAGES.map(({ id, path, labelKey, icon, symbol }) => ({ id, path, icon, symbol, label: this.texts()[labelKey] ?? '' })),
   );
   readonly settingsSections = computed(() =>
     FRAME_SETTINGS_SECTIONS.map(({ id, labelKey, path, fragment }) => ({ id, path, fragment, label: this.texts()[labelKey] ?? '' })),

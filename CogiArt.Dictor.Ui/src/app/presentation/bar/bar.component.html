@@ -84,7 +84,7 @@
     </button>
   }
   @if (signedIn()) {
-    <app-bar-attachments kcBarFieldActions [hidden]="holding()" [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"
+    <app-bar-attachments kcBarFieldActions [hidden]="holding() && files().length === 0" [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"
                          (focusRequested)="focus()" />
   }
 </kc-bar>

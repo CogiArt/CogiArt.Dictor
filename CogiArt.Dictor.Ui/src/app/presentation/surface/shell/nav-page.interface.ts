@@ -7,4 +7,6 @@ export interface NavPage {
   readonly path: string;
   readonly labelKey: string;
   readonly icon: Type<unknown>;
+  /** Name of the symbol the house draws for the page; only a page with one is reported to the house. */
+  readonly symbol: string;
 }

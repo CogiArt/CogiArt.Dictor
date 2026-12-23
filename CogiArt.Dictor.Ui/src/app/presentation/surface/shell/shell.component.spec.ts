@@ -78,6 +78,7 @@ describe('ShellComponent', () => {
     const frame = fixture.debugElement.query(By.directive(KcAppFrameComponent)).componentInstance as KcAppFrameComponent;
 
     expect(frame.sharedInHouse()).toBe(true);
+    expect(frame.pages().map((page) => `${page.id}: ${page.symbol}`)).toEqual(['drafts: notes', 'filed: tray']);
     expect(frame.settingsSections().map((section) => `${section.label}: ${section.path}#${section.fragment}`)).toEqual([
       'AI models: /settings#settings-ai',
       'External AI tools (MCP): /settings#settings-mcp',
