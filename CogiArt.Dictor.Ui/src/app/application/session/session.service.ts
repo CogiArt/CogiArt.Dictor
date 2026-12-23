@@ -10,6 +10,9 @@
  * @param passwordMinLength - Password rule of the API (characters)
  * @param passwordMaxLength - Password rule of the API (characters)
  * @param secondFactorRequired - True when the owner has an authenticator: the sign-in then needs its code or a recovery code
+ * @param setupCodeRequired - True when the setup asks for the setup code (server mode)
+ * @param passkeysEnabled - True when the API offers passkeys
+ * @param serverMode - True when the API runs as a server, false for a local install
  * @param throughSource - True when the session came from the app that signs in for this one, false for the own password
  */
 import { inject, Injectable, signal } from '@angular/core';
@@ -30,6 +33,9 @@ export class SessionService {
   readonly passwordMinLength = signal(PASSWORD_MIN_LENGTH);
   readonly passwordMaxLength = signal(PASSWORD_MAX_LENGTH);
   readonly secondFactorRequired = signal(false);
+  readonly setupCodeRequired = signal(false);
+  readonly passkeysEnabled = signal(false);
+  readonly serverMode = signal(false);
   readonly throughSource = signal(false);
 
   refresh(): Observable<SessionState | null> {
@@ -72,6 +78,9 @@ export class SessionService {
     this.passwordMinLength.set(info.passwordMinLength);
     this.passwordMaxLength.set(info.passwordMaxLength);
     this.secondFactorRequired.set(info.secondFactorRequired);
+    this.setupCodeRequired.set(info.setupCodeRequired);
+    this.passkeysEnabled.set(info.passkeysEnabled);
+    this.serverMode.set(info.serverMode);
     this.throughSource.set(info.signedInVia === SessionSignedInViaValue.SOURCE);
     this.state.set(info.state);
     return info.state;

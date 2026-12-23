@@ -110,6 +110,19 @@ describe('appConfig with CogiArt.Common', () => {
     expect(library.state()).toMatchObject({ signedInVia: 'Password', secondFactorRequired: false });
   });
 
+  it('hands the library the server facts of the session answer instead of assuming a local install', async () => {
+    await start();
+    const library = TestBed.inject(SessionStateService);
+
+    TestBed.inject(SessionService).refresh().subscribe();
+    backend.expectOne('/api/session').flush({
+      state: 'SetupRequired', passwordMinLength: 12, passwordMaxLength: 128, setupCodeRequired: true, secondFactorRequired: false,
+      passkeysEnabled: true, serverMode: true,
+    });
+
+    expect(library.state()).toMatchObject({ serverMode: true, setupCodeRequired: true, passkeysEnabled: true });
+  });
+
   it('can build the sign-out and the shared sign-in of the library from its own providers', async () => {
     await start();
 

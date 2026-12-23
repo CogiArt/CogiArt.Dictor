@@ -8,6 +8,7 @@ export interface SessionInfo {
   readonly passwordMaxLength: number;
   readonly setupCodeRequired: boolean;
   readonly secondFactorRequired: boolean;
+  readonly passkeysEnabled: boolean;
   readonly serverMode: boolean;
   readonly signedInVia?: 'Source' | 'Password';
 }

@@ -24,9 +24,9 @@ export class LibrarySessionStateService implements Pick<SessionStateService, key
       passwordMinLength: this.session.passwordMinLength(),
       passwordMaxLength: this.session.passwordMaxLength(),
       secondFactorRequired: this.session.secondFactorRequired(),
-      setupCodeRequired: false,
-      passkeysEnabled: false,
-      serverMode: false,
+      setupCodeRequired: this.session.setupCodeRequired(),
+      passkeysEnabled: this.session.passkeysEnabled(),
+      serverMode: this.session.serverMode(),
       signedInVia: this.session.throughSource() ? SessionSignedInViaValue.SOURCE : SessionSignedInViaValue.PASSWORD,
     };
   });

@@ -1,4 +1,4 @@
-<kc-bar #frame class="bar" [role]="roles.shown()" [roleName]="roles.shownName() ?? ('bar.role' | translate)"
+<kc-bar #frame class="bar" [class.bar-holding]="holding()" [role]="roles.shown()" [roleName]="roles.shownName() ?? ('bar.role' | translate)"
         [roleSwitchable]="roleSwitchable()" [awaitingAnswer]="roleLocked()" (roleIconPressed)="onRoleIcon()" [speech]="signedIn() && !holding() ? speech : null" [canSend]="canSend()"
         [showConversation]="signedIn()" [conversationShown]="answerShown()" [escapeScope]="escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
@@ -69,6 +69,8 @@
     <span kcBarStatus class="bar-status bar-error" id="bar-signed-out" role="alert" [title]="'auth.linked.kept-notice' | translate">
       {{ 'bar.signed-out-copy' | translate }}
     </span>
+  }
+  @if (holding()) {
     <button kcBarFieldActions type="button" appIconCommand id="bar-signed-out-continue" tone="attention"
             [label]="'auth.linked.kept-continue' | translate" (click)="release()">
       <fa-icon [icon]="signInIcon" aria-hidden="true" />
