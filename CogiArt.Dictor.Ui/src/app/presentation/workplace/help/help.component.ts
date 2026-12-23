@@ -2,12 +2,14 @@
 
 /**
  * Static help page: what Dictor never does (send), how release and download are bound to the hash, why the preview is not Word,
- * what goes to the model, how the text is written and what a connected external AI tool (MCP) can do. The texts live in the language files (German and English).
+ * what goes to the model, how the text is written and what a connected external AI tool (MCP) can do. The texts live in the language files; on a
+ * server install some of them are replaced by their server text.
  */
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
-import { HELP_TOPICS } from './help-topics.constants';
+import { SessionService } from '../../../application/session/session.service';
+import { HELP_TOPICS, SERVER_HELP_TEXT_KEYS } from './help-topics.constants';
 
 @Component({
   selector: 'app-help',
@@ -17,5 +19,10 @@ import { HELP_TOPICS } from './help-topics.constants';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpComponent {
-  readonly topics = HELP_TOPICS;
+  private readonly serverMode = inject(SessionService).serverMode;
+  readonly topics = computed(() =>
+    this.serverMode()
+      ? HELP_TOPICS.map((topic) => ({ ...topic, textKeys: topic.textKeys.map((key) => SERVER_HELP_TEXT_KEYS[key] ?? key) }))
+      : HELP_TOPICS,
+  );
 }

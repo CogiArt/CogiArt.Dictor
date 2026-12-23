@@ -24,7 +24,8 @@ for the setup code and forces an authenticator app.
 ## Install (by hand)
 
 1. Build on a build machine: `deploy/build-release.sh <out>`; copy the archive and its `.sha256` to the server and check the sum.
-2. Packages: `aspnetcore-runtime-10.0`, PostgreSQL, LibreOffice (no GUI), `fonts-crosextra-carlito`.
+2. Packages: `aspnetcore-runtime-10.0`, PostgreSQL, LibreOffice (no GUI), `fonts-crosextra-carlito`, `tzdata` (the zones of
+   `Dictor:TimeZone`; without it the start is refused).
 3. Users and folders: system user `dictor`, group `dictor-proxy` (only other member: the proxy's user), `/opt/dictor/releases` and
    the link `/opt/dictor/current` (root), `/var/lib/dictor` (dictor, 0700), `/etc/dictor`.
 4. Database: role and database `dictor`, peer sign-in over the local socket; `REVOKE CONNECT ... FROM PUBLIC`.
