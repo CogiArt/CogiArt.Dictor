@@ -32,6 +32,7 @@ const HAND_OVER_ID = 'id-1';
 const HAND_OVER_PREFIX = '/bar/__handover#';
 const RESULT_PREFIX = '/bar/__handover-result?';
 const LISTEN_PATH = '/__shell/listen?contract=2';
+const SWITCH_TO_LISTEN = '/bar/__switch?to=listen';
 const PAST_LISTEN_DELAY_MS = 300;
 const FOREIGN_SENTENCE = 'Find the mail from Anna ';
 const OWN_SENTENCE = 'Write a letter to Anna ';
@@ -58,6 +59,7 @@ interface SentHandOver {
 describe('BarComponent: role recognition and hand-over', () => {
   let fixture: ComponentFixture<BarComponent>;
   let shellWindow: FakeShell;
+  let speechApi: FakeSpeechApi;
   let sessionAnswer: SessionState;
   const state = signal<SessionState | null>(null);
   const session = {
@@ -123,7 +125,21 @@ describe('BarComponent: role recognition and hand-over', () => {
   };
 
   const pressEnter = async (): Promise<void> => {
-    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    enterKey('keydown');
+    enterKey('keyup');
+    await settle();
+  };
+
+  const enterKey = (type: 'keydown' | 'keyup', repeat = false): void => {
+    field().dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true, repeat }));
+  };
+
+  const switches = (): string[] => shellWindow.navigations.filter((address) => address.startsWith('/bar/__switch'));
+
+  const answerSpeech = async (text: string): Promise<void> => {
+    const request = speechApi.transcriptions.at(-1);
+    request?.answer.next({ text, correction: 'corrected' });
+    request?.answer.complete();
     await settle();
   };
 
@@ -174,11 +190,12 @@ describe('BarComponent: role recognition and hand-over', () => {
     llm.get.mockReturnValue(of({ configured: true, modelName: 'm', local: false }));
     posting.post.mockReturnValue(of(turn));
     posting.revise.mockReturnValue(of(turn));
+    speechApi = new FakeSpeechApi();
     TestBed.configureTestingModule({
       imports: [BarComponent],
       providers: [
         englishTranslation(),
-        ...speechTesting(new FakeSpeechApi()),
+        ...speechTesting(speechApi),
         { provide: KC_HANDOVER_ID, useValue: () => HAND_OVER_ID },
         {
           provide: KcShellBridgeService,
@@ -427,6 +444,121 @@ describe('BarComponent: role recognition and hand-over', () => {
     });
   });
 
+  describe('in a shell that switches the role', () => {
+    const ready = async (listen: { state?: string; handover?: boolean } = {}): Promise<void> => {
+      await create(fakeShell(2, true, true));
+      await post(roleList(listen));
+    };
+
+    it('switches with a click on an empty field and pins nothing', async () => {
+      await ready();
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(sentHandOvers()).toEqual([]);
+      expect(shownRole()).toBe('write');
+
+      await typeInField(OWN_SENTENCE);
+      await pressEnter();
+
+      expect(sentHandOvers()).toEqual([]);
+      expect(posting.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('switches with an empty field while a draft is open', async () => {
+      await ready();
+      await typeInField(OWN_SENTENCE);
+      await pressEnter();
+      expect(posting.post).toHaveBeenCalledTimes(1);
+
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+    });
+
+    it('switches with an empty field while an order runs', async () => {
+      await ready();
+      fixture.componentInstance.busy.set(true);
+      await settle();
+
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+    });
+
+    it('switches with an empty field and keeps attached files without a notice', async () => {
+      await ready();
+      fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+      await settle();
+
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(query('#bar-handover')).toBeNull();
+      expect(fixture.componentInstance.files().length).toBe(1);
+    });
+
+    it('takes a field of spaces for empty', async () => {
+      await ready();
+      await typeInField('   ');
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(sentHandOvers()).toEqual([]);
+    });
+
+    it('still moves a text with the click', async () => {
+      await ready();
+      await typeInField('hello ');
+
+      await clickRole();
+
+      expect(sentHandOvers().map((sent) => [sent.to, sent.mode])).toEqual([['listen', 'move']]);
+      expect(switches()).toEqual([]);
+    });
+
+    it('switches to a role that takes no text and leaves the text and the files here', async () => {
+      await ready({ handover: false });
+      fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+      await typeInField(FOREIGN_SENTENCE);
+
+      await clickRole();
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(sentHandOvers()).toEqual([]);
+      expect(query('#bar-handover')).toBeNull();
+      expect(field().value).toBe(FOREIGN_SENTENCE);
+      expect(shownRole()).toBe('write');
+    });
+
+    it('switches after a recording that brought no words', async () => {
+      await ready();
+      fixture.componentInstance.speech.toggle();
+      await settle();
+
+      await clickRole();
+      await answerSpeech('');
+
+      expect(switches()).toEqual([SWITCH_TO_LISTEN]);
+      expect(shownRole()).toBe('write');
+    });
+
+    it('says why the shell did not switch', async () => {
+      await ready();
+      await clickRole();
+
+      await post({ kc: 2, type: 'switch-result', to: 'listen', status: 'failed', reason: 'unavailable' });
+
+      expect(query('#bar-handover')?.textContent).toContain('Auditus');
+    });
+
+    it('offers no click while the other app does not answer', async () => {
+      await ready({ state: 'silent' });
+
+      expect(roleButton()).toBeNull();
+    });
+  });
+
   describe('as the target', () => {
     const ready = async (): Promise<void> => {
       await create();
@@ -554,6 +686,41 @@ describe('BarComponent: role recognition and hand-over', () => {
       await post(commit);
 
       expect(field().value.length).toBe(20000);
+    });
+
+    it('sends a text that arrived only when Enter is let go', async () => {
+      await create();
+      await post(handOver({ mode: 'move' }));
+      await post(commit);
+
+      enterKey('keydown');
+      await settle();
+      expect(posting.post).not.toHaveBeenCalled();
+
+      enterKey('keyup');
+      await settle();
+      expect(posting.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('never sends for an Enter that was still held down from the other bar', async () => {
+      await create();
+      await post(handOver({ mode: 'move' }));
+      await post(commit);
+
+      enterKey('keydown');
+      enterKey('keydown', true);
+      enterKey('keyup');
+      await settle();
+
+      expect(posting.post).not.toHaveBeenCalled();
+    });
+
+    it('cuts a dictation at the limit without splitting a character', async () => {
+      await create();
+      fixture.componentInstance.onDictated({ text: `${'a'.repeat(19999)}👋`, origin: KcBarOrigin.DICTATED, beforeCleanup: null });
+      await settle();
+
+      expect(fixture.componentInstance.text()).toBe('a'.repeat(19999));
     });
 
     it('refuses with signed-out without a session', async () => {

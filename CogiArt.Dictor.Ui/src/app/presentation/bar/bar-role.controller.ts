@@ -8,6 +8,9 @@
  * @param shown - The role whose icon and colour the bar shows
  * @param shownName - The name of the other app while its role is shown, otherwise null (the app shows its own role text)
  * @param available - The roles a text can go to, the own one first
+ * @param clickable - The roles a click on the icon goes through: every role the shell can switch to, or without that
+ *   ability of the shell the available ones; the own one first
+ * @param next - The role after the shown one among the clickable ones
  * @param runs - Ordered runs of the field text
  * @param locked - Something is open in Dictor, so typing changes nothing
  */
@@ -22,7 +25,11 @@ export class BarRoleController {
   private readonly guessed = signal<KcBarRoleName>(KcBarRole.WRITE);
   private readonly composing = signal(false);
 
-  readonly available = inject(KcHandOverService).availableRoles;
+  private readonly handOver = inject(KcHandOverService);
+
+  readonly available = this.handOver.availableRoles;
+  readonly switchable = this.handOver.switchableRoles;
+  readonly clickable = computed(() => (this.switchable().length > 0 ? this.switchable() : this.available()));
   readonly shown = this.guessed.asReadonly();
   private readonly own = computed<KcBarRoleName>(() => this.bridge.self() ?? KcBarRole.WRITE);
   readonly shownName = computed(() => {
@@ -45,11 +52,18 @@ export class BarRoleController {
     return role === this.own() ? null : role;
   }
 
-  chooseNext(): KcBarRoleName | null {
-    const roles = this.available();
-    const next = roles[(roles.indexOf(this.shown()) + 1) % roles.length];
-    this.choose(next);
-    return next === this.own() ? null : next;
+  next(): KcBarRoleName {
+    const roles = this.clickable();
+    return roles[(roles.indexOf(this.shown()) + 1) % roles.length];
+  }
+
+  isOwn(role: KcBarRoleName): boolean {
+    return role === this.own();
+  }
+
+  choose(role: KcBarRoleName): void {
+    this.manual.set(role);
+    this.guessed.set(role);
   }
 
   keepOwn(): void {
@@ -60,9 +74,9 @@ export class BarRoleController {
     this.manual.set(null);
   }
 
-  private choose(role: KcBarRoleName): void {
-    this.manual.set(role);
-    this.guessed.set(role);
+  showOwn(): void {
+    this.manual.set(null);
+    this.guessed.set(this.own());
   }
 
   private guess(runs: readonly KcBarRun[], locked: boolean, atSend: boolean): KcBarRoleName {

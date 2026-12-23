@@ -179,7 +179,7 @@
   "help.release-3": "Sous « Classés », vous pouvez retélécharger chaque fichier validé ; Dictor vérifie la somme de contrôle à chaque téléchargement.",
   "help.release-title": "Validation et téléchargement",
   "help.roles-1": "Quand Dictor tourne dans Ianus à côté des autres applications, la barre reconnaît, pendant que tu écris ou dictes, à quelle application ton texte est destiné. D'abord, seuls le symbole et la couleur changent. Avec Entrée, le texte va à cette application. Le texte collé ou tiré de fichiers ne compte pas.",
-  "help.roles-2": "Un clic sur le symbole passe tout de suite le texte à l'application suivante, et ce choix reste jusqu'à l'envoi ou jusqu'à ce que le champ soit vide. C'est aussi ainsi que tu corriges une reconnaissance erronée.",
+  "help.roles-2": "Un clic sur le symbole passe tout de suite le texte à l'application suivante, et ce choix reste jusqu'à l'envoi ou jusqu'à ce que le champ soit vide. C'est aussi ainsi que tu corriges une reconnaissance erronée. Si le champ est vide, le clic change seulement d'application, même avec un brouillon ouvert ; rien n'est transmis.",
   "help.roles-3": "Tant qu'un brouillon est en révision ou qu'une question est ouverte, seul un clic change d'application. Les fichiers joints ne sont jamais transmis. Si l'autre application refuse, ton texte reste ici et la barre indique pourquoi.",
   "help.roles-4": "Une autre application peut aussi donner du texte à Dictor : il commence une nouvelle lettre. S'il n'est pas prouvé qu'il vient de cet ordinateur, il est seulement placé dans le champ et tu l'envoies toi-même. Rien de tout cela n'existe dans un navigateur.",
   "help.roles-title": "La barre dans Ianus : du texte pour les autres applications",

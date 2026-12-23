@@ -42,6 +42,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { kcCutText } from '@cogiart/common/bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
@@ -259,7 +260,7 @@ export class OrderInputComponent {
   private takeTranscript(speech: RecognisedSpeech): void {
     const current = this.text().trimEnd();
     const joined = current === '' ? speech.text : `${current}${WORD_SEPARATOR}${speech.text}`;
-    this.text.set(joined.slice(0, this.textMaxLength));
+    this.text.set(kcCutText(joined, this.textMaxLength));
     this.focus();
   }
 

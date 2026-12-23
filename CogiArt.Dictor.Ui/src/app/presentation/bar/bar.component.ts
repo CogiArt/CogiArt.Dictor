@@ -63,6 +63,7 @@ import {
   KcHandOverRefusal,
   KcHandOverResults,
   KcHandOverService,
+  kcCutText,
   KcHandOverTargetService,
 } from '@cogiart/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
@@ -98,7 +99,6 @@ const RELEASED: OrderState = 'Released';
 const BAR_PAGE_CLASS = 'dictor-bar-page';
 const WORD_SEPARATOR = ' ';
 const MODE_SEND: KcShellHandOverModeName = 'send';
-const MODE_MOVE: KcShellHandOverModeName = 'move';
 const FILES_STAY_KEY = 'bar.handover-files';
 const CHECK_FIRST_KEY = 'bar.handover-check-first';
 
@@ -191,15 +191,12 @@ export class BarComponent implements OnInit {
   private readonly roleLocked = computed(
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
   );
-  readonly roleSwitchable = computed(
-    () =>
-      this.signedIn() &&
-      !this.busy() &&
-      !this.handOver.pending() &&
-      this.awaitingConsent() === null &&
-      this.roles.available().length > 1 &&
-      (this.text().trim() !== '' || this.speech.phase() === 'recording'),
-  );
+  private readonly nothingToMove = computed(() => this.text().trim() === '' && this.speech.phase() !== 'recording');
+  readonly roleSwitchable = computed(() => {
+    if (this.handOver.pending()) return false;
+    if (this.nothingToMove()) return this.roles.switchable().length > 1;
+    return this.signedIn() && !this.busy() && this.awaitingConsent() === null && this.roles.clickable().length > 1;
+  });
   readonly handOverKey = computed(() => this.handOverNotice() ?? this.handOver.failureKey());
   readonly handOverParams = this.handOver.failureParams;
   readonly showUnreachable = computed(() => !this.signedIn() && this.unreachable());
@@ -358,7 +355,7 @@ export class BarComponent implements OnInit {
     const target = this.roles.targetAtSend(submission.runs, this.roleLocked());
     if (target !== null) {
       if (this.files().length > 0) this.handOverNotice.set(FILES_STAY_KEY);
-      else void this.handOverTo(target, MODE_SEND);
+      else void this.handOverTo(target);
       return;
     }
     this.speech.resetCorrection();
@@ -370,7 +367,7 @@ export class BarComponent implements OnInit {
     if (this.busy()) return;
     const current = this.text().trimEnd();
     const joined = current === '' ? dictation.text : `${current}${WORD_SEPARATOR}${dictation.text}`;
-    const next = joined.slice(0, this.textMaxLength);
+    const next = kcCutText(joined, this.textMaxLength);
     this.field()?.adopt(next, dictation.origin);
     this.text.set(next);
     afterNextRender(() => this.announcedRuns.update((count) => count + 1), { injector: this.injector });
@@ -380,12 +377,20 @@ export class BarComponent implements OnInit {
   onRoleIcon(): void {
     if (!this.roleSwitchable()) return;
     this.clearHandOverMessage();
-    if (this.files().length > 0) {
-      this.handOverNotice.set(FILES_STAY_KEY);
-      return;
+    const target = this.roles.next();
+    if (this.roles.isOwn(target)) {
+      this.roles.choose(target);
+    } else {
+      const takesText = this.roles.available().includes(target);
+      const moves = takesText && !this.nothingToMove();
+      if (moves && this.files().length > 0) {
+        this.handOverNotice.set(FILES_STAY_KEY);
+        return;
+      }
+      if (moves) this.roles.choose(target);
+      if (this.nothingToMove() && this.text() !== '') this.handOver.switchTo(target);
+      else void this.pressRole(target);
     }
-    const target = this.roles.chooseNext();
-    if (target !== null) void this.handOverTo(target, MODE_MOVE);
     this.focus();
   }
 
@@ -465,9 +470,16 @@ export class BarComponent implements OnInit {
     });
   }
 
-  private async handOverTo(role: KcBarRoleName, mode: KcShellHandOverModeName): Promise<void> {
-    const outcome = await this.handOver.send(this.frame(), role, mode);
+  private async handOverTo(role: KcBarRoleName): Promise<void> {
+    const outcome = await this.handOver.send(this.frame(), role, MODE_SEND);
     if (outcome === KcHandOverResults.TAKEN) this.speech.resetCorrection();
+    else this.focus();
+  }
+
+  private async pressRole(role: KcBarRoleName): Promise<void> {
+    const outcome = await this.handOver.pressRole(this.frame(), role);
+    if (outcome === KcHandOverResults.SWITCHED) this.roles.showOwn();
+    else if (outcome === KcHandOverResults.TAKEN) this.speech.resetCorrection();
     else this.focus();
   }
 

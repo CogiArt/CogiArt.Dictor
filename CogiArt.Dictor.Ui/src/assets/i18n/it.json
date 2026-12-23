@@ -179,7 +179,7 @@
   "help.release-3": "In «Archiviati» puoi scaricare di nuovo ogni file rilasciato; Dictor controlla il checksum a ogni download.",
   "help.release-title": "Rilascio e download",
   "help.roles-1": "Quando Dictor gira in Ianus accanto alle altre app, la barra riconosce, mentre scrivi o detti, a quale app è destinato il tuo testo. All'inizio cambiano solo il simbolo e il colore. Con Invio il testo va a quell'app. Il testo incollato o preso da file non conta.",
-  "help.roles-2": "Un clic sul simbolo passa subito il testo all'app successiva, e la scelta vale finché invii o il campo è vuoto. Così correggi anche un riconoscimento sbagliato.",
+  "help.roles-2": "Un clic sul simbolo passa subito il testo all'app successiva, e la scelta vale finché invii o il campo è vuoto. Così correggi anche un riconoscimento sbagliato. Se il campo è vuoto, il clic cambia solo app, anche con una bozza aperta; non viene passato nulla.",
   "help.roles-3": "Finché una bozza è in revisione o c'è una domanda aperta, solo un clic cambia app. I file allegati non vengono mai passati. Se l'altra app rifiuta, il tuo testo resta qui e la barra dice perché.",
   "help.roles-4": "Anche un'altra app può dare un testo a Dictor: comincia una nuova lettera. Se non è provato che venga da questo computer, finisce solo nel campo e lo invii tu. In un browser tutto questo non esiste.",
   "help.roles-title": "La barra in Ianus: testo per le altre app",

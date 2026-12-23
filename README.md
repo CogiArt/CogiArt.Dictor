@@ -37,7 +37,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
   und schickst ihn selbst ab; Dictor schreibt nie einfach mit. Die Erkennung macht Klacks.Stt auf deinem PC oder in deinem Netz,
   oder ein Cloud-Modell (OpenAI, Mistral oder Groq), wenn dieser Anbieter unter «KI-Modelle» einen Schlüssel hat.
 - **In Ianus: Text an die anderen Apps.** Die Leiste erkennt beim Tippen und Diktieren, für welche App der Text gedacht ist
-  (nur Symbol und Farbe wechseln); Enter übergibt ihn, ein Klick auf das Symbol sofort. Der Text bleibt, bis die andere App ihn
+  (nur Symbol und Farbe wechseln); Enter übergibt ihn, ein Klick auf das Symbol sofort. Bei leerem Feld wechselt der Klick nur die App
+  (wenn Ianus das anbietet), auch bei offenem Entwurf. Der Text bleibt, bis die andere App ihn
   angenommen hat; angehängte Dateien gehen nie mit. Text von einer anderen App beginnt in Dictor einen neuen Brief und wird nur
   dann selbst geschickt, wenn er nachweislich von diesem Computer kommt. Im Browser gibt es das nicht.
 - **Noch nicht:** Mail-Entwürfe.

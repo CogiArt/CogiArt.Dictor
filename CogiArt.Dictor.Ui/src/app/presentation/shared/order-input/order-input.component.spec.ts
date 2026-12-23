@@ -230,6 +230,15 @@ describe('OrderInputComponent', () => {
       expect(query('#order-input-uncorrected')).toBeNull();
     });
 
+    it('cuts a dictation at the limit without splitting a character', async () => {
+      await create(true);
+      type('a'.repeat(19998));
+
+      fixture.componentInstance['takeTranscript']({ text: '👋', origin: 'Dictated', beforeCleanup: null } as never);
+
+      expect(fixture.componentInstance.text()).toBe(`${'a'.repeat(19998)} `);
+    });
+
     it('marks a text that came back without its correction as uncorrected', async () => {
       localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);
       await create(true);
