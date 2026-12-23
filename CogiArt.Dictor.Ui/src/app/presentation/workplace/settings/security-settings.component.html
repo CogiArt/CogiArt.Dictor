@@ -1,6 +1,7 @@
 <section id="settings-security" aria-labelledby="settings-security-heading">
   <kc-section-header id="settings-security-heading" [heading]="'settings.security.title' | translate" />
   <p class="page-note settings-section-intro" id="settings-security-intro">{{ 'settings.security.intro' | translate }}</p>
+  <app-sign-in-origin />
   <div class="container-profilline" id="settings-security-row">
     <app-password-change id="settings-password-card" class="container-setting-small border-right-card border-bottom-card" />
     <kc-totp-card id="settings-totp-card" class="container-setting-small border-right-card border-bottom-card" />

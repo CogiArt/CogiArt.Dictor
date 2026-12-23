@@ -12,10 +12,11 @@ import { TranslateModule } from '@ngx-translate/core';
 import { KcSignInLogCardComponent, KcTotpCardComponent } from '@cogiart/common/auth';
 import { KcSectionHeaderComponent } from '@cogiart/common/frame';
 import { PasswordChangeComponent } from './password-change.component';
+import { SignInOriginComponent } from './sign-in-origin.component';
 
 @Component({
   selector: 'app-security-settings',
-  imports: [TranslateModule, KcSectionHeaderComponent, PasswordChangeComponent, KcTotpCardComponent, KcSignInLogCardComponent],
+  imports: [TranslateModule, KcSectionHeaderComponent, PasswordChangeComponent, SignInOriginComponent, KcTotpCardComponent, KcSignInLogCardComponent],
   templateUrl: './security-settings.component.html',
   styleUrl: './security-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
