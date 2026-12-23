@@ -16,6 +16,7 @@ import { filter, finalize, Observable } from 'rxjs';
 import { KcBarRole } from '@cogiart/common/bar';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
+import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { SessionService } from '../../../application/session/session.service';
 import { AppPaths, LOGIN_URL } from '../../../domain/constants/app-paths.constants';
@@ -38,7 +39,7 @@ const TEXT_KEYS = [...NAV_PAGES.map((page) => page.labelKey), IMPRINT_KEY, PRIVA
   providers: [ShellHeaderFacade],
   templateUrl: './shell.component.html',
   host: {
-    '(window:focus)': 'overview.refresh()',
+    '(window:focus)': 'onFocus()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,6 +47,7 @@ export class ShellComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly background = inject(BackgroundRequestsService);
   private readonly translate = inject(TranslateService);
   private readonly texts = toSignal(this.translate.stream(TEXT_KEYS) as Observable<Record<string, string>>, {
     initialValue: {} as Record<string, string>,
@@ -75,6 +77,10 @@ export class ShellComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.overview.refresh());
+  }
+
+  onFocus(): void {
+    this.background.run(() => this.overview.refresh());
   }
 
   signOut(): void {

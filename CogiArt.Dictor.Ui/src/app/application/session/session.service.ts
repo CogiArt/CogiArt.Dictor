@@ -10,9 +10,11 @@
  * @param passwordMinLength - Password rule of the API (characters)
  * @param passwordMaxLength - Password rule of the API (characters)
  * @param secondFactorRequired - True when the owner has an authenticator: the sign-in then needs its code or a recovery code
+ * @param throughSource - True when the session came from the app that signs in for this one, false for the own password
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
+import { SessionSignedInViaValue } from '@cogiart/common/auth';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../domain/constants/password-rules.constants';
 import { loginRequest } from '../../domain/helpers/login-request.helper';
 import { SessionInfo } from '../../domain/models/session/session-info.interface';
@@ -28,6 +30,7 @@ export class SessionService {
   readonly passwordMinLength = signal(PASSWORD_MIN_LENGTH);
   readonly passwordMaxLength = signal(PASSWORD_MAX_LENGTH);
   readonly secondFactorRequired = signal(false);
+  readonly throughSource = signal(false);
 
   refresh(): Observable<SessionState | null> {
     return this.api.getSession().pipe(
@@ -60,6 +63,7 @@ export class SessionService {
   }
 
   private markSignedIn(): void {
+    this.throughSource.set(false);
     this.state.set('SignedIn');
   }
 
@@ -68,6 +72,7 @@ export class SessionService {
     this.passwordMinLength.set(info.passwordMinLength);
     this.passwordMaxLength.set(info.passwordMaxLength);
     this.secondFactorRequired.set(info.secondFactorRequired);
+    this.throughSource.set(info.signedInVia === SessionSignedInViaValue.SOURCE);
     this.state.set(info.state);
     return info.state;
   }

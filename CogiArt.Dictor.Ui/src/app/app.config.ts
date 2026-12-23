@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Composition root of the Dictor web UI: router (route parameters as component inputs), HTTP client with its two interceptors
- * (the request-guard header is added before the 401 check sees the request), CogiArt.Common (theme and UI language, de/en, browser
+ * Composition root of the Dictor web UI: router (route parameters as component inputs), HTTP client with its interceptors
+ * (the request-guard header is added before the 401 check sees the request; work that runs without the owner is marked as background), CogiArt.Common (theme and UI language, de/en, browser
  * copies under the prefix dictor., errors as toasts), translations (the library texts merged with Dictor's static language file of
  * the chosen language, Dictor's texts win) and the start of theme and language. Inside a desktop shell window the microphone test of
  * the speech area gets the reset of the microphone permission (the shell does it); in a plain browser it has none. The hint that the
@@ -21,6 +21,7 @@ import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-transla
 import {
   KC_ERROR_HANDLED_BY_APP,
   KC_SPEECH_SETTINGS_OPENER,
+  kcBackgroundInterceptor,
   KcErrorHandledByApp,
   kcTranslateLoader,
   provideCogiArtCommon,
@@ -32,6 +33,7 @@ import { ThemeService } from '@cogiart/common/theme';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
 import { loadPreferencesOnSignIn } from './application/preferences/load-preferences-on-sign-in';
+import { backgroundRequestsInterceptor } from './application/shared/background-requests.interceptor';
 import { McpTokenStepUpService } from './application/session/mcp-token-step-up.service';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
 import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
@@ -62,7 +64,9 @@ const mcpTokenStepUp = (): KcErrorHandledByApp => {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler(kcReloadOnChunkError)),
-    provideHttpClient(withInterceptors([dictorRequestInterceptor, sessionExpiredInterceptor])),
+    provideHttpClient(
+      withInterceptors([dictorRequestInterceptor, backgroundRequestsInterceptor, kcBackgroundInterceptor, sessionExpiredInterceptor]),
+    ),
     provideCogiArtCommon({
       storagePrefix: DICTOR_STORAGE_PREFIX,
       appName: DICTOR_APP_NAME,

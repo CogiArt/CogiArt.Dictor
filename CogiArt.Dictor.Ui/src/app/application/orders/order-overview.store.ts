@@ -12,6 +12,7 @@ import { Filing } from '../../domain/models/orders/filing.interface';
 import { OrderSummary } from '../../domain/models/orders/order-summary.interface';
 import { FilingsService } from '../filings/filings.service';
 import { apiErrorKey } from '../shared/api-error.helper';
+import { BackgroundRequestsService } from '../shared/background-requests.service';
 import { OrderChangesService } from './order-changes.service';
 import { OrderPostingService } from './order-posting.service';
 import { OrdersService } from './orders.service';
@@ -30,7 +31,8 @@ export class OrderOverviewStore {
   constructor() {
     this.follow(() => this.orderPages.list(), this.orders, this.ordersErrorKey);
     this.follow(() => this.filingPages.list(), this.filings, this.filingsErrorKey);
-    inject(OrderPostingService).touchedElsewhere.subscribe(() => this.refresh());
+    const background = inject(BackgroundRequestsService);
+    inject(OrderPostingService).touchedElsewhere.subscribe(() => background.run(() => this.refresh()));
     inject(OrderChangesService).changed.subscribe(() => this.refresh());
   }
 

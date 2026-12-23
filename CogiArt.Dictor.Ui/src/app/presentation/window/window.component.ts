@@ -20,6 +20,7 @@
  * makes the bar drop its order too.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { BackgroundRequestsService } from '../../application/shared/background-requests.service';
 import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -72,7 +73,7 @@ const RELEASED: OrderState = 'Released';
   styleUrl: './window.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(window:focus)': 'voice.refresh()',
+    '(window:focus)': 'onWindowFocus()',
   },
 })
 export class WindowComponent implements OnInit {
@@ -84,6 +85,7 @@ export class WindowComponent implements OnInit {
   private readonly writingModel = inject(WritingModelService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly background = inject(BackgroundRequestsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fold = inject(ShellFoldService);
 
@@ -269,5 +271,9 @@ export class WindowComponent implements OnInit {
     this.busy.set(false);
     this.timer?.unsubscribe();
     this.timer = null;
+  }
+
+  onWindowFocus(): void {
+    this.background.run(() => this.voice.refresh());
   }
 }

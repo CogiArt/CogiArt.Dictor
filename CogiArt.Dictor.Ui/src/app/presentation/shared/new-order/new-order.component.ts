@@ -6,6 +6,7 @@
  * on) and the conversation /w of the order opens, which shows the question or the draft. A refusal is shown here and the text stays.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -31,7 +32,7 @@ const SECOND_MS = 1000;
   styleUrl: './new-order.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(window:focus)': 'voice.refresh()',
+    '(window:focus)': 'onWindowFocus()',
   },
 })
 export class NewOrderComponent implements OnInit {
@@ -39,6 +40,7 @@ export class NewOrderComponent implements OnInit {
   private readonly posting = inject(OrderPostingService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly background = inject(BackgroundRequestsService);
 
   readonly voice = inject(SpeechOutputController);
 
@@ -111,5 +113,9 @@ export class NewOrderComponent implements OnInit {
     this.busy.set(false);
     this.timer?.unsubscribe();
     this.timer = null;
+  }
+
+  onWindowFocus(): void {
+    this.background.run(() => this.voice.refresh());
   }
 }

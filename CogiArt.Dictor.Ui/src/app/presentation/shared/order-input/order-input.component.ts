@@ -42,6 +42,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { kcCutText } from '@cogiart/common/bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -88,7 +89,7 @@ const WORD_SEPARATOR = ' ';
     '(dragover)': 'onDragOver($event)',
     '(dragleave)': 'onDragLeave()',
     '(drop)': 'onDrop($event)',
-    '(window:focus)': 'refreshSpeech()',
+    '(window:focus)': 'onWindowFocus()',
   },
 })
 export class OrderInputComponent {
@@ -156,6 +157,7 @@ export class OrderInputComponent {
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
 
   private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
+  private readonly background = inject(BackgroundRequestsService);
 
   constructor() {
     effect(() => {
@@ -275,5 +277,9 @@ export class OrderInputComponent {
 
   private carriesFiles(event: DragEvent): boolean {
     return event.dataTransfer?.types.includes(FILES_TYPE) ?? false;
+  }
+
+  onWindowFocus(): void {
+    this.background.run(() => this.refreshSpeech());
   }
 }

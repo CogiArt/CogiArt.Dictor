@@ -44,6 +44,10 @@ export function isDockedPageUrl(url: string): boolean {
   return path === BAR_URL || path === PANEL_URL;
 }
 
+export function isPanelPageUrl(url: string): boolean {
+  return url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase() === PANEL_URL;
+}
+
 export function safeReturnUrl(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_SIGNED_IN_URL;
   const decoded = decodeOnce(raw);

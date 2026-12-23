@@ -10,13 +10,15 @@ import { effect, inject, untracked } from '@angular/core';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SessionService } from '../session/session.service';
+import { BackgroundRequestsService } from '../shared/background-requests.service';
 
 const SIGNED_IN: SessionState = 'SignedIn';
 
 export function loadPreferencesOnSignIn(): void {
   const session = inject(SessionService);
   const preferences = inject(PreferenceSyncService);
+  const background = inject(BackgroundRequestsService);
   effect(() => {
-    if (session.state() === SIGNED_IN) untracked(() => preferences.load());
+    if (session.state() === SIGNED_IN) untracked(() => background.run(() => preferences.load()));
   });
 }

@@ -7,6 +7,8 @@ export const ApiRoutes = {
   SESSION_LOGIN: '/api/session/login',
   SESSION_LOGOUT: '/api/session/logout',
   SESSION_PASSWORD: '/api/session/password',
+  SIGN_IN_START: '/api/app-link/sign-in/start',
+  SIGN_IN_FINISH: '/api/app-link/sign-in/finish',
   MCP_TOKENS: '/api/mcp/tokens',
   TEMPLATES: '/api/templates',
   ORDERS: '/api/orders',
@@ -27,4 +29,6 @@ export const ANONYMOUS_SESSION_ROUTES: readonly string[] = [
   ApiRoutes.SESSION_SETUP,
   ApiRoutes.SESSION_LOGIN,
   ApiRoutes.SESSION_LOGOUT,
+  ApiRoutes.SIGN_IN_START,
+  ApiRoutes.SIGN_IN_FINISH,
 ];

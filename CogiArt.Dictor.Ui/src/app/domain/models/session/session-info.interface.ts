@@ -9,4 +9,5 @@ export interface SessionInfo {
   readonly setupCodeRequired: boolean;
   readonly secondFactorRequired: boolean;
   readonly serverMode: boolean;
+  readonly signedInVia?: 'Source' | 'Password';
 }
