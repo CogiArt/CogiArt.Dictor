@@ -1,7 +1,8 @@
 # Dictor on a Linux server
 
-State: the pieces to install Dictor exist and are tested in CI (server mode, unit, archive). Nothing has been installed on a real
-server. The reverse proxy, the database backup, the release switch and the rollback are not part of this repository yet.
+State: Dictor is installed with the server scripts of CogiArt.Common (`common/CogiArt.Common/deploy/server`, README there), which
+bring the unit, the Caddy site, the release switch with rollback, the nightly backup and the restore. CI rehearses this on a
+throwaway Ubuntu machine with the real Dictor (`deploy/test/rehearsal.sh`). Nothing has been installed on a real server.
 
 ## Server mode
 
@@ -15,7 +16,7 @@ unknown value stops the start.
 | `Dictor:Hosting:SetupCodeFile` | file of the one-time setup code; default `<DataRoot>/setup-code` |
 | `Dictor:TimeZone` | IANA zone that decides the date on a letter; default: the zone of the machine (works in both modes) |
 | `Dictor:Hosting:AllowedPrivateEndpoints` (list) | a local AI inside the network, each as host or address **with port**; see below |
-| `Security:KeyRingCertificatePath`, `...Password` | required on Linux, see `deploy/create-keyring-certificate.sh` |
+| `Security:KeyRingCertificatePath`, `...Password` | required on Linux; setup creates both |
 
 The library refuses every unsafe combination before the start: no https origin, a listener that is neither a unix socket only nor
 behind a named private proxy network, an unencrypted key ring, data inside the app folder, the Development environment. In the server
@@ -26,36 +27,35 @@ A server refuses outgoing model and speech addresses that lead into its own netw
 the listed entries. A network, an entry without a port and a link-local address stop the start. The unit also denies link-local
 traffic as a whole. `/health` says `Degraded` while requests arrive with forwarded headers the proxy setting did not take.
 
+## What Dictor brings
+
+`deploy/app.conf` (name, program, packages, limits) and `deploy/dictor.env.example` (the settings). `deploy/build-release.sh <out>`
+builds `dictor-<version>.tar.gz` with `api/`, `deploy/` and in `deploy/server` the scripts of the pinned CogiArt.Common commit, and
+prints the archive's SHA-256.
+
+## Install
+
+1. Build on a build machine: `deploy/build-release.sh <out>`; note the SHA-256.
+2. Copy the archive into a folder only root can write to and unpack its `deploy/` folder to a folder under `/root`.
+3. The server needs `aspnetcore-runtime-10.0` and a current Caddy; setup installs what is missing from the configured package
+   sources, so add the Microsoft or Caddy source first where the distribution lacks them. Start PostgreSQL if it is installed.
+4. As root: `deploy/server/setup.sh deploy/app.conf <public-host> --check`, then without `--check` (`--restart-caddy` when it asks).
+5. Check `/etc/dictor/dictor.env`. Keep a copy of `/etc/dictor/keyring-certificate.pfx`, its password and the backup key
+   `/root/dictor-backup-identity.txt` outside the server, then remove the key from the server.
+6. `dictor-install-release <archive> <sha256>`, then put your address into `/etc/caddy/dictor-allowlist.caddy` and reload Caddy.
+7. `dictor-owner --setup-link` shows the link of the first setup.
+
+Upgrade: `dictor-install-release` with the next archive. Back: `dictor-install-release --rollback`. Backup and restore:
+`dictor-backup`, `dictor-restore <dump> --identity <key> [--files]`. Details and the way back by hand: the README of the scripts.
+
 ## Owner commands
 
-Both read the settings file, so they see the installation the service sees:
-
-```bash
-sudo systemd-run --wait --pipe -p User=dictor -p Group=dictor-proxy -p SupplementaryGroups=dictor \
-  -p EnvironmentFile=/etc/dictor/dictor.env -p WorkingDirectory=/opt/dictor/current/api \
-  /usr/bin/dotnet /opt/dictor/current/api/CogiArt.Dictor.Api.dll --setup-link
-```
-
-`--setup-link` shows the link of the first setup; `--reset-owner` tells whether an owner exists, `--reset-owner --confirm` removes
-the owner's sign-in (restart the service afterwards).
-
-## Install (by hand)
-
-1. Build on a build machine: `deploy/build-release.sh <out>`; copy the archive and its `.sha256` to the server and check the sum.
-2. Packages: `aspnetcore-runtime-10.0`, PostgreSQL, LibreOffice (no GUI), `fonts-crosextra-carlito`, `tzdata` (the zones of
-   `Dictor:TimeZone`; without it the start is refused).
-3. Users and folders: system user `dictor`, group `dictor-proxy` (only other member: the proxy's user), `/opt/dictor/releases` and
-   the link `/opt/dictor/current` (root), `/var/lib/dictor` (dictor, 0700), `/etc/dictor`.
-4. Database: role and database `dictor`, peer sign-in over the local socket; `REVOKE CONNECT ... FROM PUBLIC`.
-5. `/etc/dictor/dictor.env` from `dictor.env.example` (root:dictor 0640), then `create-keyring-certificate.sh`. Keep a copy of the
-   certificate and its password outside the server.
-6. `deploy/systemd/dictor-api.service` to `/etc/systemd/system/`, enable and start. `GET /health` answers over the socket with the
-   public host name.
+`dictor-owner <arguments>` runs Dictor's own command line with the settings and the user of the service. `--setup-link` shows the
+link of the first setup; `--reset-owner` tells whether an owner exists, `--reset-owner --confirm` removes the owner's sign-in (stop
+the service before, start it afterwards).
 
 ## Before the server is reachable
 
-- The proxy gives the site its own name, talks to `/run/dictor/api.sock`, starts with a closed address allowlist, and allows a
-  request body of about 51 MB (five attachments of 10 MB).
 - A security review of the server mode, the unit and the proxy.
-- `/mcp` must stay behind the allowlist: it takes a token only, there is no OAuth.
-- CI converts a small text file under the sandbox of the unit; not verified: a preview of a large deck within `MemoryMax`, real memory use.
+- `/mcp` is closed at the proxy (`BLOCKED_PATHS`): it takes a token only, there is no OAuth.
+- CI converts a short letter under the service's sandbox; not verified: a preview of a large deck within `MemoryMax`, real memory use.

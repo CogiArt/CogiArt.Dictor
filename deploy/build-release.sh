@@ -3,8 +3,9 @@
 #
 # Builds one Dictor release for linux-x64 from this checkout, on a build machine (never on the server): the UI (production build into
 # the API's wwwroot) and the API (dotnet publish, framework-dependent: the server's aspnetcore-runtime-10.0 runs it). The result is
-# <out>/dictor-<version>.tar.gz plus a .sha256 file with the folders api/ and deploy/ and the file RELEASE, which names the commit and
-# the commit of the CogiArt.Common submodule. A checkout with uncommitted changes or another submodule commit than the pinned one is
+# <out>/dictor-<version>.tar.gz with the folders api/ and deploy/ (app.conf, the settings example and in deploy/server the server
+# scripts of the pinned CogiArt.Common commit) and the file RELEASE, which names the commit and the commit of that submodule. The
+# SHA-256 of the archive is printed (RELEASE_SHA256=) and written beside it: dictor-install-release takes it as an argument. A checkout with uncommitted changes or another submodule commit than the pinned one is
 # refused, so that RELEASE says what is inside. The UI packages install with --ignore-scripts (no install script of a dependency runs).
 #
 # Usage: deploy/build-release.sh <out-folder>
@@ -43,10 +44,13 @@ rm -f "$stage/api/appsettings.Development.json"
 [[ -s "$stage/api/wwwroot/index.html" ]] || { echo "The API publish carries no web UI." >&2; exit 1; }
 
 cp -R "$src/deploy" "$stage/deploy"
-rm -f "$stage/deploy/build-release.sh"
+rm -rf "$stage/deploy/build-release.sh" "$stage/deploy/test"
+mkdir "$stage/deploy/server"
+cp -R "$src/$common_path/deploy/server/"{*.sh,templates,README.md} "$stage/deploy/server/"
 printf 'version %s\ncommit %s\ncommon %s\n' "$version" "$commit" "$common_commit" > "$stage/RELEASE"
 
 tar -C "$out" -czf "$out/dictor-$version.tar.gz" "dictor-$version"
 ( cd "$out" && sha256sum "dictor-$version.tar.gz" > "dictor-$version.tar.gz.sha256" )
 rm -rf "$stage"
 echo "RELEASE_FILE=$out/dictor-$version.tar.gz"
+echo "RELEASE_SHA256=$(cut -d' ' -f1 "$out/dictor-$version.tar.gz.sha256")"
