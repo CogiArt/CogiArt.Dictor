@@ -68,8 +68,10 @@ expect "$(web /health)" 200 "allowed address"
 expect "$(web /mcp)" 403 "the MCP path"
 
 step "first setup of the owner, a filed letter and an open draft with their PDF"
-link="$(dictor-owner --setup-link)"
-[[ "$link" == "https://$host/"*"#code="* ]] || fail "no setup link"
+answer="$(dictor-owner --setup-link 2>&1)" || fail "the owner command ($?): $answer"
+# The command logs its start before the link.
+link="$(sed -n "s|\r\$||; \|^https://$host/.*#code=|p" <<< "$answer" | head -1)"
+[[ -n "$link" ]] || fail "no setup link in: ${answer//code=*/code=...}"
 owner setup "$link"
 expect "$(web /health)" 200 "health after requests through the proxy"
 expect "$(cat "$work/body")" Healthy "the proxy's forwarded headers are taken"
