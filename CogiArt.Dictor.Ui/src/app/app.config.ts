@@ -15,7 +15,7 @@
  * (after an update the old file names are gone) is loaded in full by the library (kcReloadOnChunkError).
  */
 import { SessionStateService } from '@cogiart/common/auth';
-import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
+import { ApplicationConfig, importProvidersFrom, inject, isDevMode, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -81,7 +81,7 @@ export const appConfig: ApplicationConfig = {
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     { provide: KC_ERROR_HANDLED_BY_APP, useFactory: mcpTokenStepUp },
     { provide: SessionStateService, useClass: LibrarySessionStateService },
-    { provide: KC_MCP_PUBLIC_BASE_URL, useFactory: () => mcpBaseUrl(window.location) },
+    { provide: KC_MCP_PUBLIC_BASE_URL, useFactory: () => mcpBaseUrl(window.location, isDevMode()) },
     importProvidersFrom(
       TranslateModule.forRoot({
         loader: { provide: TranslateLoader, useFactory: createTranslateLoader },

@@ -11,7 +11,7 @@
  * never the key itself.
  * @param copyState - Whether the last copy of the address worked
  */
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, isDevMode } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { SessionService } from '../../../application/session/session.service';
@@ -32,7 +32,7 @@ import { IconCommandDirective } from '../../shared/icon-command/icon-command.dir
 export class McpConnectInstructionsComponent {
   readonly icons = COMMAND_ICONS;
   readonly serverMode = inject(SessionService).serverMode;
-  readonly address = `${mcpBaseUrl(window.location)}/mcp`;
+  readonly address = `${mcpBaseUrl(window.location, isDevMode())}/mcp`;
   readonly snippetParams = { url: this.address, port: MCP_PORT };
   readonly copyState = signal<CopyState>('idle');
 
