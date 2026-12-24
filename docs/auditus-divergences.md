@@ -148,7 +148,7 @@ commands, query, handlers and `LlmSettingsController`.
 | Architecture/CopyrightHeaderGuardTests.cs | same | cut: the fake-helper test is gone; the tests project is scanned too |
 | Architecture/NoSendCodeGuardTests.cs | same | cut and rewritten: the plan's token list (`SmtpClient`, `MailKit`, `ImapClient`, `SendMessage`, `sendMessage`, `WTelegram`, `SlackNet`, `System.Net.Mail`) plus a PackageReference allow-list; the Slack, Mastodon, Misskey, Discourse and IMAP rules are gone |
 | Architecture/LocalBindingGuardTests.cs | same | as-is (test data port 5080 is now 5090) |
-| Integration/TestDatabase.cs | same | cut: `dictor_test`, variable `DICTOR_TEST_DB`, truncates the two tables; the column-slot recreate and the second-factor helpers are gone; `MigrateAsync` creates the database |
+| Integration/TestDatabase.cs | same | cut: `dictor_test`, variable `DICTOR_TEST_DB`, truncates the two tables; the column-slot recreate is back (2026-12-24: the test database reached the 1600-column limit, because PostgreSQL never frees the slot of a column the migration tests drop); the second-factor helpers are gone; `MigrateAsync` creates the database |
 | Integration/TestDatabaseGuard.cs | same | as-is (required name `dictor_test`) |
 | Integration/TestDatabaseGuardTests.cs | same | as-is (names adapted) |
 | Api/AnonymousEndpointGuardTests.cs | same | cut: the MCP, vault and health entries are gone |
