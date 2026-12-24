@@ -48,10 +48,13 @@ prints the archive's SHA-256.
 6. `dictor-install-release <archive> <sha256>`, then put your address into `/etc/caddy/dictor-allowlist.caddy` and reload Caddy.
 7. `dictor-owner --setup-link` shows the link of the first setup.
 
-Upgrade: `dictor-install-release` with the next archive and the sum of its build run; it checks the sum before it unpacks. When
-the release brings changed server scripts, `app.conf` or unit settings (`deploy/`), check the sum by hand as in step 2, unpack
-`deploy/` and run `setup.sh` again first; `dictor-install-release` alone keeps the installed scripts. Back: `dictor-install-release --rollback`. Backup and restore:
+Upgrade: `dictor-install-release` with the next archive and the sum of its build run; it checks the sum before it unpacks. It installs the app only (see below for `deploy/`). Back: `dictor-install-release --rollback`. Backup and restore:
 `dictor-backup`, `dictor-restore <dump> --identity <key> [--files]`. Details and the way back by hand: the README of the scripts.
+
+**After an upgrade run setup once more** when `deploy/app.conf` or `deploy/server` changed (a new release says so at the end of its
+installation): `bash /opt/dictor/current/deploy/server/setup.sh /opt/dictor/current/deploy/app.conf <public-host>`. The proxy site, the
+unit and the role's connection limit come from there, not from the release. An existing `dictor.env` is never rewritten: add
+`Maximum Pool Size=30` to its connection string by hand.
 
 ## Owner commands
 
