@@ -88,8 +88,8 @@ describe('McpSettingsComponent', () => {
     expect(text('#kc-mcp-intro')).toContain('can revise only its own');
     expect(text('#kc-mcp-intro')).toContain('at most 10 writing rounds per hour');
     expect(text('#kc-mcp-intro')).toContain('never release, file, discard or send anything');
-    expect(text('#kc-mcp-intro')).toContain('own-orders');
-    expect(text('#kc-mcp-intro')).toContain('all-orders');
+    expect(text('#kc-mcp-intro')).toContain('Own orders only');
+    expect(text('#kc-mcp-intro')).toContain('All orders');
     expect(text('#kc-mcp-privacy')).toContain('(for Claude: Anthropic)');
   });
 
@@ -171,7 +171,9 @@ describe('McpSettingsComponent', () => {
       fixture.detectChanges();
 
       expect(query('#settings-mcp-step-up')).toBeNull();
-      expect(text('#settings-mcp-stepped-up')).toBe('Confirmed. Now create the token again.');
+      expect(text('#settings-mcp-stepped-up')).toBe('Confirmed. Now create it.');
+      await new Promise((done) => setTimeout(done));
+      expect(document.activeElement?.id).toBe('kc-mcp-create-button');
     });
 
     it('leaves a refusal without the fresh sign-in header to the card', async () => {
