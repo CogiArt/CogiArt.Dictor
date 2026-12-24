@@ -724,6 +724,7 @@ describe('BarComponent', () => {
       expect(field().value).toBe('Am Freitag');
       expect(query('#bar-signed-out')).not.toBeNull();
       expect(fixture.componentInstance.canSend()).toBe(false);
+      expect(query('.kc-bar-send')).toBeNull();
       query('#bar-signed-out-continue')?.click();
       expect(commonSignOut.release).toHaveBeenCalled();
     });

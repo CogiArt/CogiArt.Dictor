@@ -54,17 +54,12 @@
   color: var(--colorInvalid);
 }
 
-// Narrow bar while the text is held: the notice wraps to stay readable, and the two buttons that can do nothing signed out make room.
+// Narrow bar while the text is held: the notice wraps to stay readable.
 @media (max-width: 479px) {
   #bar-signed-out {
     flex: none;
     max-width: 7rem;
     white-space: normal;
-  }
-
-  :host ::ng-deep .bar-holding .kc-bar-send,
-  :host ::ng-deep .bar-holding .kc-bar-conversation {
-    display: none;
   }
 }
 

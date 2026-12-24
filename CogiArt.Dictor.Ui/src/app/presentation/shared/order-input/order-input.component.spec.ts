@@ -216,6 +216,31 @@ describe('OrderInputComponent', () => {
     });
   });
 
+  describe('cloud recognition waiting for the owner', () => {
+    it('says that speech input needs the permission of the owner and leads to the settings', async () => {
+      speechApi.statusValue = { ...UNREADY_SPEECH, reason: 'CloudKeyMissing', cloudConsentNeeded: true };
+      await create(true);
+
+      const hint = query('#order-input-local-unreachable');
+
+      expect(hint?.textContent).toContain('speech.consent.needed');
+      hint?.querySelector<HTMLButtonElement>('button')?.click();
+      expect(opened).toBe(1);
+      expect(query('#order-input-speech-message')).toBeNull();
+    });
+
+    it('says that there is no local service while nothing is chosen', async () => {
+      speechApi.statusValue = { ...UNREADY_SPEECH, reason: 'NoLocalService' };
+      await create(true);
+
+      const hint = query('#order-input-local-unreachable');
+
+      expect(hint?.textContent).toContain('speech.status.no-local-service');
+      hint?.querySelector<HTMLButtonElement>('button')?.click();
+      expect(opened).toBe(1);
+    });
+  });
+
   describe('dictation', () => {
     it('talks in the text area of the answer window and puts the text into the field without sending it', async () => {
       localStorage.setItem(TALK_MODE_STORAGE_KEY, TALK_MODE_ON);

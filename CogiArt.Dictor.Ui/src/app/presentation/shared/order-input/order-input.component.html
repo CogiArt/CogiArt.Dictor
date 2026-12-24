@@ -15,8 +15,9 @@
       {{ 'window.mic-uncorrected' | translate }}: {{ 'speech.correction.' + speech.lastCorrection() | translate }}
     </p>
   }
-  @if (speech.localUnreachable()) {
-    <kc-speech-local-unreachable-hint class="order-input-unreachable" id="order-input-local-unreachable" />
+  @if (speech.localUnreachable() || speech.consentNeeded() || speech.choiceNeeded()) {
+    <kc-speech-local-unreachable-hint class="order-input-unreachable" id="order-input-local-unreachable"
+                                      [consent]="speech.consentNeeded()" [noLocalService]="speech.choiceNeeded()" />
   } @else if (speech.messageKey(); as key) {
     <p class="order-input-attach-error" id="order-input-speech-message" role="alert">{{ key | translate: speech.messageParams() }}</p>
   }

@@ -306,16 +306,19 @@ Routes and bodies of the shared library `common/CogiArt.Common` at `4100ea4` (sa
 "usableCloudModels": [] }`. Enums are strings (Dictor adds `JsonStringEnumConverter` to the minimal API JSON options).
 `usableCloudModels` lists `cloud-openai`, `cloud-mistral` or `cloud-groq` only when that provider (`openai`, `mistral`, `groq`) is
 stored in the LLM area with a key (the library bridge `StoredKeyCloudSpeechProviderClient`; Dictor registers no own source).
-`localModelsAvailable` is `false` when `Speech:LocalSttUrl` is empty or missing (then only cloud models, the first usable one
-preselected, a local model refused with `400 RecognitionModel`, no voice). `spokenReplies` decides whether `/w` reads Dictor's new
+`localModelsAvailable` is `false` when `Speech:LocalSttUrl` is empty or missing (then only cloud models, none taken until the owner
+chooses one, a local model refused with `400 RecognitionModel`, no voice). `spokenReplies` decides whether `/w` reads Dictor's new
 question aloud (nothing else is read).
 
-`PUT api/speech/settings` (same fields, a subset is fine) → `204`.
+`PUT api/speech/settings` (same fields, a subset is fine) → `204`. Choosing a cloud model is the agreement to send recordings to
+its host: the request carries `recognitionHost` from `cloudModelHosts`, another or no host is `409`.
+`POST` / `DELETE api/speech/settings/cloud-consent` agree to or take back a cloud service that waits.
 
 `GET api/speech/status` → `200` `{ "engine": "LocalStt", "ready": true, "reason": null, "chosenModel": "Ready" }`; `reason` e.g.
 `Unreachable` while no Klacks.Stt answers at `Speech:LocalSttUrl`. Then the bar and the answer window show the library hint that the
 local speech service does not answer, with a "Modell wählen" button that opens the speech settings (`/settings#settings-speech`; from
-the bar in the shell what the gear does, settings at the top); nothing switches to a cloud model by itself.
+the bar in the shell what the gear does, settings at the top); nothing switches to a cloud model by itself. The same hint shows while there is no local service and nothing is chosen
+(`NoLocalService`) and while a cloud service waits for the owner's agreement.
 
 `POST api/speech/transcribe?language=de&correct=true`, body raw `audio/wav` (16-bit PCM) → `200`
 `{ "text": "…", "beforeCleanup": "…"?, "correction": "corrected" | "uncorrected-timeout" | "uncorrected-error" | "skipped" }`.

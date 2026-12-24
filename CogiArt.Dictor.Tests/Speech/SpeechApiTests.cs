@@ -81,12 +81,16 @@ public class SpeechApiTests
         var refused = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = "cloud-openai" });
         await client.PutAsJsonAsync($"{ProvidersPath}/openai", new { apiKey = "sk-test-2", isEnabled = true });
         var openAi = await client.GetFromJsonAsync<JsonElement>(SettingsPath);
-        var chosen = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = "cloud-openai" });
+        var unagreed = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = "cloud-openai" });
+        var host = openAi.GetProperty("cloudModelHosts")[0].GetProperty("host").GetString();
+        var chosen = await client.PutAsJsonAsync(SettingsPath, new { engine = "LocalStt", recognitionModel = "cloud-openai", recognitionHost = host });
 
         deepSeekSaved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         deepSeek.GetProperty("usableCloudModels").GetArrayLength().ShouldBe(0);
         refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         openAi.GetProperty("usableCloudModels").EnumerateArray().Select(model => model.GetString()).ShouldBe(["cloud-openai"]);
+        // Choosing a cloud model is the agreement to send recordings to its host.
+        unagreed.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         chosen.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
@@ -230,7 +234,7 @@ public class SpeechApiTests
         voice.GetProperty("reason").GetString().ShouldBe("NoLocalService");
         voice.GetProperty("spokenReplies").GetBoolean().ShouldBeFalse();
         synthesis.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        status.GetProperty("reason").GetString().ShouldBe("CloudKeyMissing");
+        status.GetProperty("reason").GetString().ShouldBe("NoLocalService");
         _stt.Recordings.ShouldBe(0);
     }
 
