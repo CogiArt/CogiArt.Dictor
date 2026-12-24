@@ -41,10 +41,13 @@ tar -C "$work/unpacked" -czf "$work/$second.tar.gz" "$second"
 readonly deploy="$work/unpacked/$second/deploy"
 sum() { sha256sum "$work/$1.tar.gz" | cut -d' ' -f1; }
 expect "$(sum "$first")" "$(cut -d' ' -f1 "$built/$first.tar.gz.sha256")" "the archive's sum"
+# The address an "outside" client of this machine uses.
+own="$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+[[ -n "$own" ]] || fail "no address of this machine beside loopback"
 # Some runners have an egress proxy of their own on 127.0.0.2:443; the rehearsal's Caddy then takes its own addresses only.
 if [[ -n "$(ss -Hltn src 127.0.0.2:443)" ]]; then
   mkdir -p /etc/caddy/sites
-  sed 's|^{$|{\n\tdefault_bind 127.0.0.1 [::1]|' "$deploy/server/templates/Caddyfile.base" > /etc/caddy/Caddyfile
+  sed 's|^{$|{\n\tdefault_bind 127.0.0.1 [::1] '"$own"'|' "$deploy/server/templates/Caddyfile.base" > /etc/caddy/Caddyfile
 fi
 # The runner's PostgreSQL is installed but stopped; setup asks for it to run before it looks for foreign databases.
 systemctl start postgresql
@@ -71,8 +74,6 @@ printf '@dictor_owner remote_ip 127.0.0.1/32 ::1/128\nhandle @dictor_owner {\n\t
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null && systemctl reload caddy
 expect "$(web /health)" 200 "allowed address"
 # /mcp: the proxy hands it on for this server only, and the app keeps it closed until the settings file opens it.
-own="$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
-[[ -n "$own" ]] || fail "no address of this machine beside loopback"
 printf '@dictor_owner remote_ip 127.0.0.1/32 ::1/128 %s/32\nhandle @dictor_owner {\n\timport dictor_upstream\n}\n' "$own" > /etc/caddy/dictor-allowlist.caddy
 systemctl reload caddy
 mcp_from() { curl -sk --max-time 10 --resolve "$host:443:$1" -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' "https://$host${2:-/mcp}"; }
