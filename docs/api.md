@@ -600,7 +600,10 @@ every 5 minutes. Token, link key and the shared provider keys are stored encrypt
 setting for it, and an update changes nothing by itself. From then on `GET api/session` says `signInAtHouse: true`: Dictor takes no password, asks for no setup, and
 the sign-in page shows the button that leads to the house (in the client shell a text). The answer comes back to `/from-house`. On this
 computer the return address is the canonical address (`http://127.0.0.1:5090` as shipped), on a server the public origin. Actions that ask
-for a fresh sign-in answer 403 with `X-Kc-Fresh-Sign-In: not-from-here` in such a session.
+for a fresh sign-in (AI providers, the link to the source, access tokens) open for 15 minutes with a proof at the house
+(`api/app-link/sign-in/fresh/start` and `/finish`). Before each of them Dictor asks the house about the session: without a proof the answer
+is 403 with `X-Kc-Fresh-Sign-In: required`, without an answer of the house `house-unreachable`. Password, authenticator and recovery codes
+belong to the house and stay `not-from-here`.
 
 ## External AI tools (MCP)
 
