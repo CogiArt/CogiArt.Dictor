@@ -20,7 +20,7 @@ work="$(mktemp -d /root/rehearsal.XXXXXX)"
 readonly work
 
 step() { echo; echo "######## $*"; }
-fail() { echo "FAILED: $*" >&2; journalctl -u dictor -u caddy --no-pager | grep -vE '^[[:space:]]|Stack trace|systemd-coredump' | tail -60 >&2
+fail() { echo "FAILED: $*" >&2; ss -ltnp >&2; journalctl -u dictor -u caddy --no-pager | grep -vE '^[[:space:]]|Stack trace|systemd-coredump' | tail -60 >&2
   journalctl -u dictor --no-pager -o cat | grep -vE '^[[:space:]]+(#[0-9]|Module |ELF )' | head -60 >&2; exit 1; }
 expect() { [[ "$1" == "$2" ]] || fail "$3: expected '$2', got '$1'"; }
 owner() { python3 -I "$here/rehearsal_client.py" "$1" "https://$host" "$work/state.json" "${@:2}" || fail "the owner's step '$1'"; }
@@ -45,6 +45,7 @@ expect "$(sum "$first")" "$(cut -d' ' -f1 "$built/$first.tar.gz.sha256")" "the a
 systemctl start postgresql
 
 step "setup from app.conf"
+echo "listening before setup:"; ss -ltnp '( sport = :80 or sport = :443 )'
 bash "$deploy/server/setup.sh" "$deploy/app.conf" "$host" --check | tee "$work/check.log"
 ! grep -q '^change: ' "$work/check.log" || fail "check mode changed something"
 bash "$deploy/server/setup.sh" "$deploy/app.conf" "$host" --restart-caddy 2>&1 | tee "$work/setup.log" || fail "setup"
