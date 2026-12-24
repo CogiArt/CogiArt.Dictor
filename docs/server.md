@@ -35,8 +35,10 @@ prints the archive's SHA-256.
 
 ## Install
 
-1. Build on a build machine: `deploy/build-release.sh <out>`; note the SHA-256.
-2. Copy the archive into a folder only root can write to and unpack its `deploy/` folder to a folder under `/root`.
+1. Build on a build machine: `deploy/build-release.sh <out>`; note the SHA-256 it prints (`RELEASE_SHA256=`).
+2. Copy the archive into a folder only root can write to and check it **before** anything is unpacked, because `setup.sh` runs as
+   root out of the archive: `echo "<sha256>  <archive>" | sha256sum --check`, with the sum of the build run, not the one out of the
+   `.sha256` file beside the archive. Only then unpack its `deploy/` folder to a folder under `/root`.
 3. The server needs `aspnetcore-runtime-10.0` and a current Caddy; setup installs what is missing from the configured package
    sources, so add the Microsoft or Caddy source first where the distribution lacks them. Start PostgreSQL if it is installed.
 4. As root: `deploy/server/setup.sh deploy/app.conf <public-host> --check`, then without `--check` (`--restart-caddy` when it asks).
@@ -45,7 +47,9 @@ prints the archive's SHA-256.
 6. `dictor-install-release <archive> <sha256>`, then put your address into `/etc/caddy/dictor-allowlist.caddy` and reload Caddy.
 7. `dictor-owner --setup-link` shows the link of the first setup.
 
-Upgrade: `dictor-install-release` with the next archive. Back: `dictor-install-release --rollback`. Backup and restore:
+Upgrade: `dictor-install-release` with the next archive and the sum of its build run; it checks the sum before it unpacks. When
+the release brings changed server scripts, `app.conf` or unit settings (`deploy/`), check the sum by hand as in step 2, unpack
+`deploy/` and run `setup.sh` again first; `dictor-install-release` alone keeps the installed scripts. Back: `dictor-install-release --rollback`. Backup and restore:
 `dictor-backup`, `dictor-restore <dump> --identity <key> [--files]`. Details and the way back by hand: the README of the scripts.
 
 ## Owner commands

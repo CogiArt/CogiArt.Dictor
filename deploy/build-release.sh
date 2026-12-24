@@ -45,10 +45,12 @@ rm -f "$stage/api/appsettings.Development.json"
 [[ -s "$stage/api/CogiArt.Common.Api.dll" ]] || { echo "The API publish carries no CogiArt.Common.Api.dll." >&2; exit 1; }
 [[ -s "$stage/api/wwwroot/index.html" ]] || { echo "The API publish carries no web UI." >&2; exit 1; }
 
-cp -R "$src/deploy" "$stage/deploy"
+# Out of the commits, never out of the folders: an ignored file of the build machine must not end up in a release.
+git -C "$src" archive "$commit" deploy | tar -x -C "$stage"
 rm -rf "$stage/deploy/build-release.sh" "$stage/deploy/test"
 mkdir "$stage/deploy/server"
-cp -R "$src/$common_path/deploy/server/"{*.sh,templates,README.md} "$stage/deploy/server/"
+git -C "$src/$common_path" archive "$common_commit:deploy/server" | tar -x -C "$stage/deploy/server"
+rm -rf "$stage/deploy/server/test"
 printf 'version %s\ncommit %s\ncommon %s\n' "$version" "$commit" "$common_commit" > "$stage/RELEASE"
 
 tar -C "$out" -czf "$out/dictor-$version.tar.gz" "dictor-$version"
