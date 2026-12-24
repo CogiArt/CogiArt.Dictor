@@ -580,9 +580,10 @@ stands first and is recommended. The routes are:
 | `POST api/app-link/source/refresh` | owner session | asks the source once; status |
 | `POST api/app-link/source/confirm-host` `{ "providerId", "host" }` | owner session with an own proof like "apply", not with a recovery session | confirms the new host of a resting provider (CogiArt.Common) |
 | `POST api/app-link/source/adopt` `{ "providers": [{ "providerId", "address" }] }` | owner session, **fresh sign-in** | for Dictor without usable providers of its own taking the source's place: the chosen copies become own entries, the other copies are deleted, shared speech settings, names and profile move into Dictor's own stores, the link is removed. 204, or 200 `{"stillListedAtSource":true}` |
-| `POST api/app-link/sign-in/start` `{}` | nothing (anonymous; `X-Dictor-Request`, same origin) | opens one attempt: `{ "attemptId", "request" }` and a `kc_signin_…` cookie; `request` goes to the source through the client shell. 409 `{ "reason" }`: `not-linked`, `no-right`, `sign-out-pending`, `unreachable`; flood brake 429 |
-| `POST api/app-link/sign-in/finish` `{ "attemptId", "release" }` | nothing (anonymous; the attempt cookie) | `release` is the source's approval; 204 with Dictor's session cookie, else 409 |
-| `GET api/app-link/sign-in/source` | nothing (anonymous) | the linked source's name for the sign-in page, `{"name":null}` without a link |
+| `POST api/app-link/sign-in/start` `{}` | nothing (anonymous; `X-Dictor-Request`, same origin) | opens one attempt: `{ "attemptId", "request" }` and a `kc_signin_…` cookie, and `housePage`, the page of the house a plain browser goes to; `request` goes to the source through the client shell or in the fragment of that page. 409 `{ "reason" }`: `not-linked`, `link-ended`, `no-right`, `sign-out-pending`, `unreachable`; flood brake 429 |
+| `POST api/app-link/sign-in/finish` `{ "attemptId", "release" }` | nothing (anonymous; the attempt cookie) | `release` is the source's approval; 204 with Dictor's session cookie, else 409 with `reason` (`unreachable`: the same finish can be sent again, `link-ended`, `start-again`) |
+| `GET api/app-link/sign-in/source` | nothing (anonymous) | the linked source's name for the sign-in page, `{"name":null}` without a link, and `returnOrigin`, the address a browser comes back to |
+| `POST api/app-link/sign-in/once` | nothing (anonymous, flood brake) | the emergency link root makes; the page `/from-house` does not take one yet |
 | `DELETE api/app-link/source` | owner session | 204; the providers stay and are Dictor's own again |
 
 Writes need `X-Dictor-Request: 1` like every other write. Enum values are text (`state`: `None`, `Preview`, `Active`, `Revoked`;
@@ -594,6 +595,12 @@ shared provider or its models answer 409 (`llmManagedElsewhere`); `PUT api/llm/p
 every 5 minutes. Token, link key and the shared provider keys are stored encrypted under Dictor's own key ring (purpose
 `CogiArt.Dictor.AppLink.v1` for the link, the usual one for provider keys). Table `app_link_source`, column
 `llm_provider_setting.is_shared` (migration `AppLink`, additive).
+
+**Sign-in at the house.** Off until root pairs Dictor with the house (`--link-to-house`), which marks the owner row; Dictor has no
+setting for it, and an update changes nothing by itself. From then on `GET api/session` says `signInAtHouse: true`: Dictor takes no password, asks for no setup, and
+the sign-in page shows the button that leads to the house (in the client shell a text). The answer comes back to `/from-house`. On this
+computer the return address is the canonical address (`http://127.0.0.1:5090` as shipped), on a server the public origin. Actions that ask
+for a fresh sign-in answer 403 with `X-Kc-Fresh-Sign-In: not-from-here` in such a session.
 
 ## External AI tools (MCP)
 

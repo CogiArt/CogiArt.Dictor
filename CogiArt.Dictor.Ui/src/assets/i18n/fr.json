@@ -360,6 +360,7 @@
   "settings.save": "Enregistrer",
   "settings.saved": "Enregistré.",
   "settings.security.intro": "Mot de passe, application d'authentification et vos connexions. Sur cet ordinateur, le mot de passe suffit tant que vous n'avez pas configuré d'application ici. Il n'y a pas de liste des sessions ouvertes : un nouveau mot de passe déconnecte toutes les autres sessions. Les jetons des outils d'IA externes restent valables ; révoquez-les un par un dans les paramètres.",
+  "settings.security.intro-house": "Vous utilisez la connexion commune ; modifiez-y le mot de passe et l'application d'authentification. Vous voyez ici vos connexions. Les jetons des outils d'IA externes restent valables ; révoquez-les un par un dans les paramètres.",
   "settings.security.intro-server": "Mot de passe, application d'authentification et vos connexions. Sur un serveur, chaque connexion demande en plus le code de l'application d'authentification. Il n'y a pas de liste des sessions ouvertes : un nouveau mot de passe déconnecte toutes les autres sessions. Les jetons des outils d'IA externes restent valables ; révoquez-les un par un dans les paramètres.",
   "settings.security.password-changed": "Le mot de passe est modifié. Toutes les autres sessions sont déconnectées.",
   "settings.security.password-current": "Mot de passe actuel",

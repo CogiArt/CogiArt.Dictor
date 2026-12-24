@@ -37,6 +37,8 @@ internal static class RepositoryPaths
 
     internal static IEnumerable<string> ApiSourceFiles() => SourceFiles(ApiRoot()).Concat(SourceFiles(CommonApiRoot()));
 
+    internal static IEnumerable<string> OwnApiSourceFiles() => SourceFiles(ApiRoot());
+
     internal static IEnumerable<string> TestSourceFiles() => SourceFiles(TestsRoot());
 
     internal static IEnumerable<string> AllSourceFiles() => ApiSourceFiles().Concat(TestSourceFiles());

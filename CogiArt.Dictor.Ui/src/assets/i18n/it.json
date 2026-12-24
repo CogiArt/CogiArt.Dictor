@@ -360,6 +360,7 @@
   "settings.save": "Salva",
   "settings.saved": "Salvato.",
   "settings.security.intro": "Password, app di autenticazione e i tuoi accessi. Su questo computer la password basta finché non configuri qui un'app. Non c'è un elenco delle sessioni aperte: una nuova password disconnette ogni altra sessione. I token degli strumenti di IA esterni restano validi; revocali uno per uno nelle impostazioni.",
+  "settings.security.intro-house": "Accedi con l'accesso comune; password e app di autenticazione si cambiano lì. Qui vedi i tuoi accessi. I token degli strumenti di IA esterni restano validi; revocali uno per uno nelle impostazioni.",
   "settings.security.intro-server": "Password, app di autenticazione e i tuoi accessi. Su un server ogni accesso richiede anche il codice dell'app di autenticazione. Non c'è un elenco delle sessioni aperte: una nuova password disconnette ogni altra sessione. I token degli strumenti di IA esterni restano validi; revocali uno per uno nelle impostazioni.",
   "settings.security.password-changed": "La password è stata cambiata. Ogni altra sessione è stata disconnessa.",
   "settings.security.password-current": "Password attuale",

@@ -360,6 +360,7 @@
   "settings.save": "Speichern",
   "settings.saved": "Gespeichert.",
   "settings.security.intro": "Passwort, Authenticator-App und deine Anmeldungen. Auf diesem Rechner genügt das Passwort, bis du hier eine App einrichtest. Eine Liste offener Sitzungen gibt es nicht: Ein neues Passwort meldet alle anderen Sitzungen ab. Tokens externer KI-Werkzeuge bleiben gültig; widerrufe sie einzeln in den Einstellungen.",
+  "settings.security.intro-house": "Du meldest dich mit der gemeinsamen Anmeldung an; Passwort und Authenticator-App änderst du dort. Hier siehst du deine Anmeldungen. Tokens externer KI-Werkzeuge bleiben gültig; widerrufe sie einzeln in den Einstellungen.",
   "settings.security.intro-server": "Passwort, Authenticator-App und deine Anmeldungen. Auf einem Server braucht jede Anmeldung zusätzlich den Code der Authenticator-App. Eine Liste offener Sitzungen gibt es nicht: Ein neues Passwort meldet alle anderen Sitzungen ab. Tokens externer KI-Werkzeuge bleiben gültig; widerrufe sie einzeln in den Einstellungen.",
   "settings.security.password-changed": "Das Passwort ist geändert. Alle anderen Sitzungen sind abgemeldet.",
   "settings.security.password-current": "Aktuelles Passwort",

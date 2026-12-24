@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { kcUnsavedInputGuard } from '@cogiart/common/frame';
+import { KcHouseReturnComponent } from '@cogiart/common/house-return';
 import { routes } from './app.routes';
 import { AppPaths } from './domain/constants/app-paths.constants';
 
@@ -13,6 +14,10 @@ describe('routes', () => {
 
     expect(shell?.component).toBeUndefined();
     expect(shell?.loadComponent).toBeDefined();
+  });
+
+  it('answers /from-house first, at once and without a guard', () => {
+    expect(routes[0]).toEqual({ path: 'from-house', component: KcHouseReturnComponent });
   });
 
   it.each([AppPaths.SETTINGS, AppPaths.PROFILE])('asks before unsaved input on /%s is thrown away', (path) => {

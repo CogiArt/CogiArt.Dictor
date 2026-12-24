@@ -6,7 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { KcLinkedSignInService, KcSignInPhase, KcSignInPhaseName } from '@cogiart/common/auth';
-import { KcShellBridgeService } from '@cogiart/common/core';
+import { KcShellBridgeService, KcShellHostService } from '@cogiart/common/core';
 import { of, Subject } from 'rxjs';
 import { SessionService } from '../../../application/session/session.service';
 import { SessionState } from '../../../domain/models/session/session-state.type';
@@ -18,11 +18,13 @@ describe('LoginComponent with the shared sign-in', () => {
   let takesPart: boolean;
   const state = signal<SessionState | null>('SignedOut');
   const phase = signal<KcSignInPhaseName>(KcSignInPhase.IDLE);
+  const signInAtHouse = signal(false);
   const session = {
     state,
     checkFailed: signal(false),
     passwordMaxLength: signal(128),
     secondFactorRequired: signal(false),
+    signInAtHouse,
     login: vi.fn(() => of(undefined)),
     refresh: vi.fn(() => of('SignedIn')),
   };
@@ -39,8 +41,11 @@ describe('LoginComponent with the shared sign-in', () => {
     signIn: vi.fn(() => Promise.resolve(false)),
     signedIn: vi.fn(),
   };
+  let hosted: boolean;
+  let passesSignIn: boolean;
   let shellSays: (message: { type: string }) => void;
   const bridge = {
+    passesSignIn: () => passesSignIn,
     onMessage: (listener: (message: { type: string }) => void) => {
       shellSays = listener;
       return () => undefined;
@@ -59,6 +64,9 @@ describe('LoginComponent with the shared sign-in', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     takesPart = true;
+    signInAtHouse.set(false);
+    hosted = false;
+    passesSignIn = false;
     state.set('SignedOut');
     phase.set(KcSignInPhase.OPENING);
     TestBed.configureTestingModule({
@@ -70,8 +78,8 @@ describe('LoginComponent with the shared sign-in', () => {
         englishTranslation(),
         { provide: SessionService, useValue: session },
         { provide: KcLinkedSignInService, useValue: linked },
-
         { provide: KcShellBridgeService, useValue: bridge },
+        { provide: KcShellHostService, useValue: { isHosted: () => hosted } },
       ],
     });
     useEnglish();
@@ -151,5 +159,33 @@ describe('LoginComponent with the shared sign-in', () => {
     expect(query('#login-password')).not.toBeNull();
     expect(query('kc-linked-sign-in')).toBeNull();
     expect(linked.open).not.toHaveBeenCalled();
+  });
+
+  describe('where the owner signs in at the house', () => {
+    beforeEach(() => {
+      signInAtHouse.set(true);
+      takesPart = false;
+    });
+
+    it('leads there by a button in a plain browser and asks for no password', async () => {
+      await create();
+
+      expect(query('#kc-house-sign-in')).not.toBeNull();
+      expect(query('input')).toBeNull();
+      expect(query('.forgot-hint')).toBeNull();
+    });
+
+    it.each([
+      [true, 'auth.sign-in.at-house'],
+      [false, 'auth.house.update-client'],
+    ])('inside a shell shows a text and neither form nor button (passes the sign-in: %s)', async (passes, text) => {
+      hosted = true;
+      passesSignIn = passes;
+
+      await create();
+
+      expect(query('#login-at-house p')?.textContent).toContain(text);
+      expect(query('input, #kc-house-sign-in')).toBeNull();
+    });
   });
 });

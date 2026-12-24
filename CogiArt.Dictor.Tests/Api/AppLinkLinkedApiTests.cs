@@ -354,6 +354,7 @@ public class AppLinkLinkedApiTests
         _factory = new DictorApiFactory(services: collection =>
         {
             collection.AddHttpClient(AppLinkHttpClientNames.Source).ConfigurePrimaryHttpMessageHandler(() => _source);
+            collection.AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer).ConfigurePrimaryHttpMessageHandler(() => _source);
             services?.Invoke(collection);
         });
         return await _factory.CreateSignedInClientAsync();

@@ -3,7 +3,7 @@
 /**
  * Ends the session in the UI after the API refused a guarded call with 401: marks the session signed out and opens the sign-in page
  * with the page the owner was on (the target of a navigation that is still running, else the current URL). Several calls that fail
- * together navigate once: when the session is already signed out, or the sign-in or setup page is open or about to open, nothing
+ * together navigate once: when the session is already signed out, or the sign-in, setup or return page is open or about to open, nothing
  * navigates. The input bar /bar and the chat panel /panel never navigate (the bar is one line high and shows its own sign-in hint from the session
  * state; the panel only shows the error, the bar leads to the sign-in). Inside a shell with the shared sign-in the source is asked once
  * first (never by the panel) and a new session keeps the page as it is. After a sign-out that left unsaved input on the page,

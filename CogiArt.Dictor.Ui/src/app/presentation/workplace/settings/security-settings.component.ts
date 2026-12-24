@@ -5,9 +5,9 @@
  * QR code and the key to type in, confirm with a code, recovery codes shown once, new recovery codes, remove; each with its own
  * step-up when the API asks) and the sign-in log of CogiArt.Common. In the local mode the authenticator stays optional: the sign-in
  * asks for a code only after the owner set one up here. There is no list of open sessions (the library has none); a password change
- * signs out every other session.
+ * signs out every other session. Where the owner signs in at the house, password and authenticator are kept there and only the log is left.
  */
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcSignInLogCardComponent, KcTotpCardComponent } from '@cogiart/common/auth';
 import { KcSectionHeaderComponent } from '@cogiart/common/frame';
@@ -23,5 +23,11 @@ import { SignInOriginComponent } from './sign-in-origin.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SecuritySettingsComponent {
-  readonly serverMode = inject(SessionService).serverMode;
+  private readonly session = inject(SessionService);
+
+  readonly atHouse = this.session.signInAtHouse;
+  readonly intro = computed(() => {
+    if (this.atHouse()) return 'settings.security.intro-house';
+    return this.session.serverMode() ? 'settings.security.intro-server' : 'settings.security.intro';
+  });
 }

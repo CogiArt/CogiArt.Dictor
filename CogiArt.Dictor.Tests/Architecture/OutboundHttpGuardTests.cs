@@ -33,7 +33,9 @@ namespace CogiArt.Dictor.Tests.Architecture;
 /// link), three further files of that folder only name HTTP types. At bd37d34 the shared sign-in is on:
 /// <c>AppLink/SignIn/Linked/SignInSourceClient.cs</c> asks the same source about the sessions opened through it. At
 /// a104c33 <c>AppLink/SignIn/Linked/SignInLinkedServiceCollectionExtensions.cs</c> names the HTTP client only to register that of the
-/// source for the sign-in-only side, which is off in Dictor.
+/// source for the sign-in-only side, which is off in Dictor. At 5c2e30f <c>AppLink/Linked/AppLinkServerHttpsHandler.cs</c> stands in front
+/// of every call to that same source: https only on a server, and a call to a source of this server goes on through a client that dials
+/// loopback addresses alone (<c>AppLink/Linked/AppLinkThisMachineDialer.cs</c>, which names sockets for that).
 /// </summary>
 [TestFixture]
 public class OutboundHttpGuardTests
@@ -47,6 +49,7 @@ public class OutboundHttpGuardTests
 
     private static readonly string[] LibraryCallers =
     [
+        CommonApi + "AppLink/Linked/AppLinkServerHttpsHandler.cs",
         CommonApi + "AppLink/Linked/AppLinkSourceClient.cs",
         CommonApi + "AppLink/SignIn/Linked/SignInSourceClient.cs",
         CommonApi + "Llm/Clients/Anthropic/AnthropicLlmProviderClient.cs",
@@ -78,6 +81,7 @@ public class OutboundHttpGuardTests
         CommonApi + "AppLink/Linked/AppLinkHttpClientNames.cs",
         CommonApi + "AppLink/Linked/AppLinkHttpClientSetup.cs",
         CommonApi + "AppLink/Linked/AppLinkLinkedServiceCollectionExtensions.cs",
+        CommonApi + "AppLink/Linked/AppLinkThisMachineDialer.cs",
         CommonApi + "AppLink/SignIn/Linked/SignInLinkedServiceCollectionExtensions.cs",
         CommonApi + "Auth/Throttle/AuthThrottleCounters.cs",
         CommonApi + "Core/Http/CappedContentReader.cs",

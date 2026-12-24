@@ -14,6 +14,7 @@
  * @param passkeysEnabled - True when the API offers passkeys
  * @param serverMode - True when the API runs as a server, false for a local install
  * @param throughSource - True when the session came from the app that signs in for this one, false for the own password
+ * @param signInAtHouse - True when the owner signs in at the house: Dictor then takes no password of its own
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
@@ -37,6 +38,7 @@ export class SessionService {
   readonly passkeysEnabled = signal(false);
   readonly serverMode = signal(false);
   readonly throughSource = signal(false);
+  readonly signInAtHouse = signal(false);
 
   refresh(): Observable<SessionState | null> {
     return this.api.getSession().pipe(
@@ -82,6 +84,7 @@ export class SessionService {
     this.passkeysEnabled.set(info.passkeysEnabled);
     this.serverMode.set(info.serverMode);
     this.throughSource.set(info.signedInVia === SessionSignedInViaValue.SOURCE);
+    this.signInAtHouse.set(info.signInAtHouse === true);
     this.state.set(info.state);
     return info.state;
   }

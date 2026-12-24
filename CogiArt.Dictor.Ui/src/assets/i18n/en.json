@@ -360,6 +360,7 @@
   "settings.save": "Save",
   "settings.saved": "Saved.",
   "settings.security.intro": "Password, authenticator app and your sign-ins. On this computer the password is enough until you set up an app here. There is no list of open sessions: a new password signs out every other session. Tokens of external AI tools stay valid; revoke them one by one in the settings.",
+  "settings.security.intro-house": "You sign in with the shared sign-in; change the password and the authenticator app there. Here you see your sign-ins. Tokens of external AI tools stay valid; revoke them one by one in the settings.",
   "settings.security.intro-server": "Password, authenticator app and your sign-ins. On a server every sign-in also needs the code of the authenticator app. There is no list of open sessions: a new password signs out every other session. Tokens of external AI tools stay valid; revoke them one by one in the settings.",
   "settings.security.password-changed": "The password is changed. Every other session is signed out.",
   "settings.security.password-current": "Current password",

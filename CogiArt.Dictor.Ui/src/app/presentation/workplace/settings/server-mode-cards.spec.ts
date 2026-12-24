@@ -10,6 +10,7 @@ import { SecuritySettingsComponent } from './security-settings.component';
 
 describe('Settings cards on a server install', () => {
   const serverMode = signal(false);
+  const signInAtHouse = signal(false);
 
   const render = (component: Type<unknown>): ((selector: string) => string | null) => {
     const fixture = TestBed.createComponent(component);
@@ -20,8 +21,9 @@ describe('Settings cards on a server install', () => {
 
   beforeEach(() => {
     serverMode.set(false);
+    signInAtHouse.set(false);
     TestBed.configureTestingModule({
-      providers: [englishTranslation(), { provide: SessionService, useValue: { serverMode } }],
+      providers: [englishTranslation(), { provide: SessionService, useValue: { serverMode, signInAtHouse } }],
     });
     TestBed.overrideComponent(SecuritySettingsComponent, { set: { imports: [TranslateModule], schemas: [NO_ERRORS_SCHEMA] } });
     useEnglish();
@@ -51,6 +53,20 @@ describe('Settings cards on a server install', () => {
     serverMode.set(true);
 
     expect(render(SecuritySettingsComponent)('#settings-security-intro')).toContain('On a server every sign-in also needs the code');
+  });
+
+  it('keeps only the log where the owner signs in with the shared sign-in', () => {
+    const own = render(SecuritySettingsComponent);
+    expect(own('#settings-password-card')).not.toBeNull();
+    expect(own('#settings-totp-card')).not.toBeNull();
+
+    signInAtHouse.set(true);
+    const atHouse = render(SecuritySettingsComponent);
+
+    expect(atHouse('#settings-security-intro')).toContain('You sign in with the shared sign-in');
+    expect(atHouse('#settings-password-card')).toBeNull();
+    expect(atHouse('#settings-totp-card')).toBeNull();
+    expect(atHouse('#settings-sign-in-log-card')).not.toBeNull();
   });
 
   it('says that the password is enough on a local install', () => {

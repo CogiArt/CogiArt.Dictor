@@ -11,4 +11,5 @@ export interface SessionInfo {
   readonly passkeysEnabled: boolean;
   readonly serverMode: boolean;
   readonly signedInVia?: 'Source' | 'Password';
+  readonly signInAtHouse?: boolean;
 }

@@ -85,6 +85,16 @@ describe('SessionExpiryService with the shared sign-in', () => {
     expect(state()).toBe('SignedOut');
   });
 
+  it('leaves the page the house comes back to where it is', () => {
+    takesPart = false;
+    router.url = '/from-house';
+
+    expiry.end();
+    expiry.openSignIn();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
   it('does as before without the shared sign-in', () => {
     takesPart = false;
 

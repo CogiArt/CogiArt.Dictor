@@ -9,6 +9,8 @@
  * the source is asked first (kc-linked-sign-in of CogiArt.Common) and the form is the emergency password; the window also takes the
  * jumps of the shell there, so that a waiting request is answered after the sign-in. A sign-out from the shell aborts a running
  * password sign-in. When the source can not be used (not connected, no right, refused) the page says so.
+ * Where the owner signs in at the house there is no form: in a plain browser the button that leads there, inside a shell the text that
+ * says so, or that the client has to be updated.
  * @param returnUrl - Query parameter: the page to open after sign-in (accepted only inside the app)
  */
 import { NgTemplateOutlet } from '@angular/common';
@@ -18,7 +20,8 @@ import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import { KcLinkedSignInComponent, KcLinkedSignInService, KcSignInPhase } from '@cogiart/common/auth';
-import { KcShellBridgeService, KcShellMessageType } from '@cogiart/common/core';
+import { KcShellBridgeService, KcShellHostService, KcShellMessageType } from '@cogiart/common/core';
+import { KcHouseSignInComponent } from '@cogiart/common/house-return';
 import { SessionService } from '../../../application/session/session.service';
 import { apiErrorKey, retryAfterSeconds } from '../../../application/shared/api-error.helper';
 import { SETUP_URL } from '../../../domain/constants/app-paths.constants';
@@ -40,7 +43,7 @@ const SECONDS_PER_MINUTE = 60;
 
 @Component({
   selector: 'app-login',
-  imports: [TranslateModule, FormsModule, NgTemplateOutlet, KcLinkedSignInComponent, LegalLinksComponent],
+  imports: [TranslateModule, FormsModule, NgTemplateOutlet, KcLinkedSignInComponent, KcHouseSignInComponent, LegalLinksComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +65,10 @@ export class LoginComponent {
   readonly secondFactorMaxLength = SECOND_FACTOR_MAX_LENGTH;
 
   private readonly signedOutByShell = new Subject<void>();
+
+  readonly atHouse = this.session.signInAtHouse;
+  readonly hosted = inject(KcShellHostService).isHosted();
+  readonly passesSignIn = inject(KcShellBridgeService).passesSignIn();
 
   readonly sharedSignIn = computed(() => this.linked.takesPart() && this.session.state() === 'SignedOut');
 

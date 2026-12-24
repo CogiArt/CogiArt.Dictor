@@ -62,6 +62,18 @@ unit and the role's connection limit come from there, not from the release. An e
 link of the first setup; `--reset-owner` tells whether an owner exists, `--reset-owner --confirm` removes the owner's sign-in (stop
 the service before, start it afterwards).
 
+## The house on the same server
+
+The house (`HOUSE_APP` in `deploy/app.conf`) says who signs in to Dictor; Dictor needs no setup and no password of its own
+then. Set up the house first, start both once, then as root in one line:
+
+```
+set -o pipefail
+cogiart_home-owner --pair-offer Dictor --return-origin https://<host of Dictor> | dictor-owner --link-to-house
+```
+
+A restore of Dictor or of the house ends the pairing; pair again.
+
 ## Ratio on the same server
 
 Ratio may use Dictor's tools: `ratio-connect dictor` asks once and does the rest (docs/server.md of Ratio, "Connections between apps" in

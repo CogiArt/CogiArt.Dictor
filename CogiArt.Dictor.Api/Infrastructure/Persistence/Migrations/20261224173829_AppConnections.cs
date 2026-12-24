@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -65,6 +65,25 @@ namespace CogiArt.Dictor.Api.Infrastructure.Persistence.Migrations
                 nullable: true);
 
             migrationBuilder.CreateTable(
+                name: "emergency_link",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    value_hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    created_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    expires_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    invalidated_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    used_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    session_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    reported_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    seen_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_emergency_link", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "mcp_app_token_event",
                 columns: table => new
                 {
@@ -93,6 +112,12 @@ namespace CogiArt.Dictor.Api.Infrastructure.Persistence.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "ix_emergency_link_value_hash",
+                table: "emergency_link",
+                column: "value_hash",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ix_mcp_app_token_event_occurred_utc",
                 table: "mcp_app_token_event",
                 column: "occurred_utc");
@@ -101,6 +126,9 @@ namespace CogiArt.Dictor.Api.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "emergency_link");
+
             migrationBuilder.DropTable(
                 name: "mcp_app_token_event");
 

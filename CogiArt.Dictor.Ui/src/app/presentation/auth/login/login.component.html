@@ -22,6 +22,20 @@
 </div>
 
 <ng-template #ownSignIn>
+  @if (atHouse()) {
+    <div id="login-at-house">
+      @if (!hosted) {
+        <kc-house-sign-in />
+      } @else {
+        <p>{{ (passesSignIn ? 'auth.sign-in.at-house' : 'auth.house.update-client') | translate }}</p>
+      }
+    </div>
+  } @else {
+    <ng-container [ngTemplateOutlet]="ownPassword" />
+  }
+</ng-template>
+
+<ng-template #ownPassword>
   @if (sourceNotUsable() && sourceName(); as name) {
     <p class="source-hint" role="status">{{ 'login.source-not-usable' | translate: { name } }}</p>
   }

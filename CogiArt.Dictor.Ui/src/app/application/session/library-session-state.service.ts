@@ -28,6 +28,7 @@ export class LibrarySessionStateService implements Pick<SessionStateService, key
       passkeysEnabled: this.session.passkeysEnabled(),
       serverMode: this.session.serverMode(),
       signedInVia: this.session.throughSource() ? SessionSignedInViaValue.SOURCE : SessionSignedInViaValue.PASSWORD,
+      signInAtHouse: this.session.signInAtHouse(),
     };
   });
 

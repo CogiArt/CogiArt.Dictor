@@ -117,10 +117,10 @@ describe('appConfig with CogiArt.Common', () => {
     TestBed.inject(SessionService).refresh().subscribe();
     backend.expectOne('/api/session').flush({
       state: 'SetupRequired', passwordMinLength: 12, passwordMaxLength: 128, setupCodeRequired: true, secondFactorRequired: false,
-      passkeysEnabled: true, serverMode: true,
+      passkeysEnabled: true, serverMode: true, signInAtHouse: true,
     });
 
-    expect(library.state()).toMatchObject({ serverMode: true, setupCodeRequired: true, passkeysEnabled: true });
+    expect(library.state()).toMatchObject({ serverMode: true, setupCodeRequired: true, passkeysEnabled: true, signInAtHouse: true });
   });
 
   it('can build the sign-out and the shared sign-in of the library from its own providers', async () => {

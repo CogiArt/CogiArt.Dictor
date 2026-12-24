@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Serialization;
+using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Auth.Endpoints;
 using CogiArt.Common.Api.Auth.Maintenance;
@@ -72,7 +73,7 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     DictorMcpSetup.Apply(options.Mcp, builder.Configuration);
     DictorHostingSettings.Apply(options.Hosting, builder.Configuration, options.Mcp.Route);
     DictorAuthSettings.Apply(options.Auth, DictorHostingSettings.SetupCodeFile(builder.Configuration));
-    DictorAppLinkSettings.Apply(options.AppLink);
+    DictorAppLinkSettings.Apply(options.AppLink, DictorReturnOrigin.Of(builder.Configuration));
     if (isServer)
     {
         DictorOutboundGuard.Apply(options.OutboundAddressGuard, builder.Configuration);
@@ -86,6 +87,11 @@ if (KcAppTokenCommandLine.IsRequested(args))
 {
     // Before the migration: a command never changes the schema beside the running app.
     return await KcAppTokenCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
+}
+
+if (KcPairingCommandLine.IsRequested(args))
+{
+    return await KcPairingCommandLine.RunAsync(app.Services, args, Console.In, Console.Out, Console.Error);
 }
 
 if (!EF.IsDesignTime)

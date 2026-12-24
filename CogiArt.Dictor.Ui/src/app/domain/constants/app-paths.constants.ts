@@ -3,6 +3,7 @@
 export const AppPaths = {
   SETUP: 'setup',
   LOGIN: 'login',
+  FROM_HOUSE: 'from-house',
   WINDOW: 'w',
   BAR: 'bar',
   PANEL: 'panel',
@@ -28,6 +29,7 @@ export const DRAFTS_URL = '/drafts';
 export const FILED_URL = '/filed';
 export const LOGIN_URL = '/login';
 export const SETUP_URL = '/setup';
+export const FROM_HOUSE_URL = '/from-house';
 export const SETTINGS_URL = '/settings';
 export const PROFILE_URL = '/profile';
 export const HELP_URL = '/help';
