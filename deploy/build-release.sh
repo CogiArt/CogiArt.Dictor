@@ -14,8 +14,10 @@ set -euo pipefail
 umask 022
 
 mkdir -p "${1:?output folder}"
-readonly out="$(cd "$1" && pwd)"
-readonly src="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="$(cd "$1" && pwd)"
+readonly out
+src="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly src
 readonly common_path="common/CogiArt.Common"
 
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 NG_CLI_ANALYTICS=false
