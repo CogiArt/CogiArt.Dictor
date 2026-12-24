@@ -4,11 +4,11 @@
  * Section "External AI tools (MCP)" of the settings page: the token card of CogiArt.Common (what a connected tool can do and never can,
  * who receives the data, the two scopes, create a token and see it once, the list with revoke, connection examples with a placeholder)
  * and Dictor's own instructions to connect Claude Code and Claude Desktop. Creating a token needs a fresh sign-in: when the API asks
- * for it, the step-up panel opens above the card (McpTokenStepUpService) and, once confirmed, says to create the token again. The token
+ * for it, the step-up panel opens above the card (McpTokenStepUpService) and, once confirmed, says to create the token and puts the button in view. The token
  * itself never passes through Dictor's code. Leaving the page closes an open panel.
  * @param steppedUp - True after a confirmed step-up, until the next one is asked for
  */
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { KcMcpTokenCardComponent } from '@cogiart/common/mcp';
@@ -25,6 +25,7 @@ import { McpConnectInstructionsComponent } from './mcp-connect-instructions.comp
 })
 export class McpSettingsComponent {
   private readonly stepUp = inject(McpTokenStepUpService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly stepUpRequested = this.stepUp.requested;
   readonly steppedUp = signal(false);
 
@@ -35,6 +36,12 @@ export class McpSettingsComponent {
   confirmed(): void {
     this.stepUp.close();
     this.steppedUp.set(true);
+    // The button that is still to press comes into view, with the answer above it.
+    setTimeout(() => {
+      const host = this.host.nativeElement;
+      host.querySelector('#settings-mcp-stepped-up')?.scrollIntoView?.({ block: 'start' });
+      host.querySelector<HTMLButtonElement>('#kc-mcp-create-button')?.focus({ preventScroll: true });
+    });
   }
 
   cancelled(): void {

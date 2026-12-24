@@ -23,7 +23,9 @@ import { WritingModel } from '../../../domain/models/settings/writing-model.inte
 })
 export class OrderPrivacyComponent {
   readonly settings = input.required<WritingModel | null>();
-  private readonly serverMode = inject(SessionService).serverMode;
+  private readonly session = inject(SessionService);
+  private readonly serverMode = this.session.serverMode;
+  readonly signInAtHouse = this.session.signInAtHouse;
 
   readonly settingsUrl = SETTINGS_URL;
   readonly appLinkSectionId = SETTINGS_APP_LINK_SECTION;

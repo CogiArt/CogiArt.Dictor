@@ -9,6 +9,7 @@ import { OrderPrivacyComponent } from './order-privacy.component';
 
 describe('OrderPrivacyComponent', () => {
   const serverMode = signal(false);
+  const signInAtHouse = signal(false);
 
   const line = (): string => {
     const fixture = TestBed.createComponent(OrderPrivacyComponent);
@@ -19,14 +20,28 @@ describe('OrderPrivacyComponent', () => {
 
   beforeEach(() => {
     serverMode.set(false);
+    signInAtHouse.set(false);
     TestBed.configureTestingModule({
-      providers: [englishTranslation(), provideRouter([]), { provide: SessionService, useValue: { serverMode } }],
+      providers: [englishTranslation(), provideRouter([]), { provide: SessionService, useValue: { serverMode, signInAtHouse } }],
     });
     useEnglish();
   });
 
   it('says that a model on a loopback address keeps the order on your PC', () => {
     expect(line()).toContain('stay on your PC (Local Model)');
+  });
+
+  it('offers to take providers from another app only where the sign-in is not at the house', () => {
+    const link = (): Element | null => {
+      const fixture = TestBed.createComponent(OrderPrivacyComponent);
+      fixture.componentRef.setInput('settings', { configured: false, modelName: null, local: false });
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector('#window-link-providers');
+    };
+
+    expect(link()).not.toBeNull();
+    signInAtHouse.set(true);
+    expect(link()).toBeNull();
   });
 
   it('says on a server that it stays on the server', () => {
