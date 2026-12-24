@@ -31,7 +31,9 @@ namespace CogiArt.Dictor.Tests.Architecture;
 /// that names an HTTP type or makes a call fails here and needs a decision, and the README list with it. At 505f9d7 the linked side of
 /// AppLink is on in Dictor: <c>AppLink/Linked/AppLinkSourceClient.cs</c> calls the one source the owner connected (nothing without a
 /// link), three further files of that folder only name HTTP types. At bd37d34 the shared sign-in is on:
-/// <c>AppLink/SignIn/Linked/SignInSourceClient.cs</c> asks the same source about the sessions opened through it.
+/// <c>AppLink/SignIn/Linked/SignInSourceClient.cs</c> asks the same source about the sessions opened through it. At
+/// a104c33 <c>AppLink/SignIn/Linked/SignInLinkedServiceCollectionExtensions.cs</c> names the HTTP client only to register that of the
+/// source for the sign-in-only side, which is off in Dictor.
 /// </summary>
 [TestFixture]
 public class OutboundHttpGuardTests
@@ -76,6 +78,7 @@ public class OutboundHttpGuardTests
         CommonApi + "AppLink/Linked/AppLinkHttpClientNames.cs",
         CommonApi + "AppLink/Linked/AppLinkHttpClientSetup.cs",
         CommonApi + "AppLink/Linked/AppLinkLinkedServiceCollectionExtensions.cs",
+        CommonApi + "AppLink/SignIn/Linked/SignInLinkedServiceCollectionExtensions.cs",
         CommonApi + "Auth/Throttle/AuthThrottleCounters.cs",
         CommonApi + "Core/Http/CappedContentReader.cs",
         CommonApi + "Core/Outbound/KcAddressRanges.cs",
