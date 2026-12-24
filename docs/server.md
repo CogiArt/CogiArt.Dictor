@@ -16,6 +16,7 @@ unknown value stops the start.
 | `Dictor:Hosting:SetupCodeFile` | file of the one-time setup code; default `<DataRoot>/setup-code` |
 | `Dictor:TimeZone` | IANA zone that decides the date on a letter; default: the zone of the machine (works in both modes) |
 | `Dictor:Hosting:AllowedPrivateEndpoints` (list) | a local AI inside the network, each as host or address **with port**; see below |
+| `Dictor:Mcp:AllowFromSameMachine` | `true` opens `/mcp` for programs of this server only (default: closed) |
 | `Security:KeyRingCertificatePath`, `...Password` | required on Linux; setup creates both |
 
 The library refuses every unsafe combination before the start: no https origin, a listener that is neither a unix socket only nor
