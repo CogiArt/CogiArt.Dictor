@@ -72,7 +72,7 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     DictorSpeechSettings.Bind(builder.Configuration, options.Speech);
     DictorMcpSetup.Apply(options.Mcp, builder.Configuration);
     DictorHostingSettings.Apply(options.Hosting, builder.Configuration, options.Mcp.Route);
-    DictorAuthSettings.Apply(options.Auth, DictorHostingSettings.SetupCodeFile(builder.Configuration));
+    DictorAuthSettings.Apply(options.Auth, builder.Configuration);
     DictorAppLinkSettings.Apply(options.AppLink, DictorReturnOrigin.Of(builder.Configuration));
     if (isServer)
     {

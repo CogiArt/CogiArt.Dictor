@@ -2,7 +2,10 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using CogiArt.Common.Api.Auth.Sessions;
 using CogiArt.Dictor.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 
 namespace CogiArt.Dictor.Tests.Api;
@@ -15,6 +18,7 @@ namespace CogiArt.Dictor.Tests.Api;
 public class SignInLinkedApiTests
 {
     private const string StartPath = "/api/app-link/sign-in/start";
+    private const string FreshStartPath = "/api/app-link/sign-in/fresh/start";
     private const string FinishPath = "/api/app-link/sign-in/finish";
     private const string FetchSiteHeader = "Sec-Fetch-Site";
 
@@ -32,6 +36,7 @@ public class SignInLinkedApiTests
 
     [TestCase(StartPath)]
     [TestCase(FinishPath)]
+    [TestCase(FreshStartPath)]
     public async Task Without_the_request_header_the_call_is_refused_also_without_a_session(string path)
     {
         using var client = _factory.CreateClient();
@@ -43,6 +48,7 @@ public class SignInLinkedApiTests
 
     [TestCase(StartPath)]
     [TestCase(FinishPath)]
+    [TestCase(FreshStartPath)]
     public async Task A_cross_site_call_is_refused(string path)
     {
         using var client = _factory.CreateGuardedClient();
@@ -63,5 +69,20 @@ public class SignInLinkedApiTests
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         response.Headers.Contains("Set-Cookie").ShouldBeFalse();
         (await response.Content.ReadAsStringAsync()).ShouldContain("reason");
+    }
+
+    [Test]
+    public async Task The_start_of_a_proof_answers_401_without_a_session_and_opens_nothing()
+    {
+        using var client = _factory.CreateGuardedClient();
+
+        var response = await client.PostAsync(FreshStartPath, null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<OwnerSession>().AnyAsync()).ShouldBeFalse();
+        (await context.Set<SignInDerivedSession>().AnyAsync()).ShouldBeFalse();
     }
 }

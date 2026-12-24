@@ -17,7 +17,8 @@ namespace CogiArt.Dictor.Tests.Api;
 
 /// <summary>
 /// Every endpoint needs the owner session unless it is on the short allow-list below. A new anonymous endpoint fails the first test;
-/// an endpoint that answers anything but 401 without a session fails the second. The factory runs with a UI build, so the UI fallback
+/// an endpoint that answers anything but 401 without a session fails the second. The start of a proof at the house asks for the session
+/// itself (<c>SignInLinkedApiTests</c>). The factory runs with a UI build, so the UI fallback
 /// and the protected <c>api/{**path}</c> fallback are part of the sweep. A write carries an empty JSON body, so the MCP route reaches its
 /// sign-in (the library's anonymous endpoint on <c>mcp</c> answers only other methods and non-JSON bodies, 405/415); the MCP route is
 /// called like a tool, with the request header but without the page's <c>Origin</c>, which it refuses with 403.
@@ -42,6 +43,7 @@ public partial class AnonymousEndpointGuardTests
         "POST api/app-link/sign-in/finish",
         "GET api/app-link/sign-in/source",
         "POST api/app-link/sign-in/once",
+        "POST api/app-link/sign-in/fresh/start",
         "GET api/instance/ping",
         "GET api/instance/busy",
         "GET {*path:nonfile}",

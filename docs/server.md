@@ -65,12 +65,16 @@ the service before, start it afterwards).
 ## The house on the same server
 
 The house (`HOUSE_APP` in `deploy/app.conf`) says who signs in to Dictor; Dictor needs no setup and no password of its own
-then. Set up the house first, start both once, then as root in one line:
+then. Set up the house first, start both once. The setting `Auth__SignInAtHouse` in `/etc/dictor/dictor.env` (default off) decides whether
+the pairing hands the sign-in over; with it on Dictor takes no password of its own and stays closed until it is paired. As root in one line:
 
 ```
 set -o pipefail
 cogiart_home-owner --pair-offer Dictor --return-origin https://<host of Dictor> | dictor-owner --link-to-house
 ```
+
+`dictor-way-back` takes the sign-in back, also when the house is gone: it turns the setting off, and a new password is chosen through the
+setup link.
 
 A restore of Dictor or of the house ends the pairing; pair again.
 

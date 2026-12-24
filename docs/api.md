@@ -596,8 +596,10 @@ every 5 minutes. Token, link key and the shared provider keys are stored encrypt
 `CogiArt.Dictor.AppLink.v1` for the link, the usual one for provider keys). Table `app_link_source`, column
 `llm_provider_setting.is_shared` (migration `AppLink`, additive).
 
-**Sign-in at the house.** Off until root pairs Dictor with the house (`--link-to-house`), which marks the owner row; Dictor has no
-setting for it, and an update changes nothing by itself. From then on `GET api/session` says `signInAtHouse: true`: Dictor takes no password, asks for no setup, and
+**Sign-in at the house.** Off as shipped. Two things together hand the sign-in to the house: the setting `Auth:SignInAtHouse`
+(default off; `Auth__SignInAtHouse` in the env file) and the pairing by root (`--link-to-house`), which marks the owner row when the setting
+is on. Without the setting the pairing connects only and Dictor keeps its own password; the setting alone closes Dictor until it is
+paired. `dictor-way-back` leads out again. An update changes nothing by itself. From then on `GET api/session` says `signInAtHouse: true`: Dictor takes no password, asks for no setup, and
 the sign-in page shows the button that leads to the house (in the client shell a text). The answer comes back to `/from-house`. On this
 computer the return address is the canonical address (`http://127.0.0.1:5090` as shipped), on a server the public origin. Actions that ask
 for a fresh sign-in (AI providers, the link to the source, access tokens) open for 15 minutes with a proof at the house
