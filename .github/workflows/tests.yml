@@ -115,10 +115,12 @@ jobs:
           sudo tar -C /opt/dictor/releases -xzf "$RUNNER_TEMP"/release/dictor-*.tar.gz
           sudo ln -s /opt/dictor/releases/dictor-* /opt/dictor/current
           [ -x /usr/bin/dotnet ] || sudo ln -s "$(command -v dotnet)" /usr/bin/dotnet
-          # The runner has no local PostgreSQL socket: the throwaway account of the service container instead of peer sign-in
-          sed -e 's#<dictor-host>#dictor.example.org#' \
-              -e 's#^ConnectionStrings__Default=.*#ConnectionStrings__Default=Host=127.0.0.1;Port=5434;Database=dictor;Username=postgres;Password=admin#' \
-              /opt/dictor/current/deploy/dictor.env.example | sudo tee /etc/dictor/dictor.env >/dev/null
+          # As on a real server: the machine's own PostgreSQL, a plain role that signs in as the service's user over the local socket
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "CREATE ROLE dictor LOGIN"
+          sudo -u postgres psql -qc "CREATE DATABASE dictor OWNER dictor ENCODING 'UTF8' TEMPLATE template0"
+          sudo -u postgres psql -qc "REVOKE CONNECT ON DATABASE dictor FROM PUBLIC"
+          sed -e 's#<dictor-host>#dictor.example.org#' /opt/dictor/current/deploy/dictor.env.example | sudo tee /etc/dictor/dictor.env >/dev/null
           sudo chown root:dictor /etc/dictor/dictor.env && sudo chmod 0640 /etc/dictor/dictor.env
           sudo bash /opt/dictor/current/deploy/create-keyring-certificate.sh
           sudo install -m 0644 /opt/dictor/current/deploy/systemd/dictor-api.service /etc/systemd/system/
@@ -126,7 +128,8 @@ jobs:
           sudo systemctl start dictor-api
           ask() { sudo curl -fsS -D - --unix-socket /run/dictor/api.sock -H 'X-Forwarded-Proto: https' "http://dictor.example.org$1"; }
           for attempt in $(seq 1 60); do ask /health >/dev/null 2>&1 && break; sleep 1; done
-          ask /health >/dev/null
+          ask /health > health.txt
+          grep -q '^Healthy' health.txt
           ask /api/session | tee session.txt
           grep -q '"serverMode":true' session.txt
           grep -qi '^strict-transport-security:' session.txt
@@ -134,12 +137,27 @@ jobs:
           test "$(sudo stat -c '%a %G' /run/dictor/api.sock)" = "660 dictor-proxy"
           sudo test -s /var/lib/dictor/setup-code
           ! sudo ss -ltnp | grep -q dotnet
+      - name: Owner commands with the settings file alone
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          owner() {
+            sudo systemd-run --wait --pipe --collect -q -p User=dictor -p Group=dictor-proxy -p SupplementaryGroups=dictor \
+              -p EnvironmentFile=/etc/dictor/dictor.env -p WorkingDirectory=/opt/dictor/current/api \
+              /usr/bin/dotnet /opt/dictor/current/api/CogiArt.Dictor.Api.dll "$@"
+          }
+          owner --setup-link > link.txt
+          grep -q '^https://dictor.example.org/' link.txt
+          owner --reset-owner > look.txt
+          grep -q 'No owner exists' look.txt
+          owner --reset-owner --confirm > /dev/null
+          sudo test ! -e /var/lib/dictor/setup-code
       - name: LibreOffice under the sandbox of the unit
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           sandbox=()
-          while IFS= read -r property; do sandbox+=(-p "$property"); done < <(grep -E '^(UMask|NoNewPrivileges|Protect|Private|Restrict|LockPersonality|CapabilityBoundingSet|AmbientCapabilities|SystemCall|ReadWritePaths|MemoryMax)' deploy/systemd/dictor-api.service)
+          while IFS= read -r property; do sandbox+=(-p "$property"); done < <(grep -E '^(UMask|NoNewPrivileges|Protect|Private|Restrict|LockPersonality|CapabilityBoundingSet|AmbientCapabilities|SystemCall|ReadWritePaths|MemoryMax|OOMPolicy|IPAddressDeny)' deploy/systemd/dictor-api.service)
           echo "Preview check" | sudo -u dictor tee /var/lib/dictor/check.txt >/dev/null
           sudo systemd-run --wait --pipe --collect -p User=dictor "${sandbox[@]}" -E HOME=/var/lib/dictor /usr/bin/soffice --headless \
             -env:UserInstallation=file:///var/lib/dictor/check-profile --convert-to pdf --outdir /var/lib/dictor /var/lib/dictor/check.txt

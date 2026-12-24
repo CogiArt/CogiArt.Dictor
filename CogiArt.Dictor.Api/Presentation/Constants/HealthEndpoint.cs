@@ -9,6 +9,7 @@ namespace CogiArt.Dictor.Api.Presentation.Constants;
 public static class HealthEndpoint
 {
     public const string Path = "/health";
+    public const string ProxyCheckName = "forwarded-headers";
     public const string DatabaseCheckName = "database";
     public const int DatabaseTimeoutSeconds = 5;
 }

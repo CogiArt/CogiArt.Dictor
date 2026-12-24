@@ -14,7 +14,7 @@ namespace CogiArt.Dictor.Api.Infrastructure.Preview;
 /// Converts a Word document, an Excel workbook or a PowerPoint deck (one page per slide) to PDF with LibreOffice headless, the only place in Dictor that starts a process. One conversion at a
 /// time; LibreOffice runs with Dictor's own profile, in a fresh work folder below the data root (<see cref="PreviewWorkFolders"/>) that is
 /// deleted afterwards; after <see cref="TimeoutSeconds"/> seconds or on cancellation only the started process tree is killed, before the
-/// folder is deleted.
+/// folder is deleted. LibreOffice gets none of Dictor's environment (settings, secrets), only what the system needs.
 /// </summary>
 /// <param name="settings">The soffice path and the optional profile folder</param>
 /// <param name="workFolders">Creates and deletes the work folder of each conversion</param>
@@ -35,6 +35,18 @@ public sealed class LibreOfficePreviewConverter(
     private static readonly string[] FixedArguments = ["--headless", "--norestore", "--nologo", "--convert-to", PdfFilter, "--outdir"];
 
     private static readonly string[] ConvertibleExtensions = [FileExtensions.Docx, FileExtensions.Xlsx, FileExtensions.Pptx];
+
+    private const string LocalePrefix = "LC_";
+    private static readonly string[] LinuxVariables = ["HOME", "PATH", "LANG", "LANGUAGE"];
+
+    // Windows cannot start a program without its system folders and the profile folders of the account.
+    private static readonly string[] WindowsVariables =
+    [
+        "ALLUSERSPROFILE", "APPDATA", "CommonProgramFiles", "CommonProgramFiles(x86)", "CommonProgramW6432", "COMPUTERNAME", "ComSpec",
+        "DriverData", "HOMEDRIVE", "HOMEPATH", "LANG", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS", "OS", "PATH", "PATHEXT",
+        "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER", "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "PUBLIC",
+        "SESSIONNAME", "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERDOMAIN", "USERNAME", "USERPROFILE", "windir",
+    ];
 
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
@@ -99,6 +111,20 @@ public sealed class LibreOfficePreviewConverter(
         return new Uri(path).AbsoluteUri;
     }
 
+    internal static void LimitEnvironment(IDictionary<string, string?> environment, bool isWindows)
+    {
+        foreach (var name in environment.Keys.ToList())
+        {
+            var keep = isWindows
+                ? WindowsVariables.Contains(name, StringComparer.OrdinalIgnoreCase)
+                : LinuxVariables.Contains(name, StringComparer.Ordinal) || name.StartsWith(LocalePrefix, StringComparison.Ordinal);
+            if (!keep)
+            {
+                environment.Remove(name);
+            }
+        }
+    }
+
     private async Task RunAsync(string soffice, string input, string outputFolder, CancellationToken cancellationToken)
     {
         var startInfo = new ProcessStartInfo(soffice) { UseShellExecute = false, CreateNoWindow = true };
@@ -110,6 +136,7 @@ public sealed class LibreOfficePreviewConverter(
 
         startInfo.ArgumentList.Add(outputFolder);
         startInfo.ArgumentList.Add(input);
+        LimitEnvironment(startInfo.Environment, OperatingSystem.IsWindows());
 
         using var process = Process.Start(startInfo)
             ?? throw new PreviewConversionException("LibreOffice could not be started.");

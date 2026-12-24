@@ -4,6 +4,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
 using CogiArt.Dictor.Api.Infrastructure.Files;
 using CogiArt.Dictor.Api.Infrastructure.Security;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Shouldly;
 
 namespace CogiArt.Dictor.Tests.Api;
@@ -29,6 +31,8 @@ public class ServerModeApiTests
     private const string Password = "test-certificate-password-91ad";
     private const string SessionPath = "/api/session";
     private const int RsaKeyBits = 2048;
+    private const string HealthPath = "/health";
+    private const string AllowedEndpointKey = "Dictor:Hosting:AllowedPrivateEndpoints:0";
 
     // The test server has no socket, so the start check needs a proxy network next to the factory's TCP binding.
     private const string ProxyNetwork = "10.20.0.0/24";
@@ -87,6 +91,67 @@ public class ServerModeApiTests
     }
 
     [Test]
+    public void A_server_guards_outgoing_addresses_and_opens_only_the_configured_ones()
+    {
+        using var client = StartServer(new Dictionary<string, string?> { [AllowedEndpointKey] = "127.0.0.1:11434" });
+
+        var guard = _factory!.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.OutboundAddressGuard;
+
+        guard.Enabled.ShouldBe(true);
+        guard.AllowedPrivateEndpoints.ShouldHaveSingleItem().ShouldBe("127.0.0.1:11434");
+    }
+
+    [TestCase("127.0.0.1")]
+    [TestCase("ollama.example")]
+    [TestCase("192.168.1.0/24")]
+    [TestCase("169.254.169.254:80")]
+    [TestCase("[fe80::1]:80")]
+    [TestCase("[::ffff:169.254.169.254]:80")]
+    [TestCase("not an entry:x")]
+    public void An_unsafe_entry_of_the_allow_list_stops_the_start(string entry) =>
+        Should.Throw<Exception>(() => StartServer(new Dictionary<string, string?> { [AllowedEndpointKey] = entry }))
+            .ToString().ShouldContain(DictorOutboundGuard.EntryProblem);
+
+    [Test]
+    public void A_local_install_keeps_the_guard_off()
+    {
+        _factory = new DictorApiFactory();
+
+        _factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.OutboundAddressGuard.IsOn.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task Forwarded_headers_the_proxy_setting_did_not_take_show_in_the_health_answer()
+    {
+        using var client = StartServer();
+        (await client.GetStringAsync(HealthPath)).ShouldBe("Healthy");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, SessionPath);
+        request.Headers.Add("X-Forwarded-For", "203.0.113.5");
+        await client.SendAsync(request);
+
+        (await client.GetStringAsync(HealthPath)).ShouldBe("Degraded");
+    }
+
+    [Test]
+    public async Task The_owner_commands_work_on_a_server()
+    {
+        using var client = StartServer();
+        await client.GetAsync(SessionPath);
+
+        var (linkExit, link) = await RunOwnerCommandAsync("--setup-link");
+        var (lookExit, look) = await RunOwnerCommandAsync("--reset-owner");
+        var (resetExit, _) = await RunOwnerCommandAsync("--reset-owner", "--confirm");
+
+        linkExit.ShouldBe(0);
+        link.ShouldStartWith(PublicOrigin + "/");
+        lookExit.ShouldBe(0);
+        look.ShouldContain("No owner exists");
+        resetExit.ShouldBe(0);
+        File.Exists(Path.Combine(_folder, "data", "setup-code")).ShouldBeFalse();
+    }
+
+    [Test]
     public void The_app_runs_on_the_clock_of_the_configured_time_zone()
     {
         _factory = new DictorApiFactory(settings: new Dictionary<string, string?> { [DictorTimeZone.Key] = "Asia/Tokyo" });
@@ -102,7 +167,15 @@ public class ServerModeApiTests
         Should.Throw<InvalidOperationException>(() => _factory.CreateClient()).Message.ShouldBe(DictorHostingMode.UnknownModeProblem);
     }
 
-    private HttpClient StartServer()
+    private async Task<(int ExitCode, string Output)> RunOwnerCommandAsync(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var exitCode = await KcOwnerCommandLine.RunAsync(_factory!.Services, args, output, error);
+        return (exitCode, output.ToString() + error);
+    }
+
+    private HttpClient StartServer(IReadOnlyDictionary<string, string?>? extra = null)
     {
         var certificate = Path.Combine(_folder, "keyring.pfx");
         using (var rsa = RSA.Create(RsaKeyBits))
@@ -112,7 +185,7 @@ public class ServerModeApiTests
             File.WriteAllBytes(certificate, created.Export(X509ContentType.Pkcs12, Password));
         }
 
-        _factory = new DictorApiFactory(settings: new Dictionary<string, string?>
+        var settings = new Dictionary<string, string?>
         {
             [WebHostDefaults.EnvironmentKey] = "Production",
             [DictorHostingMode.ModeKey] = "Server",
@@ -120,7 +193,13 @@ public class ServerModeApiTests
             [DictorDataRoot.Key] = Path.Combine(_folder, "data"),
             [DataProtectionSetup.CertificatePathKey] = certificate,
             [DataProtectionSetup.CertificatePasswordKey] = Password,
-        }, services: services =>
+        };
+        foreach (var (key, value) in extra ?? new Dictionary<string, string?>())
+        {
+            settings[key] = value;
+        }
+
+        _factory = new DictorApiFactory(settings: settings, services: services =>
         {
             services.PostConfigure<CogiArtCommonOptions>(options => options.Hosting.TrustedProxyNetwork = ProxyNetwork);
             services.AddTransient<IStartupFilter, LoopbackCallerFilter>();

@@ -1,6 +1,6 @@
 # Dictor on a server, the PC shell as client: plan (2026-12-17)
 
-Status: **plan only, no code.** Written on PC 1 (`HOERBIPC`) against Dictor `main` at `b98b87c` (MCP plan) with the MCP build of
+Status: **plan only, no code.** Written on the development machine against Dictor `main` at `b98b87c` (MCP plan) with the MCP build of
 another session running in the same tree. Nothing here is built, deployed or tested.
 
 Evidence marks, as in the design spec: **[code]** = read today in the Dictor or Auditus source; **[doc]** = read today in a repo
@@ -268,7 +268,7 @@ yet tested at all [doc: HANDOFF]. Part of the live test; if WebView2 asks nothin
 - Copy and adapt Auditus' `deploy/` (`deploy/Caddyfile`, `deploy/systemd/`, `server-setup.sh`, `deploy.ps1`, `build-release.sh`,
   `install-release.sh`, `backup.sh`, `fetch-backup.ps1`, `create-keyring-certificate.sh`, `auditus-setup-link`, `auditus-reset-owner`)
   [Auditus code]: `server-setup.sh` (users,
-  folders, apt packages, units, Caddy site), `build-release.sh` (on the Hostinger build runner; `dotnet publish -r linux-x64`,
+  folders, apt packages, units, Caddy site), `build-release.sh` (on a separate build machine; `dotnet publish -r linux-x64`,
   `npm ci --ignore-scripts`, UI into `wwwroot`), `deploy.ps1` on the PC (fetches the tarball, checks name and commit line),
   `install-release.sh` (`releases/<name>`, `current` symlink, keep 3 for rollback, migrations run at API start as today), `dictor-setup-link`,
   `dictor-reset-owner` (Linux reset, one SQL in one place, guard-tested), backup and fetch scripts, `docs/deployment.md`.
@@ -342,7 +342,7 @@ with the Origin rule on the session cookie; server mode would switch `Hosting.Mo
 ## 8. Privacy text, README, docs
 
 - **Privacy page** (`/privacy`, de/en, checked sentence by sentence like the footer slice): mode-aware wording. Server mode adds: where the
-  data lives (the owner's server, hoster and location named by configuration, e.g. Hetzner, Helsinki), that the operator is the owner
+  data lives (the owner's server, hoster and location named by configuration), that the operator is the owner
   himself, the sign-in log with client addresses (180 days), backups (encrypted, 14 days, fetched to the owner's PC), the
   `__Host-` cookie, that dictation audio goes from the PC to the server and to the Stt service on that server, not stored. Text that
   says "on your PC" becomes "on the computer where Dictor runs" or is split per mode. The UI gets the mode from a new field of
@@ -479,7 +479,7 @@ Deploy scripts are not a library item; a shared template folder is a later thoug
 
 | # | Question | Recommendation | Why |
 |---|---|---|---|
-| O1 | Where does the first server run? | **The Auditus host (Hetzner, Helsinki)** as spec E13 says, own user/DB role/key ring/Caddy site; never Klacks production, never the Hostinger build runner (it runs CI and the dev backend). Alternative: a small Hetzner VM of its own (more isolation, see spec tension S1, costs operation). | E13 is decided; shared Stt saves 1.45 GiB; same owner, so "one owner per server" holds. The RAM budget must be measured under load before acceptance (spec section 3). |
+| O1 | Where does the first server run? | **The host of Auditus** as spec E13 says, own user/DB role/key ring/Caddy site; never the production host of another product, never the build machine. Alternative: a small virtual machine of its own (more isolation, see spec tension S1, costs operation). | E13 is decided; shared Stt saves 1.45 GiB; same owner, so "one owner per server" holds. The RAM budget must be measured under load before acceptance (spec section 3). |
 | O2 | Host name | `dictor.heribertgasparoli.ch` (spec, owner 2026-12-16) | The wildcard to Klacks production makes the explicit A + AAAA records at Hostpoint a must; **only the owner can set them**. Passkeys bind to the name: a later move to an own domain means re-registering them. |
 | O3 | Password only behind the allowlist for the first weeks, or second factor before first install? | Install with the allowlist closed to all but the owner's addresses and password only (start warning), **build A12 before the allowlist ever opens** and before D1 | Auditus refused password-only in internet mode; the allowlist is the same gate Auditus used until its L7. **Price:** the shell works only from allowlisted addresses; a new home IP, a train, a hotel or the phone network gives 403 and a red circle until the owner edits the allowlist (or opens it after A12) |
 | O4 | Copy Auditus' auth now or wait for CogiArt.Common? | Copy now with a divergence list; switch when Common has it | Server mode is blocked otherwise; Common has no auth area yet |

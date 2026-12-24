@@ -55,7 +55,7 @@ builder.Services.AddSingleton<InstanceSecret>();
 builder.Services.AddSingleton<RunningRounds>();
 
 builder.Services.AddDictorDatabase(builder.Configuration);
-builder.Services.AddDictorHealth();
+builder.Services.AddDictorHealth(isServer);
 builder.Services.AddDictorDataProtection(builder.Configuration);
 builder.Services.AddDictorOwnerAuthorization();
 builder.Services.AddDictorDocuments(builder.Configuration);
@@ -71,6 +71,10 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     DictorHostingSettings.Apply(options.Hosting, builder.Configuration, options.Mcp.Route);
     DictorAuthSettings.Apply(options.Auth, DictorHostingSettings.SetupCodeFile(builder.Configuration));
     DictorAppLinkSettings.Apply(options.AppLink);
+    if (isServer)
+    {
+        DictorOutboundGuard.Apply(options.OutboundAddressGuard, builder.Configuration);
+    }
 });
 builder.Services.AddCogiArtCommonSignInLinked<DictorDbContext>();
 

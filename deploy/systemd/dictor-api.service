@@ -24,8 +24,6 @@ Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 Environment=DOTNET_NOLOGO=1
 Environment=HOME=/var/lib/dictor
 Environment=Urls=http://unix:/run/dictor/api.sock
-Environment=Dictor__Hosting__Mode=Server
-Environment=Dictor__DataRoot=/var/lib/dictor
 RuntimeDirectory=dictor
 RuntimeDirectoryMode=0750
 ExecStart=/usr/bin/dotnet /opt/dictor/current/api/CogiArt.Dictor.Api.dll --Logging:LogLevel:Microsoft.EntityFrameworkCore=Warning
@@ -58,6 +56,10 @@ SystemCallErrorNumber=EPERM
 ProtectProc=invisible
 ReadWritePaths=/var/lib/dictor
 MemoryMax=1536M
+# A preview that outgrows the limit ends LibreOffice, not the API.
+OOMPolicy=continue
+# No service of the link (the metadata service of a hoster); loopback stays open for the speech service and a local AI.
+IPAddressDeny=link-local
 
 [Install]
 WantedBy=multi-user.target

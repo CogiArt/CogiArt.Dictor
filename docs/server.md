@@ -14,12 +14,30 @@ unknown value stops the start.
 | `Dictor:DataRoot` | data folder (files, key ring, setup code, upload and preview folders) |
 | `Dictor:Hosting:SetupCodeFile` | file of the one-time setup code; default `<DataRoot>/setup-code` |
 | `Dictor:TimeZone` | IANA zone that decides the date on a letter; default: the zone of the machine (works in both modes) |
+| `Dictor:Hosting:AllowedPrivateEndpoints` (list) | a local AI inside the network, each as host or address **with port**; see below |
 | `Security:KeyRingCertificatePath`, `...Password` | required on Linux, see `deploy/create-keyring-certificate.sh` |
 
 The library refuses every unsafe combination before the start: no https origin, a listener that is neither a unix socket only nor
 behind a named private proxy network, an unencrypted key ring, data inside the app folder, the Development environment. In the server
 mode the local parts are off: no redirect to the local host name, no instance secret for the desktop client. The first setup asks
 for the setup code and forces an authenticator app.
+
+A server refuses outgoing model and speech addresses that lead into its own network (loopback, private, link-local), except
+the listed entries. A network, an entry without a port and a link-local address stop the start. The unit also denies link-local
+traffic as a whole. `/health` says `Degraded` while requests arrive with forwarded headers the proxy setting did not take.
+
+## Owner commands
+
+Both read the settings file, so they see the installation the service sees:
+
+```bash
+sudo systemd-run --wait --pipe -p User=dictor -p Group=dictor-proxy -p SupplementaryGroups=dictor \
+  -p EnvironmentFile=/etc/dictor/dictor.env -p WorkingDirectory=/opt/dictor/current/api \
+  /usr/bin/dotnet /opt/dictor/current/api/CogiArt.Dictor.Api.dll --setup-link
+```
+
+`--setup-link` shows the link of the first setup; `--reset-owner` tells whether an owner exists, `--reset-owner --confirm` removes
+the owner's sign-in (restart the service afterwards).
 
 ## Install (by hand)
 

@@ -35,4 +35,13 @@ describe('HelpComponent', () => {
     expect(text).toContain('Dictor offers no sign-in by OAuth.');
     expect(text).not.toContain('runs only on this computer');
   });
+
+  it('says on a server that other apps cannot hand over text', () => {
+    serverMode.set(true);
+
+    const text = page();
+
+    expect(text).toContain('Only a Dictor running on your own computer');
+    expect(text).not.toContain('proven to come from this computer');
+  });
 });

@@ -3,7 +3,10 @@
 import { HelpTopic } from './help-topic.interface';
 
 /** Texts that are not true on a server install, with the text shown there instead. */
-export const SERVER_HELP_TEXT_KEYS: Readonly<Record<string, string>> = { 'help.mcp-3': 'help.mcp-3-server' };
+export const SERVER_HELP_TEXT_KEYS: Readonly<Record<string, string>> = {
+  'help.mcp-3': 'help.mcp-3-server',
+  'help.roles-4': 'help.roles-4-server',
+};
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { id: 'never-sends', titleKey: 'help.never-sends-title', textKeys: ['help.never-sends-1', 'help.never-sends-2'] },
