@@ -706,6 +706,11 @@ the owner fills in placeholders or discards the latest draft while a tool round 
 `roundConflict` (the check runs under the order and draft row locks right before the save; the owner's draft and files stay). An unknown tool name, for example
 `release_draft`, is a protocol error (`-32602`).
 
+**Stored nothing (promised to callers, Ratio relies on it).** A writing call or its job that is refused with one of these codes has
+stored no order, message or draft: `emptyText`, `notFound`, `orderReleased`, `foreignOrder`, `insertedValues`, `noModel`,
+`modelFailed`, `roundConflict`. No promise is made for any other code. In particular `failed` means the job ended without a
+result, by an error or a cancellation at any point: whether the round was stored is not known, look at the order.
+
 An owner text written by a tool carries `viaTool` (label and last four characters of the token) in `GET api/orders*`; the UI shows
 "via <label> (…abcd)". A revision through a tool supersedes the draft that awaited release, as in the UI (D3).
 
