@@ -6,7 +6,6 @@ import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { signedOutGuard } from './application/session/signed-out.guard';
 import { AppPaths, ORDER_ID_PARAMETER } from './domain/constants/app-paths.constants';
-import { ShellComponent } from './presentation/surface/shell/shell.component';
 
 export const routes: Routes = [
   {
@@ -41,7 +40,8 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: ShellComponent,
+    // Loaded on demand: the shell carries the library's frame and bar, which the sign-in pages and the bar window do without.
+    loadComponent: () => import('./presentation/surface/shell/shell.component').then((m) => m.ShellComponent),
     canActivate: [signedInGuard],
     runGuardsAndResolvers: 'always',
     children: [

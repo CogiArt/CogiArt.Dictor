@@ -7,6 +7,14 @@ import { AppPaths } from './domain/constants/app-paths.constants';
 describe('routes', () => {
   const inShell = routes.find((route) => route.path === '' && route.children !== undefined)?.children ?? [];
 
+  // The shell brings the library's frame and bar with it: the sign-in pages do not pay for that at the start.
+  it('loads the workplace shell only when a workplace page is opened', () => {
+    const shell = routes.find((route) => route.path === '' && route.children !== undefined);
+
+    expect(shell?.component).toBeUndefined();
+    expect(shell?.loadComponent).toBeDefined();
+  });
+
   it.each([AppPaths.SETTINGS, AppPaths.PROFILE])('asks before unsaved input on /%s is thrown away', (path) => {
     expect(inShell.find((route) => route.path === path)?.canDeactivate).toEqual([kcUnsavedInputGuard]);
   });

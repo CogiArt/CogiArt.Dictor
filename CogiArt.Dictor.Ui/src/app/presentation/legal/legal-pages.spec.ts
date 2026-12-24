@@ -9,7 +9,6 @@ import { AppPaths } from '../../domain/constants/app-paths.constants';
 import { SOURCE_CODE_URL } from '../../domain/constants/source-code.constants';
 import { SERVER_COMPONENTS, SHELL_COMPONENTS, WEB_COMPONENTS } from '../../domain/constants/third-party-components.constants';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
-import { ShellComponent } from '../surface/shell/shell.component';
 import { ImprintComponent } from './imprint/imprint.component';
 import { LicenceComponent } from './licence/licence.component';
 import { PrivacyComponent } from './privacy/privacy.component';
@@ -32,14 +31,14 @@ describe('legal pages', () => {
       expect(route?.canActivate ?? [], path).toEqual([]);
       expect(route?.canMatch ?? [], path).toEqual([]);
     }
-    const shellRoute = routes.find((candidate) => candidate.component === ShellComponent);
+    const shellRoute = routes.find((candidate) => candidate.path === '' && candidate.children !== undefined);
     const shellChildren = (shellRoute?.children ?? []).map((child) => child.path);
     expect(shellChildren).not.toContain(AppPaths.IMPRINT);
     expect(routes.findIndex((route) => route.path === AppPaths.IMPRINT)).toBeLessThan(routes.findIndex((route) => route.path === '**'));
   });
 
   it('keeps the bar outside the shell, which carries the footer, and puts the window inside it', () => {
-    const shellRoute = routes.find((candidate) => candidate.component === ShellComponent);
+    const shellRoute = routes.find((candidate) => candidate.path === '' && candidate.children !== undefined);
     const shellChildren = (shellRoute?.children ?? []).map((child) => child.path);
     expect(shellChildren).not.toContain(AppPaths.BAR);
     expect(shellChildren).toContain(AppPaths.WINDOW);
