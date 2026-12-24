@@ -16,7 +16,8 @@ namespace CogiArt.Dictor.Api.Presentation.Mcp;
 /// the options (one owner, its token prefix and server name, the server instructions, the two scopes with "own orders" as default and
 /// the job limits of <see cref="McpDefaults"/>, including 10 writing starts per token and hour and the job wait of 15 s, which
 /// <see cref="JobWaitKey"/> can change; the library refuses the start unless it is greater than zero; above the clients' 30 s call deadline it defeats its purpose), its five tools and what they need, and maps the area with the owner's routes pinned to
-/// the owner session scheme of the Auth area. The writing and reading tools reach the application only through <see cref="McpDraftGateway"/>. The
+/// the owner session scheme of the Auth area. The one app a setup may issue a token for is Ratio, with the scope "own orders"; it is
+/// declared also while the route is closed, because the setup asks what was issued before it opens the route. The writing and reading tools reach the application only through <see cref="McpDraftGateway"/>. The
 /// library silences the MCP SDK's log category, but the Windows event log keeps its own provider rule (Warning and up), which wins over
 /// a rule for all providers; Dictor silences the category for that provider too, so no SDK line reaches the event log.
 /// </summary>
@@ -39,6 +40,7 @@ public static class DictorMcpSetup
         mcp.ServerInstructions = McpServerTexts.Instructions;
         mcp.Scopes = McpScopes.All;
         mcp.DefaultScope = McpScopes.OwnOrders;
+        mcp.AppPartners = [new KcMcpAppPartner(McpDefaults.RatioApp, McpDefaults.RatioLabel, McpScopes.OwnOrders)];
         mcp.Limits.JobsPerOwner = McpDefaults.JobsPerOwner;
         mcp.Limits.JobsPerProcess = McpDefaults.JobsPerProcess;
         mcp.Limits.JobStartsPerTokenPerHour = McpDefaults.JobStartsPerTokenPerHour;

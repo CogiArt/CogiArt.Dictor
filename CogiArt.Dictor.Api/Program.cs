@@ -7,6 +7,7 @@ using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Llm.Settings;
+using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Constants;
@@ -80,6 +81,12 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
 builder.Services.AddCogiArtCommonSignInLinked<DictorDbContext>();
 
 var app = builder.Build();
+
+if (KcAppTokenCommandLine.IsRequested(args))
+{
+    // Before the migration: a command never changes the schema beside the running app.
+    return await KcAppTokenCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
+}
 
 if (!EF.IsDesignTime)
 {

@@ -15,6 +15,12 @@ public static class McpDefaults
 {
     public const string TokenPrefix = "dictor_mcp_";
     public const string ServerName = "cogiart-dictor";
+    /// <summary>The key of Ratio, the one app a setup may issue a token for: its <c>APP</c> on a server.</summary>
+    public const string RatioApp = "ratio";
+
+    /// <summary>The label of that token in the owner's list.</summary>
+    public const string RatioLabel = "Ratio";
+
     public const string SdkLogCategory = "ModelContextProtocol";
 
     public const int JobsPerOwner = 2;

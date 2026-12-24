@@ -25,6 +25,27 @@ internal sealed class FixedStateTokenRepository(McpAccessToken token, bool activ
     public Task<McpAccessToken?> FindActiveByHashAsync(string tokenHash, DateTime nowUtc, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<McpAccessToken?> FindIssuedForAsync(string issuedFor, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<McpAppTokenIssue> IssueForAppAsync(
+        McpAccessToken issued, bool again, int maxActive, DateTime nowUtc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task DenyAppAsync(McpAccessToken revoked, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<bool> KnowsAppTokensAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<int> RevokeAllIssuedAsync(IReadOnlyList<McpAccessToken> revoked, DateTime revokedUtc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> OfferRenewalAsync(
+        Guid id, string issuedFor, string? scope, string renewalHash, string renewalSuffix, DateTime renewalExpiresUtc, DateTime nowUtc,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> TakeOverRenewalAsync(Guid id, string renewalHash, DateTime nowUtc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task TouchLastUsedAsync(Guid id, DateTime usedUtc, DateTime touchedBeforeUtc, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 

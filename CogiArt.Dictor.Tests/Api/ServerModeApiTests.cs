@@ -7,6 +7,9 @@ using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Mcp;
+using CogiArt.Common.Api.Mcp.Tokens;
+using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Infrastructure.Files;
 using CogiArt.Dictor.Api.Infrastructure.Security;
 using CogiArt.Dictor.Api.Infrastructure.Time;
@@ -160,6 +163,30 @@ public class ServerModeApiTests
         (await server.SendAsync(request)).StatusCode.ShouldBe(expected);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Ratio_is_the_only_app_the_setup_knows_and_gets_only_the_orders_of_its_token(bool allowed)
+    {
+        using var client = StartServer(allowed ? new Dictionary<string, string?> { [DictorMcpSetup.SameMachineKey] = "true" } : null);
+        await client.GetAsync(SessionPath);
+
+        _factory!.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Mcp.AppPartners
+            .ShouldHaveSingleItem().ShouldBe(new KcMcpAppPartner("ratio", "Ratio", McpScopes.OwnOrders));
+        (await RunAppTokenCommandAsync("status", "ratio")).ShouldBe((KcAppTokenCommandLine.SucceededExitCode, "state=none"));
+        (await RunAppTokenCommandAsync("status", "auditus")).ExitCode.ShouldBe(KcAppTokenCommandLine.UsageExitCode);
+    }
+
+    [Test]
+    public async Task A_no_to_ratio_is_kept_while_the_route_is_closed()
+    {
+        using var client = StartServer();
+        await client.GetAsync(SessionPath);
+
+        (await RunAppTokenCommandAsync("deny", "ratio")).ExitCode.ShouldBe(KcAppTokenCommandLine.SucceededExitCode);
+
+        (await RunAppTokenCommandAsync("status", "ratio")).Output.ShouldStartWith("state=revoked ");
+    }
+
     [Test]
     public async Task The_owner_commands_work_on_a_server()
     {
@@ -200,6 +227,13 @@ public class ServerModeApiTests
         using var error = new StringWriter();
         var exitCode = await KcOwnerCommandLine.RunAsync(_factory!.Services, args, output, error);
         return (exitCode, output.ToString() + error);
+    }
+
+    private async Task<(int ExitCode, string Output)> RunAppTokenCommandAsync(params string[] args)
+    {
+        using var output = new StringWriter();
+        var exitCode = await KcAppTokenCommandLine.RunAsync(_factory!.Services, [KcAppTokenCommandLine.Switch, .. args], output, TextWriter.Null);
+        return (exitCode, output.ToString().Trim());
     }
 
     private HttpClient StartServer(IReadOnlyDictionary<string, string?>? extra = null, bool overSocket = false)
