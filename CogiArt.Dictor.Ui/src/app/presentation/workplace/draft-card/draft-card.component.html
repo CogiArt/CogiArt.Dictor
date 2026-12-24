@@ -1,4 +1,9 @@
-@if (loadErrorKey(); as key) {
+@if (orderMissing()) {
+  <p class="field-error" role="alert" id="order-missing">{{ 'draft.order-missing' | translate }}</p>
+  @if (!embedded() && !compact()) {
+    <a [routerLink]="draftsUrl" id="order-missing-back">{{ 'draft.to-drafts' | translate }}</a>
+  }
+} @else if (loadErrorKey(); as key) {
   <div class="field-error" role="alert">{{ key | translate }}</div>
 } @else if (!loaded()) {
   <p class="load-state">{{ 'common.loading' | translate }}</p>

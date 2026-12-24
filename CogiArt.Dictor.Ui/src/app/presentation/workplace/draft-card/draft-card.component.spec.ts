@@ -109,6 +109,18 @@ describe('DraftCardComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('says that an unknown or deleted order does not exist and leads back to the drafts', async () => {
+    orders.get.mockImplementation(() => throwError(() => new HttpErrorResponse({ status: 404 })));
+    fixture = TestBed.createComponent(DraftCardComponent);
+    fixture.componentRef.setInput('id', 'o1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query('#order-missing')?.textContent).toContain('This order does not exist.');
+    expect(query('#order-missing-back')?.getAttribute('href')).toBe('/drafts');
+  });
+
   it('shows the new turn another window sent for its order, but not over a revision being written', async () => {
     const touched = new Subject<string>();
     Object.defineProperty(TestBed.inject(OrderPostingService), 'touchedElsewhere', { value: touched });

@@ -12,7 +12,7 @@
  * of a model order asks once that they go to the model (also when the server asks for that consent). On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. On its own page the card reports its order to the input bar and loads it again when another window sent a new turn for it (not over a revision being written). An order without a draft yet (Dictor asked a question)
- * shows no card.
+ * shows no card. An order that does not exist (unknown or deleted, e.g. from a jump of another app) is said with a way to the drafts.
  * In the chat panel the card is compact: format symbol, title, type and state, and the commands open (the full page in the normal window),
  * release and download, plus the placeholder inputs and the in-page questions before release and download; revise and discard stay on the
  * full page, a revision is typed into the bar.
@@ -25,6 +25,7 @@
  * @param changed - The draft was released or discarded
  * @param openRequested - Compact only: the owner wants the full draft page; carries the order id
  */
+import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
@@ -43,7 +44,8 @@ import { OrderChangesService } from '../../../application/orders/order-changes.s
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey, isStaleDraft, needsInsertedValuesConsent } from '../../../application/shared/api-error.helper';
 import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
-import { ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
+import { HttpStatus } from '../../../domain/constants/http-status.constants';
+import { DRAFTS_URL, ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../../domain/constants/app-paths.constants';
 import { OWNER_TEXT_MAX_LENGTH } from '../../../domain/constants/order-limits.constants';
 import { OFFER_TEMPLATE_KEY } from '../../../domain/constants/template-keys.constants';
 import { displayName } from '../../../domain/helpers/display-name.helper';
@@ -116,6 +118,7 @@ export class DraftCardComponent {
   readonly formatIcons = FORMAT_ICONS;
   readonly previewNoteKeys = PREVIEW_NOTE_KEYS;
   readonly windowUrl = WINDOW_URL;
+  readonly draftsUrl = DRAFTS_URL;
   readonly windowQuery = computed(() => ({ [ORDER_QUERY_PARAMETER]: this.id() }));
   readonly icons = COMMAND_ICONS;
   readonly stateKeys = DRAFT_STATE_KEYS;
@@ -129,6 +132,7 @@ export class DraftCardComponent {
   readonly errorKey = signal<string | null>(null);
   readonly loadErrorKey = signal<string | null>(null);
   readonly loaded = signal(false);
+  readonly orderMissing = signal(false);
 
   readonly hash = computed(() => {
     const draft = this.draft();
@@ -299,6 +303,7 @@ export class DraftCardComponent {
 
   private reload(orderId: string): void {
     this.loadErrorKey.set(null);
+    this.orderMissing.set(false);
     this.revisionConsent.set(false);
     const carried = this.background.carry();
     this.orders
@@ -315,7 +320,10 @@ export class DraftCardComponent {
           this.draft.set(draft);
           this.loaded.set(true);
         },
-        error: (error: unknown) => this.loadErrorKey.set(apiErrorKey(error)),
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === HttpStatus.NOT_FOUND) this.orderMissing.set(true);
+          else this.loadErrorKey.set(apiErrorKey(error));
+        },
       });
   }
 }
