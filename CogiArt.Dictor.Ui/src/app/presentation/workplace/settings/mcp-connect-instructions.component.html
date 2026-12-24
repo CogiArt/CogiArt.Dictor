@@ -23,7 +23,9 @@
   } @else {
     <p class="page-note" id="mcp-connect-local-only">{{ 'settings.mcp.connect-local-only' | translate }}</p>
     <p class="page-note" id="mcp-connect-loopback">{{ 'settings.mcp.connect-loopback' | translate }}</p>
-    <p class="page-note" id="mcp-connect-port">{{ 'settings.mcp.connect-port' | translate: snippetParams }}</p>
+    @if (portAssumed) {
+      <p class="page-note" id="mcp-connect-port">{{ 'settings.mcp.connect-port' | translate: snippetParams }}</p>
+    }
   }
   <p class="page-note connect-warning" id="mcp-connect-unchecked" role="note">{{ 'settings.mcp.connect-unchecked' | translate }}</p>
 

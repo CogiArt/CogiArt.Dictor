@@ -22,3 +22,7 @@ export const mcpBaseUrl = (page: { protocol: string; hostname: string; origin: s
   }
   return page.protocol === SECURE_PROTOCOL ? page.origin : MCP_PUBLIC_BASE_URL;
 };
+
+/** True where the address is the shipped one, whose port the owner may have to change, and not the page's own. */
+export const isMcpPortAssumed = (page: { protocol: string; hostname: string; origin: string }, development: boolean): boolean =>
+  LOCAL_HOSTS.includes(page.hostname) ? development : page.protocol !== SECURE_PROTOCOL;

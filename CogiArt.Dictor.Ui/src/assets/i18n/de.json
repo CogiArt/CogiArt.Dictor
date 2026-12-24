@@ -335,7 +335,7 @@
   "settings.mcp.connect-address-copy": "Adresse kopieren",
   "settings.mcp.connect-address-copy-failed": "Die Adresse liess sich nicht kopieren. Markiere sie und drücke Ctrl+C.",
   "settings.mcp.connect-local-only": "ChatGPT und claude.ai können sich nicht verbinden: Dictor läuft nur auf diesem Computer. Nur Werkzeuge auf diesem Computer erreichen es.",
-  "settings.mcp.connect-local-only-server": "Dictor bietet keine Anmeldung per OAuth an. Werkzeuge, die den Token mitschicken, erreichen Dictor über die Adresse oben, sofern der Server sie zulässt.",
+  "settings.mcp.connect-local-only-server": "Dictor bietet keine Anmeldung per OAuth an. Die Adresse oben erreichen nur Programme auf demselben Server, und nur wenn der Betreiber das erlaubt; sie schicken den Token mit.",
   "settings.mcp.connect-loopback": "Verwende 127.0.0.1, nicht localhost: localhost wird umgeleitet, und die meisten Werkzeuge lassen den Token dabei weg.",
   "settings.mcp.connect-port": "Die Adresse nimmt den mitgelieferten Port {{port}} an. Läuft Dictor auf einem anderen Port, ändere ihn in der Adresse und in den Zeilen unten von Hand.",
   "settings.mcp.connect-title": "Werkzeug verbinden",
