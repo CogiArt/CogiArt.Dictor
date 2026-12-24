@@ -19,7 +19,8 @@ work="$(mktemp -d /root/rehearsal.XXXXXX)"
 readonly work
 
 step() { echo; echo "######## $*"; }
-fail() { echo "FAILED: $*" >&2; journalctl -u dictor -u caddy --no-pager | tail -100 >&2; exit 1; }
+fail() { echo "FAILED: $*" >&2; journalctl -u dictor -u caddy --no-pager | grep -vE '^[[:space:]]|Stack trace|systemd-coredump' | tail -60 >&2
+  journalctl -u dictor --no-pager -o cat | grep -vE '^[[:space:]]+(#[0-9]|Module |ELF )' | head -60 >&2; exit 1; }
 expect() { [[ "$1" == "$2" ]] || fail "$3: expected '$2', got '$1'"; }
 owner() { python3 -I "$here/rehearsal_client.py" "$1" "https://$host" "$work/state.json" "${@:2}" || fail "the owner's step '$1'"; }
 web() { curl -sk --max-time 10 -o "$work/body" -w '%{http_code}' "https://$host$1"; }
