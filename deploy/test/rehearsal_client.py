@@ -29,7 +29,7 @@ class Client:
     def __init__(self, base):
         self.base = base
         context = ssl.create_default_context()
-        # The proxy of the rehearsal signs its *.localhost certificate itself.
+        # The proxy of the rehearsal signs the certificate of the test name itself.
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
         self.jar = http.cookiejar.LWPCookieJar()
