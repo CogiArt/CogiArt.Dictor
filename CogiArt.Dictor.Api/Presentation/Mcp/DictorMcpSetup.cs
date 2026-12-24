@@ -24,12 +24,16 @@ public static class DictorMcpSetup
 {
     public const string JobWaitKey = "Mcp:Limits:" + nameof(KcMcpLimits.JobWaitMilliseconds);
 
+    /// <summary>Opens <c>/mcp</c> in the server mode for programs of the same server; off, the route is closed there.</summary>
+    public const string SameMachineKey = "Dictor:Mcp:AllowFromSameMachine";
+
     /// <param name="mcp">The MCP options of CogiArt.Common, inside the AddCogiArtCommon callback</param>
-    /// <param name="configuration">The app configuration; only <see cref="JobWaitKey"/> is read from it</param>
+    /// <param name="configuration">The app configuration; only <see cref="JobWaitKey"/> and <see cref="SameMachineKey"/> are read from it</param>
     public static void Apply(KcMcpOptions mcp, IConfiguration configuration)
     {
         mcp.Enabled = true;
         mcp.SingleOwner = true;
+        mcp.ServerAccess = configuration.GetValue(SameMachineKey, false) ? McpServerAccess.ThisMachine : McpServerAccess.Closed;
         mcp.TokenPrefix = McpDefaults.TokenPrefix;
         mcp.ServerName = McpDefaults.ServerName;
         mcp.ServerInstructions = McpServerTexts.Instructions;

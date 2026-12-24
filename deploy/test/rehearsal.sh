@@ -70,7 +70,32 @@ expect "$(web /health)" 403 "empty allowlist"
 printf '@dictor_owner remote_ip 127.0.0.1/32 ::1/128\nhandle @dictor_owner {\n\timport dictor_upstream\n}\n' > /etc/caddy/dictor-allowlist.caddy
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null && systemctl reload caddy
 expect "$(web /health)" 200 "allowed address"
-expect "$(web /mcp)" 403 "the MCP path"
+# /mcp: the proxy hands it on for this server only, and the app keeps it closed until the settings file opens it.
+own="$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+[[ -n "$own" ]] || fail "no address of this machine beside loopback"
+printf '@dictor_owner remote_ip 127.0.0.1/32 ::1/128 %s/32\nhandle @dictor_owner {\n\timport dictor_upstream\n}\n' "$own" > /etc/caddy/dictor-allowlist.caddy
+systemctl reload caddy
+mcp_from() { curl -sk --max-time 10 --resolve "$host:443:$1" -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' "https://$host${2:-/mcp}"; }
+mcp_answers() {
+  expect "$(mcp_from 127.0.0.1)" "$1" "the MCP path from this server"
+  expect "$(mcp_from '[::1]')" "$1" "the MCP path from this server over IPv6"
+  expect "$(mcp_from 127.0.0.1 /%6dcp)" "$1" "the MCP path percent encoded, from this server"
+  expect "$(mcp_from "$own")" 403 "the MCP path from outside"
+  expect "$(mcp_from "$own" /%6dcp)" 403 "the MCP path percent encoded, from outside"
+  expect "$(mcp_from "$own" //MCP/)" 403 "the MCP path by slashes and case, from outside"
+}
+restart_dictor() {
+  systemctl restart dictor
+  for _ in $(seq 60); do [[ "$(web /health)" == 200 ]] && return; sleep 1; done
+  fail "Dictor did not come back"
+}
+mcp_answers 404
+cp -p /etc/dictor/dictor.env "$work/dictor.env"
+printf '\nDictor__Mcp__AllowFromSameMachine=true\n' >> /etc/dictor/dictor.env
+restart_dictor
+mcp_answers 401
+cp -p "$work/dictor.env" /etc/dictor/dictor.env
+restart_dictor
 expect "$(curl -sk --max-time 10 --path-as-is -o /dev/null -w '%{http_code}' "https://$host/a%2Fb/../mcp")" 404 "the MCP path by another spelling"
 # The real .NET app behind the access list: the proxy reaches its socket without being in the app's group.
 ! id -nG caddy | tr ' ' '\n' | grep -qx dictor-proxy || fail "the proxy's user is in the app's group"

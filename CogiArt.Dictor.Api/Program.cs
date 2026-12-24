@@ -62,10 +62,6 @@ builder.Services.AddDictorDocuments(builder.Configuration);
 builder.Services.AddDictorOrders(builder.Configuration);
 builder.Services.AddDictorLlm();
 builder.Services.AddDictorMcpTools();
-if (isServer)
-{
-    builder.Services.AddTransient<IStartupFilter, ProxySocketMarker>();
-}
 
 builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
 {
@@ -101,11 +97,7 @@ var uiFiles = app.FindUiFiles();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
-if (isServer)
-{
-    app.UseMiddleware<McpSameMachineGate>();
-}
-else
+if (!isServer)
 {
     app.UseMiddleware<CanonicalLocalHostMiddleware>();
 }

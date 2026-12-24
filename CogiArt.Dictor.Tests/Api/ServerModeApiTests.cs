@@ -3,6 +3,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
@@ -10,6 +11,7 @@ using CogiArt.Dictor.Api.Infrastructure.Files;
 using CogiArt.Dictor.Api.Infrastructure.Security;
 using CogiArt.Dictor.Api.Infrastructure.Time;
 using CogiArt.Dictor.Api.Presentation.Hosting;
+using CogiArt.Dictor.Api.Presentation.Mcp;
 using CogiArt.Dictor.Tests.Integration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -32,6 +34,10 @@ public class ServerModeApiTests
     private const string SessionPath = "/api/session";
     private const int RsaKeyBits = 2048;
     private const string HealthPath = "/health";
+    private const string McpPath = "/mcp";
+    private const string WindowsSocketUrl = "http://unix:/run/dictor/api.sock";
+    private const string SocketFolderName = "run";
+    private const string SocketFileName = "api.sock";
     private const string AllowedEndpointKey = "Dictor:Hosting:AllowedPrivateEndpoints:0";
 
     // The test server has no socket, so the start check needs a proxy network next to the factory's TCP binding.
@@ -133,6 +139,27 @@ public class ServerModeApiTests
         (await client.GetStringAsync(HealthPath)).ShouldBe("Degraded");
     }
 
+    [TestCase(true, "127.0.0.1", HttpStatusCode.Unauthorized)]
+    [TestCase(true, "::1", HttpStatusCode.Unauthorized)]
+    [TestCase(true, "203.0.113.5", HttpStatusCode.NotFound)]
+    [TestCase(true, null, HttpStatusCode.NotFound)]
+    [TestCase(false, "127.0.0.1", HttpStatusCode.NotFound)]
+    public async Task Mcp_on_a_server_answers_only_this_server_and_only_when_allowed(bool allowed, string? client, HttpStatusCode expected)
+    {
+        using var server = StartServer(
+            allowed ? new Dictionary<string, string?> { [DictorMcpSetup.SameMachineKey] = "true" } : null, overSocket: true);
+        using var request = new HttpRequestMessage(HttpMethod.Post, McpPath)
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        };
+        if (client is not null)
+        {
+            request.Headers.Add("X-Forwarded-For", client);
+        }
+
+        (await server.SendAsync(request)).StatusCode.ShouldBe(expected);
+    }
+
     [Test]
     public async Task The_owner_commands_work_on_a_server()
     {
@@ -175,7 +202,7 @@ public class ServerModeApiTests
         return (exitCode, output.ToString() + error);
     }
 
-    private HttpClient StartServer(IReadOnlyDictionary<string, string?>? extra = null)
+    private HttpClient StartServer(IReadOnlyDictionary<string, string?>? extra = null, bool overSocket = false)
     {
         var certificate = Path.Combine(_folder, "keyring.pfx");
         using (var rsa = RSA.Create(RsaKeyBits))
@@ -199,12 +226,36 @@ public class ServerModeApiTests
             settings[key] = value;
         }
 
+        if (overSocket)
+        {
+            settings["urls"] = OperatingSystem.IsWindows() ? WindowsSocketUrl : "http://unix:" + StandInSocket();
+        }
+
         _factory = new DictorApiFactory(settings: settings, services: services =>
         {
+            if (overSocket)
+            {
+                return;
+            }
+
             services.PostConfigure<CogiArtCommonOptions>(options => options.Hosting.TrustedProxyNetwork = ProxyNetwork);
             services.AddTransient<IStartupFilter, LoopbackCallerFilter>();
         });
         return _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
+    }
+
+    // The test server creates no socket (and on Windows the start check only reads the URL): an empty file stands where Kestrel would, and its connections have no client address.
+    private string StandInSocket()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_folder, SocketFolderName)).FullName;
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute);
+        }
+
+        var socket = Path.Combine(folder, SocketFileName);
+        File.WriteAllBytes(socket, []);
+        return socket;
     }
 
     private sealed class LoopbackCallerFilter : IStartupFilter

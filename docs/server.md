@@ -62,5 +62,6 @@ the service before, start it afterwards).
 ## Before the server is reachable
 
 - A security review of the server mode, the unit and the proxy.
-- `/mcp` is closed at the proxy (`BLOCKED_PATHS`): it takes a token only, there is no OAuth.
+- `/mcp` answers only programs of this server (`SAME_SERVER_PATHS` at the proxy, and in the app once the setting allows it): it
+  takes a token only, there is no OAuth.
 - CI converts a short letter under the service's sandbox; not verified: a preview of a large deck within `MemoryMax`, real memory use.
