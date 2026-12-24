@@ -14,7 +14,7 @@ using Shouldly;
 namespace CogiArt.Dictor.Tests.Files;
 
 /// <summary>
-/// The six local storage places follow <c>Dictor:DataRoot</c> under fixed names; without it they stay where they were
+/// The five local storage places follow <c>Dictor:DataRoot</c> under fixed names; without it they stay where they were
 /// (<c>%LOCALAPPDATA%\CogiArt.Dictor\…</c>), and a specific setting of a place still wins. Paths are only compared, never created, so no
 /// test touches the owner's real folders.
 /// </summary>
@@ -45,7 +45,6 @@ public class DictorDataRootTests
         var configuration = Configuration([]);
 
         DataProtectionSetup.ResolveKeyRingPath(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "keyring"));
-        InstanceSecret.ResolvePath(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "instance-secret"));
         UploadTempSetup.ResolveFolder(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "upload-temp"));
         FileStoreRoot(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "files"));
         ProfilePath(configuration).ShouldBe(Path.Combine(DevelopmentRoot, "lo-profile"));
@@ -58,7 +57,6 @@ public class DictorDataRootTests
         var configuration = Configuration(new() { [DictorDataRoot.Key] = DataRoot });
 
         DataProtectionSetup.ResolveKeyRingPath(configuration).ShouldBe(Path.Combine(DataRoot, DictorDataRoot.KeyRingFolder));
-        InstanceSecret.ResolvePath(configuration).ShouldBe(Path.Combine(DataRoot, DictorDataRoot.InstanceSecretFile));
         UploadTempSetup.ResolveFolder(configuration).ShouldBe(Path.Combine(DataRoot, DictorDataRoot.UploadTempFolder));
         FileStoreRoot(configuration).ShouldBe(Path.Combine(DataRoot, DictorDataRoot.FilesFolder));
         ProfilePath(configuration).ShouldBe(Path.Combine(DataRoot, DictorDataRoot.LibreOfficeProfileFolder));
@@ -72,7 +70,6 @@ public class DictorDataRootTests
         {
             [DictorDataRoot.Key] = DataRoot,
             [DataProtectionSetup.KeyRingPathKey] = Specific,
-            [InstanceSecret.PathKey] = Specific,
             [UploadTempSetup.PathKey] = Specific,
             [FileStoreSettings.RootKey] = Specific,
             ["Preview:ProfilePath"] = Specific,
@@ -80,7 +77,6 @@ public class DictorDataRootTests
         });
 
         DataProtectionSetup.ResolveKeyRingPath(configuration).ShouldBe(Specific);
-        InstanceSecret.ResolvePath(configuration).ShouldBe(Specific);
         UploadTempSetup.ResolveFolder(configuration).ShouldBe(Specific);
         FileStoreRoot(configuration).ShouldBe(Specific);
         ProfilePath(configuration).ShouldBe(Specific);

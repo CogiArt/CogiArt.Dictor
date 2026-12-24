@@ -7,7 +7,6 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.Json;
 using CogiArt.Dictor.Api.Application.Services;
-using CogiArt.Dictor.Api.Infrastructure.Security;
 using CogiArt.Dictor.Tests.Integration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -24,6 +23,7 @@ namespace CogiArt.Dictor.Tests.Api;
 [TestFixture]
 public class InstancePingTests
 {
+    private const int NonceBytes = 32;
     private const string PingPath = "/api/instance/ping?nonce=";
     private const string BusyPath = "/api/instance/busy";
 
@@ -35,7 +35,7 @@ public class InstancePingTests
     {
         using var factory = new DictorApiFactory(services: RemoteAddress(IPAddress.Loopback));
         using var client = factory.CreateClient();
-        var nonce = RandomNumberGenerator.GetBytes(InstanceSecret.NonceBytes);
+        var nonce = RandomNumberGenerator.GetBytes(NonceBytes);
 
         var response = await client.GetAsync(PingPath + Convert.ToHexStringLower(nonce));
 

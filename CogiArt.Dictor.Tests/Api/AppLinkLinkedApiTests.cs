@@ -47,7 +47,7 @@ public class AppLinkLinkedApiTests
     private const string ChatModelId = "deepseek-chat-test";
     private const string ReasonerModelId = "deepseek-reasoner-test";
     private const string UnlinkedStatus =
-        """{"state":"None","sourceName":null,"sourceAddress":null,"lastCheckUtc":null,"lastSuccessUtc":null,"problem":"None","notes":null,"missingSections":null,"profileName":null,"pictureVersion":null}""";
+        """{"state":"None","sourceName":null,"sourceAddress":null,"lastCheckUtc":null,"lastSuccessUtc":null,"problem":"None","notes":null,"missingSections":null,"profileName":null,"pictureVersion":null,"resting":null}""";
 
     private DictorApiFactory? _factory;
     private FakeAppLinkSource _source = null!;

@@ -39,7 +39,7 @@ public class SecretPurposeTests
         library.Unprotect(formerValue).ShouldBe(Secret);
         former.Unprotect(libraryValue).ShouldBe(Secret);
 
-        var keyRing = new DirectoryInfo(Path.GetDirectoryName(factory.InstanceSecretPath)!);
+        var keyRing = new DirectoryInfo(factory.KeyRingPath);
         var independent = DataProtectionProvider.Create(keyRing, builder => builder.SetApplicationName(FormerApplicationName))
             .CreateProtector(FormerPurpose);
         independent.Unprotect(libraryValue).ShouldBe(Secret);

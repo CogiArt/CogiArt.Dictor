@@ -23,7 +23,6 @@ public static class WindowsServiceStartCheck
         DictorDataRoot.Key,
         DataProtectionSetup.KeyRingPathKey,
         DataProtectionSetup.CertificatePathKey,
-        InstanceSecret.PathKey,
         FileStoreSettings.RootKey,
         UploadTempSetup.PathKey,
         PreviewSettings.SectionName + ConfigurationPath.KeyDelimiter + nameof(PreviewSettings.ProfilePath),

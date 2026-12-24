@@ -79,6 +79,7 @@ public partial class McpSchemeIsolationTests
         checkedRoutes.ShouldContain("GET /api/app-link/source/preview");
         checkedRoutes.ShouldContain("POST /api/app-link/source/apply");
         checkedRoutes.ShouldContain("POST /api/app-link/source/refresh");
+        checkedRoutes.ShouldContain("POST /api/app-link/source/confirm-host");
         checkedRoutes.ShouldContain("DELETE /api/app-link/source");
     }
 

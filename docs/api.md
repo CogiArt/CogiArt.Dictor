@@ -94,9 +94,10 @@ once more. In the local mode:
   preferences (cascade); orders, drafts, filings, the owner's details and the LLM settings stay. The next start asks for the setup.
 - `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` counts as not loopback; malformed nonce `400`) →
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
-  (64 hex digits) at every start to `Security:InstanceSecretPath`, default `instance-secret` below the data root (`Dictor:DataRoot`,
-  default `%LOCALAPPDATA%\CogiArt.Dictor`), with an
-  access list for the current user only. The desktop shell uses it to tell the real Dictor from another program on the port.
+  (64 hex digits) at every start to the file `instance-secret` below the data root (`Dictor:DataRoot`, default
+  `%LOCALAPPDATA%\CogiArt.Dictor`), with an access list for the current user only. The desktop shell uses it to tell the real Dictor
+  from another program on the port. The ping and the file come from CogiArt.Common (`MapCogiArtCommonInstanceProof`); the server mode
+  writes no file and answers `404`.
 - `GET api/instance/busy` (anonymous, loopback callers only and no proxy header, else `404`) → `{"busy": true|false}`: true while a writing round runs
   (UI, bar or MCP job; counted around `OrderRoundService.RunAsync`). The shell asks it before it quits Dictor and asks the owner
   once only when it is true; no answer counts as not busy.
@@ -113,7 +114,7 @@ Unset, every setting below keeps the development behaviour. Plan: `docs/plans/20
   relative path setting or secrets folder; the message names the settings, never their values.
 - **`Dictor:DataRoot`:** folder below which the key ring (`keyring`), the instance secret (`instance-secret`), the file store (`files`),
   the upload buffer (`upload-temp`), LibreOffice's profile (`lo-profile`) and the preview work folders (`preview-work`) live; default
-  `%LOCALAPPDATA%\CogiArt.Dictor`. The specific settings `Security:KeyRingPath`, `Security:InstanceSecretPath`, `Files:Root`,
+  `%LOCALAPPDATA%\CogiArt.Dictor`. The specific settings `Security:KeyRingPath`, `Files:Root`,
   `Files:UploadTempRoot`, `Preview:ProfilePath`, `Preview:WorkPath` still win. Each conversion gets its own folder
   `dictor-preview-<32 hex>` below the work root, deleted afterwards (after LibreOffice's process tree was killed on a cancel or timeout,
   with retries while a file is still locked); at the start and every 15 minutes the API deletes leftovers older than one hour. The sweep
@@ -572,11 +573,12 @@ stands first and is recommended. The routes are:
 
 | Route | Needs | Answer |
 |---|---|---|
-| `GET api/app-link/source` | owner session | status: `state`, `sourceName`, `sourceAddress`, `lastCheckUtc`, `lastSuccessUtc`, `problem`, `notes`, `missingSections` (shared settings the source does not allow Dictor), `profileName`, `pictureVersion` (null without a shared name or picture) |
+| `GET api/app-link/source` | owner session | status: `state`, `sourceName`, `sourceAddress`, `lastCheckUtc`, `lastSuccessUtc`, `problem`, `notes`, `missingSections` (shared settings the source does not allow Dictor), `profileName`, `pictureVersion` (null without a shared name or picture), `resting` (providers that rest because the source moved them) |
 | `POST api/app-link/source` `{ "code": "…" }` | owner session, **fresh sign-in** (403 with `X-Kc-Fresh-Sign-In: required` otherwise) | connects; status with `state` `Preview` |
 | `GET api/app-link/source/preview` | owner session | `contentTag`, `sourceName`, `sourceAddress`, `notes` (what "use these" would do) |
 | `POST api/app-link/source/apply` `{ "contentTag": "…" }` | owner session, **fresh sign-in** | takes the providers over; status `Active`. `contentTag` is the one of the preview; 409 `appLinkPreviewOutdated` when the source or Dictor's own settings changed since |
 | `POST api/app-link/source/refresh` | owner session | asks the source once; status |
+| `POST api/app-link/source/confirm-host` `{ "providerId", "host" }` | owner session with an own proof like "apply", not with a recovery session | confirms the new host of a resting provider (CogiArt.Common) |
 | `POST api/app-link/source/adopt` `{ "providers": [{ "providerId", "address" }] }` | owner session, **fresh sign-in** | for Dictor without usable providers of its own taking the source's place: the chosen copies become own entries, the other copies are deleted, shared speech settings, names and profile move into Dictor's own stores, the link is removed. 204, or 200 `{"stillListedAtSource":true}` |
 | `POST api/app-link/sign-in/start` `{}` | nothing (anonymous; `X-Dictor-Request`, same origin) | opens one attempt: `{ "attemptId", "request" }` and a `kc_signin_…` cookie; `request` goes to the source through the client shell. 409 `{ "reason" }`: `not-linked`, `no-right`, `sign-out-pending`, `unreachable`; flood brake 429 |
 | `POST api/app-link/sign-in/finish` `{ "attemptId", "release" }` | nothing (anonymous; the attempt cookie) | `release` is the source's approval; 204 with Dictor's session cookie, else 409 |

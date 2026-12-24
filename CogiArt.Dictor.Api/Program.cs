@@ -12,6 +12,7 @@ using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Infrastructure.AppLink;
 using CogiArt.Dictor.Api.Infrastructure.Documents;
+using CogiArt.Dictor.Api.Infrastructure.Files;
 using CogiArt.Dictor.Api.Infrastructure.Llm;
 using CogiArt.Dictor.Api.Infrastructure.Llm.Speech;
 using CogiArt.Dictor.Api.Infrastructure.Mediator;
@@ -51,7 +52,6 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDictorRequestErrorHandling();
 builder.Services.AddMediator(typeof(Program).Assembly);
 builder.Services.AddSingleton(DictorTimeZone.Create(builder.Configuration));
-builder.Services.AddSingleton<InstanceSecret>();
 builder.Services.AddSingleton<RunningRounds>();
 
 builder.Services.AddDictorDatabase(builder.Configuration);
@@ -92,11 +92,6 @@ if (!EF.IsDesignTime && KcOwnerCommandLine.IsRequested(args))
     return await KcOwnerCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
 }
 
-if (!EF.IsDesignTime && !isServer)
-{
-    app.Services.GetRequiredService<InstanceSecret>().Publish();
-}
-
 var uiFiles = app.FindUiFiles();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
@@ -114,6 +109,12 @@ app.MapCogiArtCommonAuth();
 app.MapDictorMcp();
 app.MapDictorHealth();
 app.MapControllers();
+if (!EF.IsDesignTime)
+{
+    // After the owner commands: a command run beside the running app must not replace its secret.
+    app.MapCogiArtCommonInstanceProof(DictorDataRoot.Resolve(app.Configuration[DictorDataRoot.Key]));
+}
+
 app.MapDictorPreferences();
 app.MapDictorSpeech();
 app.MapDictorLlm();
