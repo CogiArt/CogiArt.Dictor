@@ -66,17 +66,54 @@ the service before, start it afterwards).
 
 The house (`HOUSE_APP` in `deploy/app.conf`) says who signs in to Dictor; Dictor needs no setup and no password of its own
 then. Set up the house first, start both once. The setting `Auth__SignInAtHouse` in `/etc/dictor/dictor.env` (default off) decides whether
-the pairing hands the sign-in over; with it on Dictor takes no password of its own and stays closed until it is paired. As root in one line:
+the pairing hands the sign-in over; with it on Dictor takes no password of its own and stays closed until it is paired. As root, once both have a release (after an upgrade from a release without the house, run setup again first: it installs the command):
 
 ```
-set -o pipefail
-cogiart_home-owner --pair-offer Dictor --return-origin https://<host of Dictor> | dictor-owner --link-to-house
+dictor-join-house
 ```
 
-`dictor-way-back` takes the sign-in back, also when the house is gone: it turns the setting off, and a new password is chosen through the
-setup link.
+It turns the setting on, restarts Dictor and pairs the two; it prints no code, and running it again goes on where it stopped. An
+installation whose owner has a password of their own is refused and nothing changes. A house without an owner is joined all the
+same; run the command once more after the house got its owner. From then on the house also keeps the AI providers: Dictor refuses
+to add or change them.
 
-A restore of Dictor or of the house ends the pairing; pair again.
+`dictor-way-back` takes the sign-in back, also when the house is gone: it turns the setting off, and a new password is chosen through
+the setup link.
+
+A restore of Dictor or of the house ends the pairing; run `dictor-join-house` again. An upgrade alone changes nothing: an install with a
+password of its own keeps it.
+
+### Taking an upgrade back after joining
+
+`dictor-install-release --rollback` to a release from before the house is refused. It switches the program and leaves the database,
+and the older release does not start with an owner that has no authenticator of its own ("The server mode needs an authenticator for
+the existing owner"). The newer release keeps running, and nobody gets in without the house.
+
+To go back anyway, the database of before the upgrade has to come back with the program. The server scripts have no command for
+this; by hand, as root:
+
+```sh
+ls -l /var/backups/kc/dictor/dictor-pre-deploy-*.dump.age   # take the one written by the upgrade that is undone
+dump=/var/backups/kc/dictor/<that file>
+key=<the private backup key, brought back from where you keep it>
+umask 077
+age --decrypt --identity "$key" --output /root/before.dump "$dump"
+systemctl stop dictor
+cd /
+runuser -u postgres -- createdb -O dictor -T template0 -E UTF8 dictor_recover
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE dictor_recover FROM PUBLIC"
+runuser -u dictor -- pg_restore -h /var/run/postgresql --no-owner --no-privileges --exit-on-error --dbname=dictor_recover < /root/before.dump
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "BEGIN; ALTER DATABASE dictor RENAME TO dictor_newer; ALTER DATABASE dictor_recover RENAME TO dictor; COMMIT;"
+shred -u /root/before.dump
+dictor-install-release --rollback
+```
+
+Delete the key file again. The database that was in use stays as `dictor_newer`; drop it when it is no longer needed, and before the
+next time, because the name has to be free. Files in the data folder are not taken back. What happened since the upgrade is gone,
+the link to the house included: Dictor is then as before the upgrade and opens its setup only with the link root shows. An app with a
+database extension needs the extra steps of the server scripts' README ("Going back").
+
+Forward again: `dictor-install-release --rollback` once more, then `dictor-join-house`.
 
 ## Ratio on the same server
 
