@@ -41,7 +41,7 @@ prints the archive's SHA-256.
    `.sha256` file beside the archive. Only then unpack its `deploy/` folder to a folder under `/root`.
 3. The server needs `aspnetcore-runtime-10.0` and a current Caddy; setup installs what is missing from the configured package
    sources, so add the Microsoft or Caddy source first where the distribution lacks them. Start PostgreSQL if it is installed.
-4. As root: `deploy/server/setup.sh deploy/app.conf <public-host> --check`, then without `--check` (`--restart-caddy` when it asks).
+4. As root: `deploy/server/setup.sh deploy/app.conf <public-host> --check`, then without `--check`.
 5. Check `/etc/dictor/dictor.env`. Keep a copy of `/etc/dictor/keyring-certificate.pfx`, its password and the backup key
    `/root/dictor-backup-identity.txt` outside the server, then remove the key from the server.
 6. `dictor-install-release <archive> <sha256>`, then put your address into `/etc/caddy/dictor-allowlist.caddy` and reload Caddy.

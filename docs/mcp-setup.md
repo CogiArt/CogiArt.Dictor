@@ -31,7 +31,7 @@ rohem HTTP gegen das lokal laufende Dictor.
    überarbeiten kann es aber auch dann nur seine eigenen.
    Die Karte zeigt die beiden Wörter unübersetzt; was sie heissen, steht im Text der Karte darüber.
    Liegt deine letzte Anmeldung mehr als 15 Minuten zurück, fragt Dictor zuerst noch einmal nach dem Passwort (und dem Code der
-   Authentifizierungs-App, falls eingerichtet). Danach den Token noch einmal erstellen.
+   Authenticator-App, falls eingerichtet). Danach den Token noch einmal erstellen.
 3. Den Token sofort kopieren. Es wird nur dieses eine Mal angezeigt; Dictor speichert nur seinen Fingerabdruck (SHA-256).
 4. Für jedes Werkzeug einen eigenen Token nehmen, dann lässt sich jeder einzeln widerrufen. Höchstens 10 sind gleichzeitig aktiv;
    jedes gilt 90 Tage. Abgelaufene und widerrufene Tokens löscht Dictor 30 Tage später aus der Liste.

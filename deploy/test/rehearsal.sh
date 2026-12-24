@@ -41,6 +41,11 @@ tar -C "$work/unpacked" -czf "$work/$second.tar.gz" "$second"
 readonly deploy="$work/unpacked/$second/deploy"
 sum() { sha256sum "$work/$1.tar.gz" | cut -d' ' -f1; }
 expect "$(sum "$first")" "$(cut -d' ' -f1 "$built/$first.tar.gz.sha256")" "the archive's sum"
+# Some runners have an egress proxy of their own on 127.0.0.2:443; the rehearsal's Caddy then takes its own addresses only.
+if [[ -n "$(ss -Hltn src 127.0.0.2:443)" ]]; then
+  mkdir -p /etc/caddy/sites
+  sed 's|^{$|{\n\tdefault_bind 127.0.0.1 [::1]|' "$deploy/server/templates/Caddyfile.base" > /etc/caddy/Caddyfile
+fi
 # The runner's PostgreSQL is installed but stopped; setup asks for it to run before it looks for foreign databases.
 systemctl start postgresql
 
@@ -48,7 +53,7 @@ step "setup from app.conf"
 echo "listening before setup:"; ss -ltnp '( sport = :80 or sport = :443 )'
 bash "$deploy/server/setup.sh" "$deploy/app.conf" "$host" --check | tee "$work/check.log"
 ! grep -q '^change: ' "$work/check.log" || fail "check mode changed something"
-bash "$deploy/server/setup.sh" "$deploy/app.conf" "$host" --restart-caddy 2>&1 | tee "$work/setup.log" || fail "setup"
+bash "$deploy/server/setup.sh" "$deploy/app.conf" "$host" 2>&1 | tee "$work/setup.log" || fail "setup"
 bash "$deploy/server/setup.sh" "$deploy/app.conf" "$host" 2>&1 | tee "$work/again.log"
 ! grep -q '^change: ' "$work/again.log" || fail "the second setup changed something"
 grep -qx "Dictor__Hosting__PublicOrigin=https://$host" /etc/dictor/dictor.env || fail "the public address in the settings"
@@ -66,6 +71,9 @@ printf '@dictor_owner remote_ip 127.0.0.1/32 ::1/128\nhandle @dictor_owner {\n\t
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null && systemctl reload caddy
 expect "$(web /health)" 200 "allowed address"
 expect "$(web /mcp)" 403 "the MCP path"
+expect "$(curl -sk --max-time 10 --path-as-is -o /dev/null -w '%{http_code}' "https://$host/a%2Fb/../mcp")" 404 "the MCP path by another spelling"
+# The real .NET app behind the access list: the proxy reaches its socket without being in the app's group.
+! id -nG caddy | tr ' ' '\n' | grep -qx dictor-proxy || fail "the proxy's user is in the app's group"
 
 step "first setup of the owner, a filed letter and an open draft with their PDF"
 answer="$(dictor-owner --setup-link 2>&1)" || fail "the owner command ($?): $answer"

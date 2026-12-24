@@ -30,6 +30,7 @@ describe('LoginComponent with the shared sign-in', () => {
   const linked = {
     takesPart: () => takesPart,
     sourceName: () => 'My Source',
+    tooMany: () => false,
     connection: () => connection,
     loadSource: vi.fn(),
     useOwnPassword: vi.fn(),
