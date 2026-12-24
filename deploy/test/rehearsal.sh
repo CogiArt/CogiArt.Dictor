@@ -14,8 +14,8 @@ set -euo pipefail
 built="$(cd "${1:?folder with the built archive}" && pwd)"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly built here
-# A name of the home network: Dictor refuses *.localhost as a public address, and Caddy signs this one itself too.
-readonly host=dictor.home.arpa
+# Dictor refuses *.localhost as a public address; for *.local Caddy signs the certificate itself as well.
+readonly host=dictor.local
 work="$(mktemp -d /root/rehearsal.XXXXXX)"
 readonly work
 
