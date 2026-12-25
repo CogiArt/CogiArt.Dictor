@@ -7,6 +7,7 @@ export const AppPaths = {
   WINDOW: 'w',
   BAR: 'bar',
   PANEL: 'panel',
+  OVERVIEW: 'overview',
   DRAFTS: 'drafts',
   ORDERS: 'orders',
   FILED: 'filed',
@@ -19,7 +20,7 @@ export const AppPaths = {
 } as const;
 
 export const ORDER_ID_PARAMETER = 'id';
-export const DEFAULT_SIGNED_IN_URL = '/drafts';
+export const DEFAULT_SIGNED_IN_URL = '/overview';
 export const WINDOW_URL = '/w';
 export const BAR_URL = '/bar';
 export const PANEL_URL = '/panel';

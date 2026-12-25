@@ -48,7 +48,11 @@ export const routes: Routes = [
     canActivate: [signedInGuard],
     runGuardsAndResolvers: 'always',
     children: [
-      { path: '', pathMatch: 'full', redirectTo: `/${AppPaths.DRAFTS}` },
+      { path: '', pathMatch: 'full', redirectTo: `/${AppPaths.OVERVIEW}` },
+      {
+        path: AppPaths.OVERVIEW,
+        loadComponent: () => import('./presentation/workplace/overview/overview.component').then((m) => m.OverviewComponent),
+      },
       {
         path: AppPaths.WINDOW,
         loadComponent: () => import('./presentation/window/window.component').then((m) => m.WindowComponent),

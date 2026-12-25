@@ -4,7 +4,7 @@ import { isAuthPageUrl, safeReturnUrl } from './return-url.helper';
 
 describe('return url and the page the house comes back to', () => {
   it.each(['/from-house', '/from-house/', '/FROM-HOUSE?x=1', '/from%2Dhouse', '/from-house#kc=value'])('never leads to %s', (page) => {
-    expect(safeReturnUrl(page)).toBe('/drafts');
+    expect(safeReturnUrl(page)).toBe('/overview');
   });
 
   it.each(['/from-house', '/from-house#kc=value', '/login', '/setup'])('counts %s as a page of the sign-in, which nothing moves away', (page) => {

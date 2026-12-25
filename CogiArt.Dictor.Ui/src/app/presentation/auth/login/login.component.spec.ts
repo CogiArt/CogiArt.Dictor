@@ -148,7 +148,7 @@ describe('LoginComponent with the shared sign-in', () => {
     await fixture.whenStable();
 
     expect(session.refresh).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith('/drafts');
+    expect(navigate).toHaveBeenCalledWith('/overview');
   });
 
   it('is the form of today in a plain browser', async () => {

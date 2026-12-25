@@ -20,7 +20,7 @@ const JSON_EXTENSION = '.json';
 const KNOWN_FILE = 'src/app/app.config.ts';
 const KEY_PREFIXES: readonly string[] = [
   'bar', 'common', 'draft', 'drafts', 'errors', 'filed', 'footer', 'header', 'help', 'imprint', 'language', 'licence', 'login', 'nav',
-  'new-order', 'orders', 'panel', 'privacy', 'settings', 'setup', 'templates', 'theme', 'window',
+  'new-order', 'orders', 'overview', 'panel', 'privacy', 'settings', 'setup', 'templates', 'theme', 'window',
 ];
 const API_KEYS: readonly string[] = [
   'templates.letter.name',

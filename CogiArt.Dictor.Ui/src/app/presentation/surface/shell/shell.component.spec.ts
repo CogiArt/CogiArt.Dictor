@@ -66,7 +66,7 @@ describe('ShellComponent', () => {
   it('wears the writing role, links the logo to the start page and has search, filter and bell', () => {
     expect(query('.kc-frame.kc-bar-role-write')).not.toBeNull();
     expect(query('a.kc-frame-logo')?.getAttribute('aria-label')).toBe('Dictor: start page');
-    expect(query('a.kc-frame-logo')?.getAttribute('href')).toBe('/drafts');
+    expect(query('a.kc-frame-logo')?.getAttribute('href')).toBe('/overview');
     expect(query('.kc-frame-bell')).not.toBeNull();
     expect(query('.kc-frame-search')).not.toBeNull();
     expect(query('.kc-frame-filter')).not.toBeNull();

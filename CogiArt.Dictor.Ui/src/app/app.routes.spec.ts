@@ -2,6 +2,7 @@
 
 import { kcUnsavedInputGuard } from '@cogiart/common/frame';
 import { KcHouseReturnComponent } from '@cogiart/common/house-return';
+import { signedInGuard } from './application/session/signed-in.guard';
 import { routes } from './app.routes';
 import { AppPaths } from './domain/constants/app-paths.constants';
 
@@ -18,6 +19,23 @@ describe('routes', () => {
 
   it('answers /from-house first, at once and without a guard', () => {
     expect(routes[0]).toEqual({ path: 'from-house', component: KcHouseReturnComponent });
+  });
+
+  it('opens the overview at the start, behind the sign-in like every page of the shell', () => {
+    const shell = routes.find((route) => route.path === '' && route.children !== undefined);
+
+    expect(shell?.canActivate).toEqual([signedInGuard]);
+    expect(inShell.find((route) => route.path === '')?.redirectTo).toBe('/overview');
+    expect(inShell.find((route) => route.path === AppPaths.OVERVIEW)?.loadComponent).toBeDefined();
+    expect(routes.filter((route) => route.path === AppPaths.OVERVIEW)).toEqual([]);
+  });
+
+  it.each([AppPaths.BAR, AppPaths.PANEL])('keeps /%s for the desktop client', (path) => {
+    expect(routes.find((route) => route.path === path)?.loadComponent).toBeDefined();
+  });
+
+  it.each([AppPaths.DRAFTS, AppPaths.FILED, AppPaths.WINDOW])('keeps the address /%s', (path) => {
+    expect(inShell.find((route) => route.path === path)?.loadComponent).toBeDefined();
   });
 
   it.each([AppPaths.SETTINGS, AppPaths.PROFILE])('asks before unsaved input on /%s is thrown away', (path) => {

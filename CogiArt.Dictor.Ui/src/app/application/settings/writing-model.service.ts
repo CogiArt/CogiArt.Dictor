@@ -2,7 +2,8 @@
 
 /**
  * Reads which model writes Dictor's drafts, from the LLM area of CogiArt.Common (tasks, models and providers in one go). The
- * order input and the privacy line of the answer window use it; any failure reads as "no model".
+ * order input and the privacy line of the answer window use get(), where any failure reads as "no model"; the overview uses
+ * read() and shows the failure.
  */
 import { inject, Injectable } from '@angular/core';
 import { DataLlmSettingsService } from '@cogiart/common/llm';
@@ -14,10 +15,14 @@ import { WritingModel } from '../../domain/models/settings/writing-model.interfa
 export class WritingModelService {
   private readonly api = inject(DataLlmSettingsService);
 
-  get(): Observable<WritingModel> {
+  /** Fails when the lists cannot be read. */
+  read(): Observable<WritingModel> {
     return forkJoin([this.api.tasks(), this.api.models(), this.api.providers()]).pipe(
       map(([tasks, models, providers]) => writingModelOf(tasks, models, providers)),
-      catchError(() => of(NO_WRITING_MODEL)),
     );
+  }
+
+  get(): Observable<WritingModel> {
+    return this.read().pipe(catchError(() => of(NO_WRITING_MODEL)));
   }
 }

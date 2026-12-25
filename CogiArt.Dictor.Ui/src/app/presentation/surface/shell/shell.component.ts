@@ -66,7 +66,7 @@ export class ShellComponent {
   readonly profilePicture = inject(KcLinkedPictureService).url;
   readonly role = KcBarRole.WRITE;
   readonly productName = PRODUCT_NAME;
-  readonly startPath = `/${AppPaths.DRAFTS}`;
+  readonly startPath = `/${AppPaths.OVERVIEW}`;
   readonly signingOut = signal(false);
   readonly pages = computed<readonly KcFramePage[]>(() =>
     NAV_PAGES.map(({ id, path, labelKey, icon, symbol }) => ({ id, path, icon, symbol, label: this.texts()[labelKey] ?? '' })),

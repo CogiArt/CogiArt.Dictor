@@ -1,0 +1,73 @@
+<kc-page-title [heading]="'overview.title' | translate" />
+
+@if (nothingYet()) {
+  <p class="overview-start">
+    @if (model()!.configured) {
+      {{ 'overview.start.first-order' | translate }}
+      <a [routerLink]="draftsUrl">{{ 'overview.start.first-order-link' | translate }}</a>
+    } @else {
+      {{ (ownSettings ? 'overview.start.no-model' : 'overview.start.no-model-house') | translate }}
+      <a [routerLink]="settingsUrl" [fragment]="aiSection">{{ 'overview.start.no-model-link' | translate }}</a>
+    }
+  </p>
+}
+
+<kc-overview-grid>
+  <kc-overview-tile class="tile-waiting" [heading]="'overview.waiting.title' | translate" [headingLink]="draftsUrl"
+                    [loading]="orders() === null" loadingKey="common.loading" [errorKey]="ordersErrorKey()" retryKey="overview.reload" (retry)="reload()">
+    <kc-overview-figure [icon]="icons.waiting" tone="warning" [value]="count(waiting())" [calm]="waiting() === 0">
+      {{ 'overview.waiting.text' | translate }}
+    </kc-overview-figure>
+  </kc-overview-tile>
+
+  <kc-overview-tile class="tile-unfinished" [heading]="'overview.unfinished.title' | translate" [headingLink]="draftsUrl"
+                    [loading]="orders() === null" loadingKey="common.loading" [errorKey]="ordersErrorKey()" retryKey="overview.reload" (retry)="reload()">
+    <kc-overview-figure [icon]="icons.unfinished" [value]="count(unfinished().length)" [calm]="unfinished().length === 0">
+      {{ 'overview.unfinished.text' | translate }}
+    </kc-overview-figure>
+  </kc-overview-tile>
+
+  <kc-overview-tile class="tile-questions" [heading]="'overview.questions.title' | translate" [headingLink]="draftsUrl"
+                    [loading]="orders() === null" loadingKey="common.loading" [errorKey]="ordersErrorKey()" retryKey="overview.reload" (retry)="reload()">
+    <kc-overview-figure [icon]="icons.questions" tone="warning" [value]="count(questions())" [calm]="questions() === 0">
+      {{ 'overview.questions.text' | translate }}
+    </kc-overview-figure>
+  </kc-overview-tile>
+
+  <kc-overview-tile class="tile-approved" [heading]="'overview.approved.title' | translate" [headingLink]="filedUrl"
+                    [loading]="filings() === null" loadingKey="common.loading" [errorKey]="filingsErrorKey()" retryKey="overview.reload" (retry)="reload()">
+    <kc-overview-figure [icon]="icons.approved" [value]="count(approved())" [calm]="approved() === 0">
+      {{ 'overview.approved.text' | translate }}
+    </kc-overview-figure>
+  </kc-overview-tile>
+
+  <kc-overview-tile class="tile-model" [heading]="'overview.model.title' | translate" [headingLink]="settingsUrl" [headingFragment]="aiSection"
+                    [loading]="model() === null" loadingKey="common.loading" [errorKey]="modelErrorKey()" retryKey="overview.reload" (retry)="loadModel()">
+    @if (model(); as writing) {
+      <kc-overview-figure [icon]="icons.model" [tone]="writing.configured ? 'info' : 'warning'"
+                          [value]="(writing.configured ? 'overview.model.ready' : 'overview.model.missing') | translate">
+        @if (writing.configured) {
+          {{ writing.modelName }}
+        } @else {
+          {{ (ownSettings ? 'overview.model.next' : 'overview.model.next-house') | translate }}
+        }
+      </kc-overview-figure>
+    }
+  </kc-overview-tile>
+</kc-overview-grid>
+
+<kc-overview-grid wide>
+  <kc-overview-tile class="tile-chart" [heading]="'overview.chart.title' | translate" [headingLink]="draftsUrl" [headingIcon]="icons.chart"
+                    [loading]="orders() === null" loadingKey="common.loading" [errorKey]="ordersErrorKey()" retryKey="overview.reload" (retry)="reload()">
+    <kc-day-bar-chart [days]="days()" [todayKey]="todayKey()" [language]="language()" [keys]="chartKeys" />
+  </kc-overview-tile>
+
+  <kc-overview-tile class="tile-recent" [heading]="'overview.recent.title' | translate" [headingLink]="draftsUrl" [headingIcon]="icons.recent"
+                    [loading]="orders() === null" loadingKey="common.loading" [errorKey]="ordersErrorKey()" retryKey="overview.reload" (retry)="reload()">
+    @if (rows().length === 0) {
+      <p class="recent-empty">{{ 'overview.recent.empty' | translate }}</p>
+    } @else {
+      <kc-overview-list [rows]="rows()" />
+    }
+  </kc-overview-tile>
+</kc-overview-grid>
