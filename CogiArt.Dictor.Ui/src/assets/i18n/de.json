@@ -253,7 +253,7 @@
   "list.via-tool": "Von einem KI-Werkzeug",
   "login.code": "Code aus der Authenticator-App oder Wiederherstellungscode",
   "login.empty": "Gib dein Passwort ein.",
-  "login.forgot": "Passwort vergessen? Wer Dictor installiert hat, kann die Anmeldung zurücksetzen; danach richtest du Dictor neu ein. Deine Aufträge und Briefe bleiben erhalten.",
+  "login.forgot": "Handy weg und die Anmeldung fragt nach einem Code? Nimm einen Wiederherstellungscode. Passwort vergessen? Zurücksetzen lässt es sich nur direkt am Computer oder Server, durch die Person, die ihn betreut; danach richtest du Dictor neu ein. Deine Aufträge und Briefe bleiben erhalten.",
   "login.password": "Passwort",
   "login.retry": "Nochmals versuchen",
   "login.source-not-usable": "Die Anmeldung über {{name}} ist nicht eingerichtet oder gerade nicht möglich. Melde dich mit deinem eigenen Passwort an.",

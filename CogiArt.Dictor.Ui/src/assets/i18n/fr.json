@@ -253,7 +253,7 @@
   "list.via-tool": "D’un outil d’IA",
   "login.code": "Code de l'application d'authentification ou code de récupération",
   "login.empty": "Saisissez votre mot de passe.",
-  "login.forgot": "Mot de passe oublié ? La personne qui a installé Dictor peut réinitialiser la connexion ; vous configurez ensuite Dictor à nouveau. Vos demandes et vos lettres sont conservées.",
+  "login.forgot": "Téléphone perdu et la connexion demande un code ? Utilisez un code de récupération. Mot de passe oublié ? Il ne peut être réinitialisé que directement sur l’ordinateur ou le serveur, par la personne qui s’en occupe ; vous configurez ensuite Dictor à nouveau. Vos demandes et vos lettres sont conservées.",
   "login.password": "Mot de passe",
   "login.retry": "Réessayer",
   "login.source-not-usable": "La connexion via {{name}} n'est pas configurée ou pas possible pour le moment. Connectez-vous avec votre propre mot de passe.",

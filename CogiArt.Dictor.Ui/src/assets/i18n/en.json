@@ -253,7 +253,7 @@
   "list.via-tool": "From an AI tool",
   "login.code": "Code from the authenticator app or a recovery code",
   "login.empty": "Enter your password.",
-  "login.forgot": "Forgot the password? Whoever installed Dictor can reset the sign-in; then you set Dictor up again. Your orders and letters stay.",
+  "login.forgot": "Phone gone and the sign-in asks for a code? Use a recovery code. Forgot the password? It can only be reset on the computer or server itself, by the person who looks after it; then you set Dictor up again. Your orders and letters stay.",
   "login.password": "Password",
   "login.retry": "Try again",
   "login.source-not-usable": "Signing in through {{name}} is not set up or not possible right now. Sign in with your own password.",

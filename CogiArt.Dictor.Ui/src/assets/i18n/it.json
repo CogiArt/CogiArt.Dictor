@@ -253,7 +253,7 @@
   "list.via-tool": "Da uno strumento IA",
   "login.code": "Codice dell'app di autenticazione o codice di recupero",
   "login.empty": "Inserisci la tua password.",
-  "login.forgot": "Password dimenticata? Chi ha installato Dictor può reimpostare l'accesso; poi configuri di nuovo Dictor. I tuoi incarichi e le tue lettere restano.",
+  "login.forgot": "Telefono perso e l’accesso chiede un codice? Usa un codice di recupero. Password dimenticata? Si può reimpostare solo direttamente sul computer o sul server, tramite la persona che se ne occupa; poi configuri di nuovo Dictor. I tuoi incarichi e le tue lettere restano.",
   "login.password": "Password",
   "login.retry": "Riprova",
   "login.source-not-usable": "L'accesso tramite {{name}} non è configurato o non è possibile ora. Accedi con la tua password.",
