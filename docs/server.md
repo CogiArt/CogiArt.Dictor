@@ -27,8 +27,9 @@ for the setup code and forces an authenticator app.
 A server refuses outgoing model and cloud speech addresses that lead into its own network (loopback, private, link-local), except
 the listed entries. A network, an entry without a port and a link-local address stop the start. The unit also denies link-local
 traffic as a whole. The local speech service is not covered by this guard: its address comes only from the configuration
-(`Speech__LocalSttUrl`, e.g. `http://127.0.0.1:5095/`), it has a client of its own and needs no entry. `/health` says `Degraded`
-while requests arrive with forwarded headers the proxy setting did not take.
+(`Speech__LocalSttUrl`, e.g. `http://127.0.0.1:5095/`), it has a client of its own and needs no entry. The same holds for
+the address of a local text cleanup (`Speech__CleanupUrl`), which Dictor does not ask today. `/health` says `Degraded` while requests
+arrive with forwarded headers the proxy setting did not take.
 
 ## What Dictor brings
 
