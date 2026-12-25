@@ -79,6 +79,8 @@ public class NoSendCodeGuardTests
         CommonApi + "Core/CogiArtCommonOptions.cs",
         CommonApi + "Core/CogiArtCommonServiceCollectionExtensions.cs",
         CommonApi + "Core/Outbound/KcAddressRanges.cs",
+        CommonApi + "Hosting/KcKeyRingCheckSetup.cs",
+        CommonApi + "Hosting/KcStoredSecretCheck.cs",
     ];
 
     private static readonly string[] AllowedPackages =

@@ -9,15 +9,15 @@ namespace CogiArt.Dictor.Tests.Architecture;
 [TestFixture]
 public class ReleaseCommandsGuardTests
 {
-    private const string KeyRingCheck = "key-ring-check";
-
     [Test]
     public void The_release_lists_exactly_the_commands_dictor_handles()
     {
         var conf = File.ReadAllText(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", "app.conf"));
 
         KcReleaseCommandList.Problems(conf, RepositoryPaths.OwnApiSourceFiles().Select(File.ReadAllText).ToList()).ShouldBeEmpty();
-        // The library accepts this one unverified; Dictor does not handle its command.
-        conf.ShouldNotContain(KeyRingCheck);
     }
+
+    [Test]
+    public void Every_protected_value_goes_to_a_column_the_key_ring_check_finds() =>
+        KcProtectedNameGuard.Problems(RepositoryPaths.OwnApiSourceFiles().ToDictionary(path => path, File.ReadAllText), []).ShouldBeEmpty();
 }
