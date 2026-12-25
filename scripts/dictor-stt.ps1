@@ -7,11 +7,11 @@ Start-DictorStt reads Speech:LocalSttUrl like the API (appsettings.json, appsett
 variable Speech__LocalSttUrl). Empty: nothing to do. Not a loopback address: only a warning. A service that already answers on
 /health is used as it is (one Stt per PC, e.g. Auditus' CogiArtAuditusStt). Otherwise it publishes Klacks.Stt from the local
 repository (only when the commit changed) into %LOCALAPPDATA%\CogiArt.Dictor\stt, starts it hidden on that loopback address,
-records its process id and installs Parakeet once. Models are downloaded after consent only: the server installs every missing
-model (recognition and voice) into the local service by itself, so the script names what is missing with size and source and asks,
-and where nobody can be asked the consent is the switch (start-dictor.ps1 -DownloadSpeechModel). Without consent
-$DictorSttServerSettings holds the settings the server has to be started with so that it cannot download. Stop-DictorStt stops
-only the Stt this script started.
+records its process id. Models are downloaded after consent only: the script names what is missing with size and source and asks,
+and where nobody can be asked the consent is the switch (start-dictor.ps1 -DownloadSpeechModel). After the yes it installs exactly
+the named models, also into a service another app started. The server loads no model by itself (Speech:AutoInstallModels is off);
+without consent the missing ones stay to be loaded in the settings under "Speech". Stop-DictorStt stops only the Stt this script
+started.
 A failure never stops Dictor: every problem ends in a warning.
 #>
 
@@ -20,7 +20,6 @@ $DictorSttModelSizeMb = 466
 $DictorSttModelSource = 'github.com/k2-fsa/sherpa-onnx'
 $DictorSttVoiceModelId = 'supertonic-3-int8'
 $DictorSttVoiceModelSizeMb = 123
-$DictorSttServerSettings = @{}
 $DictorSttProvisionalModels = 'C:\KlacksStt\models'
 $DictorSttRoot = Join-Path $env:LOCALAPPDATA 'CogiArt.Dictor\stt'
 $DictorSttPidFile = Join-Path $DictorSttRoot 'stt.pid'
@@ -115,41 +114,36 @@ function Confirm-DictorSttDownload {
             return $false
         }
     }
-    Write-Host "Not downloaded without your consent: $What, from $DictorSttModelSource. To allow it stop Dictor and run: pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel"
+    Write-Host "Not downloaded without your consent: $What, from $DictorSttModelSource. To allow it use the settings of Dictor under Speech, or stop Dictor and run: pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel"
     return $false
 }
 
 function Resolve-DictorSttModels {
-    param([string]$BaseUrl, [string]$ModelDirectory, [int]$TimeoutMinutes, [switch]$Download, [switch]$Own)
-    $script:DictorSttServerSettings = @{}
+    param([string]$BaseUrl, [string]$ModelDirectory, [int]$TimeoutMinutes, [switch]$Download)
     try {
         $installed = @((Invoke-RestMethod -Uri ($BaseUrl.TrimEnd('/') + '/v1/models') -TimeoutSec 10).data.id)
     } catch {
+        Write-Host 'The speech service does not list its models: nothing is downloaded. Dictor offers missing ones in its settings under Speech.'
         return
     }
-    $recognitionMissing = $installed -notcontains $DictorSttModelId
     $missing = @()
-    if ($recognitionMissing) { $missing += "the recognition model $DictorSttModelId (about $DictorSttModelSizeMb MB)" }
-    if ($installed -notcontains $DictorSttVoiceModelId) { $missing += "the voice model $DictorSttVoiceModelId (about $DictorSttVoiceModelSizeMb MB)" }
-    if (-not $missing) { return }
-    if (Confirm-DictorSttDownload -What ($missing -join ' and ') -Download:$Download) {
-        if ($Own -and $recognitionMissing) {
-            Install-DictorSttModel -BaseUrl $BaseUrl -ModelDirectory $ModelDirectory -TimeoutMinutes $TimeoutMinutes
-        }
-        return
+    if ($installed -notcontains $DictorSttModelId) {
+        $missing += @{ Id = $DictorSttModelId; SizeMb = $DictorSttModelSizeMb; Text = "the recognition model $DictorSttModelId (about $DictorSttModelSizeMb MB)" }
     }
-    if ($recognitionMissing) {
-        Write-Host 'Dictor starts without the local speech service for this run: dictation needs a cloud model.'
-        $script:DictorSttServerSettings = @{ 'Speech__LocalSttUrl' = ' ' }
-    } else {
-        $script:DictorSttServerSettings = @{ 'Speech__InstallVoiceModel' = 'false' }
+    if ($installed -notcontains $DictorSttVoiceModelId) {
+        $missing += @{ Id = $DictorSttVoiceModelId; SizeMb = $DictorSttVoiceModelSizeMb; Text = "the voice model $DictorSttVoiceModelId (about $DictorSttVoiceModelSizeMb MB)" }
+    }
+    if (-not $missing) { return }
+    if (-not (Confirm-DictorSttDownload -What (($missing | ForEach-Object { $_.Text }) -join ' and ') -Download:$Download)) { return }
+    foreach ($model in $missing) {
+        Install-DictorSttModel -BaseUrl $BaseUrl -ModelId $model.Id -SizeMb $model.SizeMb -ModelDirectory $ModelDirectory -TimeoutMinutes $TimeoutMinutes
     }
 }
 
 function Install-DictorSttModel {
-    param([string]$BaseUrl, [string]$ModelDirectory, [int]$TimeoutMinutes)
-    Write-Host "Installing the speech model $DictorSttModelId (about $DictorSttModelSizeMb MB, checked by Klacks.Stt)..."
-    $installUrl = $BaseUrl.TrimEnd('/') + "/v1/models/$DictorSttModelId"
+    param([string]$BaseUrl, [string]$ModelId, [int]$SizeMb, [string]$ModelDirectory, [int]$TimeoutMinutes)
+    Write-Host "Installing the speech model $ModelId (about $SizeMb MB, checked by Klacks.Stt)..."
+    $installUrl = $BaseUrl.TrimEnd('/') + "/v1/models/$ModelId"
     $timeoutSeconds = $TimeoutMinutes * 60
     $job = Start-ThreadJob -ScriptBlock {
         param($url, $timeout)
@@ -167,11 +161,11 @@ function Install-DictorSttModel {
     $result = Receive-Job $job -ErrorAction SilentlyContinue -ErrorVariable installError
     Remove-Job $job -Force
     if ($result -in 200, 201) {
-        Write-Host "Speech model $DictorSttModelId installed."
+        Write-Host "Speech model $ModelId installed."
         return
     }
     $reason = if ($installError) { $installError[0].ToString() -replace '\s+', ' ' } else { "no answer within $TimeoutMinutes min" }
-    Write-Warning "The speech model could not be installed ($reason). Dictation works only with a cloud model until the next start retries it."
+    Write-Warning "The speech model $ModelId could not be installed ($reason). It can be loaded in the settings of Dictor under Speech; a later start asks again."
 }
 function Start-DictorStt {
     param([string]$ApiDir, [string]$Environment, [string]$SttRepo, [int]$TimeoutSeconds = 120, [int]$ModelTimeoutMinutes = 20,
@@ -195,7 +189,7 @@ function Start-DictorStt {
             $own = Get-DictorSttOwnProcess
             if ($own) {
                 Write-Host "Klacks.Stt of this script already runs on $url (PID $($own.ProcessId))."
-                Resolve-DictorSttModels -BaseUrl $url -ModelDirectory (Get-Content (Join-Path $DictorSttRoot 'stt.models') -ErrorAction SilentlyContinue) -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel -Own
+                Resolve-DictorSttModels -BaseUrl $url -ModelDirectory (Get-Content (Join-Path $DictorSttRoot 'stt.models') -ErrorAction SilentlyContinue) -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel
             } else {
                 Write-Host "A Klacks.Stt already answers on $url; Dictor uses it and starts none (one Stt per PC)."
                 Resolve-DictorSttModels -BaseUrl $url -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel
@@ -240,7 +234,7 @@ function Start-DictorStt {
             Start-Sleep -Seconds 1
         }
         Write-Host "Klacks.Stt runs on $listen (PID $($process.Id)), models: $models, log: $log"
-        Resolve-DictorSttModels -BaseUrl $url -ModelDirectory $models -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel -Own
+        Resolve-DictorSttModels -BaseUrl $url -ModelDirectory $models -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel
     } catch {
         Write-Warning "Klacks.Stt was not started: $($_.Exception.Message). Dictor starts anyway; dictation needs a cloud model meanwhile."
     }

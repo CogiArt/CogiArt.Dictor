@@ -237,10 +237,10 @@ Sprachdienst beim Start (Skript `scripts\dictor-stt.ps1`, von Start und Stopp mi
 - Die Modelle liegen in `C:\KlacksStt\models`, falls es den Ordner gibt, sonst in `%LOCALAPPDATA%\CogiArt.Dictor\stt\models`.
   Fehlen die Modelle (Erkennung Parakeet etwa 466 MB, Stimme Supertonic etwa 123 MB, beide von `github.com/k2-fsa/sherpa-onnx`,
   Klacks.Stt prüft die Prüfsumme), **fragt** das Skript mit Grösse und Quelle. Wo niemand antworten kann (Dienst, CI, Start über das
-  Symbol), ist der Schalter die Zustimmung: `pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel`. Das Erkennungsmodell lädt das
-  Skript selbst und zeigt den Fortschritt (nach 20 Minuten gibt es auf; der nächste Start versucht es wieder), die Stimme holt danach
-  der Server. Ohne Zustimmung lädt auch der Server nichts: fehlt das Erkennungsmodell, läuft er für diesen Start ohne lokalen
-  Sprachdienst, fehlt nur die Stimme, ohne Stimme. Zum Nachholen Dictor beenden und mit dem Schalter neu starten.- Klappt beim Sprachdienst etwas nicht, startet Dictor trotzdem; bis dahin geht Diktat nur mit einem Cloud-Modell.
+  Symbol), ist der Schalter die Zustimmung: `pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel`. Nach dem Ja lädt das Skript
+  genau die genannten Modelle (auch in den Dienst einer anderen App) und zeigt den Fortschritt (je Modell gibt es nach 20 Minuten
+  auf). Der Server lädt von sich aus kein Modell (`Speech:AutoInstallModels` ist aus): Ohne Zustimmung bleiben die fehlenden Modelle
+  liegen, die Einstellungen unter «Sprache» nennen sie mit Grösse und Quelle und laden sie auf Knopfdruck.- Klappt beim Sprachdienst etwas nicht, startet Dictor trotzdem; bis dahin geht Diktat nur mit einem Cloud-Modell.
 Diktat einrichten (Abschnitt `Speech` in `CogiArt.Dictor.Api/appsettings.json`, oder als Umgebungsvariable `Speech__LocalSttUrl`):
 
 - `Speech:LocalSttUrl`: Adresse eines laufenden **Klacks.Stt** (Vorgabe `http://127.0.0.1:5095/`). Auch eine Adresse im eigenen Netz

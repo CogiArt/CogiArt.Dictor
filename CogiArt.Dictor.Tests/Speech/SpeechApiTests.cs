@@ -29,6 +29,7 @@ public class SpeechApiTests
 {
     private const string SettingsPath = "/api/speech/settings";
     private const string StatusPath = "/api/speech/status";
+    private const string InstallPath = "/api/speech/models/install";
     private const string GlossaryPath = "/api/speech/glossary";
     private const string VoicePath = "/api/speech/voice";
     private const string SynthesizePath = "/api/speech/synthesize";
@@ -236,6 +237,30 @@ public class SpeechApiTests
         synthesis.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         status.GetProperty("reason").GetString().ShouldBe("NoLocalService");
         _stt.Recordings.ShouldBe(0);
+    }
+
+    [Test]
+    public async Task A_service_with_no_model_gets_only_what_the_owner_asks_for()
+    {
+        _stt.Models = [];
+        using var client = await Start(model: null).CreateSignedInClientAsync();
+
+        var missing = (await client.GetFromJsonAsync<JsonElement>(StatusPath)).GetProperty("missingModels");
+
+        missing.EnumerateArray().Select(model => model.GetProperty("id").GetString())
+            .ShouldBe([SpeechModelIds.Recognition, SpeechModelIds.Voice]);
+        _stt.Installs.ShouldBeEmpty();
+
+        var asked = await client.PostAsJsonAsync(InstallPath, new { modelIds = new[] { SpeechModelIds.Voice } });
+
+        asked.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        for (var attempt = 0; attempt < 100 && _stt.Installs.Count == 0; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        _stt.Installs.ShouldBe([SpeechModelIds.Voice]);
     }
 
     private DictorApiFactory Start(FakeLlmProvider? model, IReadOnlyDictionary<string, string?>? settings = null)

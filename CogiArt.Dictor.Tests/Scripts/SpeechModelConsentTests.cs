@@ -6,19 +6,16 @@ namespace CogiArt.Dictor.Tests.Scripts;
 
 /// <summary>
 /// The speech models (scripts/dictor-stt.ps1) are downloaded only with consent: asked with size and source, or given by the switch
-/// when nobody can be asked. Without consent the server is started so that it cannot download them either. The requests to
-/// Klacks.Stt and the download job are replaced; nothing is downloaded.
+/// when nobody can be asked; after the yes exactly the named models are installed. Without consent nothing is asked of the service,
+/// and the server installs none by itself. The speech service is a fake one on loopback; nothing is downloaded.
 /// </summary>
 [TestFixture]
 [Platform("Win")]
 public class SpeechModelConsentTests
 {
-    private const string Started = "DOWNLOAD-STARTED";
     private const string Source = "github.com/k2-fsa/sherpa-onnx";
     private const string Recognition = "parakeet-tdt-0.6b-v3-int8";
     private const string Voice = "supertonic-3-int8";
-    private const string NoLocalSpeech = "SETTING Speech__LocalSttUrl= ;";
-    private const string NoVoice = "SETTING Speech__InstallVoiceModel=false;";
 
     private ScriptSandbox _sandbox = null!;
 
@@ -29,74 +26,84 @@ public class SpeechModelConsentTests
     public void TearDown() => _sandbox.Dispose();
 
     [Test]
-    public void Without_a_way_to_ask_nothing_is_downloaded_and_the_server_gets_no_local_speech()
+    public void Without_a_way_to_ask_nothing_is_downloaded()
     {
-        var run = Resolve([], string.Empty, "-Own");
+        using var service = new FakeSpeechService();
 
-        run.Output.ShouldNotContain(Started);
+        var run = Resolve(service, string.Empty, string.Empty);
+
+        service.Installs.ShouldBeEmpty();
         run.Output.ShouldContain("466 MB");
         run.Output.ShouldContain("123 MB");
         run.Output.ShouldContain(Source);
         run.Output.ShouldContain("-DownloadSpeechModel");
-        run.Output.ShouldContain(NoLocalSpeech);
     }
 
     [Test]
-    public void With_only_the_voice_missing_only_the_voice_is_named_and_kept_from_the_server()
+    public void With_only_the_voice_missing_only_the_voice_is_named_and_installed()
     {
-        var run = Resolve([Recognition], string.Empty, "-Own");
+        using var service = new FakeSpeechService(Recognition);
+
+        var run = Resolve(service, Answering("y"), string.Empty);
 
         run.Output.ShouldContain("123 MB");
         run.Output.ShouldNotContain("466 MB");
-        run.Output.ShouldContain(NoVoice);
-        run.Output.ShouldNotContain(NoLocalSpeech);
+        service.Installs.ShouldBe([Voice]);
     }
 
     [Test]
-    public void With_every_model_there_nothing_is_asked_or_changed()
+    public void With_every_model_there_nothing_is_asked_or_installed()
     {
-        var run = Resolve([Recognition, Voice], string.Empty, "-Own");
+        using var service = new FakeSpeechService(Recognition, Voice);
+
+        var run = Resolve(service, Answering("y"), "-Download");
 
         run.Output.ShouldNotContain("MB");
-        run.Output.ShouldNotContain("SETTING");
+        service.Installs.ShouldBeEmpty();
     }
 
     [Test]
-    public void The_switch_downloads_without_a_question()
+    public void The_switch_installs_the_missing_models_without_a_question()
     {
-        var run = Resolve([], string.Empty, "-Own -Download");
+        using var service = new FakeSpeechService();
 
-        run.Output.ShouldContain(Started);
-        run.Output.ShouldNotContain("SETTING");
+        var run = Resolve(service, string.Empty, "-Download");
+
+        run.Output.ShouldNotContain("ASKED");
+        service.Installs.ShouldBe([Recognition, Voice]);
     }
 
     [TestCase("y", true)]
     [TestCase("j", true)]
     [TestCase("n", false)]
     [TestCase("", false)]
-    public void The_question_names_size_and_source_and_only_yes_downloads(string answer, bool downloads)
+    public void The_question_names_size_and_source_and_only_yes_installs_the_named_models(string answer, bool downloads)
     {
-        var run = Resolve([], Answering(answer), "-Own");
+        using var service = new FakeSpeechService();
+
+        var run = Resolve(service, Answering(answer), string.Empty);
 
         run.Output.ShouldContain("ASKED");
         run.Output.ShouldContain("466 MB");
         run.Output.ShouldContain(Source);
-        run.Output.Contains(Started).ShouldBe(downloads);
-        run.Output.Contains(NoLocalSpeech).ShouldBe(!downloads);
+        service.Installs.ShouldBe(downloads ? [Recognition, Voice] : []);
     }
 
-    [Test]
-    public void A_service_of_another_app_is_not_loaded_by_the_script()
+    [TestCase("-Download")]
+    [TestCase("")]
+    public void A_service_that_does_not_list_its_models_gets_no_installation_and_no_question(string switches)
     {
-        var run = Resolve([], Answering("y"), string.Empty);
+        using var service = new FakeSpeechService { Listing = false };
 
-        run.Output.ShouldContain("ASKED");
-        run.Output.ShouldNotContain(Started);
-        run.Output.ShouldNotContain("SETTING");
+        var run = Resolve(service, Answering("y"), switches);
+
+        run.Output.ShouldNotContain("ASKED");
+        run.Output.ShouldContain("nothing is downloaded");
+        service.Installs.ShouldBeEmpty();
     }
 
     [Test]
-    public void The_started_server_is_handed_the_setting_that_keeps_it_from_downloading()
+    public void The_started_server_keeps_the_speech_address_and_gets_no_permission_to_install_by_itself()
     {
         _sandbox.WithSubmodule();
         _sandbox.WithBuiltUi();
@@ -104,23 +111,20 @@ public class SpeechModelConsentTests
         _sandbox.Environment["FAKE_STT"] = "1";
         _sandbox.Tool("dotnet", """
             @echo off
-            echo [%Speech__LocalSttUrl%]>"%~dp0..\server-speech.txt"
+            echo [%Speech__LocalSttUrl%][%Speech__InstallVoiceModel%][%Speech__AutoInstallModels%]>"%~dp0..\server-speech.txt"
             exit /b 1
             """);
 
         _sandbox.Start();
 
-        File.ReadAllText(_sandbox.Path("server-speech.txt")).Trim().ShouldBe("[ ]");
+        File.ReadAllText(_sandbox.Path("server-speech.txt")).Trim().ShouldBe("[http://127.0.0.1:1/][][]");
     }
 
     private static string Answering(string answer) =>
         "function Test-DictorSttCanAsk { $true }; function global:Read-Host { param($Prompt) Write-Host \"ASKED $Prompt\"; '" + answer + "' }; ";
 
-    private ScriptRun Resolve(string[] installed, string answering, string switches) => _sandbox.Command(
+    private ScriptRun Resolve(FakeSpeechService service, string answering, string switches) => _sandbox.Command(
         $". '{_sandbox.Path("scripts", "dictor-stt.ps1")}'; " +
-        $"function global:Invoke-RestMethod {{ [pscustomobject]@{{ data = @({string.Join(',', installed.Select(id => $"[pscustomobject]@{{ id = '{id}' }}"))}) }} }}; " +
-        $"function global:Start-ThreadJob {{ Write-Host '{Started}'; throw 'stop' }}; " +
         answering +
-        $"try {{ Resolve-DictorSttModels -BaseUrl 'http://127.0.0.1:1/' -ModelDirectory '' -TimeoutMinutes 1 {switches} }} catch {{ }}; " +
-        "foreach ($entry in $DictorSttServerSettings.GetEnumerator()) { Write-Host \"SETTING $($entry.Key)=$($entry.Value);\" }");
+        $"Resolve-DictorSttModels -BaseUrl '{service.Url}' -ModelDirectory '' -TimeoutMinutes 1 {switches}");
 }

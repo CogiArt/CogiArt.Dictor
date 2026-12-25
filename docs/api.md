@@ -325,6 +325,9 @@ question aloud (nothing else is read).
 its host: the request carries `recognitionHost` from `cloudModelHosts`, another or no host is `409`.
 `POST` / `DELETE api/speech/settings/cloud-consent` agree to or take back a cloud service that waits.
 
+`POST api/speech/models/install` `{ "modelIds": [...] }` → `202`: the owner's yes to download these models (only ids the status shows
+in `missingModels`, else `400`). Dictor never installs a model by itself (`Speech:AutoInstallModels` is off).
+
 `GET api/speech/status` → `200` `{ "engine": "LocalStt", "ready": true, "reason": null, "chosenModel": "Ready" }`; `reason` e.g.
 `Unreachable` while no Klacks.Stt answers at `Speech:LocalSttUrl`. Then the bar and the answer window show the library hint that the
 local speech service does not answer, with a "Modell wählen" button that opens the speech settings (`/settings#settings-speech`; from

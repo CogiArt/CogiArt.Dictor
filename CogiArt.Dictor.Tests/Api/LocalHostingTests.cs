@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Speech.Install;
+using CogiArt.Common.Api.Speech.Settings;
 using CogiArt.Common.Api.Speech.Status;
 using CogiArt.Common.Api.Speech.Stt;
 using CogiArt.Dictor.Api.Presentation.Constants;
@@ -113,8 +114,10 @@ public class LocalHostingTests
         });
         using var page = await factory.CreateSignedInClientAsync(new Uri(LocalAddress));
         await using var scope = factory.Services.CreateAsyncScope();
+        var installer = scope.ServiceProvider.GetRequiredService<SpeechModelInstaller>();
+        scope.ServiceProvider.GetRequiredService<SpeechModelInstallStatus>().Request([SpeechModelIds.Voice]);
 
-        var state = await scope.ServiceProvider.GetRequiredService<SpeechModelInstaller>().RunOnceAsync(CancellationToken.None);
+        var state = await installer.RunOnceAsync(CancellationToken.None);
 
         factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Speech.HasInstallKey.ShouldBeFalse();
         state.ShouldBe(SpeechModelInstallState.Ready);
