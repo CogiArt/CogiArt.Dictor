@@ -297,6 +297,16 @@ need the request guard header like every write.
 A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `errors.Language` with an English text), not Dictor's
 `code` shape; nothing is stored.
 
+## Security notices (CogiArt.Common, `OwnerNotices`)
+
+What the owner is told about the security of Dictor (connected to the house by root, the address of an AI provider changed), kept until
+seen; the shell shows it above every page.
+
+`GET api/session/notices` → `200` `{ "notices": [{ "id", "kind", "name", "occurredUtc" }], "further": 0, "oldestUtc": null }`, the newest
+five and the number of the others; also for a recovery session. `name` comes from outside: never show it as a link.
+
+`POST api/session/notices/seen` `{ "ids": [...] }` → `204`; needs the request guard header, `403` for a recovery session.
+
 ## Speech (CogiArt.Common, F3 + voice S2)
 
 Routes and bodies of the shared library `common/CogiArt.Common` at `4100ea4` (same as Auditus), all behind the owner session

@@ -2,8 +2,8 @@
 
 /**
  * Frame of every signed-in page on the shared app frame of CogiArt.Common (kc-app-frame, role write): the logo with Dictor's mouth
- * and the sign-out on top, the rail with drafts and filed letters above profile and settings, the page in the main
- * area and the footer with the legal links. The header carries search, filter and bell (see ShellHeaderFacade); the logo leads to the
+ * and the sign-out on top, the rail with drafts and filed letters above profile and settings, the open security notices and the page
+ * in the main area and the footer with the legal links. The header carries search, filter and bell (see ShellHeaderFacade); the logo leads to the
  * start page. The orders and filed letters are loaded again on every page change and when the window gets the focus. The client shell can move this window to a section of settings or profile. Only a
  * confirmed sign-out opens the sign-in page (CogiArt.Common signs out every app of the client); a failed one says that the owner may
  * still be signed in, and a second click while one runs does nothing.
@@ -13,7 +13,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, Observable } from 'rxjs';
-import { KcShellSignOutService } from '@cogiart/common/auth';
+import { KcOwnerNoticesComponent, KcShellSignOutService } from '@cogiart/common/auth';
 import { KcLinkedPictureService } from '@cogiart/common/app-link';
 import { KcBarRole } from '@cogiart/common/bar';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
@@ -43,7 +43,7 @@ const TEXT_KEYS = [
 
 @Component({
   selector: 'app-shell',
-  imports: [KcAppFrameComponent, RouterLink, RouterOutlet, TranslateModule],
+  imports: [KcAppFrameComponent, KcOwnerNoticesComponent, RouterLink, RouterOutlet, TranslateModule],
   providers: [ShellHeaderFacade],
   templateUrl: './shell.component.html',
   host: {

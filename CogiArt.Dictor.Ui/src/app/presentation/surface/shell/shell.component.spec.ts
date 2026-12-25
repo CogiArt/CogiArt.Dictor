@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
@@ -8,6 +10,7 @@ import { KcAppFrameComponent, KcSectionJumpService } from '@cogiart/common/frame
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { KcShellSignOutService } from '@cogiart/common/auth';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
+import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
@@ -29,6 +32,9 @@ describe('ShellComponent', () => {
       imports: [ShellComponent],
       providers: [
         provideRouter([]),
+        speechTesting(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         englishTranslation(),
         { provide: KcShellSignOutService, useValue: commonSignOut },
         { provide: ToastService, useValue: toast },
@@ -63,6 +69,17 @@ describe('ShellComponent', () => {
     expect(query('.kc-frame-bell')).not.toBeNull();
     expect(query('.kc-frame-search')).not.toBeNull();
     expect(query('.kc-frame-filter')).not.toBeNull();
+  });
+
+  it('shows the open security notices above every page', async () => {
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/session/notices')
+      .flush({ notices: [{ id: 'a1', kind: 'AiAddressChanged', name: 'Example AI', occurredUtc: '2026-12-18T09:00:00Z' }], further: 0, oldestUtc: null });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query('kc-owner-notices + router-outlet')).not.toBeNull();
+    expect(element().querySelectorAll('kc-owner-notices li').length).toBe(1);
   });
 
   it('loads the orders at the start and again when the window gets the focus', () => {

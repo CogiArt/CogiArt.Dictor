@@ -2,6 +2,7 @@
               (searchSubmitted)="header.showList()" [filterHidden]="!header.hasList()" [filterOptions]="header.filterOptions()"
               [filterValue]="header.filterValue()" (filterValueChange)="header.choose($event)" [notificationCount]="header.events().length"
               [notificationPanel]="bellPanel" [signOutBusy]="signingOut()" [logoPath]="startPath" [profilePicture]="profilePicture()" [sharedInHouse]="true" [settingsSections]="settingsSections()" (signOutSelected)="signOut()">
+  <kc-owner-notices />
   <router-outlet />
 </kc-app-frame>
 

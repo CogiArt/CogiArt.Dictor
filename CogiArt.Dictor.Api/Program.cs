@@ -9,6 +9,7 @@ using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Llm.Settings;
 using CogiArt.Common.Api.Mcp.Tokens;
+using CogiArt.Common.Api.OwnerNotices;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Constants;
@@ -74,6 +75,7 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
     DictorHostingSettings.Apply(options.Hosting, builder.Configuration, options.Mcp.Route);
     DictorAuthSettings.Apply(options.Auth, builder.Configuration);
     DictorAppLinkSettings.Apply(options.AppLink, DictorReturnOrigin.Of(builder.Configuration));
+    options.OwnerNotices.Enabled = true;
     if (isServer)
     {
         DictorOutboundGuard.Apply(options.OutboundAddressGuard, builder.Configuration);
@@ -130,6 +132,7 @@ if (!EF.IsDesignTime)
 }
 
 app.MapDictorPreferences();
+app.MapCogiArtCommonOwnerNotices(OwnerSessionPolicy.Require);
 app.MapDictorSpeech();
 app.MapDictorLlm();
 app.MapDictorAppLink();

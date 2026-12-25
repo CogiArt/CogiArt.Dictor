@@ -3,6 +3,8 @@
 /**
  * Search, filter and bell of the frame, driven through the shell with real stores.
  */
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -11,6 +13,7 @@ import { ListQueryStore } from '../../../application/orders/list-query.store';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { SessionService } from '../../../application/session/session.service';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
+import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
@@ -60,6 +63,9 @@ describe('ShellComponent header', () => {
       providers: [
         provideRouter(['drafts', 'filed', 'w', 'settings', 'profile', 'orders/:id'].map((path) => ({ path, component: BlankComponent }))),
         englishTranslation(),
+        speechTesting(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: SessionService, useValue: {} },
         { provide: ToastService, useValue: {} },
         { provide: KcSectionJumpService, useValue: { start: vi.fn() } },
