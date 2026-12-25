@@ -33,7 +33,7 @@
       </button>
       @if (awaitingRelease() && mode() === 'view') {
         <button type="button" appIconCommand kcRefuseHeldKey id="draft-release" tone="attention" [disabled]="busy()"
-                [label]="'draft.release' | translate: { hash: hash() }" (click)="release()">
+                [label]="'draft.release' | translate" (click)="release()">
           <fa-icon [icon]="icons.release" aria-hidden="true" />
         </button>
       }
@@ -75,14 +75,8 @@
     </p>
     <div class="draft-head">
       <dl class="draft-facts">
-        <dt>{{ 'draft.round' | translate }}</dt>
-        <dd>{{ current.round }}</dd>
         <dt>{{ 'draft.state' | translate }}</dt>
         <dd id="draft-state">{{ stateKeys[current.state] | translate }}</dd>
-        <dt>{{ 'draft.composed-by' | translate }}</dt>
-        <dd>{{ (current.composedBy === 'Model' ? 'draft.composed-model' : 'draft.composed-verbatim') | translate }}</dd>
-        <dt>{{ 'draft.hash' | translate }}</dt>
-        <dd><span class="hash-text" id="draft-hash" [title]="current.sha256">{{ hash() }}</span></dd>
         @if (total(); as amount) {
           <dt>{{ 'draft.total' | translate }}</dt>
           <dd id="draft-total">{{ amount }}</dd>
@@ -107,7 +101,7 @@
       <div class="command-row">
         @if (awaitingRelease() && mode() === 'view') {
           <button type="button" appIconCommand kcRefuseHeldKey id="draft-release" tone="attention" [disabled]="busy()"
-                  [label]="'draft.release' | translate: { hash: hash() }" (click)="release()">
+                  [label]="'draft.release' | translate" (click)="release()">
             <fa-icon [icon]="icons.release" aria-hidden="true" />
           </button>
         }
@@ -137,8 +131,20 @@
     </div>
 
     @if (awaitingRelease()) {
-      <p class="page-note">{{ 'draft.release-hint' | translate }}</p>
+      <p class="page-note" id="draft-release-hint">{{ 'draft.release-hint' | translate }}</p>
     }
+
+    <details class="draft-more" id="draft-more">
+      <summary>{{ 'draft.more' | translate }}</summary>
+      <dl class="draft-facts">
+        <dt>{{ 'draft.round' | translate }}</dt>
+        <dd id="draft-round">{{ current.round }}</dd>
+        <dt>{{ 'draft.composed-by' | translate }}</dt>
+        <dd id="draft-composed-by">{{ (current.composedBy === 'Model' ? 'draft.composed-model' : 'draft.composed-verbatim') | translate }}</dd>
+        <dt>{{ 'draft.hash' | translate }}</dt>
+        <dd><span class="hash-text" id="draft-hash" [title]="current.sha256">{{ hash() }}</span></dd>
+      </dl>
+    </details>
 
     <ng-container [ngTemplateOutlet]="placeholderChecks" />
 

@@ -159,6 +159,22 @@ describe('DraftCardComponent', () => {
     expect(renderPage.mock.calls.map((call) => call[0])).toEqual([1, 2]);
   });
 
+  it('folds round, author and checksum under Details and keeps the state and the plain release sentence in view', async () => {
+    await create();
+
+    const more = query('#draft-more') as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(more.querySelector('summary')?.textContent?.trim()).toBe('Details');
+    expect(more.querySelector('#draft-hash')).not.toBeNull();
+    expect(more.querySelector('#draft-round')).not.toBeNull();
+    expect(more.querySelector('#draft-composed-by')).not.toBeNull();
+    expect(more.querySelector('#draft-state')).toBeNull();
+    expect(query('#draft-state')).not.toBeNull();
+    expect(query('#draft-release-hint')?.textContent).toContain('exactly the file shown here');
+    expect(query('#draft-release-hint')?.textContent).toContain('sends nothing');
+    expect(query('#draft-release')?.getAttribute('aria-label')).not.toContain('abcdef');
+  });
+
   it('releases the shown draft (with its hash) through the release command and reloads the order', async () => {
     drafts.releaseAndDownload.mockReturnValue(of({ id: 'f1' }));
     await create();

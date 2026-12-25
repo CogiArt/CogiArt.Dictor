@@ -14,7 +14,7 @@
  * the language file is loaded; the server's values are loaded once the session is signed in. A page whose part cannot be loaded
  * (after an update the old file names are gone) is loaded in full by the library (kcReloadOnChunkError).
  */
-import { SessionStateService } from '@cogiart/common/auth';
+import { KC_OWNER_NOTICE_PLACES, SessionStateService } from '@cogiart/common/auth';
 import { ApplicationConfig, importProvidersFrom, inject, isDevMode, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
@@ -41,6 +41,7 @@ import { McpTokenStepUpService } from './application/session/mcp-token-step-up.s
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
 import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
 import { DICTOR_APP_NAME, DICTOR_STORAGE_PREFIX } from './domain/constants/cogiart-common.constants';
+import { OWNER_NOTICE_PLACES } from './domain/constants/owner-notice-places.constants';
 import { mcpBaseUrl } from './domain/helpers/mcp-base-url.helper';
 import { CORE_LANGUAGES, DEFAULT_LANGUAGE } from './domain/constants/ui-languages.constants';
 import { dictorRequestInterceptor } from './infrastructure/http/dictor-request.interceptor';
@@ -79,6 +80,7 @@ export const appConfig: ApplicationConfig = {
       micPermissionReset: shellMicPermissionReset(globalThis.window),
     }),
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
+    { provide: KC_OWNER_NOTICE_PLACES, useValue: OWNER_NOTICE_PLACES },
     { provide: KC_ERROR_HANDLED_BY_APP, useFactory: mcpTokenStepUp },
     { provide: SessionStateService, useClass: LibrarySessionStateService },
     { provide: KC_MCP_PUBLIC_BASE_URL, useFactory: () => mcpBaseUrl(window.location, isDevMode()) },
