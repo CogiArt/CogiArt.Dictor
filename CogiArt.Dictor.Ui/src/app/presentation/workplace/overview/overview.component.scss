@@ -7,6 +7,10 @@
 .overview-start {
   margin: 0 0 var(--spaceXl);
   @include page.empty-state;
+
+  a {
+    color: var(--colorInfo);
+  }
 }
 
 .recent-empty {

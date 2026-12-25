@@ -61,7 +61,7 @@ describe('ShellComponent header', () => {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
-        provideRouter(['drafts', 'filed', 'w', 'settings', 'profile', 'orders/:id'].map((path) => ({ path, component: BlankComponent }))),
+        provideRouter(['overview', 'drafts', 'filed', 'w', 'settings', 'profile', 'orders/:id'].map((path) => ({ path, component: BlankComponent }))),
         englishTranslation(),
         speechTesting(),
         provideHttpClient(),
@@ -142,8 +142,8 @@ describe('ShellComponent header', () => {
     expect(query('.bell-empty')?.textContent?.trim()).toBe('Nothing open.');
   });
 
-  it('keeps the place of search and filter in settings and profile, invisible', async () => {
-    for (const url of ['/settings', '/profile']) {
+  it('keeps the place of search and filter on the overview, in settings and profile, invisible', async () => {
+    for (const url of ['/overview', '/settings', '/profile']) {
       await go(url);
       expect(query('.kc-frame-search')?.classList).toContain('kc-frame-concealed');
       expect(query('.kc-frame-filter')?.classList).toContain('kc-frame-concealed');

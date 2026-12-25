@@ -12,12 +12,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { kcSessionKind, KcSessionKindValue } from '@cogiart/common/core';
-import { KcPageTitleComponent } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
 import {
   KcDayBarChartComponent,
   KcOverviewFigureComponent,
   KcOverviewGridComponent,
+  KcOverviewHeadComponent,
   KcOverviewListComponent,
   KcOverviewRow,
   KcOverviewTileComponent,
@@ -40,7 +40,7 @@ import { OVERVIEW_CHART_KEYS, OVERVIEW_ICONS } from './overview.constants';
   imports: [
     TranslateModule,
     RouterLink,
-    KcPageTitleComponent,
+    KcOverviewHeadComponent,
     KcOverviewGridComponent,
     KcOverviewTileComponent,
     KcOverviewFigureComponent,

@@ -2,7 +2,7 @@
 
 /**
  * What the header of the frame shows for the page at hand: the search placeholder and the filter of the drafts or of the filed
- * letters (pages without a list search the drafts), nothing of both in settings and profile, and the bell's real events: an open
+ * letters (pages without a list search the drafts), nothing of both on the overview, in settings and profile, and the bell's real events: an open
  * question or a draft that waits to be released. The filter offers only states and kinds that the listed entries have.
  */
 import { computed, effect, inject, Injectable, untracked } from '@angular/core';
@@ -49,7 +49,7 @@ export class ShellHeaderFacade {
   readonly filterValue = this.query.filter;
   readonly errorKey = this.overview.ordersErrorKey;
   readonly loaded = computed(() => this.overview.orders() !== null);
-  readonly hasList = computed(() => ![AppPaths.SETTINGS, AppPaths.PROFILE].some((path) => path === pathOf(this.url())));
+  readonly hasList = computed(() => ![AppPaths.OVERVIEW, AppPaths.SETTINGS, AppPaths.PROFILE].some((path) => path === pathOf(this.url())));
   readonly searchPlaceholder = computed(() => this.text(LIST_TEXT_KEYS[this.page()].search));
   readonly filterOptions = computed<readonly KcFrameFilterOption[]>(() => {
     const all = { value: '', label: this.text(LIST_TEXT_KEYS[this.page()].all) };
