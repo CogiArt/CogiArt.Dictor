@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Hosting;
 using CogiArt.Dictor.Api.Application.Commands;
 using CogiArt.Dictor.Api.Application.Queries;
 using CogiArt.Dictor.Api.Application.Resources;
@@ -27,6 +28,7 @@ public sealed class ProfileController(IMediator mediator) : ControllerBase
     public Task<ProfileResponse> Get(CancellationToken cancellationToken) => mediator.Send(new GetProfileQuery(), cancellationToken);
 
     [HttpPut]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> Save([FromBody] ProfileInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new SaveProfileCommand(input.Sender, input.Place, input.Country, input.Signature, input.Language), cancellationToken);
