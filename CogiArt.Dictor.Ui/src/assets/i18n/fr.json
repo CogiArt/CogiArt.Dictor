@@ -61,6 +61,7 @@
   "draft.language": "Langue",
   "draft.language-fallback": "Anglais, car Dictor ne propose pas {{language}}",
   "draft.language-mismatch": "{{actual}}, alors que la règle de langue attendait {{expected}}",
+  "draft.link-note": "La vue mise en forme n'affiche pas les adresses des liens. Choisissez « Afficher en texte » pour les voir.",
   "draft.more": "Détails",
   "draft.no-preview": "Pas d'aperçu : la conversion en PDF a échoué. L’aperçu nécessite LibreOffice sur l’ordinateur où tourne Dictor. Vous pouvez quand même valider le brouillon et vérifier le fichier vous-même.",
   "draft.none": "Cette demande n'a pas encore de brouillon. Dictor attend votre réponse.",

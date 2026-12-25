@@ -61,6 +61,7 @@
   "draft.language": "Lingua",
   "draft.language-fallback": "Inglese, perché Dictor non offre {{language}}",
   "draft.language-mismatch": "{{actual}}, anche se la regola linguistica prevedeva {{expected}}",
+  "draft.link-note": "La vista formattata non mostra gli indirizzi dei link. Scegli «Mostra come testo» per vederli.",
   "draft.more": "Dettagli",
   "draft.no-preview": "Nessuna anteprima: la conversione in PDF non è riuscita. L’anteprima richiede LibreOffice sul computer su cui gira Dictor. Puoi comunque rilasciare la bozza e controllare tu stesso il file.",
   "draft.none": "Questo incarico non ha ancora una bozza. Dictor attende la tua risposta.",
