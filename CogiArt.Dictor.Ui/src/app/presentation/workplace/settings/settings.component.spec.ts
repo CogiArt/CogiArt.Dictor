@@ -117,4 +117,12 @@ describe('SettingsComponent', () => {
     expect(scrolled.map((target) => target.id)).toEqual(['settings-speech']);
     expect(element().querySelector('#settings-speech #settings-speech-card')).not.toBeNull();
   });
+
+  it.each([['de'], ['en'], ['fr'], ['it']])('keeps the configuration name of the smoothing service for the fold in %s', async (language) => {
+    const translate = TestBed.inject(TranslateService);
+    await firstValueFrom(translate.use(language));
+
+    expect(translate.instant('settings.speech.cleanup.not-configured')).not.toContain('Speech:');
+    expect(translate.instant('settings.speech.cleanup.not-configured-details')).toContain('Speech:CleanupUrl');
+  });
 });
