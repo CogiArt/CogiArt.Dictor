@@ -14,6 +14,7 @@ import { KcAppLinkSourceCardComponent } from '@cogiart/common/app-link';
 import { KcAppSectionsComponent, KcPageTitleComponent, KcSectionHeaderComponent } from '@cogiart/common/frame';
 import { KcLlmSettingsSectionComponent } from '@cogiart/common/llm';
 import {
+  KcSpeechOutageComponent,
   SpeechGlossaryCardComponent,
   SpeechMicrophoneTestCardComponent,
   SpeechSettingsCardComponent,
@@ -38,6 +39,7 @@ import { McpSettingsComponent } from './mcp-settings.component';
     KcAppLinkSourceCardComponent,
     KcPageTitleComponent,
     KcSectionHeaderComponent,
+    KcSpeechOutageComponent,
     SpeechSettingsCardComponent,
     SpeechGlossaryCardComponent,
     SpeechMicrophoneTestCardComponent,

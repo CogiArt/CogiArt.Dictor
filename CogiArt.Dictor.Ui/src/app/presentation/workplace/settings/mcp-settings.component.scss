@@ -7,3 +7,10 @@
   display: block;
   margin-bottom: var(--spaceLg);
 }
+.mcp-active {
+  margin-bottom: var(--spaceLg);
+}
+
+summary {
+  cursor: pointer;
+}

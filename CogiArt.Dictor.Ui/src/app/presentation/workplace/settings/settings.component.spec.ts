@@ -88,6 +88,7 @@ describe('SettingsComponent', () => {
       'settings-microphone-card',
       'settings-voice-card',
     ]);
+    expect(element().querySelector('#settings-speech > kc-speech-outage + #settings-speech-row, kc-speech-outage + #settings-speech-row')).not.toBeNull();
     expect(text('#settings-dictation-card h3')).toBe('Diktieren in Dictor');
     expect(element().querySelector('#dictation-windows-privacy')).toBeNull();
   });

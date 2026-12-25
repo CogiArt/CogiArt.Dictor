@@ -35,12 +35,14 @@ describe('McpSettingsComponent', () => {
   const query = (selector: string): HTMLElement | null => element().querySelector(selector);
   const text = (selector: string): string => query(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
-  const create = async (): Promise<void> => {
+  const create = async (tokens: readonly object[] = []): Promise<void> => {
     await firstValueFrom(TestBed.inject(TranslateService).use('en'));
     fixture = TestBed.createComponent(McpSettingsComponent);
     fixture.detectChanges();
     http.expectOne((request) => request.url.endsWith('/mcp/settings')).flush(SETTINGS);
-    http.expectOne((request) => request.url.endsWith('/mcp/tokens')).flush([]);
+    http.expectOne((request) => request.url.endsWith('/mcp/tokens')).flush(tokens);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
   };
 
@@ -113,6 +115,49 @@ describe('McpSettingsComponent', () => {
     expect(MCP_ENDPOINT_URL).toBe('http://127.0.0.1:5090/mcp');
     expect(text('#mcp-connect-local-only')).toContain('ChatGPT and claude.ai cannot connect');
     expect(text('#mcp-connect-loopback')).toContain('Use 127.0.0.1, not localhost');
+  });
+
+  describe('for experts', () => {
+    const token = (scope: string, state = 'Active'): object => ({
+      id: `${scope}-${state}`,
+      label: 'Laptop',
+      prefix: 'dictor_mcp_ab',
+      displaySuffix: 'wxyz',
+      scope,
+      state,
+      createdUtc: '2026-12-01T10:00:00Z',
+      expiresUtc: '2027-03-01T10:00:00Z',
+      lastUsedUtc: null,
+      revokedUtc: null,
+    });
+    const outside = (selector: string): void => expect(query(selector)?.closest('details')).toBeNull();
+
+    it('folds the token card and the instructions away', async () => {
+      await create();
+
+      const details = query('details#settings-mcp-experts') as HTMLDetailsElement;
+      expect(details.open).toBe(false);
+      expect(text('#settings-mcp-experts > summary')).toBe('For experts: connect other AI tools');
+      expect(details.querySelector('kc-mcp-token-card')).not.toBeNull();
+      expect(details.querySelector('app-mcp-connect-instructions')).not.toBeNull();
+    });
+
+    it('says without unfolding that no access is active', async () => {
+      await create([token('own-orders', 'Revoked')]);
+
+      expect(text('#settings-mcp-active')).toBe('No access for AI tools is active.');
+      outside('#settings-mcp-active');
+      expect(query('#settings-mcp-active-all')).toBeNull();
+    });
+
+    it('says without unfolding how many are active and how many may read every order', async () => {
+      await create([token('own-orders'), token('all-orders'), token('own-orders', 'Expired')]);
+
+      expect(text('#settings-mcp-active')).toBe('Active accesses for AI tools: 2');
+      expect(text('#settings-mcp-active-all')).toBe('Of these, able to read all orders: 1');
+      outside('#settings-mcp-active');
+      outside('#settings-mcp-active-all');
+    });
   });
 
   it('shows no raw key of its own texts', async () => {

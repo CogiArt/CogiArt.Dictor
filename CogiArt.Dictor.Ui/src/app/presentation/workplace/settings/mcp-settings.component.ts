@@ -6,15 +6,19 @@
  * and Dictor's own instructions to connect Claude Code and Claude Desktop. Creating a token needs a fresh sign-in: when the API asks
  * for it, the step-up panel opens above the card (McpTokenStepUpService) and, once confirmed, says to create the token and puts the button in view. The token
  * itself never passes through Dictor's code. Leaving the page closes an open panel.
+ * The card and the instructions are folded ("for experts"); whether an access is active, and of which reach, stands outside.
+ * @param access - What the token card says about its tokens; null before it said anything
  * @param steppedUp - True after a confirmed step-up, until the next one is asked for
  */
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
-import { KcMcpTokenCardComponent } from '@cogiart/common/mcp';
+import { KC_MCP_PUBLIC_BASE_URL, KcMcpTokenCardComponent } from '@cogiart/common/mcp';
 import { McpTokenStepUpService } from '../../../application/session/mcp-token-step-up.service';
 import { StepUpPanelComponent } from '../../shared/step-up-panel/step-up-panel.component';
 import { McpConnectInstructionsComponent } from './mcp-connect-instructions.component';
+
+type TokenAccess = Parameters<Parameters<KcMcpTokenCardComponent['access']['subscribe']>[0]>[0];
 
 @Component({
   selector: 'app-mcp-settings',
@@ -28,6 +32,8 @@ export class McpSettingsComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly stepUpRequested = this.stepUp.requested;
   readonly steppedUp = signal(false);
+  readonly access = signal<TokenAccess | null>(null);
+  protected readonly publicBaseUrl = inject(KC_MCP_PUBLIC_BASE_URL);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stepUp.close());
