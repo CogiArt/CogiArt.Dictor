@@ -7,44 +7,8 @@
 @if (raw()) {
   <pre class="markdown-raw" id="markdown-raw">{{ text() }}</pre>
 } @else {
-  <div class="markdown-view" id="markdown-view">
-    @for (block of blocks(); track $index) {
-      @switch (block.kind) {
-        @case ('heading') {
-          <p class="markdown-heading" role="heading" [attr.aria-level]="block.level" [class.markdown-heading-top]="block.level === 1">
-            {{ block.lines[0] }}
-          </p>
-        }
-        @case ('bullets') {
-          <ul>
-            @for (item of block.lines; track $index) {
-              <li>{{ item }}</li>
-            }
-          </ul>
-        }
-        @case ('numbers') {
-          <ol>
-            @for (item of block.lines; track $index) {
-              <li>{{ item }}</li>
-            }
-          </ol>
-        }
-        @case ('quote') {
-          <blockquote class="markdown-quote">{{ block.lines.join('\n') }}</blockquote>
-        }
-        @case ('code') {
-          <pre class="markdown-code">{{ block.lines.join('\n') }}</pre>
-        }
-        @case ('table') {
-          <pre class="markdown-code">{{ block.lines.join('\n') }}</pre>
-        }
-        @case ('rule') {
-          <hr />
-        }
-        @default {
-          <p class="markdown-paragraph">{{ block.lines.join('\n') }}</p>
-        }
-      }
-    }
-  </div>
+  @if (hasLinks()) {
+    <p class="page-note" id="markdown-link-note">{{ 'draft.link-note' | translate }}</p>
+  }
+  <kc-markdown id="markdown-view" [text]="text()" />
 }

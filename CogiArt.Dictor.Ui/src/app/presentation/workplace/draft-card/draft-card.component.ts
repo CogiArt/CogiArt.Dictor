@@ -5,7 +5,7 @@
  * and file symbol ("Letter · Word", "Table · Excel", "Presentation · PowerPoint", "E-mail or text · Markdown"), the server total of an offer (as printed in the document; older
  * drafts format it here), a note when the recipient's language is not offered and the draft is English, the
  * number of sheets and rows of a table, the number of slides of a deck, its preview (pages of the PDF for Word, Excel and PowerPoint, a
- * safe block view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
+ * safe formatted view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,
  * then downloads the filed file), revise and discard (after an in-page confirm). While the draft holds Auditus placeholders (NAME-0001 …)
  * the card warns, offers one input per placeholder (the server puts the values in and makes the files again, no model involved), and
  * the release and the download ask once in the page before they go on. When the draft holds values typed in for placeholders, a revision

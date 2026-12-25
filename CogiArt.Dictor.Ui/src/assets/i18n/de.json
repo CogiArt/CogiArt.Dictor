@@ -61,6 +61,7 @@
   "draft.language": "Sprache",
   "draft.language-fallback": "Englisch, weil Dictor {{language}} nicht anbietet",
   "draft.language-mismatch": "{{actual}}, obwohl die Sprachregel {{expected}} verlangte",
+  "draft.link-note": "Die formatierte Ansicht zeigt die Adressen von Links nicht. Mit «Als Text zeigen» siehst du sie.",
   "draft.more": "Einzelheiten",
   "draft.no-preview": "Keine Vorschau: Die Umwandlung in PDF ist fehlgeschlagen. Die Vorschau braucht LibreOffice auf dem Computer, auf dem Dictor läuft. Du kannst den Entwurf trotzdem freigeben und die Datei selbst prüfen.",
   "draft.none": "Zu diesem Auftrag gibt es noch keinen Entwurf. Dictor wartet auf deine Antwort.",
