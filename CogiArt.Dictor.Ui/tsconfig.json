@@ -37,6 +37,7 @@
       "@fortawesome/fontawesome-svg-core": ["./node_modules/@fortawesome/fontawesome-svg-core/index"],
       "@fortawesome/free-solid-svg-icons": ["./node_modules/@fortawesome/free-solid-svg-icons/index"],
       "@ng-bootstrap/ng-bootstrap": ["./node_modules/@ng-bootstrap/ng-bootstrap/types/ng-bootstrap"],
+      "@angular/platform-browser": ["./node_modules/@angular/platform-browser/types/platform-browser"],
       "@ngx-translate/core": ["./node_modules/@ngx-translate/core/dist/index"],
       "rxjs": ["./node_modules/rxjs/dist/types/index"],
       "uqr": ["./node_modules/uqr/dist/index"]

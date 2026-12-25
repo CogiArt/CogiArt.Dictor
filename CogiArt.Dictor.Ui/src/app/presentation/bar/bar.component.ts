@@ -344,7 +344,8 @@ export class BarComponent implements OnInit {
   constructor() {
     kcReportUnsavedInput({
       input: () => (!this.docked() || this.router.currentNavigation() === null) && (this.text().trim() !== '' || this.files().length > 0),
-    });    effect(() => {
+    });
+    effect(() => {
       if (!this.docked() && this.session.state() === SIGNED_OUT && this.linked.takesPart()) {
         untracked(() => {
           this.linked.loadSource();
