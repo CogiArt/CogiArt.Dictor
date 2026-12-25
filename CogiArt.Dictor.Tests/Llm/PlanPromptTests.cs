@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Dictor.Api.Application.Services;
+using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Infrastructure.Llm;
 using Shouldly;
 
@@ -31,5 +33,16 @@ public class PlanPromptTests
         PlanPrompt.Text.ShouldContain("write numbers as formatted text");
         PlanPrompt.Text.ShouldContain("keep the slides the person did not ask");
         PlanPrompt.Text.ShouldContain("format cannot be made");
+    }
+
+    [Test]
+    public void The_prompt_says_which_template_a_greeting_and_an_e_mail_get()
+    {
+        PlanPrompt.Text.ShouldContain("## Which template");
+        PlanPrompt.Text.ShouldContain("without saying how it goes out, use `letter`");
+        PlanPrompt.Text.ShouldContain("There is no template of its own for e-mail: use `markdown`");
+        PlanPrompt.Text.ShouldContain("plain text without Markdown marks");
+        TemplateCatalog.Find(TemplateKeys.Markdown)!.ModelDescription.ShouldContain("an e-mail");
+        TemplateCatalog.Find(TemplateKeys.Letter)!.ModelDescription.ShouldContain("greeting");
     }
 }

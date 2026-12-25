@@ -23,7 +23,7 @@ public static class TemplateCatalog
         new(
             TemplateKeys.Letter,
             DraftFormat.Docx,
-            "A letter as a Word file. Sender, place, date and signature are printed automatically from the stored sender details. Fields: recipient "
+            "A letter as a Word file, also a greeting, congratulation, thank-you or invitation on paper or as a card. Sender, place, date and signature are printed automatically from the stored sender details. Fields: recipient "
             + "(optional, the address block, lines separated by \\n), subject, salutation, closing. The body is the letter text.",
             [TemplateFieldNames.Subject, TemplateFieldNames.Salutation, TemplateFieldNames.Closing],
             [TemplateFieldNames.Recipient],
@@ -52,8 +52,8 @@ public static class TemplateCatalog
         new(
             TemplateKeys.Markdown,
             DraftFormat.Markdown,
-            "A Markdown text file (.md), for example a ticket, an issue, a README section or a chat text. Fields: title (short, used "
-            + "for the file name). The body is the complete file content in ordinary Markdown.",
+            "A text to copy elsewhere, kept as a Markdown file (.md): an e-mail, a short message, a ticket, an issue, a README section or a chat text. Fields: title (short, used "
+            + "for the file name). The body is the complete file content: ordinary Markdown, but plain text for an e-mail or message.",
             [TemplateFieldNames.Title],
             [],
             true,

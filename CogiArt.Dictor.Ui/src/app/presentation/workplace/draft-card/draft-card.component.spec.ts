@@ -422,7 +422,7 @@ describe('DraftCardComponent', () => {
     });
     await create();
 
-    expect(query('#draft-format')?.textContent).toContain('Ticket');
+    expect(query('#draft-format')?.textContent).toContain('E-mail or text');
     expect(query('#draft-format')?.textContent).toContain('Markdown');
     expect(preview.open).not.toHaveBeenCalled();
     expect(query('#draft-no-preview')).toBeNull();

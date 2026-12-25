@@ -2,7 +2,7 @@
 
 /**
  * The draft card of an order (route /orders/:id, and embedded in the answer window /w): the current draft with its format chip
- * and file symbol ("Letter · Word", "Table · Excel", "Presentation · PowerPoint", "Ticket · Markdown"), the server total of an offer (as printed in the document; older
+ * and file symbol ("Letter · Word", "Table · Excel", "Presentation · PowerPoint", "E-mail or text · Markdown"), the server total of an offer (as printed in the document; older
  * drafts format it here), a note when the recipient's language is not offered and the draft is English, the
  * number of sheets and rows of a table, the number of slides of a deck, its preview (pages of the PDF for Word, Excel and PowerPoint, a
  * safe block view for Markdown, or the banner "no preview"), the outline of a deck with its speaker notes, the start of its SHA-256 and the commands as icons: release (sends the shown SHA-256,

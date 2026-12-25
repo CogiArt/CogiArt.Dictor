@@ -119,6 +119,15 @@ describe('i18n catalogue', () => {
     expect(problems).toEqual([]);
   });
 
+  it.each([
+    ['de', 'E-Mail oder Text'],
+    ['en', 'E-mail or text'],
+    ['fr', 'E-mail ou texte'],
+    ['it', 'E-mail o testo'],
+  ])('calls the plain text kind in %s by what it is, not only a ticket', (language, name) => {
+    expect(catalogue(language)['templates.markdown.name']).toBe(name);
+  });
+
   it('knows every key the API sends', () => {
     expect(API_KEYS.filter((key) => !(key in de) || !(key in en))).toEqual([]);
   });
