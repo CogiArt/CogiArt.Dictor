@@ -37,6 +37,9 @@ const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 const QUOTED = /(['"`])([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\1/g;
 const FORMAL_ADDRESS = /\b(?:Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b/;
 const LANGUAGES: string[] = [...CORE_LANGUAGES];
+const INTERNAL_NAME = /Klacks/;
+const COMPANY_NAME = 'Klacks Software';
+const COMPANY_KEY = 'imprint.contact-address';
 
 type Catalogue = Record<string, unknown>;
 
@@ -97,6 +100,16 @@ describe('i18n catalogue', () => {
       return placeholders(english).join() === placeholders(text).join() ? [] : [`${key}: placeholders differ`];
     });
     expect(problems).toEqual([]);
+  });
+
+  it.each(LANGUAGES)('names no speech product in %s, only the company of the imprint', (language) => {
+    const offenders = Object.entries(catalogue(language))
+      .filter(([key, text]) => {
+        if (typeof text !== 'string') return false;
+        return INTERNAL_NAME.test(key === COMPANY_KEY ? text.replace(COMPANY_NAME, '') : text);
+      })
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
   });
 
   it('writes German in Swiss spelling and with du', () => {
