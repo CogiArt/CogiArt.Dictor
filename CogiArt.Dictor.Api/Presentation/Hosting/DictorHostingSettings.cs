@@ -16,12 +16,14 @@ namespace CogiArt.Dictor.Api.Presentation.Hosting;
 /// The local mode (default) serves this computer only. The server mode (<c>Dictor:Hosting:Mode=Server</c>) names the public https origin,
 /// the key ring folder and the data folders, which the library checks before the start; it refuses every unsafe combination. A tool's
 /// MCP route takes a bearer token only, so the Origin rule leaves it out.
+/// In both modes <see cref="FrameOriginsKey"/> names the origins of a page that shows Dictor together with other apps; none by default.
 /// </summary>
 public static class DictorHostingSettings
 {
     public const string DataRootPathName = "data";
     public const string FilesPathName = "files";
     public const string UploadTempPathName = "upload-temp";
+    public const string FrameOriginsKey = "Dictor:Hosting:FrameOrigins";
     private const string SetupCodeFileName = "setup-code";
 
     /// <param name="hosting">The hosting options of CogiArt.Common, inside the AddCogiArtCommon callback</param>
@@ -31,6 +33,11 @@ public static class DictorHostingSettings
     {
         hosting.Mode = DictorHostingMode.Read(configuration);
         hosting.OriginRuleCookieNames = [SessionCookie.Name];
+        hosting.FrameOrigins = configuration.GetSection(FrameOriginsKey).GetChildren()
+            .Select(child => child.Value?.Trim())
+            .Where(value => !string.IsNullOrEmpty(value))
+            .Select(value => value!)
+            .ToList();
         if (!hosting.IsServer)
         {
             return;

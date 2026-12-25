@@ -17,6 +17,7 @@ unknown value stops the start.
 | `Dictor:TimeZone` | IANA zone that decides the date on a letter; default: the zone of the machine (works in both modes) |
 | `Dictor:Hosting:AllowedPrivateEndpoints` (list) | a local AI inside the network, each as host or address **with port**; see below |
 | `Dictor:Mcp:AllowFromSameMachine` | `true` opens `/mcp` for programs of this server only (default: closed); `ratio-connect dictor` sets it after a yes |
+| `Dictor:Hosting:FrameOrigins` (list) | exact origins of a page that shows Dictor together with other apps; default none. Works in both modes |
 | `Security:KeyRingCertificatePath`, `...Password` | required on Linux; setup creates both |
 
 The library refuses every unsafe combination before the start: no https origin, a listener that is neither a unix socket only nor
