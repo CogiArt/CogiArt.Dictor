@@ -6,7 +6,8 @@ Starts Dictor locally on http://127.0.0.1:5090: builds the UI if wwwroot is miss
 and waits until GET /api/session answers. Writes the API process id to scripts/.dictor.pid for stop-dictor.ps1; a pid file
 that names no running Dictor API (dictor-api.ps1) counts as stale and does not stop the start.
 Before that it makes sure the local speech service Klacks.Stt runs (dictor-stt.ps1): an existing one on Speech:LocalSttUrl is
-used, otherwise it builds and starts its own and installs the speech model once, after consent. A speech problem only warns.
+used, otherwise it builds and starts its own and installs the speech model once. Speech models are downloaded after consent only,
+by this script or the server it starts (dictor-stt.ps1). A speech problem only warns.
 A missing PowerShell 7, submodule or fitting Node.js ends the start with one sentence, and so does a start that fails on the
 database (start-checks.ps1).
 .PARAMETER RebuildUi
@@ -16,7 +17,8 @@ How long to wait for the API to answer.
 .PARAMETER SttRepo
 Folder of the Klacks.Stt source, used only when no Klacks.Stt answers yet.
 .PARAMETER DownloadSpeechModel
-Download the speech model (about 466 MB from github.com/k2-fsa/sherpa-onnx) without asking, for runs where nobody can answer.
+Download the missing speech models (recognition about 466 MB, voice about 123 MB, from github.com/k2-fsa/sherpa-onnx) without
+asking, for runs where nobody can answer.
 #>
 param(
     [switch]$RebuildUi,
@@ -83,8 +85,14 @@ if ($buildUi) {
 }
 
 $env:ASPNETCORE_ENVIRONMENT = $environment
+$before = @{}
+foreach ($setting in $DictorSttServerSettings.GetEnumerator()) {
+    $before[$setting.Key] = [Environment]::GetEnvironmentVariable($setting.Key)
+    [Environment]::SetEnvironmentVariable($setting.Key, $setting.Value)
+}
 $process = Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--project', $apiDir, '--no-launch-profile') `
     -RedirectStandardOutput $logFile -RedirectStandardError "$logFile.err" -WindowStyle Hidden -PassThru
+foreach ($name in $before.Keys) { [Environment]::SetEnvironmentVariable($name, $before[$name]) }
 Set-Content -Path $DictorApiPidFile -Value $process.Id
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)

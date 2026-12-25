@@ -176,8 +176,8 @@ Datenbank.
 
    Bei einem Klon ohne Submodul (Ordner `common/CogiArt.Common` leer): `git submodule update --init --recursive`.
 2. Wenn Dictor keinen Sprachdienst einrichten soll (das Mikrofon ist freiwillig), vorher im selben Fenster
-   `$env:Speech__LocalSttUrl = ' '` eingeben. Sonst siehe «Sprachdienst beim Start» unten: dort steht auch, wann er etwa 466 MB
-   lädt (nie ohne deine Zustimmung).
+   `$env:Speech__LocalSttUrl = ' '` eingeben. Sonst siehe «Sprachdienst beim Start» unten: dort steht auch, wann Sprachmodelle
+   (zusammen etwa 590 MB) geladen werden – nie ohne deine Zustimmung.
 3. `pwsh -File scripts\start-dictor.ps1`: richtet zuerst den Sprachdienst ein, baut dann die Oberfläche, falls sie fehlt, startet den
    Server und wartet, bis er antwortet. Beim ersten Bauen erscheinen viele Warnungen; entscheidend ist die letzte Zeile (`Dictor runs
    on …` oder ein Satz, was fehlt). Scheitert der Start an der Datenbank, sagt das Skript, woran (nicht erreichbar, Anmeldung
@@ -235,11 +235,12 @@ Sprachdienst beim Start (Skript `scripts\dictor-stt.ps1`, von Start und Stopp mi
   ersten Mal und nach einem neuen Commit dort, nach `%LOCALAPPDATA%\CogiArt.Dictor\stt\app-<commit>`. Der Dienst startet unsichtbar,
   nur auf dieser Adresse dieses Rechners, ohne Schlüssel. Protokoll: `%LOCALAPPDATA%\CogiArt.Dictor\stt\stt.log`.
 - Die Modelle liegen in `C:\KlacksStt\models`, falls es den Ordner gibt, sonst in `%LOCALAPPDATA%\CogiArt.Dictor\stt\models`.
-  Fehlt das Erkennungsmodell Parakeet (etwa 466 MB, von `github.com/k2-fsa/sherpa-onnx`, Klacks.Stt prüft die Prüfsumme), **fragt**
-  das Skript vor dem Laden und zeigt danach den Fortschritt. Wo niemand antworten kann (Dienst, CI, Start über das Symbol), lädt es
-  nur mit dem Schalter: `pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel`. Nach 20 Minuten gibt es auf; der nächste Start
-  versucht es wieder.
-- Klappt beim Sprachdienst etwas nicht, startet Dictor trotzdem; bis dahin geht Diktat nur mit einem Cloud-Modell.
+  Fehlen die Modelle (Erkennung Parakeet etwa 466 MB, Stimme Supertonic etwa 123 MB, beide von `github.com/k2-fsa/sherpa-onnx`,
+  Klacks.Stt prüft die Prüfsumme), **fragt** das Skript mit Grösse und Quelle. Wo niemand antworten kann (Dienst, CI, Start über das
+  Symbol), ist der Schalter die Zustimmung: `pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel`. Das Erkennungsmodell lädt das
+  Skript selbst und zeigt den Fortschritt (nach 20 Minuten gibt es auf; der nächste Start versucht es wieder), die Stimme holt danach
+  der Server. Ohne Zustimmung lädt auch der Server nichts: fehlt das Erkennungsmodell, läuft er für diesen Start ohne lokalen
+  Sprachdienst, fehlt nur die Stimme, ohne Stimme. Zum Nachholen Dictor beenden und mit dem Schalter neu starten.- Klappt beim Sprachdienst etwas nicht, startet Dictor trotzdem; bis dahin geht Diktat nur mit einem Cloud-Modell.
 Diktat einrichten (Abschnitt `Speech` in `CogiArt.Dictor.Api/appsettings.json`, oder als Umgebungsvariable `Speech__LocalSttUrl`):
 
 - `Speech:LocalSttUrl`: Adresse eines laufenden **Klacks.Stt** (Vorgabe `http://127.0.0.1:5095/`). Auch eine Adresse im eigenen Netz

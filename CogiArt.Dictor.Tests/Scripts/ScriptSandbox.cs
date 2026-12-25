@@ -40,7 +40,8 @@ internal sealed class ScriptSandbox : IDisposable
         Write(Path(Harness), """
             param([string]$Script)
             $PSStyle.OutputRendering = 'PlainText'
-            function global:Invoke-WebRequest { throw 'offline' }
+            function global:Invoke-WebRequest { param($Uri) if ($env:FAKE_STT -and "$Uri" -like '*/health') { return @{ StatusCode = 200 } }; throw 'offline' }
+            function global:Invoke-RestMethod { @{ data = @() } }
             & $Script @args
             exit $LASTEXITCODE
             """);
