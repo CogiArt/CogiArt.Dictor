@@ -15,6 +15,7 @@
  * @param serverMode - True when the API runs as a server, false for a local install
  * @param throughSource - True when the session came from the app that signs in for this one, false for the own password
  * @param throughEmergencyLink - True when an emergency link opened the session
+ * @param recoveryRestricted - True when the API reported the session as restricted; the library's frame shows its notice by the same value
  * @param signInAtHouse - True when the owner signs in at the house: Dictor then takes no password of its own
  */
 import { inject, Injectable, signal } from '@angular/core';
@@ -42,6 +43,7 @@ export class SessionService {
   readonly serverMode = signal(false);
   readonly throughSource = signal(false);
   readonly throughEmergencyLink = signal(false);
+  readonly recoveryRestricted = this.restriction.restricted;
   readonly signInAtHouse = signal(false);
 
   refresh(): Observable<SessionState | null> {
@@ -71,6 +73,7 @@ export class SessionService {
   }
 
   markSignedOut(): void {
+    this.restriction.set(false);
     this.state.set('SignedOut');
   }
 
@@ -89,6 +92,7 @@ export class SessionService {
     this.serverMode.set(info.serverMode);
     this.signInAtHouse.set(info.signInAtHouse === true);
     this.openedThrough(info.signedInVia);
+    this.restriction.set(info.recoveryRestricted === true);
     this.state.set(info.state);
     return info.state;
   }

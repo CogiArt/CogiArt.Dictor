@@ -9,6 +9,7 @@ import { KcAppFrameComponent, KcSectionJumpService } from '@cogiart/common/frame
 
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { KcShellSignOutService } from '@cogiart/common/auth';
+import { SessionService } from '../../../application/session/session.service';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -133,6 +134,38 @@ describe('ShellComponent', () => {
     window.dispatchEvent(new Event('focus'));
 
     expect(marked).toBe(true);
+  });
+
+  it.each([
+    ['nothing in a normal session', {}, undefined],
+    ['nothing in a normal session of the house', { signedInVia: 'Source', signInAtHouse: true }, undefined],
+    [
+      'the recovery code in a session opened with one',
+      { signedInVia: 'Password', recoveryRestricted: true },
+      'This session is restricted: you signed in with a recovery code.',
+    ],
+    [
+      'the recovery code in a session of the house opened with one',
+      { signedInVia: 'Source', signInAtHouse: true, recoveryRestricted: true },
+      'This session is restricted: you signed in with a recovery code.',
+    ],
+    [
+      'the emergency link in a session opened with one',
+      { signedInVia: 'EmergencyLink', signInAtHouse: true, recoveryRestricted: true },
+      'This session is restricted: you opened the app with an emergency link.',
+    ],
+  ])('names above the page %s', async (_case, says, expected) => {
+    TestBed.inject(SessionService).refresh().subscribe();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/session')
+      .flush({
+        state: 'SignedIn', passwordMinLength: 12, passwordMaxLength: 128, setupCodeRequired: false, secondFactorRequired: false,
+        passkeysEnabled: false, serverMode: false, ...says,
+      });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(query('.kc-frame-main .kc-frame-restricted')?.textContent?.trim()).toBe(expected);
   });
 
   it('listens for the jumps of the client shell', () => {

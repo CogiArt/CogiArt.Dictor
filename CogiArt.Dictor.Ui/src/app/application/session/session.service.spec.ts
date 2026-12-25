@@ -3,7 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { kcSessionKind } from '@cogiart/common/core';
+import { kcSessionKind, KcSessionRestrictionService } from '@cogiart/common/core';
 import { LibrarySessionStateService } from './library-session-state.service';
 import { SessionService } from './session.service';
 
@@ -52,6 +52,29 @@ describe('SessionService', () => {
     expect(session.throughSource()).toBe(false);
     expect(kcSessionKind()).toBe('EmergencyLink');
     expect(TestBed.runInInjectionContext(() => new LibrarySessionStateService()).state()?.signedInVia).toBe('EmergencyLink');
+  });
+
+  it('hands on that the session is restricted, to the notice of the frame and to the library, until the sign-out', () => {
+    const restriction = TestBed.inject(KcSessionRestrictionService);
+    const library = TestBed.runInInjectionContext(() => new LibrarySessionStateService());
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ ...answer('SignedIn'), recoveryRestricted: true });
+
+    expect(restriction.restricted()).toBe(true);
+    expect(library.state()?.recoveryRestricted).toBe(true);
+
+    session.markSignedOut();
+    expect(restriction.restricted()).toBe(false);
+    expect(library.state()?.recoveryRestricted).toBe(false);
+  });
+
+  it('counts a session as unrestricted when the API does not say otherwise', () => {
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ ...answer('SignedIn'), recoveryRestricted: true });
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush(answer('SignedIn'));
+
+    expect(TestBed.inject(KcSessionRestrictionService).restricted()).toBe(false);
   });
 
   it('reports an unanswered state request as checkFailed and null, and clears it on the next answer', () => {
