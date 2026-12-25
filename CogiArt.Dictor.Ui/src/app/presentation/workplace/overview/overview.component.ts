@@ -102,6 +102,11 @@ export class OverviewComponent {
     this.store.refresh();
   }
 
+  protected reloadAll(): void {
+    this.reload();
+    this.loadModel();
+  }
+
   protected loadModel(): void {
     this.modelErrorKey.set(null);
     this.writingModels.read().subscribe({

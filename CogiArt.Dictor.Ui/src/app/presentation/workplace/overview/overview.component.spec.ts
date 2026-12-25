@@ -79,6 +79,19 @@ describe('OverviewComponent', () => {
     expect(focus.release).toHaveBeenCalled();
   });
 
+  it('reads everything again with the command beside the title', () => {
+    const read = vi.fn(() => of({ configured: true, modelName: 'Example model', local: false }));
+    model = read;
+    render();
+
+    const button = element().querySelector<HTMLButtonElement>('kc-overview-head button')!;
+    button.click();
+
+    expect(button.getAttribute('aria-label')).toBe('Load again');
+    expect(store.refresh).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('leads from a listed draft to the draft', () => {
     orders.set([draftOrder('abc')]);
     render();

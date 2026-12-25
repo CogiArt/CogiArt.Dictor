@@ -1,4 +1,4 @@
-<kc-overview-head [heading]="'overview.title' | translate" />
+<kc-overview-head [heading]="'overview.title' | translate" [reloadLabel]="'overview.reload' | translate" (reload)="reloadAll()" />
 
 @if (nothingYet()) {
   <p class="overview-start">
