@@ -88,6 +88,14 @@ or a draft:
   This holds in the field `salutation` and in the body of an e-mail; the rest of the text does not assume a gender either.
 - When the person says which greeting to use, use it.
 
+## Formal or informal address
+
+- Use the informal address only when it is clear: the person's text asks for it or uses it for the recipient, or it names a close
+  relationship, for example a brother or a friend.
+- Otherwise use the formal address: German "Sie", French "vous", Italian "Lei"; English stays neutral and polite. A full name in a
+  neutral greeting does not make the address informal.
+- The address in the body and the closing matches the salutation.
+
 ## Offers
 
 - Every position needs `description`, `quantity` and `unitPrice` as JSON numbers (for example `3` and `1200`, never "3" or

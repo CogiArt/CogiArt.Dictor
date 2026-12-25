@@ -21,4 +21,17 @@ public class PlanPromptSalutationTests
         PlanPrompt.Text.ShouldContain("\"Guten Tag Muster Alex\"");
         PlanPrompt.Text.ShouldContain("the full name exactly as given");
     }
+
+    [Test]
+    public void The_prompt_asks_for_the_formal_address_when_neither_form_is_clear()
+    {
+        PlanPrompt.Text.ShouldContain("## Formal or informal address");
+        PlanPrompt.Text.ShouldContain("for example a brother or a friend");
+        PlanPrompt.Text.ShouldContain("use the formal address");
+        PlanPrompt.Text.ShouldContain("German \"Sie\"");
+        PlanPrompt.Text.ShouldContain("French \"vous\"");
+        PlanPrompt.Text.ShouldContain("Italian \"Lei\"");
+        PlanPrompt.Text.ShouldContain("English stays neutral and polite");
+        PlanPrompt.Text.ShouldContain("matches the salutation");
+    }
 }
