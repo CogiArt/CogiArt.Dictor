@@ -48,7 +48,7 @@ prints the archive's SHA-256.
 6. `dictor-install-release <archive> <sha256>`, then put your address into `/etc/caddy/dictor-allowlist.caddy` and reload Caddy.
 7. `dictor-owner --setup-link` shows the link of the first setup.
 
-Upgrade: `dictor-install-release` with the next archive and the sum of its build run; it checks the sum before it unpacks. It installs the app only (see below for `deploy/`). Back: `dictor-install-release --rollback`. Backup and restore:
+Upgrade: `dictor-install-release` with the next archive and the sum of its build run; it checks the sum before it unpacks, and before anything is switched it asks the new release whether it opens the key ring and the stored secrets (`--check-key-ring`). It installs the app only (see below for `deploy/`). Back: `dictor-install-release --rollback`. Backup and restore:
 `dictor-backup`, `dictor-restore <dump> --identity <key> [--files]`. Details and the way back by hand: the README of the scripts.
 
 **After an upgrade run setup once more** when `deploy/app.conf` or `deploy/server` changed (a new release says so at the end of its
