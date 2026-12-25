@@ -6,7 +6,8 @@
  * in the main area and the footer with the legal links. The header carries search, filter and bell (see ShellHeaderFacade); the logo leads to the
  * start page. The orders and filed letters are loaded again on every page change and when the window gets the focus. The client shell can move this window to a section of settings or profile. Only a
  * confirmed sign-out opens the sign-in page (CogiArt.Common signs out every app of the client); a failed one says that the owner may
- * still be signed in, and a second click while one runs does nothing.
+ * still be signed in, and a second click while one runs does nothing. In a plain browser the input bar floats in the bar dock over
+ * every page, the one input of the page; the frame leaves room for it below the content.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -15,7 +16,9 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, Observable } from 'rxjs';
 import { KcOwnerNoticesComponent, KcShellSignOutService } from '@cogiart/common/auth';
 import { KcLinkedPictureService } from '@cogiart/common/app-link';
-import { KcBarRole } from '@cogiart/common/bar';
+import { KcBarDockComponent, KcBarDockContentDirective, KcBarRole } from '@cogiart/common/bar';
+import { ShellSignalService } from '../../../application/shell/shell-signal.service';
+import { BarComponent } from '../../bar/bar.component';
 import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
@@ -43,7 +46,7 @@ const TEXT_KEYS = [
 
 @Component({
   selector: 'app-shell',
-  imports: [KcAppFrameComponent, KcOwnerNoticesComponent, RouterLink, RouterOutlet, TranslateModule],
+  imports: [KcAppFrameComponent, KcBarDockComponent, KcBarDockContentDirective, BarComponent, KcOwnerNoticesComponent, RouterLink, RouterOutlet, TranslateModule],
   providers: [ShellHeaderFacade],
   templateUrl: './shell.component.html',
   host: {
@@ -65,6 +68,8 @@ export class ShellComponent {
   readonly header = inject(ShellHeaderFacade);
   readonly profilePicture = inject(KcLinkedPictureService).url;
   readonly role = KcBarRole.WRITE;
+  /** In a shell window the client's bar is the input. */
+  readonly hosted = inject(ShellSignalService).inShellWindow();
   readonly productName = PRODUCT_NAME;
   readonly startPath = `/${AppPaths.OVERVIEW}`;
   readonly signingOut = signal(false);

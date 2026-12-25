@@ -9,8 +9,9 @@ import { OrderOverviewStore } from '../../../application/orders/order-overview.s
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
 import { OrderSummary } from '../../../domain/models/orders/order-summary.interface';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
-import { NewOrderStubComponent } from '../../../testing/new-order-stub.testing';
-import { NewOrderComponent } from '../../shared/new-order/new-order.component';
+import { of } from 'rxjs';
+import { WritingModelService } from '../../../application/settings/writing-model.service';
+import { SessionService } from '../../../application/session/session.service';
 import { DraftsComponent } from './drafts.component';
 
 const orderOf = (changes: Partial<OrderSummary> = {}): OrderSummary => ({
@@ -50,8 +51,10 @@ describe('DraftsComponent', () => {
         { provide: OrderOverviewStore, useValue: { orders, ordersErrorKey } },
         { provide: ShellSignalService, useValue: { inShellWindow: () => hosted } },
         { provide: LanguageService, useValue: { language: signal('en') } },
+        { provide: WritingModelService, useValue: { get: () => of({ configured: true, modelName: 'qwen3', local: true }) } },
+        { provide: SessionService, useValue: { serverMode: signal(false), signInAtHouse: signal(false) } },
       ],
-    }).overrideComponent(DraftsComponent, { remove: { imports: [NewOrderComponent] }, add: { imports: [NewOrderStubComponent] } });
+    });
     useEnglish();
     const fixture = TestBed.createComponent(DraftsComponent);
     fixture.detectChanges();
@@ -112,11 +115,13 @@ describe('DraftsComponent', () => {
     expect(host.textContent).toContain('No orders yet.');
   });
 
-  it('keeps one simple input in a plain browser and none in the client, where the bar is the input', () => {
-    expect(render([]).querySelector('app-new-order')).not.toBeNull();
+  it('has no input of its own and says in a plain browser where the text of the bar goes', () => {
+    const browser = render([]);
+    expect(browser.querySelector('textarea, input')).toBeNull();
+    expect(browser.querySelector('#window-privacy')?.textContent).toContain('qwen3');
     TestBed.resetTestingModule();
     hosted = true;
 
-    expect(render([]).querySelector('app-new-order')).toBeNull();
+    expect(render([]).querySelector('app-order-privacy')).toBeNull();
   });
 });

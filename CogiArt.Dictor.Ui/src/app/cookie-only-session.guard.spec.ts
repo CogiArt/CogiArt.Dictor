@@ -6,7 +6,7 @@
  * The one browser store is the preference store of CogiArt.Common (compiled into Dictor from the submodule, scanned here too), under
  * Dictor's prefix: the theme and the language (copies of the server values), and since the speech area (F3, 2026-12-17) the speech
  * input preferences of this device (microphone id and name, speech pause, talk mode; since the voice, S2, the speech interruption
- * switch "barge-in", on or off) and which explanations are open. None of them is
+ * switch "barge-in", on or off) which explanations are open, and where the bar dock stands and whether it is folded. None of them is
  * a secret or a session; they are per device by design (the microphone differs per computer). The one file that names the bearer
  * header is the connection example of the MCP token card of CogiArt.Common: it builds the text the owner copies into an AI tool, with
  * the placeholder <TOKEN> in place of a token, and sends nothing. CogiArt.Common uses sessionStorage three times, for this window and
@@ -44,6 +44,8 @@ const ALLOWED_STORAGE_KEYS: readonly string[] = [
   'dictor.talk-mode',
   'dictor.barge-in',
   'dictor.expandedExplanations',
+  'dictor.assistant-bar-offset',
+  'dictor.assistant-bar-collapsed',
 ];
 const COMMON_FOLDERS_SKIPPED: readonly string[] = [...BUILD_OUTPUT_FOLDERS, 'test-host', 'testing', 'guards'];
 

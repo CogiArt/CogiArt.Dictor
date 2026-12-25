@@ -214,7 +214,7 @@
   "help.text-2": "A paragraph that starts with a number and a dot becomes a numbered list. Write 16\\. December to keep it text.",
   "help.text-title": "How to write the text",
   "help.title": "Help",
-  "help.workflow-1": "In the bar (a click on the circle opens it) or in the browser below the cards on the page \"Drafts\" you write in one sentence what you need, for example \"Offer to Muster AG for three consulting days at CHF 1200\". The speech bubbles at the right end of the bar show the conversation with Dictor right at the bar; the bin there starts a new conversation and deletes nothing. All orders are in the menu of the Dictor icon under \"Alle Aufträge\".",
+  "help.workflow-1": "In the bar (a click on the circle opens it) or in the browser in the bar at the bottom of every page you write in one sentence what you need, for example \"Offer to Muster AG for three consulting days at CHF 1200\". The speech bubbles at the right end of the bar show the conversation with Dictor right at the bar; the bin there starts a new conversation and deletes nothing. All orders are in the menu of the Dictor icon under \"Alle Aufträge\".",
   "help.workflow-2": "Dictor asks when something is missing and otherwise makes the draft: Word, Excel or PowerPoint with a preview, or Markdown.",
   "help.workflow-3": "If you like it, release it; otherwise type into the same field what should change, or discard it. Every message is a new round.",
   "help.workflow-title": "How Dictor works",
@@ -469,15 +469,6 @@
   "window.hello": "What do you need? One sentence is enough; Dictor asks when something is missing.",
   "window.input-label": "Your order",
   "window.link-providers": "Take the AI providers from another app",
-  "window.mic-listening": "Listening: speak to stop the voice",
-  "window.mic-recording": "Recording …",
-  "window.mic-sending": "Recognising …",
-  "window.mic-start": "Dictate (a click starts, a second click ends)",
-  "window.mic-starting": "Opening the microphone …",
-  "window.mic-stop": "End dictation and recognise",
-  "window.mic-talk-mode-off": "Switch the talk mode off (it is on: hold the space bar and speak)",
-  "window.mic-talk-mode-on": "Switch the talk mode on (then hold the space bar and speak)",
-  "window.mic-unavailable": "Speech input is not ready – set it up in the settings under \"Speech\"",
   "window.mic-uncorrected": "uncorrected",
   "window.new": "New order",
   "window.placeholder": "What do you need?",
@@ -489,7 +480,5 @@
   "window.privacy-model": "Your order and the text of your attachments go to {{model}}. Dictor sends nothing.",
   "window.privacy-none": "No model set up: Dictor takes your text exactly as written. Dictor sends nothing.",
   "window.privacy-speech": "Dictated recordings go only to the speech service set up and are not kept after the recognition.",
-  "window.send": "Send (Ctrl+Enter)",
-  "window.verbatim": "Take the text exactly as written",
-  "window.working": "Dictor is working … {{seconds}} s (with a model up to two minutes)"
+  "window.verbatim": "Take the text exactly as written"
 }

@@ -2,7 +2,7 @@
        (change)="onPicked($event)" />
 @if (attachError(); as error) {
   <span class="bar-attach-error" id="bar-attach-error" role="alert"
-        [title]="(error.key | translate) + (error.name ? ' – ' + error.name : '')">{{ error.key | translate }}</span>
+        [title]="(error.key | translate) + (error.name ? ' – ' + error.name : '')">{{ error.key | translate }}@if (showName() && error.name) { – {{ error.name }}}</span>
 }
 <button type="button" appIconCommand id="bar-attach" [disabled]="!canAttach()" [tone]="files().length > 0 ? 'active' : 'default'"
         [label]="files().length > 0 ? ('window.attach-count' | translate: { count: files().length }) + '\n' + fileNames() : (attachLabelKey() | translate)"

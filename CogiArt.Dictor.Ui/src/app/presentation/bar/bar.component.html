@@ -1,6 +1,7 @@
 <kc-bar #frame class="bar" [class.bar-holding]="holding()" [role]="roles.shown()" [roleName]="roles.shownName() ?? ('bar.role' | translate)"
         [roleSwitchable]="roleSwitchable()" [awaitingAnswer]="roleLocked()" (roleIconPressed)="onRoleIcon()" [speech]="signedIn() && !holding() ? speech : null" [canSend]="canSend()"
-        [showSend]="!holding()" [showConversation]="signedIn()" [conversationShown]="answerShown()" [escapeScope]="escapeScope"
+        [multiline]="docked()" [microphoneLocked]="docked() && (locked() || busy())" [canFold]="!docked() || canFold()"
+        [showSend]="!holding()" [showConversation]="signedIn() && !docked()" [conversationShown]="answerShown()" [escapeScope]="docked() ? barScope : escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
         (dictated)="onDictated($event)" (submitted)="onSubmitted($event)">
   @if (signedIn() && busy()) {
@@ -31,12 +32,12 @@
   }
   @if (signedIn() && errorKey(); as key) {
     <span kcBarStatus class="bar-status bar-error" id="bar-error" role="alert"
-          [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}</span>
+          [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}@if (docked() && errorName()) { – {{ errorName() }}}</span>
   }
   @if (signedIn() && awaitingConsent() !== null) {
     <app-inserted-values-confirm kcBarStatus layout="bar" [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
   }
-  @if (signedIn()) {
+  @if (signedIn() && !docked()) {
     <input id="bar-field" class="form-control bar-field" type="text" name="text" autocomplete="off"
            [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()" [class.bar-field-unbindable]="unbindShown()"
            [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
@@ -44,6 +45,15 @@
            [placeholder]="placeholder().key | translate: { subject: placeholder().subject || ('drafts.no-subject' | translate) }" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
            (textChange)="onTextChange($event)" (compositionstart)="roles.setComposing(true)"
            (compositionend)="roles.setComposing(false)" />
+  }
+  @if (signedIn() && docked()) {
+    <textarea id="bar-field" class="form-control bar-field" name="text" rows="1" autocomplete="off" kcBarGrow [kcBarMaxRows]="fieldMaxRows"
+              [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()" [class.bar-field-unbindable]="unbindShown()"
+              [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
+              [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
+              [placeholder]="placeholder().key | translate: { subject: placeholder().subject || ('drafts.no-subject' | translate) }" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
+              (textChange)="onTextChange($event)" (compositionstart)="roles.setComposing(true)"
+              (compositionend)="roles.setComposing(false)" (keydown.control.enter)="onSendKey($event)" (keydown.meta.enter)="onSendKey($event)"></textarea>
   }
   @if (showUnreachable()) {
     <span kcBarReplace class="bar-replace" id="bar-unreachable-row">
@@ -86,7 +96,51 @@
     </button>
   }
   @if (signedIn()) {
-    <app-bar-attachments kcBarFieldActions [hidden]="holding() && files().length === 0" [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()"
+    <app-bar-attachments kcBarFieldActions [hidden]="holding() && files().length === 0" [(files)]="files" [takesAttachments]="takesAttachments()" [busy]="busy()" [showName]="docked()"
                          (focusRequested)="focus()" />
+  }
+  @if (docked()) {
+    <div kcBarBelow class="bar-below">
+      @if (files().length > 0) {
+        <ul class="bar-chips" id="bar-chips" [attr.aria-label]="'window.attach-list' | translate">
+          @for (file of files(); track file) {
+            <li class="bar-chip">
+              <span class="bar-chip-name" [title]="file.name">{{ file.name }}</span>
+              <span class="bar-chip-size">{{ sizeLabel(file.size) }}</span>
+              <button type="button" appIconCommand kcRefuseHeldKey class="bar-chip-remove" [disabled]="busy()"
+                      [label]="'window.attach-remove' | translate: { name: file.name }" (click)="removeFile(file)">
+                <fa-icon [icon]="unbindIcon" aria-hidden="true" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (uncorrected()) {
+        <p class="bar-uncorrected-hint" id="bar-uncorrected-hint" role="status">
+          {{ 'window.mic-uncorrected' | translate }}: {{ 'speech.correction.' + speech.lastCorrection() | translate }}
+        </p>
+      }
+      @if (orderOptionsShown()) {
+        <div class="bar-options" id="bar-options">
+          <div class="form-check bar-verbatim">
+            <input class="form-check-input" type="checkbox" id="bar-verbatim" name="verbatim" [disabled]="busy() || !modelConfigured()"
+                   [checked]="verbatim()" (change)="chooseVerbatim($any($event.target).checked)" />
+            <label class="form-check-label" for="bar-verbatim">{{ 'window.verbatim' | translate }}</label>
+          </div>
+          @if (verbatim()) {
+            <label class="bar-format-label" for="bar-format">{{ 'window.format' | translate }}</label>
+            <select id="bar-format" class="form-select form-select-sm bar-format" name="format" [disabled]="busy()"
+                    (change)="templateKey.set($any($event.target).value)">
+              @for (template of verbatimTemplates(); track template.key) {
+                <option [value]="template.key" [selected]="template.key === templateKey()">{{ template.nameKey | translate }}</option>
+              }
+            </select>
+          }
+        </div>
+      }
+      @if (privacyShown()) {
+        <app-order-privacy class="bar-privacy" [settings]="settings()" />
+      }
+    </div>
   }
 </kc-bar>

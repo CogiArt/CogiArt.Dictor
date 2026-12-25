@@ -34,6 +34,17 @@
  * (to which subject, or which one it changes); typed text stays, and the line shows where it goes. Back on the drafts that binding is
  * dropped and the bar says that the typed text starts a new order; an order the bar took up itself stays. While a turn is running,
  * the change waits for it.
+ *
+ * With docked (the bar dock of a plain browser, the one input of the page) the same bar takes everything the input of a page offered
+ * before: a field of several lines that grows (Enter sends, Shift+Enter breaks the line, Ctrl+Enter sends too), the switch "take the
+ * text exactly as written" with the choice of the format, the attached files as a list with their sizes, the reason of an uncorrected
+ * dictation and, away from the drafts and the answer window, the privacy lines while there is something to send. After an accepted
+ * order it reads Dictor's question aloud and opens the conversation /w. It talks to the page of its own document directly
+ * (OrderFocusService.shownHere, DockedBarService) instead of the channel 'dictor': the order the page shows is the one the next text
+ * belongs to, and arriving at the drafts or asking for a new order lets every held order go. There it keeps no window signals, takes
+ * no hand-over, never takes the focus by itself and counts its text as unsaved only for leaving or reloading, not for a navigation.
+ * @param docked - The bar is the content of the bar dock of the browser (default false: the window of the client)
+ * @param locked - The dock is folded: the space bar and the microphone talk nothing
  */
 import { DOCUMENT } from '@angular/common';
 import {
@@ -46,13 +57,16 @@ import {
   effect,
   inject,
   Injector,
+  input,
   OnInit,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
-import { kcReportUnsavedInput } from '@cogiart/common/core';
+import { kcReportUnsavedInput, KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SignInRow } from './sign-in-row.interface';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -63,6 +77,7 @@ import {
   KcBarFieldDirective,
   KcBarReplaceDirective,
   KcBarRoleName,
+  KcBarBelowDirective,
   KcBarEscapeScope,
   KcBarStatusDirective,
   KcBarSubmission,
@@ -75,11 +90,18 @@ import {
   KcHandOverTargetService,
 } from '@cogiart/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
-import { SpeechInputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
+import { SpeechInputController, SpeechOutputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faRightToBracket, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
-import { finalize, interval, Observable, Subscription } from 'rxjs';
+import { filter, finalize, interval, map, Observable, Subscription } from 'rxjs';
+import { DockedBarService } from '../../application/bar/docked-bar.service';
+import { OrderChangesService } from '../../application/orders/order-changes.service';
+import { DRAFTS_URL, ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../domain/constants/app-paths.constants';
+import { DOCKED_FIELD_MAX_ROWS, TALK_PLACEHOLDER_KEY } from '../../domain/constants/talk-placeholder.constants';
+import { fileSizeLabel } from '../../domain/helpers/file-size.helper';
+import { WritingModel } from '../../domain/models/settings/writing-model.interface';
+import { OrderPrivacyComponent } from '../shared/order-privacy/order-privacy.component';
 import { OrderFocusService } from '../../application/orders/order-focus.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
@@ -101,7 +123,6 @@ import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confirm/inserted-values-confirm.component';
 import { BarAttachmentsComponent } from '../shared/bar-attachments/bar-attachments.component';
-import { TALK_PLACEHOLDER_KEY } from '../shared/order-input/order-input-mic.constants';
 import { BarRoleController } from './bar-role.controller';
 
 const SECOND_MS = 1000;
@@ -133,6 +154,9 @@ const barSpeechSettingsOpener = (): (() => void) => {
     KcBarFieldActionsDirective,
     BarAttachmentsComponent,
     InsertedValuesConfirmComponent,
+    KcBarBelowDirective,
+    OrderPrivacyComponent,
+    KcRefuseHeldKeyDirective,
   ],
   providers: [BarRoleController, SpeechInputController, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
   templateUrl: './bar.component.html',
@@ -143,6 +167,9 @@ const barSpeechSettingsOpener = (): (() => void) => {
     '(dragover)': 'onDragOver($event)',
     '(drop)': 'onDrop($event)',
     '(keydown.alt.n)': 'onNewLetterKey($event)',
+    '(dragleave)': 'dragging.set(false)',
+    '[class.bar-docked]': 'docked()',
+    '[class.bar-dragging]': 'dragging()',
   },
 })
 export class BarComponent implements OnInit {
@@ -165,13 +192,35 @@ export class BarComponent implements OnInit {
   private readonly handOver = inject(KcHandOverService);
   private readonly handOverTarget = inject(KcHandOverTargetService);
 
+  private readonly router = inject(Router);
+  private readonly changes = inject(OrderChangesService);
+  private readonly dockedBar = inject(DockedBarService);
+
+  readonly docked = input(false);
+  readonly locked = input(false);
+  readonly voice = inject(SpeechOutputController);
   readonly speech = inject(SpeechInputController);
   readonly roles = inject(BarRoleController);
   readonly escapeScope = KcBarEscapeScope.DOCUMENT;
+  readonly barScope = KcBarEscapeScope.BAR;
   readonly textMaxLength = OWNER_TEXT_MAX_LENGTH;
   readonly signInIcon = faRightToBracket;
   readonly unbindIcon = faXmark;
-
+  readonly fieldMaxRows = DOCKED_FIELD_MAX_ROWS;
+  readonly sizeLabel = fileSizeLabel;
+  readonly settings = signal<WritingModel | null>(null);
+  readonly verbatimChosen = signal(false);
+  readonly templateKey = signal('');
+  readonly dragging = signal(false);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  readonly verbatimTemplates = computed(() => this.templates().filter((template) => template.verbatimAllowed));
+  readonly verbatim = computed(() => this.verbatimChosen() || !this.modelConfigured());
   readonly templates = signal<DocumentTemplate[]>([]);
   readonly modelConfigured = signal(false);
   readonly orderId = signal<string | null>(null);
@@ -203,7 +252,16 @@ export class BarComponent implements OnInit {
     modelConfigured: this.modelConfigured(),
     revising: this.revising(),
     revisingVerbatim: this.revisingVerbatim(),
+    verbatimChosen: this.docked() && this.verbatimChosen(),
+    templateKey: this.templateKey(),
   }));
+  readonly orderOptionsShown = computed(() => this.docked() && this.signedIn() && !this.holding() && !this.revising());
+  readonly privacyShown = computed(() => {
+    if (!this.docked() || !this.signedIn() || (this.text().trim() === '' && this.files().length === 0)) return false;
+    const path = this.url().split(/[?#]/)[0];
+    return path !== WINDOW_URL && path !== DRAFTS_URL;
+  });
+  readonly canFold = computed(() => !this.busy() && this.speech.phase() === 'idle' && !this.voice.speaking() && this.awaitingConsent() === null);
   readonly target = computed(() => {
     if (this.canStartNewLetter()) {
       const subject = this.orderSubject();
@@ -280,12 +338,14 @@ export class BarComponent implements OnInit {
   private followRun = 0;
   private boundByFocus = false;
   private waitingBinding: { readonly orderId: string | null } | null = null;
+  private waitingShown: { readonly orderId: string | null } | null = null;
   private timer: Subscription | null = null;
 
   constructor() {
-    kcReportUnsavedInput({ input: () => this.text().trim() !== '' || this.files().length > 0 });
-    effect(() => {
-      if (this.session.state() === SIGNED_OUT && this.linked.takesPart()) {
+    kcReportUnsavedInput({
+      input: () => (!this.docked() || this.router.currentNavigation() === null) && (this.text().trim() !== '' || this.files().length > 0),
+    });    effect(() => {
+      if (!this.docked() && this.session.state() === SIGNED_OUT && this.linked.takesPart()) {
         untracked(() => {
           this.linked.loadSource();
           void this.linked.open();
@@ -297,12 +357,7 @@ export class BarComponent implements OnInit {
         if (!this.signedIn()) this.checkSession();
       });
     });
-    const root = this.document.documentElement;
-    root.classList.add(BAR_PAGE_CLASS);
-    this.destroyRef.onDestroy(() => {
-      root.classList.remove(BAR_PAGE_CLASS);
-      this.timer?.unsubscribe();
-    });
+    this.destroyRef.onDestroy(() => this.timer?.unsubscribe());
     effect(() => {
       this.settingsRevision();
       if (this.signedIn()) untracked(() => this.speech.refresh());
@@ -310,7 +365,7 @@ export class BarComponent implements OnInit {
     effect(() => {
       this.speech.talkMode();
       untracked(() => {
-        if (this.talkModeSeen) this.focus();
+        if (this.talkModeSeen && !this.docked()) this.focus();
         this.talkModeSeen = true;
       });
     });
@@ -319,7 +374,7 @@ export class BarComponent implements OnInit {
     });
     effect(() => {
       const field = this.field();
-      if (field !== undefined) afterNextRender(() => field.focus(), { injector: this.injector });
+      if (field !== undefined && !untracked(this.docked)) afterNextRender(() => field.focus(), { injector: this.injector });
     });
     effect(() => {
       if (this.text().trim() === '' && this.speech.phase() === 'idle' && !this.handOver.pending()) {
@@ -331,9 +386,27 @@ export class BarComponent implements OnInit {
       this.announcedRuns();
       this.roles.observe(this.field()?.runs() ?? [], this.roleLocked());
     });
+    effect(() => {
+      const first = this.verbatimTemplates()[0];
+      if (first && !this.verbatimTemplates().some((template) => template.key === this.templateKey())) this.templateKey.set(first.key);
+    });
+    effect(() => {
+      const shown = this.orderFocus.shownHere();
+      if (shown !== null && this.docked()) untracked(() => this.showHere(shown));
+    });
+    effect(() => {
+      if (this.docked()) this.dockedBar.busy.set(this.busy());
+    });
   }
 
   ngOnInit(): void {
+    if (this.docked()) {
+      this.connectPage();
+      return;
+    }
+    const root = this.document.documentElement;
+    root.classList.add(BAR_PAGE_CLASS);
+    this.destroyRef.onDestroy(() => root.classList.remove(BAR_PAGE_CLASS));
     this.shell.readyIfInShell();
     this.destroyRef.onDestroy(
       this.handOverTarget.register({
@@ -352,6 +425,36 @@ export class BarComponent implements OnInit {
     this.fold.folded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.endRecording());
   }
 
+  /**
+   * The bar dock: no window signals, no hand-over and no channel; the page of the same document tells what it shows and changes.
+   * The guard of the page has checked the session already, so the bar asks only for its choices.
+   */
+  private connectPage(): void {
+    if (this.signedIn()) this.background.run(() => this.loadChoices());
+    this.changes.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshOrder());
+    this.dockedBar.focusRequested.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.focus());
+  }
+
+  private showHere(shown: { readonly orderId: string | null }): void {
+    if (this.busy()) {
+      this.waitingShown = shown;
+      return;
+    }
+    if (shown.orderId === null) {
+      if (this.orderId() !== null || this.binding()) this.forgetOrder();
+    } else if (shown.orderId !== this.orderId()) {
+      this.rebind(shown.orderId);
+    }
+  }
+
+  /** The held order was released, discarded or revised on the page: a gone one is let go. */
+  private refreshOrder(): void {
+    const id = this.orderId();
+    if (id === null || this.busy() || this.binding()) return;
+    this.binding.set(true);
+    this.follow(id);
+  }
+
   submit(order: OrderInput, confirmInsertedValues = false): void {
     if (this.busy() || this.binding() || this.holding()) return;
     this.awaitingConsent.set(null);
@@ -360,6 +463,7 @@ export class BarComponent implements OnInit {
       current !== null && this.revising()
         ? this.posting.revise(current, order.text, order.files, confirmInsertedValues)
         : this.posting.post(order);
+    if (this.docked()) this.voice.prepare();
     this.start();
     turn.pipe(finalize(() => this.stop())).subscribe({
       next: (result) => {
@@ -374,18 +478,57 @@ export class BarComponent implements OnInit {
         }
         this.retargeted.set(false);
         this.loadSubject(result.orderId);
-        this.answerShown.set(true);
-        this.shell.sent(result.orderId);
+        if (this.docked()) this.showAnswer(result);
+        else {
+          this.answerShown.set(true);
+          this.shell.sent(result.orderId);
+        }
       },
       error: (error: unknown) => {
+        if (this.docked()) this.voice.answer({ kind: 'cancel' });
         if (needsInsertedValuesConsent(error)) {
           this.awaitingConsent.set(order);
           return;
         }
         this.errorKey.set(apiErrorKey(error));
         this.errorName.set(refusedFileName(error));
+        if (this.docked()) this.dockedBar.reportRefused(error);
       },
     });
+  }
+
+  private showAnswer(result: OrderTurn): void {
+    if (result.question === null || result.question.trim() === '') {
+      this.voice.answer({ kind: 'cancel' });
+    } else {
+      this.voice.answer({ kind: 'begin' });
+      this.voice.answer({ kind: 'text', text: result.question });
+      this.voice.answer({ kind: 'end' });
+    }
+    this.changes.notify();
+    this.dockedBar.reportAccepted(result);
+    void this.router.navigate([WINDOW_URL], { queryParams: { [ORDER_QUERY_PARAMETER]: result.orderId } });
+  }
+
+  chooseVerbatim(chosen: boolean): void {
+    this.verbatimChosen.set(chosen);
+    if (chosen && this.files().length > 0) {
+      this.files.set([]);
+      this.attachments()?.refuse();
+    }
+  }
+
+  removeFile(file: File): void {
+    this.files.update((files) => files.filter((current) => current !== file));
+    this.attachments()?.clearError();
+  }
+
+  onSendKey(event: Event): void {
+    event.preventDefault();
+    const field = this.field();
+    if (field === undefined || !this.canSend()) return;
+    const runs = field.takeSubmission();
+    this.onSubmitted({ runs, text: runs.map((run) => run.text).join('') });
   }
 
   confirmInsertedValues(): void {
@@ -423,7 +566,7 @@ export class BarComponent implements OnInit {
   }
 
   onFieldInput(event: Event): void {
-    this.text.set((event.target as HTMLInputElement).value);
+    this.text.set((event.target as HTMLInputElement | HTMLTextAreaElement).value);
     this.speech.clearMessage();
     this.clearHandOverMessage();
   }
@@ -450,10 +593,11 @@ export class BarComponent implements OnInit {
     const current = this.text().trimEnd();
     const joined = current === '' ? dictation.text : `${current}${WORD_SEPARATOR}${dictation.text}`;
     const next = kcCutText(joined, this.textMaxLength);
+    // Before adopting: a field that gets the focus now forgets what was announced to it.
+    this.focus();
     this.field()?.adopt(next, dictation.origin);
     this.text.set(next);
     afterNextRender(() => this.announcedRuns.update((count) => count + 1), { injector: this.injector });
-    this.focus();
   }
 
   onRoleIcon(): void {
@@ -508,10 +652,13 @@ export class BarComponent implements OnInit {
   }
 
   onDragOver(event: DragEvent): void {
-    if (!event.defaultPrevented) this.attachments()?.onDragOver(event);
+    if (event.defaultPrevented) return;
+    this.attachments()?.onDragOver(event);
+    this.dragging.set(this.docked() && event.defaultPrevented && this.takesAttachments() && !this.busy());
   }
 
   onDrop(event: DragEvent): void {
+    this.dragging.set(false);
     if (!event.defaultPrevented) this.attachments()?.onDrop(event);
   }
 
@@ -526,16 +673,17 @@ export class BarComponent implements OnInit {
       return;
     }
     this.speech.refresh();
+    if (this.docked()) this.voice.refresh();
     this.refreshWritingModel();
     const id = this.orderId();
     if (id !== null && !this.busy() && !this.binding()) this.follow(id);
-    this.focus();
+    if (!this.docked()) this.focus();
   }
 
   private checkSession(): void {
     this.session.refresh().subscribe((state) => {
       if (state === 'SignedIn') this.background.run(() => this.loadChoices());
-      this.focus();
+      if (!this.docked()) this.focus();
     });
   }
 
@@ -552,11 +700,13 @@ export class BarComponent implements OnInit {
         this.errorKey.set(apiErrorKey(error));
       },
     });
+    if (this.docked()) this.voice.refresh();
     this.refreshWritingModel();
   }
 
   private refreshWritingModel(): void {
     this.writingModel.get().subscribe((model) => {
+      this.settings.set(model);
       this.modelConfigured.set(model.configured);
       this.modelKnown.set(true);
     });
@@ -707,6 +857,9 @@ export class BarComponent implements OnInit {
     const waiting = this.waitingBinding;
     this.waitingBinding = null;
     if (waiting !== null) this.rebind(waiting.orderId);
+    const shown = this.waitingShown;
+    this.waitingShown = null;
+    if (shown !== null) this.showHere(shown);
     afterNextRender(() => this.focus(), { injector: this.injector });
   }
 }

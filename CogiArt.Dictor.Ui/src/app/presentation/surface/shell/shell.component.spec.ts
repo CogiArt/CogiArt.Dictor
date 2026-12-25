@@ -18,7 +18,7 @@ import { ShellComponent } from './shell.component';
 
 describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
-  const commonSignOut = { signOut: vi.fn<() => Promise<boolean>>() };
+  const commonSignOut = { signOut: vi.fn<() => Promise<boolean>>(), holding: () => false };
   const toast = { showError: vi.fn() };
   const jumps = { start: vi.fn() };
   const overview = { refresh: vi.fn(), orders: () => null, ordersErrorKey: () => null };
@@ -179,5 +179,11 @@ describe('ShellComponent', () => {
     await new Promise((resolve) => setTimeout(resolve));
 
     expect(toast.showError).toHaveBeenCalledTimes(1);
+  });
+  it('floats the input bar in the bar dock over every page, the one input, and leaves room for it', () => {
+    expect(element().querySelectorAll('app-bar')).toHaveLength(1);
+    expect(query('kc-bar-dock app-bar kc-bar')).not.toBeNull();
+    expect(query('.kc-bar-grip')).not.toBeNull();
+    expect(query('.kc-bar-fold')).not.toBeNull();
   });
 });

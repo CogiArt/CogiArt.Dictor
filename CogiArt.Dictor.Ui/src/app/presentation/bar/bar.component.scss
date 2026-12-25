@@ -123,3 +123,88 @@
 .bar .bar-field.bar-field.bar-field-unbindable {
   padding-inline-end: calc(var(--controlHeight) + var(--spaceMd));
 }
+
+// The bar dock of a plain browser: part of the page, not a window of its own.
+:host(.bar-docked) {
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+:host(.bar-docked) .bar-field {
+  height: auto;
+  min-height: var(--controlHeight);
+  resize: none;
+}
+
+:host(.bar-dragging) .bar {
+  outline: var(--borderWidthThick) dashed var(--colorFocus);
+}
+
+.bar-below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spaceXs);
+  margin-block-start: var(--spaceXs);
+}
+
+.bar-below:empty {
+  display: none;
+}
+
+.bar-options,
+.bar-chips,
+.bar-uncorrected-hint,
+.bar-privacy {
+  margin: 0;
+  padding: var(--spaceXs) var(--spaceLg);
+  border-radius: var(--radiusLg);
+  background-color: var(--backgroundColorCard);
+  font-size: var(--fontSizeSmall);
+}
+
+.bar-options,
+.bar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spaceSm);
+  list-style: none;
+}
+
+.bar-verbatim {
+  margin: 0;
+}
+
+.bar-format {
+  width: auto;
+}
+
+.bar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spaceXs);
+  max-width: 100%;
+  padding-inline-start: var(--spaceSm);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusPill);
+  background-color: var(--backgroundColorSubCards);
+}
+
+.bar-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bar-chip-size {
+  flex: none;
+  color: var(--colorInactive);
+}
+
+.bar-uncorrected-hint {
+  color: var(--colorWarning);
+}

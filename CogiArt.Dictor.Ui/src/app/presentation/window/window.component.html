@@ -42,13 +42,6 @@
       </ol>
     }
 
-    @if (busy()) {
-      <p class="window-progress" role="status" id="window-progress">
-        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-        {{ 'window.working' | translate: { seconds: elapsed() } }}
-      </p>
-    }
-
     @if (voice.speaking()) {
       <div class="window-voice" id="window-voice">
         <button type="button" appIconCommand id="window-voice-stop" [label]="'speech.output.stop' | translate" (click)="voice.stop()">
@@ -61,28 +54,20 @@
 
     <div class="field-error" id="window-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        {{ key | translate }}@if (errorName(); as name) { – {{ name }}}
+        {{ key | translate }}
       }
     </div>
-
-    @if (awaitingConsent() !== null) {
-      <app-inserted-values-confirm [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
-    }
 
     @if (truncatedNote()) {
       <p class="window-note" id="window-truncated" role="status">{{ 'window.attach-truncated' | translate }}</p>
     }
 
     @if (orderId(); as id) {
-      <app-draft-card [id]="id" [embedded]="true" [inlineRevise]="hosted" [revision]="cardRevision()" (reviseRequested)="reviseDraft($event)" (changed)="refresh()" />
+      <app-draft-card [id]="id" [embedded]="true" [inlineRevise]="true" [revision]="cardRevision()" (changed)="refresh()" />
     }
   </div>
 
   <div class="window-foot">
-    @if (!hosted) {
-      <app-order-input [(text)]="text" [(files)]="files" [templates]="templates()" [modelConfigured]="modelConfigured()" [busy]="busy()"
-                       [revising]="revising()" [revisingVerbatim]="revisingVerbatim()" (submitted)="submit($event)" />
-    }
     <app-order-privacy [settings]="settings()" />
   </div>
 </div>

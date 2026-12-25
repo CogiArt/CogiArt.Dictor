@@ -1,10 +1,16 @@
 <kc-app-frame [role]="role" [logoLabel]="productName" [pages]="pages()" [footerLinks]="footerLinks()" [searchHidden]="!header.hasList()" [searchPlaceholder]="header.searchPlaceholder()" [searchValue]="header.term()" (searchValueChange)="header.term.set($event)"
               (searchSubmitted)="header.showList()" [filterHidden]="!header.hasList()" [filterOptions]="header.filterOptions()"
               [filterValue]="header.filterValue()" (filterValueChange)="header.choose($event)" [notificationCount]="header.events().length"
-              [notificationPanel]="bellPanel" [signOutBusy]="signingOut()" [logoPath]="startPath" [profilePicture]="profilePicture()" [sharedInHouse]="true" [settingsSections]="settingsSections()" (signOutSelected)="signOut()">
+              [notificationPanel]="bellPanel" [signOutBusy]="signingOut()" [logoPath]="startPath" [profilePicture]="profilePicture()" [sharedInHouse]="true" [settingsSections]="settingsSections()" (signOutSelected)="signOut()" [barSpace]="!hosted">
   <kc-owner-notices />
   <router-outlet />
 </kc-app-frame>
+
+@if (!hosted) {
+  <kc-bar-dock #dock [role]="role" [roleName]="'bar.role' | translate">
+    <app-bar *kcBarDockContent [docked]="true" [locked]="dock.collapsed()" />
+  </kc-bar-dock>
+}
 
 <ng-template #bellPanel let-close>
   @if (header.errorKey(); as key) {

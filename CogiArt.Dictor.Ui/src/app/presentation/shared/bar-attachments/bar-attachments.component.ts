@@ -8,6 +8,7 @@
  * @param files - Two-way: the attached files (the page clears them after the order went through)
  * @param takesAttachments - Whether the order takes attachments (not for a text taken as written)
  * @param busy - Disables the commands while an order is on its way
+ * @param showName - The refusal names the file in its line, not only in its tooltip
  * @param focusRequested - The field should get the focus back (after files were added or removed)
  */
 import { ChangeDetectionStrategy, Component, computed, ElementRef, input, model, output, signal, viewChild } from '@angular/core';
@@ -36,6 +37,7 @@ export class BarAttachmentsComponent {
   readonly files = model<readonly File[]>([]);
   readonly takesAttachments = input(true);
   readonly busy = input(false);
+  readonly showName = input(false);
   readonly focusRequested = output<void>();
 
   readonly accept = ATTACHMENT_ACCEPT;
@@ -63,6 +65,11 @@ export class BarAttachmentsComponent {
     this.files.set([]);
     this.attachError.set(null);
     this.focusRequested.emit();
+  }
+
+  /** Says why attached files were just taken away. */
+  refuse(): void {
+    this.attachError.set({ key: NEEDS_MODEL_KEY, name: '' });
   }
 
   clearError(): void {

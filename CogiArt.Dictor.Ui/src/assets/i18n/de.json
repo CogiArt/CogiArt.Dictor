@@ -214,7 +214,7 @@
   "help.text-2": "Beginnt ein Absatz mit einer Zahl und einem Punkt, wird er zur nummerierten Liste. Schreibe 16\\. Dezember, damit es Text bleibt.",
   "help.text-title": "Wie du den Text schreibst",
   "help.title": "Hilfe",
-  "help.workflow-1": "In der Leiste (ein Klick auf den Kreis öffnet sie) oder im Browser unter den Karten auf der Seite «Entwürfe» schreibst du in einem Satz, was du brauchst, zum Beispiel «Offerte an Muster AG für drei Beratungstage à CHF 1200». Die Sprechblase am rechten Ende der Leiste zeigt das Gespräch mit Dictor direkt an der Leiste; der Papierkorb dort beginnt ein neues Gespräch und löscht nichts. Alle Aufträge findest du im Menü des Dictor-Symbols unter «Alle Aufträge».",
+  "help.workflow-1": "In der Leiste (ein Klick auf den Kreis öffnet sie) oder im Browser in der Leiste unten auf jeder Seite schreibst du in einem Satz, was du brauchst, zum Beispiel «Offerte an Muster AG für drei Beratungstage à CHF 1200». Die Sprechblase am rechten Ende der Leiste zeigt das Gespräch mit Dictor direkt an der Leiste; der Papierkorb dort beginnt ein neues Gespräch und löscht nichts. Alle Aufträge findest du im Menü des Dictor-Symbols unter «Alle Aufträge».",
   "help.workflow-2": "Dictor fragt nach, wenn etwas fehlt, und erstellt sonst den Entwurf: Word, Excel oder PowerPoint mit Vorschau, oder Markdown.",
   "help.workflow-3": "Gefällt er dir, gibst du ihn frei; sonst schreibst du ins gleiche Feld, was anders sein soll, oder verwirfst ihn. Jede Nachricht ist eine neue Runde.",
   "help.workflow-title": "So arbeitet Dictor",
@@ -469,15 +469,6 @@
   "window.hello": "Was brauchst du? Ein Satz genügt, Dictor fragt nach, wenn etwas fehlt.",
   "window.input-label": "Dein Auftrag",
   "window.link-providers": "KI-Anbieter von einer anderen App übernehmen",
-  "window.mic-listening": "Hört mit: Reinreden stoppt die Stimme",
-  "window.mic-recording": "Nimmt auf …",
-  "window.mic-sending": "Wird erkannt …",
-  "window.mic-start": "Diktieren (Klick startet, zweiter Klick beendet)",
-  "window.mic-starting": "Mikrofon wird geöffnet …",
-  "window.mic-stop": "Diktat beenden und erkennen",
-  "window.mic-talk-mode-off": "Sprachmodus ausschalten (er ist an: Leertaste halten und sprechen)",
-  "window.mic-talk-mode-on": "Sprachmodus einschalten (danach Leertaste halten und sprechen)",
-  "window.mic-unavailable": "Spracheingabe nicht bereit – richte sie in den Einstellungen unter «Sprache» ein",
   "window.mic-uncorrected": "unkorrigiert",
   "window.new": "Neuer Auftrag",
   "window.placeholder": "Was brauchst du?",
@@ -489,7 +480,5 @@
   "window.privacy-model": "Dein Auftrag und der Text deiner Anhänge gehen an {{model}}. Dictor versendet nichts.",
   "window.privacy-none": "Kein Modell eingerichtet: Dictor übernimmt deinen Text genau so. Dictor versendet nichts.",
   "window.privacy-speech": "Diktierte Aufnahmen gehen nur an den eingestellten Sprachdienst und werden nach der Erkennung nicht gespeichert.",
-  "window.send": "Senden (Ctrl+Enter)",
-  "window.verbatim": "Text genau so übernehmen",
-  "window.working": "Dictor arbeitet … {{seconds}} s (mit Modell bis zu zwei Minuten)"
+  "window.verbatim": "Text genau so übernehmen"
 }

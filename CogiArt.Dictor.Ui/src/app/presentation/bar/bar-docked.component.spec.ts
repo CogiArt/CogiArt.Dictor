@@ -1,0 +1,457 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * The input bar in the bar dock of a plain browser (docked): it is the one input of the page, so everything the input of a page offered
+ * for a new order and for the next message of an open one is proven here, together with what the bar tells the page of its document.
+ */
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
+import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
+import { KcBarFieldDirective } from '@cogiart/common/bar';
+import { beforeInput, inputEvent } from '@cogiart/common/bar/testing/input-events.testing';
+import { KcUnsavedInputService } from '@cogiart/common/core';
+import { SpeechOutputController, SpeechStatus } from '@cogiart/common/speech';
+import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
+import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
+import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.type';
+import { of, Subject, throwError } from 'rxjs';
+import { DockedBarService } from '../../application/bar/docked-bar.service';
+import { OrderChangesService } from '../../application/orders/order-changes.service';
+import { OrderFocusService } from '../../application/orders/order-focus.service';
+import { OrderPostingService } from '../../application/orders/order-posting.service';
+import { OrdersService } from '../../application/orders/orders.service';
+import { SessionService } from '../../application/session/session.service';
+import { WritingModelService } from '../../application/settings/writing-model.service';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { OWNER_TEXT_MAX_LENGTH } from '../../domain/constants/order-limits.constants';
+import { DocumentTemplate } from '../../domain/models/orders/document-template.interface';
+import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
+import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
+import { fakeAudioCapture } from '../../testing/fake-audio-capture.testing';
+import { FakeSpeechApi } from '../../testing/fake-speech-api.testing';
+import { speechTesting } from '../../testing/speech.testing';
+import { englishTranslation, useEnglish } from '../../testing/translation.testing';
+import { BarComponent } from './bar.component';
+
+const TALK_MODE_STORAGE_KEY = 'dictor.talk-mode';
+const HELD_LONG_ENOUGH_MS = 350;
+
+const turn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen?', draft: null, attachments: [] };
+
+const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
+  id: 'o1',
+  createdUtc: '2026-12-17T08:00:00Z',
+  subject: 'Offerte',
+  templateKey: '',
+  verbatim: false,
+  state: 'AwaitingAnswer',
+  currentRound: 1,
+  messages: [],
+  drafts: [],
+  ...changes,
+});
+
+const template = (key: string, verbatimAllowed: boolean) => ({ key, nameKey: `templates.${key}.name`, verbatimAllowed }) as unknown as DocumentTemplate;
+
+const fileOf = (name: string, size = 3): File => {
+  const file = new File(['abc'], name);
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+};
+
+describe('BarComponent in the bar dock', () => {
+  let fixture: ComponentFixture<BarComponent>;
+  let speechApi: FakeSpeechApi;
+  let capture: ReturnType<typeof fakeAudioCapture>;
+  let configured: boolean;
+  let probe: MicrophoneProbe;
+  const orders = { templates: vi.fn(), get: vi.fn() };
+  const posting = { post: vi.fn(), revise: vi.fn(), touchedElsewhere: of<string>() };
+  const shell = {
+    sent: vi.fn(),
+    readyIfInShell: vi.fn(),
+    dragIfInShell: vi.fn(),
+    close: vi.fn(),
+    escape: vi.fn(),
+    login: vi.fn(),
+    inShellWindow: () => false,
+  };
+
+  const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const query = <T extends Element = HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
+  const field = (): HTMLTextAreaElement => query<HTMLTextAreaElement>('#bar-field')!;
+
+  const settle = async (): Promise<void> => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  const create = async (inputs: { locked?: boolean } = {}): Promise<void> => {
+    fixture = TestBed.createComponent(BarComponent);
+    fixture.componentRef.setInput('docked', true);
+    fixture.componentRef.setInput('locked', inputs.locked ?? false);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await settle();
+  };
+
+  const type = (text: string): void => {
+    field().dispatchEvent(beforeInput('insertText', text));
+    field().value += text;
+    field().dispatchEvent(inputEvent('insertText', text));
+    fixture.detectChanges();
+  };
+
+  const enter = (init: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
+    field().dispatchEvent(event);
+    fixture.detectChanges();
+    return event;
+  };
+
+  const pick = async (...files: File[]): Promise<void> => {
+    const picker = query<HTMLInputElement>('#bar-attach-picker')!;
+    Object.defineProperty(picker, 'files', { value: files, configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    await settle();
+  };
+
+  const chips = (): string[] => [...element().querySelectorAll('.bar-chip')].map((chip) => chip.textContent!.replace(/\s+/g, ' ').trim());
+  const verbatimSwitch = (): HTMLInputElement => query<HTMLInputElement>('#bar-verbatim')!;
+
+  const holdSpace = async (target: Element = field()): Promise<void> => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
+  };
+
+  const dictate = async (text: string, correction: 'corrected' | 'uncorrected-timeout'): Promise<void> => {
+    await holdSpace();
+    await new Promise((resolve) => setTimeout(resolve, HELD_LONG_ENOUGH_MS));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    await new Promise((resolve) => setTimeout(resolve));
+    speechApi.transcriptions.at(-1)!.answer.next({ text, correction });
+    speechApi.transcriptions.at(-1)!.answer.complete();
+    await settle();
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    configured = true;
+    probe = 'ok';
+    orders.templates.mockReturnValue(of([template('letter', true), template('offer', false), template('note', true)]));
+    orders.get.mockReturnValue(of(orderOf()));
+    posting.post.mockReturnValue(of(turn));
+    posting.revise.mockReturnValue(of({ ...turn, round: 2 }));
+    speechApi = new FakeSpeechApi();
+    capture = fakeAudioCapture();
+    TestBed.configureTestingModule({
+      imports: [BarComponent],
+      providers: [
+        provideRouter([]),
+        englishTranslation(),
+        ...speechTesting(speechApi),
+        { provide: AudioCaptureService, useValue: capture },
+        { provide: MicrophoneAccessService, useValue: { probe: vi.fn(async () => probe), microphoneGranted: vi.fn(async () => false) } },
+        { provide: SessionService, useValue: { state: signal('SignedIn'), checkFailed: signal(false), signInAtHouse: signal(false), serverMode: signal(false), refresh: () => of('SignedIn') } },
+        { provide: KcLinkedSignInService, useValue: { takesPart: () => false, sourceName: () => null, connection: () => null, phase: signal(KcSignInPhase.IDLE) } },
+        { provide: KcShellSignOutService, useValue: { holding: signal(false) } },
+        { provide: OrdersService, useValue: orders },
+        { provide: OrderPostingService, useValue: posting },
+        { provide: WritingModelService, useValue: { get: () => of({ configured, modelName: 'qwen3', local: true }) } },
+        { provide: ShellSignalService, useValue: shell },
+      ],
+    });
+    useEnglish();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    fixture.nativeElement.remove();
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  it('is a field of several lines with grip and fold, without the chat command and without taking the focus or touching the window', async () => {
+    await create();
+
+    expect(field().tagName).toBe('TEXTAREA');
+    expect(field().maxLength).toBe(OWNER_TEXT_MAX_LENGTH);
+    expect(query('.kc-bar-grip')).not.toBeNull();
+    expect(query('.kc-bar-fold')).not.toBeNull();
+    expect(query('.kc-bar-conversation')).toBeNull();
+    expect(document.activeElement).not.toBe(field());
+    expect(document.documentElement.classList.contains('dictor-bar-page')).toBe(false);
+    expect(shell.readyIfInShell).not.toHaveBeenCalled();
+  });
+
+  it('sends a model order without a template on Enter and on Ctrl+Enter, leaves Shift+Enter to the line break and sends no empty text', async () => {
+    await create();
+    enter();
+    enter({ ctrlKey: true });
+    expect(posting.post).not.toHaveBeenCalled();
+
+    type('Mach mir eine Offerte');
+    expect(enter({ shiftKey: true }).defaultPrevented).toBe(false);
+    expect(posting.post).not.toHaveBeenCalled();
+    enter();
+    await settle();
+    type('Noch etwas');
+    enter({ ctrlKey: true });
+    await settle();
+
+    expect(posting.post).toHaveBeenCalledExactlyOnceWith({ text: 'Mach mir eine Offerte', verbatim: false, templateKey: null, files: [] });
+    expect(posting.revise).toHaveBeenCalledExactlyOnceWith('o1', 'Noch etwas', [], false);
+  });
+
+  it('sends on Ctrl+Enter', async () => {
+    await create();
+    type('Kurz');
+
+    enter({ ctrlKey: true });
+
+    expect(posting.post).toHaveBeenCalledOnce();
+  });
+
+  it('offers the switch for the text as written, then only the formats that allow it, and sends the chosen one', async () => {
+    await create();
+    expect(verbatimSwitch().checked).toBe(false);
+    expect(query('#bar-format')).toBeNull();
+
+    verbatimSwitch().click();
+    await settle();
+    const format = query<HTMLSelectElement>('#bar-format')!;
+    expect([...format.options].map((option) => option.value)).toEqual(['letter', 'note']);
+    format.value = 'note';
+    format.dispatchEvent(new Event('change'));
+    type('# Notiz');
+    enter();
+
+    expect(posting.post).toHaveBeenCalledWith({ text: '# Notiz', verbatim: true, templateKey: 'note', files: [] });
+  });
+
+  it('takes every text as written while no model is set up, with the switch on and locked', async () => {
+    configured = false;
+    await create();
+
+    expect(verbatimSwitch().checked).toBe(true);
+    expect(verbatimSwitch().disabled).toBe(true);
+    expect(query<HTMLButtonElement>('#bar-attach')!.disabled).toBe(true);
+    type('Text');
+    enter();
+
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Text', verbatim: true, templateKey: 'letter', files: [] });
+  });
+
+  it('lists attached files with name and size, removes one and sends the rest with the order', async () => {
+    await create();
+    const offer = fileOf('offerte.pdf', 2048);
+    const notes = fileOf('notizen.md');
+    await pick(offer, notes);
+    expect(chips()).toHaveLength(2);
+    expect(chips()[0]).toContain('offerte.pdf');
+    expect(chips()[0]).toContain('2 KB');
+
+    element().querySelectorAll<HTMLButtonElement>('.bar-chip-remove')[1].click();
+    await settle();
+    type('Siehe Anhang');
+    enter();
+    await settle();
+
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Siehe Anhang', verbatim: false, templateKey: null, files: [offer] });
+    expect(chips()).toEqual([]);
+  });
+
+  it('refuses a file of the wrong type in its line with the name, and takes dropped files without opening them', async () => {
+    await create();
+    await pick(fileOf('bild.png'));
+    expect(query('#bar-attach-error')?.textContent).toContain('bild.png');
+
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], files: [fileOf('brief.docx')] } });
+    element().dispatchEvent(drop);
+    await settle();
+
+    expect(drop.defaultPrevented).toBe(true);
+    expect(chips()[0]).toContain('brief.docx');
+  });
+
+  it('takes attached files away and says why when the text is to be taken as written', async () => {
+    await create();
+    await pick(fileOf('offerte.pdf'));
+
+    verbatimSwitch().click();
+    await settle();
+
+    expect(chips()).toEqual([]);
+    expect(query('#bar-attach-error')?.textContent).toContain('Attachments need a model');
+    expect(query<HTMLButtonElement>('#bar-attach')!.disabled).toBe(true);
+  });
+
+  it('shows the order the page shows, hides the switch there and lets it go when the drafts release it', async () => {
+    orders.get.mockReturnValue(of(orderOf({ state: 'Open', verbatim: true })));
+    await create();
+
+    TestBed.inject(OrderFocusService).showHere('o1');
+    await settle();
+    expect(field().placeholder).toBe('New text for: Offerte');
+    expect(query('#bar-options')).toBeNull();
+    type('Neuer Text');
+    enter();
+    await settle();
+    expect(posting.revise).toHaveBeenCalledWith('o1', 'Neuer Text', [], false);
+
+    TestBed.inject(OrderFocusService).release();
+    await settle();
+    type('Ganz neu');
+    enter();
+
+    expect(posting.post).toHaveBeenCalledWith({ text: 'Ganz neu', verbatim: false, templateKey: null, files: [] });
+  });
+
+  it('asks once before values typed in for placeholders go to the model, then sends the same text with the consent', async () => {
+    orders.get.mockReturnValue(of(orderOf({ state: 'Open' })));
+    await create();
+    TestBed.inject(OrderFocusService).showHere('o1');
+    await settle();
+    posting.revise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+    type('Kürzer bitte');
+    enter();
+    await settle();
+
+    query<HTMLButtonElement>('#inserted-values-confirm')!.click();
+    await settle();
+
+    expect(posting.revise).toHaveBeenNthCalledWith(2, 'o1', 'Kürzer bitte', [], true);
+  });
+
+  it('reads the question of Dictor, tells the page and opens the conversation, without a signal to a window', async () => {
+    await create();
+    const voice = TestBed.inject(SpeechOutputController);
+    const prepare = vi.spyOn(voice, 'prepare');
+    const answer = vi.spyOn(voice, 'answer');
+    const changed = vi.fn();
+    const accepted = vi.fn();
+    TestBed.inject(OrderChangesService).changed.subscribe(changed);
+    TestBed.inject(DockedBarService).accepted.subscribe(accepted);
+    type('Mach mir eine Offerte');
+
+    enter();
+    await settle();
+
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(answer.mock.calls.map(([event]) => event)).toEqual([{ kind: 'begin' }, { kind: 'text', text: 'An wen?' }, { kind: 'end' }]);
+    expect(changed).toHaveBeenCalledOnce();
+    expect(accepted).toHaveBeenCalledExactlyOnceWith(turn);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/w'], { queryParams: { order: 'o1' } });
+    expect(shell.sent).not.toHaveBeenCalled();
+    expect(field().value).toBe('');
+  });
+
+  it('shows the progress while Dictor works and keeps the text of a refused order with the reason', async () => {
+    const answer = new Subject<OrderTurn>();
+    posting.post.mockReturnValue(answer);
+    await create();
+    type('Mach mir eine Offerte');
+    enter();
+    expect(query('#bar-progress')?.textContent).toContain('Dictor is working');
+    expect(TestBed.inject(DockedBarService).busy()).toBe(true);
+    expect(query<HTMLButtonElement>('.kc-bar-fold')!.disabled).toBe(true);
+
+    answer.error(new Error('refused'));
+    await settle();
+
+    expect(field().value).toBe('Mach mir eine Offerte');
+    expect(query('#bar-error')).not.toBeNull();
+    expect(TestBed.inject(DockedBarService).busy()).toBe(false);
+  });
+
+  it('counts its text and its files as unsaved, so a reload asks first', async () => {
+    await create();
+    const unsaved = TestBed.inject(KcUnsavedInputService);
+    expect(unsaved.state()).toBeNull();
+
+    await pick(fileOf('alt.pdf'));
+
+    expect(unsaved.state()).toBe('input');
+  });
+
+  it('shows where the text goes while there is something to send away from the drafts and the answer window', async () => {
+    await create();
+    expect(query('app-order-privacy')).toBeNull();
+
+    type('Text');
+
+    expect(query('app-order-privacy #window-privacy')?.textContent).toContain('qwen3');
+  });
+
+  describe('dictation', () => {
+    beforeEach(() => localStorage.setItem(TALK_MODE_STORAGE_KEY, 'on'));
+
+    it('talks while the space bar is held and puts the text into the field without sending it', async () => {
+      await create();
+
+      await dictate('Offerte an die Muster AG', 'corrected');
+
+      expect(field().value).toBe('Offerte an die Muster AG');
+      expect(posting.post).not.toHaveBeenCalled();
+      expect(query('#bar-uncorrected-hint')).toBeNull();
+    });
+
+    it('cuts a long dictation at the limit and says why a text came back uncorrected', async () => {
+      await create();
+
+      await dictate('a'.repeat(OWNER_TEXT_MAX_LENGTH + 10), 'uncorrected-timeout');
+
+      expect(field().value).toHaveLength(OWNER_TEXT_MAX_LENGTH);
+      expect(query('#bar-uncorrected-hint')?.textContent).toContain('uncorrected');
+      expect(fixture.debugElement.query(By.directive(KcBarFieldDirective)).injector.get(KcBarFieldDirective).runs()[0].origin).toBe('Dictated');
+    });
+
+    it('talks nothing while the dock is folded', async () => {
+      await create({ locked: true });
+
+      await holdSpace(document.body);
+
+      expect(capture.start).not.toHaveBeenCalled();
+    });
+
+    it('leaves Space to another control of the page', async () => {
+      await create();
+      const other = document.body.appendChild(document.createElement('button'));
+
+      await holdSpace(other);
+      other.remove();
+
+      expect(capture.start).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a cloud service waits for consent', { engine: 'CloudStt', ready: false, reason: null, chosenModel: 'Ready', cloudConsentNeeded: true }],
+      ['no local service is chosen', { engine: 'LocalStt', ready: false, reason: 'NoLocalService', chosenModel: 'NotNeeded' }],
+      ['the local service does not answer', { engine: 'LocalStt', ready: false, reason: 'Unreachable', chosenModel: 'NotNeeded' }],
+    ])('records nothing and shows the way to the settings while %s', async (_name, status) => {
+      speechApi.statusValue = status as SpeechStatus;
+      await create();
+
+      await holdSpace(document.body);
+
+      expect(capture.start).not.toHaveBeenCalled();
+      expect(query('kc-speech-local-unreachable-hint')).not.toBeNull();
+    });
+  });
+
+  it('keeps the talk mode off and says why when the microphone is refused', async () => {
+    probe = 'denied';
+    await create();
+
+    query<HTMLButtonElement>('.kc-bar-microphone')!.click();
+    await settle();
+
+    expect(localStorage.getItem(TALK_MODE_STORAGE_KEY)).not.toBe('on');
+    expect(query('.kc-bar-speech-message')?.textContent?.trim()).not.toBe('');
+  });
+});

@@ -41,6 +41,7 @@ app-bar .kc-bar-row .kc-speech-local-unreachable-choose {
 
 // The bar's status texts shrink before the field does: the field stays wide enough to type in. A narrow bar (only in a plain
 // browser, the shell's bar is 640 px) that asks for consent or records has no room for that and gets a slimmer level meter.
+app-bar .kc-bar-row > textarea.bar-field:enabled,
 app-bar .kc-bar-row > input.bar-field:enabled {
   min-width: calc(var(--controlHeight) * 2);
 }
@@ -68,6 +69,7 @@ app-bar .kc-bar-row > input.bar-field:enabled {
     display: none;
   }
 
+  app-bar .kc-bar-row:has(app-inserted-values-confirm, .kc-bar-level) > textarea.bar-field,
   app-bar .kc-bar-row:has(app-inserted-values-confirm, .kc-bar-level) > input.bar-field {
     min-width: 0;
   }

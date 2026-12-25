@@ -214,7 +214,7 @@
   "help.text-2": "Un paragrafo che inizia con un numero e un punto diventa un elenco numerato. Scrivi 16\\. dicembre per lasciarlo come testo.",
   "help.text-title": "Come scrivere il testo",
   "help.title": "Guida",
-  "help.workflow-1": "Nella barra (un clic sul cerchio la apre) o nella finestra degli incarichi scrivi in una frase ciò che ti serve, per esempio «Offerta a Muster AG per tre giorni di consulenza a CHF 1200». I fumetti all'estremo destro della barra mostrano la conversazione con Dictor proprio sulla barra; il cestino lì avvia una nuova conversazione e non cancella nulla. Tutti gli incarichi si trovano nel menu dell'icona di Dictor sotto «Alle Aufträge».",
+  "help.workflow-1": "Nella barra (un clic sul cerchio la apre) o nel browser nella barra in fondo a ogni pagina scrivi in una frase ciò che ti serve, per esempio «Offerta a Muster AG per tre giorni di consulenza a CHF 1200». I fumetti all'estremo destro della barra mostrano la conversazione con Dictor proprio sulla barra; il cestino lì avvia una nuova conversazione e non cancella nulla. Tutti gli incarichi si trovano nel menu dell'icona di Dictor sotto «Alle Aufträge».",
   "help.workflow-2": "Dictor chiede quando manca qualcosa, altrimenti crea la bozza: Word, Excel o PowerPoint con anteprima, oppure Markdown.",
   "help.workflow-3": "Se ti piace, rilasciala; altrimenti scrivi nello stesso campo cosa deve cambiare, oppure scartala. Ogni messaggio è un nuovo giro.",
   "help.workflow-title": "Come lavora Dictor",
@@ -469,15 +469,6 @@
   "window.hello": "Di cosa hai bisogno? Basta una frase; Dictor chiede quando manca qualcosa.",
   "window.input-label": "Il tuo incarico",
   "window.link-providers": "Riprendi i fornitori di IA da un’altra app",
-  "window.mic-listening": "In ascolto: parla per interrompere la voce",
-  "window.mic-recording": "Registrazione …",
-  "window.mic-sending": "Riconoscimento …",
-  "window.mic-start": "Detta (un clic avvia, un secondo clic termina)",
-  "window.mic-starting": "Apertura del microfono …",
-  "window.mic-stop": "Termina la dettatura e riconosci",
-  "window.mic-talk-mode-off": "Disattiva la modalità di conversazione (è attiva: tieni premuta la barra spaziatrice e parla)",
-  "window.mic-talk-mode-on": "Attiva la modalità di conversazione (poi tieni premuta la barra spaziatrice e parla)",
-  "window.mic-unavailable": "L'input vocale non è pronto – configuralo nelle impostazioni sotto «Voce»",
   "window.mic-uncorrected": "non corretto",
   "window.new": "Nuovo incarico",
   "window.placeholder": "Di cosa hai bisogno?",
@@ -489,7 +480,5 @@
   "window.privacy-model": "Il tuo incarico e il testo dei tuoi allegati vanno a {{model}}. Dictor non invia nulla.",
   "window.privacy-none": "Nessun modello configurato: Dictor prende il tuo testo così com'è. Dictor non invia nulla.",
   "window.privacy-speech": "Le registrazioni dettate vanno solo al servizio vocale configurato e dopo il riconoscimento non vengono conservate.",
-  "window.send": "Invia (Ctrl+Invio)",
-  "window.verbatim": "Prendi il testo così com'è",
-  "window.working": "Dictor sta lavorando … {{seconds}} s (con un modello fino a due minuti)"
+  "window.verbatim": "Prendi il testo così com'è"
 }

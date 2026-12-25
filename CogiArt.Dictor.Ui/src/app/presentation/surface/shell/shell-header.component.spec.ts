@@ -8,6 +8,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { KcSectionJumpService } from '@cogiart/common/frame';
 import { ListQueryStore } from '../../../application/orders/list-query.store';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
@@ -66,7 +67,7 @@ describe('ShellComponent header', () => {
         speechTesting(),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: SessionService, useValue: {} },
+        { provide: SessionService, useValue: { state: signal('SignedIn'), checkFailed: signal(false), signInAtHouse: signal(false), serverMode: signal(false), refresh: () => of('SignedIn') } },
         { provide: ToastService, useValue: {} },
         { provide: KcSectionJumpService, useValue: { start: vi.fn() } },
         { provide: OrderOverviewStore, useValue: { orders, ordersErrorKey: signal(null), filings: signal([]), refresh: vi.fn() } },

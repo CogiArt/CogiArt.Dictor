@@ -4,7 +4,7 @@
  * The first page: the orders that are not released yet, newest first, one note card each with its state and kind as labels, the
  * open question and what there is to do. A card with an open question leads into the conversation /w of its order, every other one
  * to its draft card. An order an external AI tool created carries a badge with the label and the last four characters of the tool's
- * key. Arriving here drops the binding of the input bar to an opened order (OrderFocusService). In a plain browser one simple input for a new order stands below the cards; in a shell window the input bar is the input.
+ * key. Arriving here drops the binding of the input bar to an opened order (OrderFocusService). The input bar is the input (in a plain browser the bar in the bar dock); in a plain browser the lines about where the text goes stand below the cards.
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -23,7 +23,9 @@ import { OrderSummary } from '../../../domain/models/orders/order-summary.interf
 import { LocalizedDateTimePipe } from '../../shared/formats/localized-date-time.pipe';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
-import { NewOrderComponent } from '../../shared/new-order/new-order.component';
+import { OrderPrivacyComponent } from '../../shared/order-privacy/order-privacy.component';
+import { WritingModelService } from '../../../application/settings/writing-model.service';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ViaToolBadgeComponent } from '../../shared/via-tool-badge/via-tool-badge.component';
 import { ATTENTION_SITUATIONS, SITUATION_LABEL_KEYS, SITUATION_TODO_KEYS } from './draft-situation.constants';
 
@@ -38,7 +40,7 @@ import { ATTENTION_SITUATIONS, SITUATION_LABEL_KEYS, SITUATION_TODO_KEYS } from 
     KcIconNotesComponent,
     KcNoteCardComponent,
     KcPageTitleComponent,
-    NewOrderComponent,
+    OrderPrivacyComponent,
     ViaToolBadgeComponent,
   ],
   templateUrl: './drafts.component.html',
@@ -56,6 +58,7 @@ export class DraftsComponent {
 
   readonly openIcon = COMMAND_ICONS.open;
   readonly hosted = inject(ShellSignalService).inShellWindow();
+  readonly settings = toSignal(inject(WritingModelService).get(), { initialValue: null });
   readonly language = inject(LanguageService).language;
   readonly errorKey = this.overview.ordersErrorKey;
   private readonly drafts = computed(() => {

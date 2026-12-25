@@ -214,7 +214,7 @@
   "help.text-2": "Un paragraphe qui commence par un nombre et un point devient une liste numérotée. Écrivez 16\\. décembre pour qu'il reste du texte.",
   "help.text-title": "Comment écrire le texte",
   "help.title": "Aide",
-  "help.workflow-1": "Dans la barre (un clic sur le cercle l'ouvre) ou dans le navigateur sous les cartes de la page « Brouillons », vous écrivez en une phrase ce dont vous avez besoin, par exemple « Offre à Muster AG pour trois jours de conseil à CHF 1200 ». Les bulles à l'extrémité droite de la barre montrent la conversation avec Dictor directement dans la barre ; la corbeille qui s'y trouve démarre une nouvelle conversation et ne supprime rien. Toutes les demandes figurent dans le menu de l'icône Dictor sous « Alle Aufträge ».",
+  "help.workflow-1": "Dans la barre (un clic sur le cercle l'ouvre) ou dans le navigateur dans la barre au bas de chaque page, vous écrivez en une phrase ce dont vous avez besoin, par exemple « Offre à Muster AG pour trois jours de conseil à CHF 1200 ». Les bulles à l'extrémité droite de la barre montrent la conversation avec Dictor directement dans la barre ; la corbeille qui s'y trouve démarre une nouvelle conversation et ne supprime rien. Toutes les demandes figurent dans le menu de l'icône Dictor sous « Alle Aufträge ».",
   "help.workflow-2": "Dictor pose des questions quand il manque quelque chose, et crée sinon le brouillon : Word, Excel ou PowerPoint avec aperçu, ou Markdown.",
   "help.workflow-3": "Si le résultat vous convient, validez-le ; sinon, écrivez dans le même champ ce qui doit changer, ou rejetez-le. Chaque message est un nouveau tour.",
   "help.workflow-title": "Comment Dictor travaille",
@@ -469,15 +469,6 @@
   "window.hello": "De quoi avez-vous besoin ? Une phrase suffit ; Dictor pose des questions quand il manque quelque chose.",
   "window.input-label": "Votre demande",
   "window.link-providers": "Reprendre les fournisseurs d’IA d’une autre application",
-  "window.mic-listening": "À l'écoute : parlez pour arrêter la voix",
-  "window.mic-recording": "Enregistrement …",
-  "window.mic-sending": "Reconnaissance …",
-  "window.mic-start": "Dicter (un clic démarre, un second clic termine)",
-  "window.mic-starting": "Ouverture du microphone …",
-  "window.mic-stop": "Terminer la dictée et reconnaître",
-  "window.mic-talk-mode-off": "Désactiver le mode vocal (il est activé : maintenez la barre d'espace et parlez)",
-  "window.mic-talk-mode-on": "Activer le mode vocal (maintenez ensuite la barre d'espace et parlez)",
-  "window.mic-unavailable": "La saisie vocale n'est pas prête – configurez-la dans les paramètres sous « Voix »",
   "window.mic-uncorrected": "non corrigé",
   "window.new": "Nouvelle demande",
   "window.placeholder": "De quoi avez-vous besoin ?",
@@ -489,7 +480,5 @@
   "window.privacy-model": "Votre demande et le texte de vos pièces jointes vont à {{model}}. Dictor n'envoie rien.",
   "window.privacy-none": "Aucun modèle configuré : Dictor reprend votre texte tel quel. Dictor n'envoie rien.",
   "window.privacy-speech": "Les enregistrements dictés ne vont qu'au service vocal configuré et ne sont pas conservés après la reconnaissance.",
-  "window.send": "Envoyer (Ctrl+Entrée)",
-  "window.verbatim": "Reprendre le texte tel quel",
-  "window.working": "Dictor travaille … {{seconds}} s (jusqu'à deux minutes avec un modèle)"
+  "window.verbatim": "Reprendre le texte tel quel"
 }
