@@ -80,16 +80,18 @@ public class KeyRingCheckTests
         (await CheckAsync()).ShouldBe((KcKeyRingCheckCommandLine.NoExitCode, KcKeyRingCheckCommandLine.No));
     }
 
-    [Test]
-    public void Every_area_that_stores_a_secret_is_checked()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Every_area_that_stores_a_secret_is_checked_with_the_sign_in_of_the_start(bool signInAtHouse)
     {
-        var builder = WebApplication.CreateBuilder(Settings());
+        var builder = WebApplication.CreateBuilder([.. Settings(), $"--{DictorAuthSettings.SignInAtHouseKey}={signInAtHouse}"]);
         var check = new KcKeyRingCheckSetup();
 
         DictorKeyRingCheck.Configure(builder, check);
 
         check.Common.Llm.SecretPurpose.ShouldBe(DataProtectionSetup.SecretPurpose);
         check.Common.Auth.SecretPurpose.ShouldBe(DictorAuthSettings.SecretPurpose);
+        check.Common.Auth.SignInAtHouse.ShouldBe(signInAtHouse);
         check.Common.AppLink.SecretPurpose.ShouldBe(DictorAppLinkSettings.SecretPurpose);
     }
 
