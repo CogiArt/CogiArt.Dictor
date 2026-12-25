@@ -7,12 +7,15 @@ Start-DictorStt reads Speech:LocalSttUrl like the API (appsettings.json, appsett
 variable Speech__LocalSttUrl). Empty: nothing to do. Not a loopback address: only a warning. A service that already answers on
 /health is used as it is (one Stt per PC, e.g. Auditus' CogiArtAuditusStt). Otherwise it publishes Klacks.Stt from the local
 repository (only when the commit changed) into %LOCALAPPDATA%\CogiArt.Dictor\stt, starts it hidden on that loopback address,
-records its process id and installs Parakeet once. Stop-DictorStt stops only the Stt this script started.
+records its process id and installs Parakeet once, after consent only: it names size and source and asks, and where nobody can be
+asked it downloads only with the switch (start-dictor.ps1 -DownloadSpeechModel). Stop-DictorStt stops only the Stt this script
+started.
 A failure never stops Dictor: every problem ends in a warning.
 #>
 
 $DictorSttModelId = 'parakeet-tdt-0.6b-v3-int8'
 $DictorSttModelSizeMb = 466
+$DictorSttModelSource = 'github.com/k2-fsa/sherpa-onnx'
 $DictorSttProvisionalModels = 'C:\KlacksStt\models'
 $DictorSttRoot = Join-Path $env:LOCALAPPDATA 'CogiArt.Dictor\stt'
 $DictorSttPidFile = Join-Path $DictorSttRoot 'stt.pid'
@@ -91,10 +94,32 @@ function Install-DictorSttBuild {
     return $app
 }
 
+function Test-DictorSttCanAsk {
+    return [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
+}
+
+function Confirm-DictorSttDownload {
+    param([switch]$Download)
+    if ($Download) { return $true }
+    $what = "the speech model $DictorSttModelId (about $DictorSttModelSizeMb MB, from $DictorSttModelSource)"
+    if (Test-DictorSttCanAsk) {
+        $answer = $null
+        try { $answer = Read-Host "Dictation on this PC needs $what. Download it now? [y/N]" } catch { }
+        if ($null -ne $answer) {
+            if ($answer -match '^\s*(y|yes|j|ja)\s*$') { return $true }
+            Write-Host 'Not downloaded: dictation needs a cloud model until you agree at a later start.'
+            return $false
+        }
+    }
+    Write-Host "Not downloaded without your consent: $what. To allow it run: pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel"
+    return $false
+}
+
 function Install-DictorSttModel {
-    param([string]$BaseUrl, [string]$ModelDirectory, [int]$TimeoutMinutes)
+    param([string]$BaseUrl, [string]$ModelDirectory, [int]$TimeoutMinutes, [switch]$Download)
     $models = Invoke-RestMethod -Uri ($BaseUrl.TrimEnd('/') + '/v1/models') -TimeoutSec 10
     if ($models.data.id -contains $DictorSttModelId) { return }
+    if (-not (Confirm-DictorSttDownload -Download:$Download)) { return }
     Write-Host "Installing the speech model $DictorSttModelId (about $DictorSttModelSizeMb MB, checked by Klacks.Stt)..."
     $installUrl = $BaseUrl.TrimEnd('/') + "/v1/models/$DictorSttModelId"
     $timeoutSeconds = $TimeoutMinutes * 60
@@ -122,7 +147,8 @@ function Install-DictorSttModel {
 }
 
 function Start-DictorStt {
-    param([string]$ApiDir, [string]$Environment, [string]$SttRepo, [int]$TimeoutSeconds = 120, [int]$ModelTimeoutMinutes = 20)
+    param([string]$ApiDir, [string]$Environment, [string]$SttRepo, [int]$TimeoutSeconds = 120, [int]$ModelTimeoutMinutes = 20,
+        [switch]$DownloadModel)
     try {
         $url = Get-DictorSttUrl -ApiDir $ApiDir -Environment $Environment
         if (-not $url) {
@@ -142,7 +168,7 @@ function Start-DictorStt {
             $own = Get-DictorSttOwnProcess
             if ($own) {
                 Write-Host "Klacks.Stt of this script already runs on $url (PID $($own.ProcessId))."
-                Install-DictorSttModel -BaseUrl $url -ModelDirectory (Get-Content (Join-Path $DictorSttRoot 'stt.models') -ErrorAction SilentlyContinue) -TimeoutMinutes $ModelTimeoutMinutes
+                Install-DictorSttModel -BaseUrl $url -ModelDirectory (Get-Content (Join-Path $DictorSttRoot 'stt.models') -ErrorAction SilentlyContinue) -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel
             } else {
                 Write-Host "A Klacks.Stt already answers on $url; Dictor uses it and starts none (one Stt per PC)."
             }
@@ -186,7 +212,7 @@ function Start-DictorStt {
             Start-Sleep -Seconds 1
         }
         Write-Host "Klacks.Stt runs on $listen (PID $($process.Id)), models: $models, log: $log"
-        Install-DictorSttModel -BaseUrl $url -ModelDirectory $models -TimeoutMinutes $ModelTimeoutMinutes
+        Install-DictorSttModel -BaseUrl $url -ModelDirectory $models -TimeoutMinutes $ModelTimeoutMinutes -Download:$DownloadModel
     } catch {
         Write-Warning "Klacks.Stt was not started: $($_.Exception.Message). Dictor starts anyway; dictation needs a cloud model meanwhile."
     }

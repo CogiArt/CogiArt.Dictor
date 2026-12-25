@@ -6,22 +6,35 @@ Starts Dictor locally on http://127.0.0.1:5090: builds the UI if wwwroot is miss
 and waits until GET /api/session answers. Writes the API process id to scripts/.dictor.pid for stop-dictor.ps1; a pid file
 that names no running Dictor API (dictor-api.ps1) counts as stale and does not stop the start.
 Before that it makes sure the local speech service Klacks.Stt runs (dictor-stt.ps1): an existing one on Speech:LocalSttUrl is
-used, otherwise it builds and starts its own and installs the speech model once. A speech problem only warns.
+used, otherwise it builds and starts its own and installs the speech model once, after consent. A speech problem only warns.
+A missing PowerShell 7, submodule or fitting Node.js ends the start with one sentence, and so does a start that fails on the
+database (start-checks.ps1).
 .PARAMETER RebuildUi
 Build the UI even when wwwroot already exists.
 .PARAMETER TimeoutSeconds
 How long to wait for the API to answer.
 .PARAMETER SttRepo
 Folder of the Klacks.Stt source, used only when no Klacks.Stt answers yet.
+.PARAMETER DownloadSpeechModel
+Download the speech model (about 466 MB from github.com/k2-fsa/sherpa-onnx) without asking, for runs where nobody can answer.
 #>
 param(
     [switch]$RebuildUi,
     [int]$TimeoutSeconds = 120,
-    [string]$SttRepo = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Klacks.Stt')
+    [string]$SttRepo = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Klacks.Stt'),
+    [switch]$DownloadSpeechModel
 )
 
 $ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    Write-Host 'Dictor needs PowerShell 7: install it (winget install Microsoft.PowerShell), then run: pwsh -File scripts\start-dictor.ps1'
+    exit 1
+}
 $root = Split-Path -Parent $PSScriptRoot
+if (-not (Test-Path (Join-Path $root 'common\CogiArt.Common\CogiArt.Common.Ui'))) {
+    Write-Host "The shared library is missing (submodule common/CogiArt.Common); run in ${root}: git submodule update --init --recursive"
+    exit 1
+}
 $apiDir = Join-Path $root 'CogiArt.Dictor.Api'
 $uiDir = Join-Path $root 'CogiArt.Dictor.Ui'
 $wwwroot = Join-Path $apiDir 'wwwroot'
@@ -31,7 +44,16 @@ $environment = 'Development'
 
 . (Join-Path $PSScriptRoot 'dictor-stt.ps1')
 . (Join-Path $PSScriptRoot 'dictor-api.ps1')
-Start-DictorStt -ApiDir $apiDir -Environment $environment -SttRepo $SttRepo
+. (Join-Path $PSScriptRoot 'start-checks.ps1')
+$buildUi = $RebuildUi -or -not (Test-Path (Join-Path $wwwroot 'index.html'))
+if ($buildUi) {
+    $nodeProblem = Get-NodeProblem -Requirement (Get-NodeRequirement (Join-Path $uiDir 'package.json'))
+    if ($nodeProblem) {
+        Write-Host $nodeProblem
+        exit 1
+    }
+}
+Start-DictorStt -ApiDir $apiDir -Environment $environment -SttRepo $SttRepo -DownloadModel:$DownloadSpeechModel
 
 $running = Get-DictorApiOwnProcess
 if ($running) {
@@ -45,13 +67,18 @@ try {
     }
 } catch { }
 
-if ($RebuildUi -or -not (Test-Path (Join-Path $wwwroot 'index.html'))) {
+if ($buildUi) {
     Write-Host 'Building the UI...'
+    Install-Packages $uiDir
     Push-Location $uiDir
     try {
-        if (-not (Test-Path 'node_modules')) { npm ci }
         npm run build
-        if ($LASTEXITCODE -ne 0) { throw 'UI build failed' }
+        if ($LASTEXITCODE -ne 0) {
+            if (-not (Test-OwnPackages $uiDir)) {
+                Write-Host "$(Join-Path $uiDir 'node_modules') was not installed by this script and is left as it is; if Node.js changed since, delete that folder and start again."
+            }
+            throw 'UI build failed'
+        }
     } finally { Pop-Location }
 }
 
@@ -62,7 +89,10 @@ Set-Content -Path $DictorApiPidFile -Value $process.Id
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 while ((Get-Date) -lt $deadline) {
-    if ($process.HasExited) { throw "Dictor stopped during start, see $logFile" }
+    if ($process.HasExited) {
+        Write-Host (Get-StartFailure -App 'Dictor' -LogFile $logFile -Otherwise 'Dictor stopped during start')
+        exit 1
+    }
     try {
         $response = Invoke-WebRequest -Uri "$url/api/session" -UseBasicParsing -TimeoutSec 3
         if ($response.StatusCode -eq 200) {
@@ -71,4 +101,5 @@ while ((Get-Date) -lt $deadline) {
         }
     } catch { Start-Sleep -Seconds 2 }
 }
-throw "Dictor did not answer within $TimeoutSeconds s, see $logFile"
+Write-Host (Get-StartFailure -App 'Dictor' -LogFile $logFile -Otherwise "Dictor did not answer within $TimeoutSeconds s")
+exit 1

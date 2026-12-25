@@ -59,7 +59,9 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 ## Externe KI-Werkzeuge (MCP)
 
 Ein KI-Werkzeug auf deinem Computer, zum Beispiel Claude Code oder Claude Desktop, kann Dictor über das Model Context Protocol
-Entwürfe schreiben lassen. Unter Einstellungen › Externe KI-Werkzeuge erstellst du einen Token (er wird nur einmal angezeigt,
+Entwürfe schreiben lassen. Unter Einstellungen › «Externe KI-Werkzeuge (MCP)» klappst du die Zeile «Für Fachleute: andere
+KI-Werkzeuge verbinden» auf und erstellst dort einen Token (Adresse für das Werkzeug, auch für CogiArt.Ratio:
+`http://127.0.0.1:5090/mcp`; der Token wird nur einmal angezeigt,
 gilt 90 Tage und lässt sich jederzeit widerrufen). Ohne Token ist der Zugang aus. Eine Anweisung des Werkzeugs geht wie dein
 eigener Auftrag an das eingerichtete Sprachmodell; was das Werkzeug liest, geht an den Anbieter des Werkzeugs (bei Claude an
 Anthropic). Standardmässig (Bereich `own-orders`) sieht ein Token nur die Aufträge, die es selbst angelegt hat; `all-orders` sieht alle. Überarbeiten (`revise_draft`) darf ein Token in beiden Bereichen nur die Aufträge, die es selbst angelegt hat; andere lehnt Dictor mit `foreignOrder` ab. Hast du in einem Entwurf echte Werte für Platzhalter eingesetzt, bekommt ein Werkzeug von diesem Entwurf keinen Inhalt mehr, auch nicht den Titel des Auftrags und spätere Rückfragen (Regel «Namen zuletzt»: echte Werte verlassen Dictor nie über MCP). Ein Token startet höchstens 10 Schreibrunden pro Stunde. Was ein Werkzeug geschrieben hat,
@@ -131,41 +133,89 @@ Nicht geprüft: die Darstellung in echtem Microsoft Word, Excel und PowerPoint (
 
 ## Starten (Entwicklung, Windows)
 
-Du brauchst:
+Alle Befehle laufen in **PowerShell 7** (`pwsh`), nicht in der in Windows eingebauten «Windows PowerShell» 5.1.
 
-- **.NET 10 SDK**, **Node.js 24** und **PowerShell 7**.
-- **PostgreSQL** auf `localhost:5434` mit einer Datenbank `dictor`. Benutzer und Passwort stehen in
-  `CogiArt.Dictor.Api/appsettings.Development.json`. Diese Zugangsdaten gelten nur für die Entwicklung auf dem eigenen
-  Rechner; eine echte Installation braucht ein eigenes Datenbank-Konto mit eigenem Passwort.
-- **LibreOffice** unter `C:\Program Files\LibreOffice` für die Vorschau.
-- Für die Desktop-Hülle zusätzlich **Rust** (stable) und die C++-Werkzeuge von Visual Studio.
+### Du brauchst
 
-Holen mit dem Submodul:
+- **Windows** mit **PowerShell 7** (`winget install Microsoft.PowerShell`) und [Git](https://git-scm.com/download/win).
+- [**.NET 10 SDK**](https://dotnet.microsoft.com/download/dotnet/10.0).
+- [**Node.js 24**](https://nodejs.org) (ab 24.15.0; 22 geht ab 22.22.3). `node --version` zeigt, welches zuerst im Suchpfad liegt;
+  ein anderes lehnt das Startskript ab, bevor es etwas installiert.
+- [**PostgreSQL**](https://www.postgresql.org/download/windows/) auf diesem PC (geprüft mit 18 und 19), siehe den nächsten Abschnitt.
+- Freiwillig: [**LibreOffice**](https://www.libreoffice.org/download/download-libreoffice/) unter `C:\Program Files\LibreOffice` für
+  die Vorschau. Ohne LibreOffice gehen Entwurf, Freigabe und Herunterladen trotzdem.
+- Freiwillig, nur für den schwebenden Kreis: [**Rust**](https://rustup.rs) (stable) und die C++-Werkzeuge von Visual Studio
+  («Desktopentwicklung mit C++»).
 
+### PostgreSQL einrichten
+
+Dictor erwartet die Datenbank auf `localhost`, **Port 5434**, Benutzer `postgres`, Passwort `admin`
+(`CogiArt.Dictor.Api/appsettings.Development.json`). Im Installationsprogramm also als Port 5434 statt des vorgeschlagenen 5432 und
+als Passwort `admin` eingeben. Diese Zugangsdaten gelten nur für die Entwicklung auf dem eigenen Rechner; eine echte Installation
+braucht ein eigenes Datenbank-Konto mit eigenem Passwort. Die Datenbank `dictor` legt Dictor beim ersten Start selbst an; dabei
+steht im Protokoll einmal eine Zeile `fail: … database 'dictor'`, das ist normal.
+
+Läuft dein PostgreSQL mit anderem Port oder Passwort, oder soll die Datenbank anders heissen (der Name muss mit `dictor` beginnen),
+gib das vor dem Start im selben Fenster an:
+
+```powershell
+$env:ConnectionStrings__Default = 'Host=localhost;Port=5432;Database=dictor;Username=postgres;Password=DEIN-PASSWORT'
 ```
-git clone --recurse-submodules https://github.com/CogiArt/CogiArt.Dictor.git
-```
 
-Bei einem schon vorhandenen Klon ohne Submodul: `git submodule update --init`. Im Ordner `common/CogiArt.Common/CogiArt.Common.Ui`
-**nie** `npm ci` oder `npm install` ausführen: die Bibliothek nutzt die Pakete der Oberfläche (`CogiArt.Dictor.Ui/node_modules`); mit
-eigenen Paketen hätte die Oberfläche Angular zweimal. Neuen Stand des Bausteins übernehmen:
-`git -C common/CogiArt.Common fetch` und `git -C common/CogiArt.Common checkout <commit>`, dann den Submodul-Stand committen.
+Nicht als dauerhafte Windows-Umgebungsvariable setzen: andere CogiArt-Apps lesen denselben Namen und bekämen die falsche
+Datenbank.
 
-Dann:
+### Holen und starten
 
-1. `pwsh -File scripts\start-dictor.ps1`: richtet zuerst den Sprachdienst ein (siehe unten), baut dann die Oberfläche, falls sie
-   fehlt, startet den Server und wartet, bis er antwortet.
-2. Im Browser `http://127.0.0.1:5090` öffnen. Beim ersten Mal legst du ein Passwort fest (mindestens 12 Zeichen). Eine E-Mail zum
+1. Holen, mit dem Submodul:
+
+   ```powershell
+   git clone --recurse-submodules https://github.com/CogiArt/CogiArt.Dictor.git
+   cd CogiArt.Dictor
+   ```
+
+   Bei einem Klon ohne Submodul (Ordner `common/CogiArt.Common` leer): `git submodule update --init --recursive`.
+2. Wenn Dictor keinen Sprachdienst einrichten soll (das Mikrofon ist freiwillig), vorher im selben Fenster
+   `$env:Speech__LocalSttUrl = ' '` eingeben. Sonst siehe «Sprachdienst beim Start» unten: dort steht auch, wann er etwa 466 MB
+   lädt (nie ohne deine Zustimmung).
+3. `pwsh -File scripts\start-dictor.ps1`: richtet zuerst den Sprachdienst ein, baut dann die Oberfläche, falls sie fehlt, startet den
+   Server und wartet, bis er antwortet. Beim ersten Bauen erscheinen viele Warnungen; entscheidend ist die letzte Zeile (`Dictor runs
+   on …` oder ein Satz, was fehlt). Scheitert der Start an der Datenbank, sagt das Skript, woran (nicht erreichbar, Anmeldung
+   abgewiesen, falscher Port) und wo das Protokoll liegt.
+4. Im Browser `http://127.0.0.1:5090` öffnen. Beim ersten Mal legst du ein Passwort fest (mindestens 12 Zeichen). Eine E-Mail zum
    Zurücksetzen gibt es nicht.
-3. Unter «Einstellungen» → «KI-Modelle» einen Anbieter mit Schlüssel einschalten und ein Modell als Standard wählen (oder ohne
-   Modell arbeiten: dann wird dein Text wörtlich übernommen).
-4. Für den schwebenden Kreis: `pwsh -File scripts\start-shell.ps1`.
-5. Beenden: Mit der Maus über den Kreis fahren und auf das kleine × oben rechts klicken, oder im Infobereich der Taskleiste beim
-   Dictor-Symbol «Beenden» wählen. Beides beendet Dictor ganz: Kreis, Leiste, Textfenster, Server und den Sprachdienst, aber den
-   Sprachdienst nur, wenn das Startskript ihn selbst gestartet hat (der von Auditus oder ein anderswo gestarteter läuft weiter).
-   Entwürfe liegen in der Datenbank, es geht nichts verloren. Nur wenn Dictor gerade an einem Entwurf schreibt, fragt es einmal
-   nach. Ohne Kreis geht es auch mit `pwsh -File scripts\stop-dictor.ps1`.
+5. Unter «Einstellungen» → «KI-Modelle» einen Anbieter mit Schlüssel einschalten und ein Modell als Standard wählen (oder ohne
+   Modell arbeiten: dann wird dein Text wörtlich übernommen). Absender, Ort und Unterschrift für Briefe trägst du unter «Profil» →
+   «Meine Angaben» ein.
+6. Freiwillig, für den schwebenden Kreis (braucht Rust und die C++-Werkzeuge): `pwsh -File scripts\start-shell.ps1`.
+7. Beenden: `pwsh -File scripts\stop-dictor.ps1`. Mit dem Kreis auch: mit der Maus darüber fahren und auf das kleine × oben rechts
+   klicken, oder im Infobereich der Taskleiste beim Dictor-Symbol «Beenden» wählen. Beendet wird Dictor ganz, der Sprachdienst aber
+   nur, wenn das Startskript ihn selbst gestartet hat (der von Auditus oder ein anderswo gestarteter läuft weiter). Entwürfe liegen
+   in der Datenbank, es geht nichts verloren. Nur wenn Dictor gerade an einem Entwurf schreibt, fragt der Kreis einmal nach.
 
+`pwsh -File scripts\start-dictor.ps1 -RebuildUi` baut die Oberfläche neu, zum Beispiel nach einem Update. Nach einem Wechsel der
+Node.js-Version installieren die Startskripte beim nächsten Bauen die Pakete neu, wenn sie sie selbst installiert haben. Einen Ordner
+`node_modules`, den du selbst (oder ein älteres Startskript) angelegt hast, rühren sie nicht an: dann von Hand löschen. Dasselbe gilt,
+wenn ein Update neue Pakete mitbringt. Die Meldung `npm audit` beim Installieren verlangt für den Start nichts von dir.
+
+Das Protokoll steht in `dictor-api.log`, Fehlermeldungen des Starts in `dictor-api.log.err`.
+
+Im Ordner `common/CogiArt.Common/CogiArt.Common.Ui` **nie** `npm ci` oder `npm install` ausführen: die Bibliothek nutzt die Pakete der
+Oberfläche (`CogiArt.Dictor.Ui/node_modules`); mit eigenen Paketen hätte die Oberfläche Angular zweimal. Neuen Stand des Bausteins
+übernehmen: `git -C common/CogiArt.Common fetch` und `git -C common/CogiArt.Common checkout <commit>`, dann den Submodul-Stand
+committen.
+
+### Passwort vergessen
+
+Dictor beenden, dann im Ordner `CogiArt.Dictor`
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project CogiArt.Dictor.Api --no-launch-profile -- --reset-owner            # erklärt nur, was passiert
+dotnet run --project CogiArt.Dictor.Api --no-launch-profile -- --reset-owner --confirm  # setzt die Anmeldung zurück
+```
+
+und Dictor neu starten; danach legst du das Passwort neu fest.
 Startsymbol (einmal einrichten): `pwsh -File scripts\install-shortcuts.ps1` legt für dich einen Eintrag «Dictor» im Startmenü und
 ein Symbol auf dem Desktop an. Ein Klick darauf startet alles ohne sichtbares Fenster: Server und Sprachdienst (nur, was noch nicht
 läuft), dann den Kreis. Läuft Dictor schon, bleibt es beim vorhandenen Kreis. Was beim Start passiert, steht in
@@ -179,14 +229,17 @@ Sprachdienst beim Start (Skript `scripts\dictor-stt.ps1`, von Start und Stopp mi
   startet es nichts und gibt nur einen Hinweis aus.
 - Antwortet unter der Adresse schon ein Klacks.Stt auf `/health` (zum Beispiel der Dienst `CogiArtAuditusStt` von Auditus auf
   Port 5095), nutzt Dictor diesen und startet keinen zweiten: ein Sprachdienst pro PC.
-- Sonst baut das Skript Klacks.Stt aus `C:\SourceCode\Klacks.Stt` (Parameter `-SttRepo`), nur beim ersten Mal und nach einem
-  neuen Commit dort, nach `%LOCALAPPDATA%\CogiArt.Dictor\stt\app-<commit>`. Es startet ihn unsichtbar, nur auf dieser Adresse
-  dieses Rechners, ohne Schlüssel. Protokoll: `%LOCALAPPDATA%\CogiArt.Dictor\stt\stt.log`.
+- Sonst baut das Skript Klacks.Stt aus dem Quellcode, den es **im Ordner neben Dictor** sucht (liegt Dictor in `…\CogiArt.Dictor`,
+  dann in `…\Klacks.Stt`; ein anderer Ort mit `-SttRepo <Ordner>`). Holen, im selben übergeordneten Ordner:
+  `git clone https://github.com/HeribertG/Klacks.Stt.git`. Fehlt er, warnt das Skript und Dictor startet ohne. Gebaut wird nur beim
+  ersten Mal und nach einem neuen Commit dort, nach `%LOCALAPPDATA%\CogiArt.Dictor\stt\app-<commit>`. Der Dienst startet unsichtbar,
+  nur auf dieser Adresse dieses Rechners, ohne Schlüssel. Protokoll: `%LOCALAPPDATA%\CogiArt.Dictor\stt\stt.log`.
 - Die Modelle liegen in `C:\KlacksStt\models`, falls es den Ordner gibt, sonst in `%LOCALAPPDATA%\CogiArt.Dictor\stt\models`.
-  Fehlt das Erkennungsmodell Parakeet, lädt das Skript es einmal herunter (etwa 466 MB, Klacks.Stt prüft die Prüfsumme) und zeigt
-  den Fortschritt. Nach 20 Minuten gibt es auf; der nächste Start versucht es wieder.
+  Fehlt das Erkennungsmodell Parakeet (etwa 466 MB, von `github.com/k2-fsa/sherpa-onnx`, Klacks.Stt prüft die Prüfsumme), **fragt**
+  das Skript vor dem Laden und zeigt danach den Fortschritt. Wo niemand antworten kann (Dienst, CI, Start über das Symbol), lädt es
+  nur mit dem Schalter: `pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel`. Nach 20 Minuten gibt es auf; der nächste Start
+  versucht es wieder.
 - Klappt beim Sprachdienst etwas nicht, startet Dictor trotzdem; bis dahin geht Diktat nur mit einem Cloud-Modell.
-
 Diktat einrichten (Abschnitt `Speech` in `CogiArt.Dictor.Api/appsettings.json`, oder als Umgebungsvariable `Speech__LocalSttUrl`):
 
 - `Speech:LocalSttUrl`: Adresse eines laufenden **Klacks.Stt** (Vorgabe `http://127.0.0.1:5095/`). Auch eine Adresse im eigenen Netz
