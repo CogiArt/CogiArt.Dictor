@@ -14,11 +14,13 @@
  * @param passkeysEnabled - True when the API offers passkeys
  * @param serverMode - True when the API runs as a server, false for a local install
  * @param throughSource - True when the session came from the app that signs in for this one, false for the own password
+ * @param throughEmergencyLink - True when an emergency link opened the session
  * @param signInAtHouse - True when the owner signs in at the house: Dictor then takes no password of its own
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
-import { SessionSignedInViaValue } from '@cogiart/common/auth';
+import { kcSessionKindOf, SessionSignedInVia, SessionSignedInViaValue } from '@cogiart/common/auth';
+import { KcSessionRestrictionService } from '@cogiart/common/core';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../domain/constants/password-rules.constants';
 import { loginRequest } from '../../domain/helpers/login-request.helper';
 import { SessionInfo } from '../../domain/models/session/session-info.interface';
@@ -28,6 +30,7 @@ import { DataSessionService } from '../../infrastructure/api/data-session.servic
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly api = inject(DataSessionService);
+  private readonly restriction = inject(KcSessionRestrictionService);
 
   readonly state = signal<SessionState | null>(null);
   readonly checkFailed = signal(false);
@@ -38,6 +41,7 @@ export class SessionService {
   readonly passkeysEnabled = signal(false);
   readonly serverMode = signal(false);
   readonly throughSource = signal(false);
+  readonly throughEmergencyLink = signal(false);
   readonly signInAtHouse = signal(false);
 
   refresh(): Observable<SessionState | null> {
@@ -71,7 +75,7 @@ export class SessionService {
   }
 
   private markSignedIn(): void {
-    this.throughSource.set(false);
+    this.openedThrough(SessionSignedInViaValue.PASSWORD);
     this.state.set('SignedIn');
   }
 
@@ -83,9 +87,15 @@ export class SessionService {
     this.setupCodeRequired.set(info.setupCodeRequired);
     this.passkeysEnabled.set(info.passkeysEnabled);
     this.serverMode.set(info.serverMode);
-    this.throughSource.set(info.signedInVia === SessionSignedInViaValue.SOURCE);
     this.signInAtHouse.set(info.signInAtHouse === true);
+    this.openedThrough(info.signedInVia);
     this.state.set(info.state);
     return info.state;
+  }
+
+  private openedThrough(signedInVia: SessionSignedInVia | undefined): void {
+    this.throughSource.set(signedInVia === SessionSignedInViaValue.SOURCE);
+    this.throughEmergencyLink.set(signedInVia === SessionSignedInViaValue.EMERGENCY_LINK);
+    this.restriction.setKind(kcSessionKindOf({ signedInVia, signInAtHouse: this.signInAtHouse() }));
   }
 }

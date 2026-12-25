@@ -16,6 +16,8 @@ export const MODEL_FAILED_ERROR_KEY = 'errors.model-failed';
 export const LOGIN_BRAKED_ERROR_KEY = 'errors.login-braked';
 export const WRONG_PASSWORD_OR_CODE_ERROR_KEY = 'errors.wrong-password-or-code';
 export const CODE_MISSING_ERROR_KEY = 'errors.code-missing';
+export const NO_MODEL_ERROR_KEY = 'errors.no-model';
+export const NO_MODEL_AT_HOUSE_ERROR_KEY = 'errors.no-model-house';
 
 export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   notFound: NOT_FOUND_ERROR_KEY,
@@ -26,7 +28,7 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   notDiscardable: 'errors.not-discardable',
   orderReleased: 'errors.order-released',
   roundConflict: 'errors.round-conflict',
-  noModel: 'errors.no-model',
+  noModel: NO_MODEL_ERROR_KEY,
   modelFailed: MODEL_FAILED_ERROR_KEY,
   invalidLanguage: 'errors.invalid-language',
   invalidCountry: 'errors.invalid-country',

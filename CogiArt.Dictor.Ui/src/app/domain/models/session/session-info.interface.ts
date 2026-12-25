@@ -10,6 +10,6 @@ export interface SessionInfo {
   readonly secondFactorRequired: boolean;
   readonly passkeysEnabled: boolean;
   readonly serverMode: boolean;
-  readonly signedInVia?: 'Source' | 'Password';
+  readonly signedInVia?: 'Source' | 'Password' | 'EmergencyLink';
   readonly signInAtHouse?: boolean;
 }

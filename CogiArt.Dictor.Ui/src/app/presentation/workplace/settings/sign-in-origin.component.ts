@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The line of "Anmeldung und Sicherheit" that says how this session was opened: through the app that signs in for Dictor, or with
- * Dictor's own password. Nothing in a plain browser with its own password, where there is only one way.
+ * The line of "Anmeldung und Sicherheit" that says how this session was opened: through the app that signs in for Dictor, with an
+ * emergency link, or with Dictor's own password. Nothing in a plain browser with its own password, where there is only one way.
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
@@ -23,6 +23,7 @@ export class SignInOriginComponent {
 
   readonly line = computed(() => {
     const name = this.linked.sourceName();
+    if (this.session.throughEmergencyLink()) return { key: 'settings.security.signed-in-emergency-link', name };
     if (this.session.throughSource()) {
       return { key: name === null ? 'settings.security.signed-in-source-generic' : 'settings.security.signed-in-source', name };
     }

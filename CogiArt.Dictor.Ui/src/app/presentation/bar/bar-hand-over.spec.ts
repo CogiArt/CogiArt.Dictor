@@ -66,6 +66,7 @@ describe('BarComponent: role recognition and hand-over', () => {
   const session = {
     state,
     checkFailed: signal(false),
+    signInAtHouse: signal(false),
     refresh: vi.fn(() => {
       state.set(sessionAnswer);
       return of(sessionAnswer);

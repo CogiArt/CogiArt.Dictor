@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { KcSessionKind, KcSessionKindValue, KcSessionRestrictionService } from '@cogiart/common/core';
 import { apiErrorKey, isRoundConflict, isStaleDraft, modelFailureKey, needsInsertedValuesConsent, retryAfterSeconds } from './api-error.helper';
 
 const refusal = (status: number, code: string, reason: string | null = null): HttpErrorResponse =>
@@ -43,6 +45,17 @@ describe('apiErrorKey', () => {
 
     expect(apiErrorKey(restricted)).toBe('errors.recovery-restricted');
     expect(apiErrorKey(new HttpErrorResponse({ status: 403 }))).toBe('errors.generic');
+  });
+
+  it.each<[KcSessionKind, string, string]>([
+    [KcSessionKindValue.HOUSE, 'errors.recovery-restricted-house', 'errors.no-model-house'],
+    [KcSessionKindValue.EMERGENCY_LINK, 'errors.recovery-restricted-emergency-link', 'errors.no-model-house'],
+  ])('names the right reason and card in a session of the kind %s', (kind, restrictedKey, noModelKey) => {
+    TestBed.inject(KcSessionRestrictionService).setKind(kind);
+
+    expect(apiErrorKey(new HttpErrorResponse({ status: 403, headers: new HttpHeaders({ 'X-Kc-Restricted': 'recovery' }) }))).toBe(restrictedKey);
+    expect(apiErrorKey(refusal(409, 'noModel'))).toBe(noModelKey);
+    TestBed.resetTestingModule();
   });
 
   it('recognises a round conflict', () => {

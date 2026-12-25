@@ -9,6 +9,7 @@ import { SignInOriginComponent } from './sign-in-origin.component';
 
 describe('SignInOriginComponent', () => {
   const throughSource = signal(false);
+  const throughEmergencyLink = signal(false);
   let takesPart: boolean;
   let name: string | null;
 
@@ -20,12 +21,13 @@ describe('SignInOriginComponent', () => {
 
   beforeEach(() => {
     throughSource.set(false);
+    throughEmergencyLink.set(false);
     takesPart = true;
     name = 'My Source';
     TestBed.configureTestingModule({
       providers: [
         englishTranslation(),
-        { provide: SessionService, useValue: { throughSource } },
+        { provide: SessionService, useValue: { throughSource, throughEmergencyLink } },
         { provide: KcLinkedSignInService, useValue: { takesPart: () => takesPart, sourceName: () => name } },
       ],
     });
@@ -47,6 +49,12 @@ describe('SignInOriginComponent', () => {
 
   it('says that the own password opened the session', () => {
     expect(line()).toBe('Signed in with your own password.');
+  });
+
+  it('names the emergency link that opened the session, never an own password', () => {
+    throughEmergencyLink.set(true);
+
+    expect(line()).toBe('Signed in with an emergency link.');
   });
 
   it('says nothing in a plain browser', () => {

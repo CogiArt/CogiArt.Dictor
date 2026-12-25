@@ -7,7 +7,7 @@
  */
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, switchMap, catchError, of, map } from 'rxjs';
-import { SessionSignedInViaValue, SessionState, SessionStateService } from '@cogiart/common/auth';
+import { SessionSignedInVia, SessionSignedInViaValue, SessionState, SessionStateService } from '@cogiart/common/auth';
 import { SessionService } from './session.service';
 
 @Injectable()
@@ -27,12 +27,17 @@ export class LibrarySessionStateService implements Pick<SessionStateService, key
       setupCodeRequired: this.session.setupCodeRequired(),
       passkeysEnabled: this.session.passkeysEnabled(),
       serverMode: this.session.serverMode(),
-      signedInVia: this.session.throughSource() ? SessionSignedInViaValue.SOURCE : SessionSignedInViaValue.PASSWORD,
+      signedInVia: this.signedInVia(),
       signInAtHouse: this.session.signInAtHouse(),
     };
   });
 
   readonly errorKey = signal<string | null>(null).asReadonly();
+
+  private signedInVia(): SessionSignedInVia {
+    if (this.session.throughEmergencyLink()) return SessionSignedInViaValue.EMERGENCY_LINK;
+    return this.session.throughSource() ? SessionSignedInViaValue.SOURCE : SessionSignedInViaValue.PASSWORD;
+  }
 
   load(): Observable<SessionState | null> {
     return this.session.refresh().pipe(map(() => this.state()));

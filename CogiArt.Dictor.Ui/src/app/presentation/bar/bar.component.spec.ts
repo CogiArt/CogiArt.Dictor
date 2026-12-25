@@ -58,9 +58,11 @@ describe('BarComponent', () => {
   let sessionAnswer: SessionState | null;
   const state = signal<SessionState | null>(null);
   const checkFailed = signal(false);
+  const signInAtHouse = signal(false);
   const session = {
     state,
     checkFailed,
+    signInAtHouse,
     refresh: vi.fn(() => {
       state.set(sessionAnswer);
       checkFailed.set(sessionAnswer === null);
@@ -151,6 +153,7 @@ describe('BarComponent', () => {
     localStorage.clear();
     state.set(null);
     checkFailed.set(false);
+    signInAtHouse.set(false);
     sessionAnswer = 'SignedIn';
     takesPart = false;
     phase.set(KcSignInPhase.IDLE);
@@ -672,6 +675,17 @@ describe('BarComponent', () => {
       expect(hint()).toBe('Please sign in');
       query('#bar-sign-in')?.click();
       expect(shell.login).toHaveBeenCalled();
+    });
+
+    it.each<[KcSignInPhaseName, string]>([
+      [KcSignInPhase.SOURCE_UNREACHABLE, 'My Source cannot be reached. Try again later.'],
+      [KcSignInPhase.OWN_SIGN_IN, 'No sign-in through My Source. Try again in the window.'],
+    ])('speaks of no own password where the app signs in at the house: %s', async (now, words) => {
+      signInAtHouse.set(true);
+
+      await signedOut(now);
+
+      expect(hint()).toBe(words);
     });
 
     it('names no source while there is no link', async () => {

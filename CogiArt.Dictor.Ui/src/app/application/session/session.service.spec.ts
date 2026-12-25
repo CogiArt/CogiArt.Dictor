@@ -3,6 +3,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { kcSessionKind } from '@cogiart/common/core';
+import { LibrarySessionStateService } from './library-session-state.service';
 import { SessionService } from './session.service';
 
 describe('SessionService', () => {
@@ -40,6 +42,16 @@ describe('SessionService', () => {
     expect(result).toBe(expected);
     expect(session.state()).toBe(expected);
     expect(session.checkFailed()).toBe(false);
+  });
+
+  it('keeps the kind of an emergency-link session apart from the own password, also for the library', () => {
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ ...answer('SignedIn'), signedInVia: 'EmergencyLink', signInAtHouse: true });
+
+    expect(session.throughEmergencyLink()).toBe(true);
+    expect(session.throughSource()).toBe(false);
+    expect(kcSessionKind()).toBe('EmergencyLink');
+    expect(TestBed.runInInjectionContext(() => new LibrarySessionStateService()).state()?.signedInVia).toBe('EmergencyLink');
   });
 
   it('reports an unanswered state request as checkFailed and null, and clears it on the next answer', () => {

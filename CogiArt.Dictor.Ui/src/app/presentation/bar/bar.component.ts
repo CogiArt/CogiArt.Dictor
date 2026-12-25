@@ -242,12 +242,15 @@ export class BarComponent implements OnInit {
     const asksSource = this.linked.takesPart() && this.session.state() === SIGNED_OUT;
     const phase = asksSource ? this.linked.phase() : KcSignInPhase.OWN_SIGN_IN;
     const linked = typeof this.linked.connection() === 'string';
+    const atHouse = this.session.signInAtHouse();
     switch (phase) {
       case KcSignInPhase.OWN_SIGN_IN:
-        return { key: asksSource && name !== null && linked ? 'bar.source-not-usable' : 'bar.sign-in-needed', name, command: 'window' };
+        if (!asksSource || name === null || !linked) return { key: 'bar.sign-in-needed', name, command: 'window' };
+        return { key: atHouse ? 'bar.source-not-usable-house' : 'bar.source-not-usable', name, command: 'window' };
       case KcSignInPhase.OWN_CHOSEN:
         return { key: 'bar.sign-in-needed', name, command: 'window' };
       case KcSignInPhase.SOURCE_UNREACHABLE:
+        if (atHouse) return { key: name === null ? 'bar.source-unreachable-generic-house' : 'bar.source-unreachable-house', name, command: 'window' };
         return { key: name === null ? 'bar.source-unreachable-generic' : 'bar.source-unreachable', name, command: 'window' };
       case KcSignInPhase.NEEDS_PERSON:
         return { key: 'bar.sign-in-needed', name, command: 'source' };
