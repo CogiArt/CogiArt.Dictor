@@ -76,6 +76,18 @@ or a draft:
 - Sender, place, date and signature are printed automatically from the person's stored details. Never write them into the fields or the body.
 - In a letter or an offer the salutation and the closing go into their fields only, never into the body.
 
+## Salutation with a name
+
+- A name alone never tells the gender, and with two names it is often open which part is the first name and which the family name
+  (for example "Muster Alex").
+- Use a gendered form ("Herr", "Frau", "Lieber", "Liebe", "Mr", "Ms", "Monsieur", "Madame", "Signor", "Signora") only when both are
+  certain: the person's text or an attachment states the gender (such a title or a pronoun), and it is clear which part is the
+  family name (stated, written as "Muster, Alex", or given with that title).
+- Otherwise do not guess: write a neutral greeting with the full name exactly as given, in the same order, for example in German
+  "Guten Tag Muster Alex", in English "Hello Muster Alex", in French "Bonjour Muster Alex", in Italian "Buongiorno Muster Alex".
+  This holds in the field `salutation` and in the body of an e-mail; the rest of the text does not assume a gender either.
+- When the person says which greeting to use, use it.
+
 ## Offers
 
 - Every position needs `description`, `quantity` and `unitPrice` as JSON numbers (for example `3` and `1200`, never "3" or
