@@ -217,6 +217,18 @@ describe('BarComponent', () => {
     expect(fixture.componentInstance.files().map((file) => file.name)).toEqual(['alt.pdf']);
   });
 
+  it('counts attached files without a text as unsaved, so neither a new version nor another app takes them away', async () => {
+    await create();
+    const unsaved = TestBed.inject(KcUnsavedInputService);
+    expect(unsaved.state()).toBeNull();
+
+    fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+    expect(unsaved.state()).toBe('input');
+
+    fixture.componentInstance.files.set([]);
+    expect(unsaved.state()).toBeNull();
+  });
+
   it('posts the first text as a new order and tells the shell to show the chat panel', async () => {
     posting.post.mockReturnValue(of(questionTurn));
     await create();

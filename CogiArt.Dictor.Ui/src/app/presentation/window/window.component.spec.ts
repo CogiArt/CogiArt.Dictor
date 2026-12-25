@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
+import { KcUnsavedInputService } from '@cogiart/common/core';
 import { SpeechAnswerEvent, SpeechOutputController } from '@cogiart/common/speech';
 import { of, Subject, throwError } from 'rxjs';
 import { DraftsService } from '../../application/drafts/drafts.service';
@@ -108,6 +109,18 @@ describe('WindowComponent', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('counts attached files without a text as unsaved, so neither a new version nor another app takes them away', async () => {
+    await create();
+    const unsaved = TestBed.inject(KcUnsavedInputService);
+    expect(unsaved.state()).toBeNull();
+
+    fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+    expect(unsaved.state()).toBe('input');
+
+    fixture.componentInstance.files.set([]);
+    expect(unsaved.state()).toBeNull();
+  });
 
   it('has a page title with the command for a new order and no header of its own', async () => {
     await create();

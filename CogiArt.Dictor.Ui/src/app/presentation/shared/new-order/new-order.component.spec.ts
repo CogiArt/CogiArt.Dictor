@@ -2,6 +2,7 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { KcUnsavedInputService } from '@cogiart/common/core';
 import { SpeechOutputController } from '@cogiart/common/speech';
 import { of, throwError } from 'rxjs';
 import { OrderPostingService } from '../../../application/orders/order-posting.service';
@@ -52,6 +53,18 @@ describe('NewOrderComponent', () => {
     expect(element().querySelector('app-order-input')).not.toBeNull();
     expect(element().querySelector('#window-privacy')?.textContent).toContain('deepseek-chat');
     expect(element().querySelector('#window-privacy-speech')).not.toBeNull();
+  });
+
+  it('counts attached files without a text as unsaved, so neither a new version nor another app takes them away', async () => {
+    await create();
+    const unsaved = TestBed.inject(KcUnsavedInputService);
+    expect(unsaved.state()).toBeNull();
+
+    fixture.componentInstance.files.set([new File(['x'], 'alt.pdf')]);
+    expect(unsaved.state()).toBe('input');
+
+    fixture.componentInstance.files.set([]);
+    expect(unsaved.state()).toBeNull();
   });
 
   it('posts the order, reads the question of Dictor and opens the conversation', async () => {
