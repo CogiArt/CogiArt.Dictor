@@ -7,15 +7,21 @@ using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Core.Outbound;
+using CogiArt.Common.Api.Llm.Clients;
 using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
+using CogiArt.Common.Api.Speech.Settings;
+using CogiArt.Common.Api.Speech.Stt;
 using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Infrastructure.Files;
+using CogiArt.Dictor.Api.Infrastructure.Llm.Speech;
 using CogiArt.Dictor.Api.Infrastructure.Security;
 using CogiArt.Dictor.Api.Infrastructure.Time;
 using CogiArt.Dictor.Api.Presentation.Hosting;
 using CogiArt.Dictor.Api.Presentation.Mcp;
 using CogiArt.Dictor.Tests.Integration;
+using CogiArt.Dictor.Tests.Scripts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,7 +33,8 @@ namespace CogiArt.Dictor.Tests.Api;
 
 /// <summary>
 /// The server mode switched on by configuration: the public origin is the only host, HSTS is sent, the first set-up asks for the code
-/// from a file, nothing local (the instance secret) is written; an unknown mode stops the start.
+/// from a file, nothing local (the instance secret) is written, and the outbound address guard does not cover the local speech service;
+/// an unknown mode stops the start.
 /// </summary>
 [TestFixture]
 public class ServerModeApiTests
@@ -42,6 +49,7 @@ public class ServerModeApiTests
     private const string SocketFolderName = "run";
     private const string SocketFileName = "api.sock";
     private const string AllowedEndpointKey = "Dictor:Hosting:AllowedPrivateEndpoints:0";
+    private const string ListedSpeechModel = "listed-model";
 
     // The test server has no socket, so the start check needs a proxy network next to the factory's TCP binding.
     private const string ProxyNetwork = "10.20.0.0/24";
@@ -108,6 +116,24 @@ public class ServerModeApiTests
 
         guard.Enabled.ShouldBe(true);
         guard.AllowedPrivateEndpoints.ShouldHaveSingleItem().ShouldBe("127.0.0.1:11434");
+    }
+
+    [Test]
+    public async Task A_server_reaches_the_local_speech_service_on_loopback_without_an_allow_list_entry()
+    {
+        using var speech = new FakeSpeechService(ListedSpeechModel);
+        using var client = StartServer(new Dictionary<string, string?> { [DictorSpeechSettings.LocalSttUrlKey] = speech.Url });
+        await using var scope = _factory!.Services.CreateAsyncScope();
+        var target = scope.ServiceProvider.GetRequiredService<LocalSpeechTarget>();
+        using var guarded = scope.ServiceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(LlmHttpClientNames.CloudStt);
+
+        var refused = await Should.ThrowAsync<HttpRequestException>(() => guarded.GetAsync(target.Address));
+        var listed = await scope.ServiceProvider.GetRequiredService<ILocalSpeechModelsClient>()
+            .ListInstalledAsync(target.Address, CancellationToken.None);
+
+        KcOutboundAddressRefusedException.IsIn(refused).ShouldBeTrue();
+        target.Address.ShouldBe(speech.Url);
+        listed.ShouldNotBeNull().ShouldBe([ListedSpeechModel]);
     }
 
     [TestCase("127.0.0.1")]
