@@ -42,6 +42,7 @@ public partial class AnonymousEndpointGuardTests
         "POST api/app-link/sign-in/start",
         "POST api/app-link/sign-in/finish",
         "GET api/app-link/sign-in/source",
+        "GET api/app-link/sign-in/apps",
         "POST api/app-link/sign-in/once",
         "POST api/app-link/sign-in/fresh/start",
         "GET api/instance/ping",

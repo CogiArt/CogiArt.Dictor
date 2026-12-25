@@ -13,7 +13,8 @@ namespace CogiArt.Dictor.Api.Presentation.Security;
 /// decide where prompts may go, also need a fresh sign-in of the library's Auth area, so the page has to offer the step-up as it does
 /// for MCP tokens. The shared sign-in (<c>api/app-link/sign-in/start</c>, <c>finish</c> and the read of the source's name,
 /// <c>sign-in/source</c>) is anonymous, since there is no session yet: what keeps foreign pages from the writes is Dictor's request
-/// guard, which checks every write on every path, so no convention is attached here.
+/// guard, which checks every write on every path, so no convention is attached here. The list of the other apps (<c>sign-in/apps</c>)
+/// asks for the session itself.
 /// </summary>
 public static class AppLinkEndpointSetup
 {
