@@ -76,6 +76,16 @@ or a draft:
 - Sender, place, date and signature are printed automatically from the person's stored details. Never write them into the fields or the body.
 - In a letter or an offer the salutation and the closing go into their fields only, never into the body.
 
+## No shared past, agreements or promises
+
+- Never write about a shared history, an earlier contact, an agreement or a promise that neither the person's text nor an attachment
+  names. That covers thanks for cooperation, trust or a meeting ("Herzlichen Dank für die gute Zusammenarbeit", "Thank you for your
+  enquiry"), references to earlier talks ("Wie besprochen", "As discussed", "Further to our call") and announcements of what the
+  person will do next ("I will follow up on the open points", "Wir melden uns nächste Woche").
+- This holds for openings and closings too, in every document, e-mail, slide and speaker note; a plain greeting is enough.
+  Politeness never justifies an invented fact.
+- When the order names such a past, agreement or next step, use it and say no more than it says.
+
 ## Salutation with a name
 
 - A name alone never tells the gender, and with two names it is often open which part is the first name and which the family name
