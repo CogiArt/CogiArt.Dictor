@@ -91,7 +91,7 @@ once more. In the local mode:
   `RecoveryRestrictionApiTests` lists them.
 - **Owner reset (command line, the API not running):** `CogiArt.Dictor.Api.exe --reset-owner` (first argument) only tells whether an
   owner exists; `--reset-owner --confirm` deletes the owner, its sessions, recovery codes, brake rows, MCP tokens and display
-  preferences (cascade); orders, drafts, filings, the owner's details and the LLM settings stay. The next start asks for the setup.
+  preferences (cascade); orders, drafts, filings, the owner's details, the LLM settings and the security notices stay. The next start asks for the setup.
 - `GET api/instance/ping?nonce=<64 hex>` (anonymous, loopback callers only, else `404`; a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` counts as not loopback; malformed nonce `400`) →
   `{"proof": "<64 lower-case hex>"}` = HMAC-SHA256 of the nonce bytes under this start's instance secret. The API writes the secret
   (64 hex digits) at every start to the file `instance-secret` below the data root (`Dictor:DataRoot`, default

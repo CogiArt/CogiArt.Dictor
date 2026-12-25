@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core.Notices;
 using CogiArt.Dictor.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,19 @@ public class OwnerNoticesApiTests
 
         using var stranger = _factory.CreateGuardedClient(allowAutoRedirect: false);
         (await stranger.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task The_owner_reset_keeps_the_open_notices_for_the_next_owner()
+    {
+        using var before = await _factory.CreateSignedInClientAsync();
+        await TellAsync();
+
+        (await KcOwnerCommandLine.RunAsync(_factory.Services, ["--reset-owner", "--confirm"], TextWriter.Null, TextWriter.Null)).ShouldBe(0);
+
+        (await before.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        using var next = await _factory.CreateSignedInClientAsync();
+        (await OpenAsync(next)).ShouldHaveSingleItem().GetProperty("name").GetString().ShouldBe(Provider);
     }
 
     private static async Task<List<JsonElement>> OpenAsync(HttpClient client) =>
