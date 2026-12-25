@@ -7,8 +7,8 @@
 @if (raw()) {
   <pre class="markdown-raw" id="markdown-raw">{{ text() }}</pre>
 } @else {
-  @if (hasLinks()) {
-    <p class="page-note" id="markdown-link-note">{{ 'draft.link-note' | translate }}</p>
+  @if (mayHide()) {
+    <p class="page-note" id="markdown-hidden-note">{{ 'draft.hidden-note' | translate }}</p>
   }
   <kc-markdown id="markdown-view" [text]="text()" />
 }
