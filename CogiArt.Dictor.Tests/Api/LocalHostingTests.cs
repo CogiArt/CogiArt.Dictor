@@ -115,13 +115,18 @@ public class LocalHostingTests
         using var page = await factory.CreateSignedInClientAsync(new Uri(LocalAddress));
         await using var scope = factory.Services.CreateAsyncScope();
         var installer = scope.ServiceProvider.GetRequiredService<SpeechModelInstaller>();
+
+        var withoutYes = await installer.RunOnceAsync(CancellationToken.None);
+
+        withoutYes.ShouldBe(SpeechModelInstallState.NotInstalled);
+        stt.Installs.ShouldBeEmpty();
         scope.ServiceProvider.GetRequiredService<SpeechModelInstallStatus>().Request([SpeechModelIds.Voice]);
 
         var state = await installer.RunOnceAsync(CancellationToken.None);
 
         factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Speech.HasInstallKey.ShouldBeFalse();
         state.ShouldBe(SpeechModelInstallState.Ready);
-        stt.Installs.ShouldNotBeEmpty();
+        stt.Installs.ShouldBe([SpeechModelIds.Voice]);
     }
 
     private DictorApiFactory Start(Action<IServiceCollection>? services = null)

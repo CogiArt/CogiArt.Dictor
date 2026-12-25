@@ -13,7 +13,8 @@ namespace CogiArt.Dictor.Tests.Scripts;
 [Platform("Win")]
 public class SpeechModelConsentTests
 {
-    private const string Source = "github.com/k2-fsa/sherpa-onnx";
+    private const string Source = "https://github.com/HeribertG/Klacks.Stt/releases/tag/speech-model-parakeet-tdt-0.6b-v3-int8-r1";
+    private const string VoiceSource = "github.com/k2-fsa/sherpa-onnx";
     private const string Recognition = "parakeet-tdt-0.6b-v3-int8";
     private const string Voice = "supertonic-3-int8";
 
@@ -33,9 +34,11 @@ public class SpeechModelConsentTests
         var run = Resolve(service, string.Empty, string.Empty);
 
         service.Installs.ShouldBeEmpty();
-        run.Output.ShouldContain("466 MB");
-        run.Output.ShouldContain("123 MB");
+        run.Output.ShouldContain("488 MB");
+        run.Output.ShouldContain("129 MB");
+        run.Output.ShouldContain("together about 616 MB");
         run.Output.ShouldContain(Source);
+        run.Output.ShouldContain(VoiceSource);
         run.Output.ShouldContain("-DownloadSpeechModel");
     }
 
@@ -46,8 +49,9 @@ public class SpeechModelConsentTests
 
         var run = Resolve(service, Answering("y"), string.Empty);
 
-        run.Output.ShouldContain("123 MB");
-        run.Output.ShouldNotContain("466 MB");
+        run.Output.ShouldContain("129 MB");
+        run.Output.ShouldNotContain("488 MB");
+        run.Output.ShouldNotContain("together");
         service.Installs.ShouldBe([Voice]);
     }
 
@@ -83,8 +87,10 @@ public class SpeechModelConsentTests
 
         var run = Resolve(service, Answering(answer), string.Empty);
 
-        run.Output.ShouldContain("ASKED");
-        run.Output.ShouldContain("466 MB");
+        run.Output.Split("ASKED").Length.ShouldBe(2);
+        run.Output.ShouldContain("488 MB");
+        run.Output.ShouldContain("129 MB");
+        run.Output.ShouldContain("together about 616 MB");
         run.Output.ShouldContain(Source);
         service.Installs.ShouldBe(downloads ? [Recognition, Voice] : []);
     }

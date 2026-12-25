@@ -17,8 +17,10 @@ How long to wait for the API to answer.
 .PARAMETER SttRepo
 Folder of the Klacks.Stt source, used only when no Klacks.Stt answers yet.
 .PARAMETER DownloadSpeechModel
-Download the missing speech models (recognition about 466 MB, voice about 123 MB, from github.com/k2-fsa/sherpa-onnx) without
-asking, for runs where nobody can answer.
+Download all missing speech models, recognition and voice (together about 616 MB), without asking, for runs where nobody can
+answer: recognition about 488 MB from the release
+speech-model-parakeet-tdt-0.6b-v3-int8-r1 of Klacks.Stt (version 1.3.2 or newer), voice about 129 MB from
+github.com/k2-fsa/sherpa-onnx.
 #>
 param(
     [switch]$RebuildUi,

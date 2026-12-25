@@ -16,14 +16,21 @@ A failure never stops Dictor: every problem ends in a warning.
 #>
 
 $DictorSttModelId = 'parakeet-tdt-0.6b-v3-int8'
-$DictorSttModelSizeMb = 466
-$DictorSttModelSource = 'github.com/k2-fsa/sherpa-onnx'
+# Sizes of the archives in bytes, named in MB of 1,000,000 bytes like the settings card of CogiArt.Common.
+$DictorSttModelBytes = 487638082
+$DictorSttModelSource = 'https://github.com/HeribertG/Klacks.Stt/releases/tag/speech-model-parakeet-tdt-0.6b-v3-int8-r1'
 $DictorSttVoiceModelId = 'supertonic-3-int8'
-$DictorSttVoiceModelSizeMb = 123
+$DictorSttVoiceModelBytes = 128774318
+$DictorSttVoiceModelSource = 'github.com/k2-fsa/sherpa-onnx'
 $DictorSttProvisionalModels = 'C:\KlacksStt\models'
 $DictorSttRoot = Join-Path $env:LOCALAPPDATA 'CogiArt.Dictor\stt'
 $DictorSttPidFile = Join-Path $DictorSttRoot 'stt.pid'
 $DictorSttExe = 'Klacks.Stt.exe'
+
+function ConvertTo-DictorSttMb {
+    param([long]$Bytes)
+    return [int][Math]::Round($Bytes / 1000000)
+}
 
 function Get-DictorSttUrl {
     param([string]$ApiDir, [string]$Environment)
@@ -107,14 +114,14 @@ function Confirm-DictorSttDownload {
     if ($Download) { return $true }
     if (Test-DictorSttCanAsk) {
         $answer = $null
-        try { $answer = Read-Host "Speech on this PC needs $What, from $DictorSttModelSource. Download now? [y/N]" } catch { }
+        try { $answer = Read-Host "Speech on this PC needs $What. Download now? [y/N]" } catch { }
         if ($null -ne $answer) {
             if ($answer -match '^\s*(y|yes|j|ja)\s*$') { return $true }
             Write-Host 'Not downloaded: you are asked again at a later start.'
             return $false
         }
     }
-    Write-Host "Not downloaded without your consent: $What, from $DictorSttModelSource. To allow it use the settings of Dictor under Speech, or stop Dictor and run: pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel"
+    Write-Host "Not downloaded without your consent: $What. To allow it use the settings of Dictor under Speech, or stop Dictor and run: pwsh -File scripts\start-dictor.ps1 -DownloadSpeechModel"
     return $false
 }
 
@@ -128,15 +135,19 @@ function Resolve-DictorSttModels {
     }
     $missing = @()
     if ($installed -notcontains $DictorSttModelId) {
-        $missing += @{ Id = $DictorSttModelId; SizeMb = $DictorSttModelSizeMb; Text = "the recognition model $DictorSttModelId (about $DictorSttModelSizeMb MB)" }
+        $missing += @{ Id = $DictorSttModelId; Bytes = $DictorSttModelBytes; Text = "the recognition model $DictorSttModelId (about $(ConvertTo-DictorSttMb $DictorSttModelBytes) MB, from $DictorSttModelSource)" }
     }
     if ($installed -notcontains $DictorSttVoiceModelId) {
-        $missing += @{ Id = $DictorSttVoiceModelId; SizeMb = $DictorSttVoiceModelSizeMb; Text = "the voice model $DictorSttVoiceModelId (about $DictorSttVoiceModelSizeMb MB)" }
+        $missing += @{ Id = $DictorSttVoiceModelId; Bytes = $DictorSttVoiceModelBytes; Text = "the voice model $DictorSttVoiceModelId (about $(ConvertTo-DictorSttMb $DictorSttVoiceModelBytes) MB, from $DictorSttVoiceModelSource)" }
     }
     if (-not $missing) { return }
-    if (-not (Confirm-DictorSttDownload -What (($missing | ForEach-Object { $_.Text }) -join ' and ') -Download:$Download)) { return }
+    $what = ($missing | ForEach-Object { $_.Text }) -join ' and '
+    if ($missing.Count -gt 1) {
+        $what += ", together about $(ConvertTo-DictorSttMb ($missing | ForEach-Object { $_.Bytes } | Measure-Object -Sum).Sum) MB"
+    }
+    if (-not (Confirm-DictorSttDownload -What $what -Download:$Download)) { return }
     foreach ($model in $missing) {
-        Install-DictorSttModel -BaseUrl $BaseUrl -ModelId $model.Id -SizeMb $model.SizeMb -ModelDirectory $ModelDirectory -TimeoutMinutes $TimeoutMinutes
+        Install-DictorSttModel -BaseUrl $BaseUrl -ModelId $model.Id -SizeMb (ConvertTo-DictorSttMb $model.Bytes) -ModelDirectory $ModelDirectory -TimeoutMinutes $TimeoutMinutes
     }
 }
 
