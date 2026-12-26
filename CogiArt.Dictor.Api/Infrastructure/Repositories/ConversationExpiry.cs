@@ -3,6 +3,7 @@
 using CogiArt.Common.Api.Core;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Domain.Enums;
+using CogiArt.Dictor.Api.Domain.Models.Orders;
 using CogiArt.Dictor.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,27 +17,39 @@ public sealed class ConversationExpiry(DictorDbContext context, IFileStore files
 {
     public async Task DeleteExpiredAsync(CancellationToken cancellationToken)
     {
-        var cutoff = KcConversationRetention.ExpiredAtOrBefore(clock.GetUtcNow().UtcDateTime);
-        var expired = await context.Orders
-            .Where(order => context.OrderMessages.Any(message => message.OrderId == order.Id)
-                && !context.OrderMessages.Any(message => message.OrderId == order.Id && message.CreatedUtc > cutoff)
-                && !context.Drafts.Any(draft => draft.OrderId == order.Id && draft.State == DraftState.AwaitingRelease))
-            .Select(order => order.Id)
-            .ToListAsync(cancellationToken);
+        var expired = await Expired().Select(order => order.Id).ToListAsync(cancellationToken);
         foreach (var orderId in expired)
         {
-            await DeleteAsync(orderId, cancellationToken);
+            await DeleteIfExpiredAsync(orderId, cancellationToken);
         }
     }
 
-    public async Task<bool> DeleteAsync(Guid orderId, CancellationToken cancellationToken)
+    public Task<bool> DeleteIfExpiredAsync(Guid orderId, CancellationToken cancellationToken) =>
+        DeleteAsync(orderId, onlyExpired: true, cancellationToken);
+
+    public Task<bool> DeleteAsync(Guid orderId, CancellationToken cancellationToken) =>
+        DeleteAsync(orderId, onlyExpired: false, cancellationToken);
+
+    /// <summary>The orders whose conversation is too old and that wait for nothing of the owner.</summary>
+    private IQueryable<Order> Expired()
+    {
+        var cutoff = KcConversationRetention.ExpiredAtOrBefore(clock.GetUtcNow().UtcDateTime);
+        return context.Orders
+            .Where(order => order.State != OrderState.AwaitingAnswer
+                && context.OrderMessages.Any(message => message.OrderId == order.Id)
+                && !context.OrderMessages.Any(message => message.OrderId == order.Id && message.CreatedUtc > cutoff)
+                && !context.Drafts.Any(draft => draft.OrderId == order.Id && draft.State == DraftState.AwaitingRelease));
+    }
+
+    private async Task<bool> DeleteAsync(Guid orderId, bool onlyExpired, CancellationToken cancellationToken)
     {
         List<string> keys;
         await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))
         {
             var locked = await context.Orders.Where(order => order.Id == orderId)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.CurrentRound, order => order.CurrentRound), cancellationToken);
-            if (locked == 0)
+            // Asked again under the lock: a round that came meanwhile keeps the conversation.
+            if (locked == 0 || (onlyExpired && !await Expired().AnyAsync(order => order.Id == orderId, cancellationToken)))
             {
                 return false;
             }

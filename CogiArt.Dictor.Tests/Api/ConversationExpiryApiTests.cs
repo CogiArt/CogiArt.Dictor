@@ -3,6 +3,7 @@
 using System.Net;
 using System.Text.Json;
 using CogiArt.Dictor.Api.Application.Interfaces;
+using CogiArt.Dictor.Api.Domain.Enums;
 using CogiArt.Dictor.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,6 +63,46 @@ public class ConversationExpiryApiTests
 
         await ExpireAsync();
 
+        (await OrderApi.GetJsonAsync(_client, OrdersPath + orderId)).GetProperty("messages").GetArrayLength().ShouldBe(1);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task An_unanswered_question_of_Dictor_keeps_the_conversation_and_the_order_however_old(bool withoutDraft)
+    {
+        await OrderApi.CreateDraftAsync(_client);
+        var orderId = await AgeAsync(90 * 24);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            if (withoutDraft)
+            {
+                await context.DraftFiles.ExecuteDeleteAsync();
+                await context.Drafts.ExecuteDeleteAsync();
+            }
+            else
+            {
+                await context.Drafts.ExecuteUpdateAsync(setters => setters.SetProperty(draft => draft.State, DraftState.Superseded));
+            }
+
+            await context.Orders.ExecuteUpdateAsync(setters => setters.SetProperty(order => order.State, OrderState.AwaitingAnswer));
+        }
+
+        await ExpireAsync();
+
+        (await OrderApi.GetJsonAsync(_client, OrdersPath + orderId)).GetProperty("messages").GetArrayLength().ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_message_that_came_after_the_order_was_chosen_keeps_the_conversation()
+    {
+        var draft = await OrderApi.CreateDraftAsync(_client);
+        (await OrderApi.ReleaseAsync(_client, draft.Id(), draft.Text("sha256"))).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var orderId = await AgeAsync(0);
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var deleted = await scope.ServiceProvider.GetRequiredService<IConversationExpiry>().DeleteIfExpiredAsync(orderId, CancellationToken.None);
+
+        deleted.ShouldBeFalse();
         (await OrderApi.GetJsonAsync(_client, OrdersPath + orderId)).GetProperty("messages").GetArrayLength().ShouldBe(1);
     }
 

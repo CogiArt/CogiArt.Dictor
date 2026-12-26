@@ -9,9 +9,17 @@ namespace CogiArt.Dictor.Api.Application.Interfaces;
 public interface IConversationExpiry
 {
     /// <summary>
-    /// Removes every conversation whose last message is too old, except of an order with a draft that still awaits release.
+    /// Removes every conversation whose last message is too old, except of an order that waits for the owner: a draft that still awaits
+    /// release, or a question of Dictor that is not answered.
     /// </summary>
     Task DeleteExpiredAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the conversation of one order only when it is expired at the moment of the deletion, asked while the order is
+    /// locked.
+    /// </summary>
+    /// <returns>False when nothing was removed</returns>
+    Task<bool> DeleteIfExpiredAsync(Guid orderId, CancellationToken cancellationToken);
 
     /// <summary>Removes the conversation of one order at once, as the owner asks.</summary>
     /// <returns>False when there is no such order</returns>
