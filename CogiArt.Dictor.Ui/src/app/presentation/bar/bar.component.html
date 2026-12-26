@@ -3,19 +3,7 @@
         [multiline]="docked()" [microphoneLocked]="docked() && (locked() || busy())" [canFold]="!docked() || canFold()"
         [showSend]="!holding()" [showConversation]="signedIn() && !docked()" [conversationShown]="answerShown()" [escapeScope]="docked() ? barScope : escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
-        (dictated)="onDictated($event)" (submitted)="onSubmitted($event)">
-  @if (signedIn() && busy()) {
-    <span kcBarStatus class="bar-status" id="bar-progress" role="status">
-      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      {{ 'bar.working' | translate: { seconds: elapsed() } }}
-    </span>
-  }
-  @if (handOverKey(); as key) {
-    <span kcBarStatus class="bar-status bar-error" id="bar-handover" role="alert" [title]="handOverDetailKey()! | translate: handOverParams()">
-      <span aria-hidden="true">{{ key | translate: handOverParams() }}</span>
-      <span class="sr-only">{{ handOverDetailKey()! | translate: handOverParams() }}</span>
-    </span>
-  }
+        (dictated)="onDictated($event)" (submitted)="onSubmitted($event)" [content]="content()" (contentCommand)="run($event)">
   @if (target(); as shown) {
     <span kcBarStatus class="bar-target" [id]="shown.id">
       @let subject = shown.subject || ('drafts.no-subject' | translate);
@@ -30,10 +18,6 @@
       }
     </span>
   }
-  @if (signedIn() && errorKey(); as key) {
-    <span kcBarStatus class="bar-status bar-error" id="bar-error" role="alert"
-          [title]="(key | translate) + (errorName() ? ' – ' + errorName() : '')">{{ key | translate }}@if (docked() && errorName()) { – {{ errorName() }}}</span>
-  }
   @if (signedIn() && awaitingConsent() !== null) {
     <app-inserted-values-confirm kcBarStatus layout="bar" [busy]="busy()" (confirmed)="confirmInsertedValues()" (cancelled)="cancelInsertedValues()" />
   }
@@ -41,8 +25,7 @@
     <input id="bar-field" class="form-control bar-field" type="text" name="text" autocomplete="off"
            [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()" [class.bar-field-unbindable]="unbindShown()"
            [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
-           [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
-           [placeholder]="placeholder().key | translate: { subject: placeholder().subject || ('drafts.no-subject' | translate) }" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
+           [disabled]="busy()" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
            (textChange)="onTextChange($event)" (compositionstart)="roles.setComposing(true)"
            (compositionend)="roles.setComposing(false)" />
   }
@@ -50,44 +33,9 @@
     <textarea id="bar-field" class="form-control bar-field" name="text" rows="1" autocomplete="off" kcBarGrow [kcBarMaxRows]="fieldMaxRows"
               [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()" [class.bar-field-unbindable]="unbindShown()"
               [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
-              [attr.aria-label]="'window.input-label' | translate" [attr.maxlength]="textMaxLength" [disabled]="busy()"
-              [placeholder]="placeholder().key | translate: { subject: placeholder().subject || ('drafts.no-subject' | translate) }" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
+              [disabled]="busy()" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
               (textChange)="onTextChange($event)" (compositionstart)="roles.setComposing(true)"
               (compositionend)="roles.setComposing(false)" (keydown.control.enter)="onSendKey($event)" (keydown.meta.enter)="onSendKey($event)"></textarea>
-  }
-  @if (showUnreachable()) {
-    <span kcBarReplace class="bar-replace" id="bar-unreachable-row">
-      <span class="bar-hint" id="bar-unreachable" role="status">{{ 'bar.unreachable' | translate }}</span>
-      <button type="button" appIconCommand id="bar-retry" tone="attention" [label]="'bar.retry' | translate" (click)="retry()">
-        <fa-icon [icon]="signInIcon" aria-hidden="true" />
-      </button>
-    </span>
-  }
-  @if (showSignInHint()) {
-    @let row = signInRow();
-    @let hint = row.key | translate: { name: row.name };
-    <span kcBarReplace class="bar-replace" id="bar-sign-in-row">
-      <span class="bar-hint" id="bar-sign-in-hint" role="status" [title]="hint">{{ hint }}</span>
-      @if (row.offered) {
-        <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
-          <fa-icon [icon]="signInIcon" aria-hidden="true" />
-        </button>
-      }
-    </span>
-  }
-  @if (holding()) {
-    <span kcBarStatus class="bar-status bar-error" id="bar-signed-out" role="alert" [title]="'auth.linked.kept-notice' | translate">
-      {{ 'bar.signed-out-copy' | translate }}
-    </span>
-  }
-  @if (holding()) {
-    <button kcBarFieldActions type="button" appIconCommand id="bar-signed-out-continue" tone="attention"
-            [label]="'auth.linked.kept-continue' | translate" (click)="release()">
-      <fa-icon [icon]="signInIcon" aria-hidden="true" />
-    </button>
-  }
-  @if (showLoading()) {
-    <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
   }
   @if (unbindShown()) {
     <button kcBarFieldActions type="button" appIconCommand id="bar-unbind" class="bar-unbind" aria-keyshortcuts="Alt+N"
@@ -101,20 +49,6 @@
   }
   @if (docked()) {
     <div kcBarBelow class="bar-below">
-      @if (files().length > 0) {
-        <ul class="bar-chips" id="bar-chips" [attr.aria-label]="'window.attach-list' | translate">
-          @for (file of files(); track file) {
-            <li class="bar-chip">
-              <span class="bar-chip-name" [title]="file.name">{{ file.name }}</span>
-              <span class="bar-chip-size">{{ sizeLabel(file.size) }}</span>
-              <button type="button" appIconCommand kcRefuseHeldKey class="bar-chip-remove" [disabled]="busy()"
-                      [label]="'window.attach-remove' | translate: { name: file.name }" (click)="removeFile(file)">
-                <fa-icon [icon]="unbindIcon" aria-hidden="true" />
-              </button>
-            </li>
-          }
-        </ul>
-      }
       @if (uncorrected()) {
         <p class="bar-uncorrected-hint" id="bar-uncorrected-hint" role="status">
           {{ 'window.mic-uncorrected' | translate }}: {{ 'speech.correction.' + speech.lastCorrection() | translate }}

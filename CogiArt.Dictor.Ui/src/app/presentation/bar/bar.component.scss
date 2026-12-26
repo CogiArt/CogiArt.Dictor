@@ -35,51 +35,6 @@
   text-underline-offset: var(--spaceXs);
 }
 
-.bar-status {
-  flex: 0 1 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spaceXs);
-  min-width: 0;
-  max-width: 45%;
-  overflow: hidden;
-  color: var(--colorLabel);
-  font-size: var(--fontSizeSmall);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.bar-error {
-  display: inline-block;
-  color: var(--colorInvalid);
-}
-
-// Narrow bar while the text is held: the notice wraps to stay readable.
-@media (max-width: 479px) {
-  #bar-signed-out {
-    flex: none;
-    max-width: 7rem;
-    white-space: normal;
-  }
-}
-
-.bar-replace {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--spaceXs);
-  min-width: 0;
-}
-
-.bar-hint {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--colorLabel);
-}
-
 .bar-target {
   position: absolute;
   z-index: 1;
@@ -155,7 +110,6 @@
 }
 
 .bar-options,
-.bar-chips,
 .bar-uncorrected-hint,
 .bar-privacy {
   margin: 0;
@@ -165,8 +119,7 @@
   font-size: var(--fontSizeSmall);
 }
 
-.bar-options,
-.bar-chips {
+.bar-options {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -180,29 +133,6 @@
 
 .bar-format {
   width: auto;
-}
-
-.bar-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spaceXs);
-  max-width: 100%;
-  padding-inline-start: var(--spaceSm);
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusPill);
-  background-color: var(--backgroundColorSubCards);
-}
-
-.bar-chip-name {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.bar-chip-size {
-  flex: none;
-  color: var(--colorInactive);
 }
 
 .bar-uncorrected-hint {

@@ -119,7 +119,7 @@ describe('BarComponent in the bar dock', () => {
     await settle();
   };
 
-  const chips = (): string[] => [...element().querySelectorAll('.bar-chip')].map((chip) => chip.textContent!.replace(/\s+/g, ' ').trim());
+  const chips = (): string[] => [...element().querySelectorAll('.kc-bar-chip')].map((chip) => chip.textContent!.replace(/\s+/g, ' ').trim());
   const verbatimSwitch = (): HTMLInputElement => query<HTMLInputElement>('#bar-verbatim')!;
 
   const holdSpace = async (target: Element = field()): Promise<void> => {
@@ -255,7 +255,7 @@ describe('BarComponent in the bar dock', () => {
     expect(chips()[0]).toContain('offerte.pdf');
     expect(chips()[0]).toContain('2 KB');
 
-    element().querySelectorAll<HTMLButtonElement>('.bar-chip-remove')[1].click();
+    element().querySelectorAll<HTMLButtonElement>('.kc-bar-item-remove')[1].click();
     await settle();
     type('Siehe Anhang');
     enter();

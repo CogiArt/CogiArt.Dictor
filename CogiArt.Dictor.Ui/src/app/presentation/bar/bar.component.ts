@@ -72,25 +72,7 @@ import { kcReportUnsavedInput, KcRefuseHeldKeyDirective } from '@cogiart/common/
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SignInRow } from './sign-in-row.interface';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  KcBarComponent,
-  KcBarDictation,
-  KcBarFieldActionsDirective,
-  KcBarFieldDirective,
-  KcBarReplaceDirective,
-  KcBarRoleName,
-  KcBarBelowDirective,
-  KcBarEscapeScope,
-  KcBarStatusDirective,
-  KcBarSubmission,
-  KcBarTextChange,
-  KcHandOver,
-  KcHandOverRefusal,
-  KcHandOverResults,
-  KcHandOverService,
-  kcCutText,
-  KcHandOverTargetService,
-} from '@cogiart/common/bar';
+import { KcBarComponent, KcBarDictation, KcBarFieldActionsDirective, KcBarFieldDirective, KcBarRoleName, KcBarBelowDirective, KcBarEscapeScope, KcBarStatusDirective, KcBarSubmission, KcBarTextChange, KcHandOver, KcHandOverRefusal, KcHandOverResults, KcHandOverService, kcCutText, KcHandOverTargetService, KcBarButton, KcBarCommand, KcBarContent, KcBarReplacement, KcBarStatus, kcBarTexts } from '@cogiart/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
 import { SpeechInputController, SpeechOutputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -153,8 +135,7 @@ const barSpeechSettingsOpener = (): (() => void) => {
     KcBarComponent,
     KcBarFieldDirective,
     KcBarStatusDirective,
-    KcBarReplaceDirective,
-    KcBarFieldActionsDirective,
+      KcBarFieldActionsDirective,
     BarAttachmentsComponent,
     InsertedValuesConfirmComponent,
     KcBarBelowDirective,
@@ -211,7 +192,9 @@ export class BarComponent implements OnInit {
   readonly signInIcon = faRightToBracket;
   readonly unbindIcon = faXmark;
   readonly fieldMaxRows = DOCKED_FIELD_MAX_ROWS;
-  readonly sizeLabel = fileSizeLabel;
+  private readonly texts = kcBarTexts();
+  private readonly fileKeys = new WeakMap<File, string>();
+  private fileCount = 0;
   readonly settings = signal<WritingModel | null>(null);
   readonly verbatimChosen = signal(false);
   readonly templateKey = signal('');
@@ -524,6 +507,99 @@ export class BarComponent implements OnInit {
       this.files.set([]);
       this.attachments()?.refuse();
     }
+  }
+
+  /** What stands beside the field, as the bar takes it: plain data in the language of the page. */
+  readonly content = computed<KcBarContent>(() => {
+    const text = this.texts();
+    const placeholder = this.placeholder();
+    return {
+      status: this.statusTexts(),
+      replace: this.replacement(),
+      buttons: this.holding()
+        ? [{ key: 'release', id: 'bar-signed-out-continue', icon: 'sign-in', label: text('auth.linked.kept-continue'), place: 'field', tone: 'attention' }]
+        : [],
+      ...this.attachedFiles(),
+      field: {
+        label: text('window.input-label'),
+        placeholder: text(placeholder.key, { subject: placeholder.subject || text('drafts.no-subject') }),
+        maxLength: this.textMaxLength,
+      },
+    };
+  });
+
+  private statusTexts(): KcBarStatus[] {
+    const text = this.texts();
+    const lines: KcBarStatus[] = [];
+    if (this.signedIn() && this.busy()) {
+      lines.push({ key: 'progress', id: 'bar-progress', kind: 'busy', place: 'row', text: text('bar.working', { seconds: this.elapsed() }) });
+    }
+    const handOverKey = this.handOverKey();
+    if (handOverKey) {
+      const detail = text(this.handOverDetailKey()!, this.handOverParams());
+      lines.push({ key: 'handover', id: 'bar-handover', kind: 'error', place: 'row', text: text(handOverKey, this.handOverParams()), detail, title: detail });
+    }
+    const errorKey = this.errorKey();
+    if (this.signedIn() && errorKey) {
+      const name = this.errorName();
+      const short = text(errorKey);
+      const long = name ? `${short} – ${name}` : short;
+      lines.push({ key: 'error', id: 'bar-error', kind: 'error', place: 'row', text: this.docked() ? long : short, title: long });
+    }
+    if (this.holding()) {
+      lines.push({ key: 'signed-out', id: 'bar-signed-out', kind: 'error', place: 'row', text: text('bar.signed-out-copy'), title: text('auth.linked.kept-notice'), wraps: true });
+    }
+    return lines;
+  }
+
+  private replacement(): KcBarReplacement | null {
+    const text = this.texts();
+    const action = (key: string, id: string, label: string): KcBarButton => ({ key, id, icon: 'sign-in', label: text(label), place: 'field', tone: 'attention' });
+    if (this.showUnreachable()) {
+      return { id: 'bar-unreachable-row', textId: 'bar-unreachable', text: text('bar.unreachable'), actions: [action('retry', 'bar-retry', 'bar.retry')] };
+    }
+    if (this.showSignInHint()) {
+      const row = this.signInRow();
+      const hint = text(row.key, { name: row.name });
+      return { id: 'bar-sign-in-row', textId: 'bar-sign-in-hint', text: hint, title: hint, actions: row.offered ? [action('sign-in', 'bar-sign-in', 'bar.sign-in')] : [] };
+    }
+    return this.showLoading() ? { text: text('common.loading') } : null;
+  }
+
+  private attachedFiles(): Pick<KcBarContent, 'items' | 'itemsId' | 'itemsLabel' | 'itemsLayout'> {
+    const text = this.texts();
+    if (!this.docked()) return {};
+    return {
+      itemsId: 'bar-chips',
+      itemsLabel: text('window.attach-list'),
+      itemsLayout: 'below',
+      items: this.files().map((file) => ({
+        key: this.fileKey(file),
+        kind: 'file',
+        text: file.name,
+        note: fileSizeLabel(file.size),
+        remove: { label: text('window.attach-remove', { name: file.name }), text: text('window.attach-remove', { name: file.name }), disabled: this.busy() },
+      })),
+    };
+  }
+
+  /** One key per file, so that removing one does not turn another's button into it. */
+  private fileKey(file: File): string {
+    let key = this.fileKeys.get(file);
+    if (key === undefined) {
+      key = String(++this.fileCount);
+      this.fileKeys.set(file, key);
+    }
+    return key;
+  }
+
+  run(command: KcBarCommand): void {
+    if (command.kind === 'remove') {
+      const file = this.files().find((candidate) => this.fileKey(candidate) === command.key);
+      if (file !== undefined) this.removeFile(file);
+    } else if (command.key === 'release') this.release();
+    else if (command.key === 'retry') this.retry();
+    else this.signIn();
   }
 
   removeFile(file: File): void {
