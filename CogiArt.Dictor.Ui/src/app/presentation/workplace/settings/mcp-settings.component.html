@@ -1,33 +1,39 @@
 <section class="mcp-settings" id="settings-mcp" aria-labelledby="mcp-title">
   <kc-section-header id="mcp-title" [heading]="'settings.mcp.title' | translate" />
-  @if (stepUpRequested()) {
-    <div class="mcp-tile alert alert-warning" id="settings-mcp-step-up" role="group" aria-labelledby="settings-mcp-step-up-title">
-      <p class="mcp-step-up-title" id="settings-mcp-step-up-title">{{ 'settings.mcp.step-up' | translate }}</p>
-      <app-step-up-panel (confirmed)="confirmed()" (cancelled)="cancelled()" />
-    </div>
-  } @else if (steppedUp()) {
-    <p class="mcp-tile alert alert-success" id="settings-mcp-stepped-up" role="status">{{ 'settings.mcp.stepped-up' | translate }}</p>
-  }
-  @if (access(); as state) {
-    @if (state.failed) {
-      <p class="mcp-tile alert alert-warning" id="settings-mcp-active-unknown" role="alert">{{ 'settings.mcp.active-unknown' | translate }}</p>
-    } @else if (state.activeTokens !== null) {
-      <p class="mcp-active" id="settings-mcp-active">
-        {{ (state.activeTokens === 0 ? 'settings.mcp.active-none' : 'settings.mcp.active-count') | translate: { count: state.activeTokens } }}
-      </p>
-      @if (state.wideTokens > 0) {
-        <p class="mcp-tile alert alert-warning" id="settings-mcp-active-all">{{ 'settings.mcp.active-all' | translate: { count: state.wideTokens } }}</p>
+  @if (framed) {
+    <kc-settings-card class="mcp-tile" [heading]="'settings.mcp.title' | translate">
+      <kc-own-page-note />
+    </kc-settings-card>
+  } @else {
+    @if (stepUpRequested()) {
+      <div class="mcp-tile alert alert-warning" id="settings-mcp-step-up" role="group" aria-labelledby="settings-mcp-step-up-title">
+        <p class="mcp-step-up-title" id="settings-mcp-step-up-title">{{ 'settings.mcp.step-up' | translate }}</p>
+        <app-step-up-panel (confirmed)="confirmed()" (cancelled)="cancelled()" />
+      </div>
+    } @else if (steppedUp()) {
+      <p class="mcp-tile alert alert-success" id="settings-mcp-stepped-up" role="status">{{ 'settings.mcp.stepped-up' | translate }}</p>
+    }
+    @if (access(); as state) {
+      @if (state.failed) {
+        <p class="mcp-tile alert alert-warning" id="settings-mcp-active-unknown" role="alert">{{ 'settings.mcp.active-unknown' | translate }}</p>
+      } @else if (state.activeTokens !== null) {
+        <p class="mcp-active" id="settings-mcp-active">
+          {{ (state.activeTokens === 0 ? 'settings.mcp.active-none' : 'settings.mcp.active-count') | translate: { count: state.activeTokens } }}
+        </p>
+        @if (state.wideTokens > 0) {
+          <p class="mcp-tile alert alert-warning" id="settings-mcp-active-all">{{ 'settings.mcp.active-all' | translate: { count: state.wideTokens } }}</p>
+        }
+      }
+      @if (state.insecureAddress) {
+        <p class="mcp-tile alert alert-warning" id="settings-mcp-insecure" role="alert">{{ 'mcp-settings.insecure-address' | translate: { url: publicBaseUrl } }}</p>
       }
     }
-    @if (state.insecureAddress) {
-      <p class="mcp-tile alert alert-warning" id="settings-mcp-insecure" role="alert">{{ 'mcp-settings.insecure-address' | translate: { url: publicBaseUrl } }}</p>
-    }
+    <details id="settings-mcp-experts">
+      <summary class="mcp-tile">{{ 'settings.mcp.experts' | translate }}</summary>
+      <kc-mcp-token-card id="settings-mcp-tokens" class="mcp-tile" (access)="access.set($event)" />
+      <kc-settings-card class="mcp-tile" [heading]="'settings.mcp.connect-title' | translate">
+        <app-mcp-connect-instructions />
+      </kc-settings-card>
+    </details>
   }
-  <details id="settings-mcp-experts">
-    <summary class="mcp-tile">{{ 'settings.mcp.experts' | translate }}</summary>
-    <kc-mcp-token-card id="settings-mcp-tokens" class="mcp-tile" (access)="access.set($event)" />
-    <kc-settings-card class="mcp-tile" [heading]="'settings.mcp.connect-title' | translate">
-      <app-mcp-connect-instructions />
-    </kc-settings-card>
-  </details>
 </section>

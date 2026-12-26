@@ -12,7 +12,7 @@
  */
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcOwnPageNoteComponent, KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { KC_MCP_PUBLIC_BASE_URL, KcMcpTokenCardComponent } from '@cogiart/common/mcp';
 import { McpTokenStepUpService } from '../../../application/session/mcp-token-step-up.service';
 import { StepUpPanelComponent } from '../../shared/step-up-panel/step-up-panel.component';
@@ -22,7 +22,7 @@ type TokenAccess = Parameters<Parameters<KcMcpTokenCardComponent['access']['subs
 
 @Component({
   selector: 'app-mcp-settings',
-  imports: [KcSectionHeaderComponent, KcSettingsCardComponent, TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
+  imports: [KcOwnPageNoteComponent, KcSectionHeaderComponent, KcSettingsCardComponent, TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
   templateUrl: './mcp-settings.component.html',
   styleUrl: './mcp-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +30,8 @@ type TokenAccess = Parameters<Parameters<KcMcpTokenCardComponent['access']['subs
 export class McpSettingsComponent {
   private readonly stepUp = inject(McpTokenStepUpService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Inside a frame around several apps an access is given only on Dictor's own page. */
+  protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
   readonly stepUpRequested = this.stepUp.requested;
   readonly steppedUp = signal(false);
   readonly access = signal<TokenAccess | null>(null);
