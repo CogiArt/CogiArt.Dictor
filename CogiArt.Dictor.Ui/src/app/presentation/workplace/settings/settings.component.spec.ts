@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { kcTranslateLoader, KcNotifier, provideCogiArtCommon } from '@cogiart/common/core';
 import { ActivatedRoute, provideRouter } from '@angular/router';
@@ -124,5 +125,14 @@ describe('SettingsComponent', () => {
 
     expect(translate.instant('settings.speech.cleanup.not-configured')).not.toContain('Speech:');
     expect(translate.instant('settings.speech.cleanup.not-configured-details')).toContain('Speech:CleanupUrl');
+  });
+
+  it('leaves to the frame’s shared page what the house carries, and keeps what only Dictor has', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: KC_FRAME_OUTSIDE, useValue: { report: () => undefined, onAction: () => () => undefined, othersUnsaved: () => false, toast: () => undefined, confirm: () => Promise.resolve() } }] });
+    await render('en');
+
+    expect(element().querySelector('kc-speech-settings-card, kc-speech-glossary-card')).toBeNull();
+    expect(element().querySelector('kc-speech-microphone-test-card')).not.toBeNull();
+    expect(element().querySelector('kc-speech-voice-card')).not.toBeNull();
   });
 });
