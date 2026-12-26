@@ -19,11 +19,12 @@
         }
       </ul>
     }
-    @if (leads) {
-      <button kcIconCommand type="button" id="dictor-framed-mcp-create" [label]="'mcp-settings.create' | translate" (click)="openOwnPage()">
-        <fa-icon [icon]="icons.create" aria-hidden="true" />
-      </button>
-    }
   }
-  <kc-own-page-note />
+  @if (leads) {
+    <button kcIconCommand type="button" id="dictor-framed-mcp-create" [label]="'mcp-settings.create' | translate" (click)="openOwnPage()">
+      <fa-icon [icon]="icons.create" aria-hidden="true" />
+    </button>
+  } @else {
+    <kc-own-page-note />
+  }
 </kc-settings-card>

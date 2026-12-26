@@ -53,7 +53,6 @@ import { ProfileSettingsComponent } from './profile-settings.component';
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.is-framed]': 'framed' },
 })
 export class SettingsComponent {
   /** Inside a frame around several apps the house's shared page carries the recognition settings and the name list, once. */

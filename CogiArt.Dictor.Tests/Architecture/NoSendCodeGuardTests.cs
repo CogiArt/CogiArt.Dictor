@@ -83,6 +83,9 @@ public class NoSendCodeGuardTests
         CommonApi + "Hosting/KcStoredSecretCheck.cs",
     ];
 
+    /// <summary>What the library brings on its own, for passkeys; the app project names none of these.</summary>
+    private static readonly string[] LibraryOnlyPackages = ["Fido2"];
+
     private static readonly string[] AllowedPackages =
     [
         "DocumentFormat.OpenXml",
@@ -153,7 +156,7 @@ public class NoSendCodeGuardTests
             .ToList();
 
         packages.ShouldNotBeEmpty();
-        packages.ShouldBeSubsetOf(AllowedPackages);
+        packages.ShouldBeSubsetOf([.. AllowedPackages, .. LibraryOnlyPackages]);
     }
 
     [TestCase("using var client = new SmtpClient();", "SmtpClient")]

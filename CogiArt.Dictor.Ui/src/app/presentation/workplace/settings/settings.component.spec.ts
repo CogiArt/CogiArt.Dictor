@@ -170,6 +170,7 @@ describe('SettingsComponent', () => {
     expect(text('#settings-dictation-card h3')).toBe('Diktieren');
     expect(card.querySelector('.token-name')!.textContent).toBe('Laptop');
     expect(card.textContent).not.toContain('wxyz');
+    expect(card.querySelector('kc-own-page-note')).toBeNull();
     card.querySelector<HTMLButtonElement>('.token-revoke')!.click();
     expect(opened).toHaveBeenCalledWith('http://own.example/settings', '_blank', 'noopener,noreferrer');
     expect(element().querySelector('input[type=password]')).toBeNull();
