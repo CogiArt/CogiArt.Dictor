@@ -27,9 +27,10 @@
  */
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
-import { KcRefuseHeldKeyDirective, kcReportUnsavedInput } from '@cogiart/common/core';
+import { KcRefuseHeldKeyDirective, kcReportUnsavedInput, kcShellShowsOneBar } from '@cogiart/common/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -95,6 +96,8 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DraftCardComponent {
+  /** The client's one chat window refuses files; the order opened in the main window has the download. */
+  readonly offersDownload = !kcShellShowsOneBar(inject(DOCUMENT).defaultView);
   private readonly orders = inject(OrdersService);
   private readonly drafts = inject(DraftsService);
   private readonly changes = inject(OrderChangesService);
