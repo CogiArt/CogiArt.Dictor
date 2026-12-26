@@ -3,6 +3,7 @@
 /**
  * The direct dependencies of Dictor with their licence, as their own package metadata states it (npm package.json, NuGet nuspec,
  * Cargo.toml; @ngx-translate/core states "SEE LICENSE IN LICENSE" and is MIT). Checked 2026-12-17; update when a dependency changes.
+ * The server list also names what the passkeys of the shared library bring (its THIRD-PARTY-NOTICES.txt).
  */
 import { ThirdPartyComponent } from '../models/legal/third-party-component.interface';
 
@@ -25,10 +26,14 @@ export const WEB_COMPONENTS: readonly ThirdPartyComponent[] = [
 export const SERVER_COMPONENTS: readonly ThirdPartyComponent[] = [
   { name: 'DocumentFormat.OpenXml', version: '3.1.1', licence: 'MIT' },
   { name: 'EFCore.NamingConventions', version: '10.0.1', licence: 'Apache-2.0' },
+  { name: 'Fido2 (+ Fido2.Models)', version: '4.3.3', licence: 'MIT' },
+  { name: 'libsodium', version: '1.0.20.1', licence: 'ISC' },
   { name: 'Microsoft.EntityFrameworkCore (+ Relational)', version: '10.0.15', licence: 'MIT' },
+  { name: 'Microsoft.IdentityModel (Abstractions, JsonWebTokens, Logging, Tokens)', version: '8.2.0', licence: 'MIT' },
   { name: 'ModelContextProtocol', version: '2.4.0', licence: 'Apache-2.0' },
   { name: 'ModelContextProtocol.AspNetCore', version: '2.4.0', licence: 'Apache-2.0' },
   { name: 'ModelContextProtocol.Core', version: '2.4.0', licence: 'Apache-2.0' },
+  { name: 'NSec.Cryptography', version: '25.4.0', licence: 'MIT' },
   { name: 'Npgsql.EntityFrameworkCore.PostgreSQL', version: '10.0.3', licence: 'PostgreSQL' },
   { name: 'PdfPig', version: '0.1.16', licence: 'Apache-2.0' },
 ];

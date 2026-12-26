@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -117,6 +117,64 @@ describe('SettingsComponent', () => {
 
     expect(scrolled.map((target) => target.id)).toEqual(['settings-speech']);
     expect(element().querySelector('#settings-speech #settings-speech-card')).not.toBeNull();
+  });
+
+  it('folds every section and opens the one a link names before it scrolls there', async () => {
+    await render('de');
+    const hidden = (id: string): boolean => element().querySelector(id)!.hasAttribute('hidden');
+    element().querySelector<HTMLButtonElement>('button.collapse-all')!.click();
+    fixture.detectChanges();
+    expect(['#settings-ai-body', '#settings-mcp-body', '#settings-speech-body'].map(hidden)).toEqual([true, true, true]);
+
+    fragment.next('settings-mcp');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(['#settings-ai-body', '#settings-mcp-body', '#settings-speech-body'].map(hidden)).toEqual([true, false, true]);
+
+    fragment.next('settings-app-link');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(hidden('#settings-ai-body')).toBe(false);
+  });
+
+  it.each([[false], [true]])('lets no card of a row set its own width or margin (framed: %s)', async (framed) => {
+    if (framed) TestBed.configureTestingModule({ providers: [{ provide: KC_FRAME_OUTSIDE, useValue: { ownAddress: 'http://own.example', report: () => undefined, onAction: () => () => undefined, othersUnsaved: () => false, toast: () => undefined, confirm: () => Promise.resolve() } }] });
+    await render('de');
+    const cards = [...element().querySelectorAll('.container-profilline > *:not(kc-llm-providers-card, kc-llm-models-card, kc-llm-task-models-card, kc-llm-sync-log-card)')];
+    const own = cards.filter((card) => !card.classList.contains('container-setting-small') && !card.closest('#settings-ai'));
+
+    expect(cards.length).toBeGreaterThan(1);
+    expect(own.map((card) => card.id || card.tagName)).toEqual([]);
+    expect(element().querySelector('.container-profilline > .first, .container-profilline > .container-profile-small')).toBeNull();
+  });
+
+  it('inside a frame names the sections for what they hold, puts the access last and shows it read only', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: KC_FRAME_OUTSIDE, useValue: { ownAddress: 'http://own.example', report: () => undefined, onAction: () => () => undefined, othersUnsaved: () => false, toast: () => undefined, confirm: () => Promise.resolve() } }] });
+    await render('de');
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne((request) => request.method === 'GET' && request.url.endsWith('/mcp/tokens'))
+      .flush([{ id: 't1', label: 'Laptop', state: 'Active', prefix: 'dictor_mcp_', displaySuffix: 'wxyz' }]);
+    fixture.detectChanges();
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    const card = element().querySelector<HTMLElement>('#settings-mcp-framed-card')!;
+
+    expect([...element().querySelectorAll('.kc-sections-block kc-section-header button')].map((header) => header.textContent!.trim())).toEqual([
+      'Modell pro Aufgabe',
+      'Mikrofontest und Stimme',
+      'Absender für Dokumente',
+      'KI-Zugriff',
+    ]);
+    expect(text('#settings-dictation-card h3')).toBe('Diktieren');
+    expect(card.querySelector('.token-name')!.textContent).toBe('Laptop');
+    expect(card.textContent).not.toContain('wxyz');
+    expect(card.querySelector('kc-own-page-note')).toBeNull();
+    card.querySelector<HTMLButtonElement>('.token-revoke')!.click();
+    expect(opened).toHaveBeenCalledWith('http://own.example/settings', '_blank', 'noopener,noreferrer');
+    expect(element().querySelector('input[type=password]')).toBeNull();
+    opened.mockRestore();
   });
 
   it.each([['de'], ['en'], ['fr'], ['it']])('keeps the configuration name of the smoothing service for the fold in %s', async (language) => {

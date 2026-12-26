@@ -95,10 +95,13 @@ describe('McpSettingsComponent', () => {
     expect(text('#kc-mcp-privacy')).toContain('(for Claude: Anthropic)');
   });
 
-  it('shows its name once: on the card, with the section’s heading only read out', async () => {
+  it('stands under a visible header that folds it', async () => {
     await create();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('#mcp-title')!.classList).toContain('sr-only');
+    expect(query('#mcp-title')!.classList).not.toContain('sr-only');
+    query('#mcp-title button')!.click();
+    fixture.detectChanges();
+    expect(query('#settings-mcp-body')!.hasAttribute('hidden')).toBe(true);
   });
 
   it('gives the card the fixed local address, so its examples name Dictor\'s MCP route', async () => {

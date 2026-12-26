@@ -10,19 +10,20 @@
  * @param access - What the token card says about its tokens; null before it said anything
  * @param steppedUp - True after a confirmed step-up, until the next one is asked for
  */
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { KC_FRAME_OUTSIDE, KcOwnPageNoteComponent, KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcSectionHeaderComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { KC_MCP_PUBLIC_BASE_URL, KcMcpTokenCardComponent } from '@cogiart/common/mcp';
 import { McpTokenStepUpService } from '../../../application/session/mcp-token-step-up.service';
 import { StepUpPanelComponent } from '../../shared/step-up-panel/step-up-panel.component';
+import { FramedMcpCardComponent } from './framed-mcp-card.component';
 import { McpConnectInstructionsComponent } from './mcp-connect-instructions.component';
 
 type TokenAccess = Parameters<Parameters<KcMcpTokenCardComponent['access']['subscribe']>[0]>[0];
 
 @Component({
   selector: 'app-mcp-settings',
-  imports: [KcOwnPageNoteComponent, KcSectionHeaderComponent, KcSettingsCardComponent, TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
+  imports: [FramedMcpCardComponent, KcSectionHeaderComponent, KcSettingsCardComponent, TranslateModule, KcMcpTokenCardComponent, McpConnectInstructionsComponent, StepUpPanelComponent],
   templateUrl: './mcp-settings.component.html',
   styleUrl: './mcp-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,12 +34,17 @@ export class McpSettingsComponent {
   /** Inside a frame around several apps an access is given only on Dictor's own page. */
   protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
   readonly stepUpRequested = this.stepUp.requested;
+  private readonly fold = viewChild<KcSectionHeaderComponent>('fold');
   readonly steppedUp = signal(false);
   readonly access = signal<TokenAccess | null>(null);
   protected readonly publicBaseUrl = inject(KC_MCP_PUBLIC_BASE_URL);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stepUp.close());
+  }
+
+  unfold(): void {
+    this.fold()?.unfold();
   }
 
   confirmed(): void {

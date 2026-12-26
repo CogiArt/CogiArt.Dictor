@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.tokens {
+  margin: 0 0 var(--spaceMd);
+  padding: 0;
+  list-style: none;
+}
+
+.token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spaceSm);
+  padding-block: var(--spaceXs);
+}
+
+.token-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.token-commands {
+  display: flex;
+  gap: var(--spaceXs);
+  margin-inline-start: auto;
+}
