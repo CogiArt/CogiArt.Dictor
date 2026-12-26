@@ -5,7 +5,9 @@
     <section class="settings-ai" aria-labelledby="settings-ai-heading">
       <kc-section-header id="settings-ai-heading" [heading]="'settings.ai-section' | translate" />
       <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
-        <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
+        @if (!framed) {
+          <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
+        }
       </kc-llm-settings-section>
     </section>
 

@@ -122,7 +122,7 @@ public sealed class DictorConfirmSource(
         SafeText.Clean(Paragraphs(
             $"{texts.Subject}: {draft.Subject}",
             string.IsNullOrWhiteSpace(fields.Recipient) ? null : $"{texts.Recipient}:\n{fields.Recipient}",
-            string.IsNullOrWhiteSpace(draft.Body) ? null : $"{texts.Content}:\n{draft.Body}"));
+            DraftContentText.Of(draft, fields) is { Length: > 0 } content ? $"{texts.Content}:\n{content}" : null));
 
     private static string Paragraphs(params string?[] parts) => string.Join("\n\n", parts.Where(part => part is not null));
 
