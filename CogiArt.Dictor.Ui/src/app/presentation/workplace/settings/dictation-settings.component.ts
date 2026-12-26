@@ -9,7 +9,7 @@
  */
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { KcSettingsCardComponent } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
 
 @Component({
@@ -23,6 +23,8 @@ export class DictationSettingsComponent {
   private readonly shell = inject(ShellSignalService);
 
   readonly inShell = this.shell.inShellWindow();
+  /** Inside a frame around several apps no title carries the app's name. */
+  protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
 
   openWindowsPrivacy(): void {
     this.shell.openMicPrivacy();

@@ -1,32 +1,53 @@
-<kc-page-title [heading]="'settings.title' | translate" />
+<kc-page-title [heading]="'settings.title' | translate" [foldAll]="true" />
 
 <kc-app-sections page="settings" role="write">
   <div kcSectionOwn>
     <section class="settings-ai" aria-labelledby="settings-ai-heading">
-      <kc-section-header id="settings-ai-heading" [heading]="'settings.ai-section' | translate" />
-      <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
-        @if (!framed) {
-          <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
-        }
-      </kc-llm-settings-section>
-    </section>
-
-    <app-mcp-settings />
-
-    <section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
-      <kc-section-header id="settings-speech-heading" [heading]="'settings.speech-section' | translate" />
-      <kc-speech-outage />
-      <div class="container-profilline" id="settings-speech-row">
-        @if (!framed) {
-          <kc-speech-settings-card id="settings-speech-card" class="container-setting-small border-right-card border-bottom-card" />
-        }
-        <app-dictation-settings id="settings-dictation-card" class="container-setting-small border-right-card border-bottom-card" />
-        @if (!framed) {
-          <kc-speech-glossary-card id="settings-glossary-card" class="container-setting-small border-right-card border-bottom-card" />
-        }
-        <kc-speech-microphone-test-card id="settings-microphone-card" class="container-setting-small border-right-card border-bottom-card" />
-        <kc-speech-voice-card id="settings-voice-card" class="container-setting-small border-right-card border-bottom-card" />
+      <kc-section-header id="settings-ai-heading" [heading]="(framed ? 'settings.ai-section-framed' : 'settings.ai-section') | translate" foldKey="dictor.ai" controls="settings-ai-body" #aiFold="kcFold" />
+      <div id="settings-ai-body" [hidden]="!aiFold.open()">
+        <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
+          @if (!framed) {
+            <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
+          }
+        </kc-llm-settings-section>
       </div>
     </section>
+
+    <!-- Inside the frame the access for other programs comes last; on Dictor's own page it follows the models. -->
+    @if (!framed) {
+      <app-mcp-settings />
+    }
+
+    <section [id]="speechSectionId" aria-labelledby="settings-speech-heading">
+      <kc-section-header id="settings-speech-heading" [heading]="(framed ? 'settings.speech-section-framed' : 'settings.speech-section') | translate" foldKey="dictor.speech" controls="settings-speech-body" #speechFold="kcFold" />
+      <div id="settings-speech-body" [hidden]="!speechFold.open()">
+        <kc-speech-outage />
+        <div class="container-profilline" id="settings-speech-row">
+          @if (!framed) {
+            <kc-speech-settings-card id="settings-speech-card" class="container-setting-small border-right-card border-bottom-card" />
+          }
+          <app-dictation-settings id="settings-dictation-card" class="container-setting-small border-right-card border-bottom-card" />
+          @if (!framed) {
+            <kc-speech-glossary-card id="settings-glossary-card" class="container-setting-small border-right-card border-bottom-card" />
+          }
+          <kc-speech-microphone-test-card id="settings-microphone-card" class="container-setting-small border-right-card border-bottom-card" />
+          <kc-speech-voice-card id="settings-voice-card" class="container-setting-small border-right-card border-bottom-card" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Inside the frame the profile is the house's alone, so what Dictor writes into documents stands here. -->
+    @if (framed) {
+      <section aria-labelledby="settings-sender-heading">
+        <kc-section-header id="settings-sender-heading" [heading]="'settings.sender-section' | translate" foldKey="dictor.sender" controls="settings-sender-body" #senderFold="kcFold" />
+        <div id="settings-sender-body" [hidden]="!senderFold.open()">
+          <div class="container-profilline" id="settings-sender-row">
+            <app-profile-settings id="settings-sender-card" class="container-setting-small border-right-card border-bottom-card" />
+          </div>
+        </div>
+      </section>
+
+      <app-mcp-settings />
+    }
   </div>
 </kc-app-sections>

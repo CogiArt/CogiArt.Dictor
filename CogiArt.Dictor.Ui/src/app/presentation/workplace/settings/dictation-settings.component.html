@@ -1,4 +1,4 @@
-<kc-settings-card [heading]="'settings.dictation.title' | translate">
+<kc-settings-card [heading]="(framed ? 'settings.dictation.title-framed' : 'settings.dictation.title') | translate">
   <p class="page-note" id="dictation-settings-intro">{{ 'settings.dictation.intro' | translate }}</p>
   @if (inShell) {
     <p class="page-note" id="dictation-windows-hint">{{ 'settings.dictation.windows-hint' | translate }}</p>

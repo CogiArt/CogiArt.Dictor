@@ -1,0 +1,29 @@
+<kc-settings-card [heading]="'settings.mcp.title' | translate">
+  @if (tokens(); as list) {
+    @if (list.length === 0) {
+      <p id="dictor-framed-mcp-empty">{{ 'mcp-settings.empty' | translate }}</p>
+    } @else {
+      <ul class="tokens">
+        @for (token of list; track token.id) {
+          <li class="token" [attr.data-token]="token.id">
+            <strong class="token-name">{{ token.label }}</strong>
+            <span class="chip">{{ stateKey(token) | translate }}</span>
+            @if (leads && token.state === 'Active') {
+              <span class="token-commands">
+                <button kcIconCommand type="button" class="token-revoke" tone="danger" [label]="'mcp-settings.revoke-label' | translate: { label: token.label }" (click)="openOwnPage()">
+                  <fa-icon [icon]="icons.revoke" aria-hidden="true" />
+                </button>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (leads) {
+      <button kcIconCommand type="button" id="dictor-framed-mcp-create" [label]="'mcp-settings.create' | translate" (click)="openOwnPage()">
+        <fa-icon [icon]="icons.create" aria-hidden="true" />
+      </button>
+    }
+  }
+  <kc-own-page-note />
+</kc-settings-card>
