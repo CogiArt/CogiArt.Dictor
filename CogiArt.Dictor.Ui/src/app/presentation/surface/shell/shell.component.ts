@@ -19,7 +19,7 @@ import { KcLinkedPictureService } from '@cogiart/common/app-link';
 import { KcBarDockComponent, KcBarDockContentDirective, KcBarRole } from '@cogiart/common/bar';
 import { ShellSignalService } from '../../../application/shell/shell-signal.service';
 import { BarComponent } from '../../bar/bar.component';
-import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
+import { KcAppFrameComponent, KcElsewhereService, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
 import { BackgroundRequestsService } from '../../../application/shared/background-requests.service';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
@@ -94,6 +94,9 @@ export class ShellComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.overview.refresh());
+    inject(KcElsewhereService)
+      .looks.pipe(takeUntilDestroyed())
+      .subscribe(() => this.onFocus());
   }
 
   onFocus(): void {

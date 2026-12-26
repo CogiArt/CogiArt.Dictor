@@ -9,6 +9,8 @@ import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { DraftPreviewService } from '../../../application/drafts/draft-preview.service';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrderFocusService } from '../../../application/orders/order-focus.service';
+import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
+import { KcElsewhereService } from '@cogiart/common/frame';
 import { OrderPostingService } from '../../../application/orders/order-posting.service';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { Draft } from '../../../domain/models/orders/draft.interface';
@@ -120,6 +122,25 @@ describe('DraftCardComponent', () => {
 
     expect(query('#order-missing')?.textContent).toContain('This order does not exist.');
     expect(query('#order-missing-back')?.getAttribute('href')).toBe('/drafts');
+  });
+
+  it('reads its order again inside a frame when the list of the server shows a new turn, and only then', async () => {
+    Object.defineProperty(TestBed.inject(KcElsewhereService), 'inFrame', { value: true });
+    await create();
+    const list = TestBed.inject(OrderOverviewStore);
+    const listed = (currentRound: number) => {
+      list.orders.set([{ id: 'o1', state: 'Open', currentRound, latestDraft: null, pendingQuestion: null } as never]);
+      fixture.detectChanges();
+    };
+
+    listed(1);
+    listed(1);
+    expect(orders.get).toHaveBeenCalledTimes(1);
+    listed(2);
+    expect(orders.get).toHaveBeenCalledTimes(2);
+    fixture.componentInstance.startRevision();
+    listed(3);
+    expect(orders.get).toHaveBeenCalledTimes(2);
   });
 
   it('shows the new turn another window sent for its order, but not over a revision being written', async () => {
