@@ -485,6 +485,7 @@ describe('BarComponent in the bar dock', () => {
         await page.whenStable();
         page.detectChanges();
         TestBed.tick();
+        frame.componentRef.setInput('app', 'dictor');
         frame.componentRef.setInput('state', state());
         frame.detectChanges();
       }
@@ -509,6 +510,55 @@ describe('BarComponent in the bar dock', () => {
       expect(own('kc-bar')!.classList).toContain('kc-bar-remote');
       expect(own('app-bar-attachments')).not.toBeNull();
       expect(framed().getAttribute('aria-label') ?? framed().placeholder).toBeTruthy();
+    });
+
+    const framedButton = (label: string): HTMLButtonElement | undefined =>
+      [...(frame.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.kc-bar-data-button')].find((button) => button.getAttribute('aria-label')?.startsWith(label));
+
+    it('offers the paperclip in the frame’s bar and opens its own file dialog within the same click', async () => {
+      const picker = own<HTMLInputElement>('#bar-attach-picker')!;
+      let opened = 0;
+      picker.click = () => (opened += 1);
+
+      framedButton('Attach a file')!.click();
+
+      expect(opened).toBe(1);
+    });
+
+    it('takes the text as written from a button of the frame’s bar', async () => {
+      const button = framedButton('Take the text exactly as written')!;
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+
+      button.click();
+      await round();
+
+      expect(framedButton('Take the text exactly as written')!.getAttribute('aria-pressed')).toBe('true');
+      expect(own<HTMLInputElement>('#bar-verbatim')!.checked).toBe(true);
+    });
+
+    it('posts the order on Ctrl+Enter in the frame’s field', async () => {
+      posting.post.mockReturnValue(of(turn));
+      framed().dispatchEvent(beforeInput('insertText', 'an order'));
+      framed().value = 'an order';
+      framed().dispatchEvent(inputEvent('insertText', 'an order'));
+      await round();
+
+      framed().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+      await round();
+
+      expect(posting.post).toHaveBeenCalledTimes(1);
+      expect(posting.post.mock.calls[0][0].text).toBe('an order');
+    });
+
+    it('takes back the speech notice as soon as the person types in the frame’s field', async () => {
+      const speech = page.debugElement.query(By.directive(BarComponent)).componentInstance as BarComponent;
+      const cleared = vi.spyOn(speech.speech, 'clearMessage');
+      framed().dispatchEvent(beforeInput('insertText', 'x'));
+      framed().value = 'x';
+      framed().dispatchEvent(inputEvent('insertText', 'x'));
+      await round();
+
+      expect(cleared).toHaveBeenCalled();
     });
 
     it('keeps text pasted into the frame’s field foreign in its own field', async () => {

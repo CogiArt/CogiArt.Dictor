@@ -30,7 +30,7 @@
            (compositionend)="roles.setComposing(false)" />
   }
   @if (signedIn() && docked()) {
-    <textarea id="bar-field" class="form-control bar-field" name="text" rows="1" autocomplete="off" kcBarGrow [kcBarMaxRows]="fieldMaxRows"
+    <textarea id="bar-field" class="form-control bar-field" name="text" rows="1" autocomplete="off" kcBarGrow [kcBarMaxRows]="fieldMaxRows" (remoteInput)="onRemoteInput()"
               [kcBarField]="text()" [kcBarTalk]="frame.holdToTalk()" [value]="text()" [class.bar-field-uncorrected]="uncorrected()" [class.bar-field-unbindable]="unbindShown()"
               [attr.title]="uncorrected() ? ('speech.correction.' + speech.lastCorrection() | translate) : null"
               [disabled]="busy()" (input)="onFieldInput($event)" (textRestored)="text.set($event)"
