@@ -4,6 +4,7 @@ using System.Net.Mime;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Dictor.Api.Application.Commands;
 using CogiArt.Dictor.Api.Application.Constants;
+using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Queries;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Infrastructure.Mediator;
@@ -27,7 +28,7 @@ namespace CogiArt.Dictor.Api.Presentation.Controllers;
 [ApiController]
 [RequestSizeLimit(OrderRequestLimits.MaxBodyBytes)]
 [Route("api/orders")]
-public sealed class OrdersController(IMediator mediator) : ControllerBase
+public sealed class OrdersController(IMediator mediator, IConversationExpiry conversations) : ControllerBase
 {
     private const string OrderPathPrefix = "/api/orders/";
 
@@ -40,6 +41,11 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     [AllowRecoveryRestrictedSession]
     public async Task<ActionResult<OrderDetailResponse>> Get(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new GetOrderQuery(id), cancellationToken) is { } order ? order : NotFound();
+
+    [HttpDelete("{id:guid}/conversation")]
+    [KcWrite(KcWriteKind.Ordinary)]
+    public async Task<IActionResult> DeleteConversation(Guid id, CancellationToken cancellationToken) =>
+        await conversations.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
 
     [HttpPost]
     [KcWrite(KcWriteKind.Ordinary)]

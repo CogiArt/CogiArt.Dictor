@@ -64,7 +64,7 @@ describe('PanelComponent', () => {
   let frame: object | null;
   let shellWindow: FakeShell;
   let byId: Record<string, OrderDetail>;
-  const orders = { get: vi.fn(), list: vi.fn() };
+  const orders = { get: vi.fn(), list: vi.fn(), deleteConversation: vi.fn() };
   const drafts = { get: vi.fn() };
   const posting = { touchedElsewhere: of<string>() };
   const conversation = { startNew: vi.fn(), reportClosed: vi.fn() };
@@ -261,6 +261,22 @@ describe('PanelComponent', () => {
     await settle();
 
     expect(query('#panel-error')).not.toBeNull();
+  });
+
+  it('says that a conversation is gone where an order has no message any more, and deletes one only after a second click', async () => {
+    queryOrder = 'o1';
+    byId = { o1: orderOf('o1') };
+    orders.deleteConversation.mockReturnValue(of(undefined));
+    await create();
+
+    (query('.panel-delete-ask') as HTMLButtonElement).click();
+    await settle();
+    expect(orders.deleteConversation).not.toHaveBeenCalled();
+    byId = { o1: orderOf('o1', { messages: [], drafts: [{ id: 'd1' } as never] }) };
+    (query('.panel-delete-yes') as HTMLButtonElement).click();
+    await settle();
+
+    expect(orders.deleteConversation).toHaveBeenCalledWith('o1');
   });
 
   describe('in the chat window of a frame', () => {

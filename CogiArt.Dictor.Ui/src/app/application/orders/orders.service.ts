@@ -32,6 +32,11 @@ export class OrdersService {
     return this.api.getOrder(id);
   }
 
+  /** Deletes the texts and attached files of an order; its drafts and filed documents stay. */
+  deleteConversation(id: string): Observable<void> {
+    return this.api.deleteConversation(id);
+  }
+
   revise(orderId: string, text: string, confirmInsertedValues = false): Observable<OrderTurn> {
     return confirmInsertedValues
       ? this.ownWindow.ask(CONFIRM_VALUES_PREFIX + orderId).pipe(switchMap(() => this.api.revise(orderId, { text, confirmInsertedValues })))

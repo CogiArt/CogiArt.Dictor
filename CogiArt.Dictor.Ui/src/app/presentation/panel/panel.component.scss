@@ -78,3 +78,17 @@
   margin: 0;
   color: var(--colorInvalid);
 }
+
+.panel-expired {
+  margin: 0;
+  font-size: var(--fontSizeSmall);
+  color: var(--colorLabel);
+}
+
+.panel-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spaceSm);
+}

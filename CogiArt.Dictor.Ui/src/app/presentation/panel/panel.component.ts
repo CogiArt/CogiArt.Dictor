@@ -67,6 +67,8 @@ export class PanelComponent implements OnInit {
   readonly entries = signal<readonly OrderDetail[]>([]);
   readonly revisions = signal<Readonly<Record<string, number>>>({});
   readonly errorKey = signal<string | null>(null);
+  /** The order whose conversation the owner is asked about before it is deleted. */
+  readonly asking = signal<string | null>(null);
   readonly empty = computed(() => this.entries().length === 0);
 
   private generation = 0;
@@ -127,6 +129,19 @@ export class PanelComponent implements OnInit {
 
   reload(orderId: string): void {
     this.load(orderId, false);
+  }
+
+  deleteConversation(order: OrderDetail): void {
+    this.asking.set(null);
+    this.errorKey.set(null);
+    this.orders.deleteConversation(order.id).subscribe({
+      next: () => {
+        // An order without any draft is gone with its conversation.
+        if (order.drafts.length === 0) this.entries.update((list) => list.filter((entry) => entry.id !== order.id));
+        else this.reload(order.id);
+      },
+      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
+    });
   }
 
   onKeydown(event: KeyboardEvent): void {

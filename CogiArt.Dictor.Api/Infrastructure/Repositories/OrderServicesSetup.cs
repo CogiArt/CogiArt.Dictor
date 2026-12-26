@@ -25,6 +25,8 @@ public static class OrderServicesSetup
         services.AddSingleton<IFileStore, LocalFileStore>();
         services.AddScoped<IOwnerProfileRepository, OwnerProfileRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IConversationExpiry, ConversationExpiry>();
+        services.AddHostedService<ConversationExpiryService>();
         services.AddScoped<IDraftRepository, DraftRepository>();
         services.AddScoped<IFilingReader, FilingReader>();
         services.AddScoped<IFilingWriter, FilingWriter>();
