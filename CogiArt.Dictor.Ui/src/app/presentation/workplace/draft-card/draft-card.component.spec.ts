@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { DraftPreviewService } from '../../../application/drafts/draft-preview.service';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrderFocusService } from '../../../application/orders/order-focus.service';
@@ -14,6 +14,7 @@ import { OrdersService } from '../../../application/orders/orders.service';
 import { Draft } from '../../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../../domain/models/orders/order-detail.interface';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
+import { ToastService } from '../../toast/toast.service';
 import { DraftCardComponent } from './draft-card.component';
 
 const SHA = 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
@@ -183,6 +184,17 @@ describe('DraftCardComponent', () => {
 
     expect(drafts.releaseAndDownload).toHaveBeenCalledWith(draft);
     expect(orders.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the order as it is when the release did not come about', async () => {
+    drafts.releaseAndDownload.mockReturnValue(EMPTY);
+    const showSuccess = vi.spyOn(TestBed.inject(ToastService), 'showSuccess');
+    await create();
+
+    query('#draft-release')?.click();
+
+    expect(orders.get).toHaveBeenCalledTimes(2);
+    expect(showSuccess).not.toHaveBeenCalled();
   });
 
   it('says "no preview" when the draft has none, opens no preview and still offers the release', async () => {

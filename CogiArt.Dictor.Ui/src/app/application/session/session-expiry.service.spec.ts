@@ -75,8 +75,8 @@ describe('SessionExpiryService with the shared sign-in', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('never asks from the chat panel', async () => {
-    router.url = '/panel';
+  it.each(['/panel', '/modal/confirm?ref=draft-1'])('never asks from %s', async (url) => {
+    router.url = url;
 
     expiry.end();
     await settle();

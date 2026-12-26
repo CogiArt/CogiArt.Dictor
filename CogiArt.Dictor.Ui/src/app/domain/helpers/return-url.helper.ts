@@ -2,12 +2,12 @@
 
 /**
  * Accepts a return URL after sign-in only when it is a path inside the app; anything else (missing, protocol-relative,
- * absolute, with a backslash or a control character, undecodable, or the sign-in, setup and return pages themselves) leads to
+ * absolute, with a backslash or a control character, undecodable, or the sign-in, setup, return and confirmation pages themselves) leads to
  * the start page. The value is checked as given and once more after one round of percent-decoding, so an encoded "//" or
  * "\" does not slip through. Also knows the two docked pages (the input bar and the chat panel), which never open the sign-in page inside themselves.
  * @param raw - The returnUrl query parameter
  */
-import { BAR_URL, DEFAULT_SIGNED_IN_URL, FROM_HOUSE_URL, LOGIN_URL, PANEL_URL, SETUP_URL } from '../constants/app-paths.constants';
+import { BAR_URL, CONFIRM_URL, DEFAULT_SIGNED_IN_URL, FROM_HOUSE_URL, LOGIN_URL, PANEL_URL, SETUP_URL } from '../constants/app-paths.constants';
 
 const PATH_END = /[?#;]/;
 const TRAILING_SLASHES = /\/+$/;
@@ -36,7 +36,12 @@ const isSafeInAppPath = (value: string): boolean =>
 
 export function isAuthPageUrl(url: string): boolean {
   const path = url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase();
-  return path === LOGIN_URL || path === SETUP_URL || path === FROM_HOUSE_URL;
+  return path === LOGIN_URL || path === SETUP_URL || path === FROM_HOUSE_URL || isConfirmPageUrl(url);
+}
+
+/** The confirmation in its own window: signed out, it says so itself and never becomes the sign-in page. */
+export function isConfirmPageUrl(url: string): boolean {
+  return url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase() === CONFIRM_URL;
 }
 
 export function isDockedPageUrl(url: string): boolean {

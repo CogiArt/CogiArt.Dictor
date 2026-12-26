@@ -281,8 +281,10 @@ export class DraftCardComponent {
   private run(action: Observable<unknown>, doneKey: string, notify: boolean): void {
     this.busy.set(true);
     this.errorKey.set(null);
+    let done = false;
     action.pipe(finalize(() => this.busy.set(false))).subscribe({
       next: () => {
+        done = true;
         this.toast.showSuccess(this.translate.instant(doneKey));
         this.mode.set('view');
         this.reload(this.id());
@@ -297,6 +299,11 @@ export class DraftCardComponent {
         }
         this.errorKey.set(apiErrorKey(error));
         if (isStaleDraft(error)) this.reload(this.id());
+      },
+      complete: () => {
+        if (done) return;
+        this.mode.set('view');
+        this.reload(this.id());
       },
     });
   }
