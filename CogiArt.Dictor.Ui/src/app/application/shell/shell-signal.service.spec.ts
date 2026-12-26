@@ -54,6 +54,15 @@ describe('ShellSignalService', () => {
     ]);
   });
 
+  it('names no order in the one bar of a frame', () => {
+    const view = { location: { assign, search: '?shell=1' }, [KC_SHELL_MARKER]: Object.freeze({ contract: 2, frame: true, oneBar: true }) };
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }] });
+
+    TestBed.inject(ShellSignalService).sent('0b6e11aa-22bb-43cc-84dd-55ee66ff7788');
+
+    expect(assign.mock.calls.map((call) => call[0])).toEqual(['/bar/__sent']);
+  });
+
   it('sends Escape of the bar as its own signal, so the shell can hide the chat panel first', () => {
     search = '?shell=1';
     service().escape();
