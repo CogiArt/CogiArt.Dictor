@@ -1,6 +1,6 @@
 <kc-bar #frame class="bar" [class.bar-holding]="holding()" [role]="roles.shown()" [roleName]="roles.shownName() ?? ('bar.role' | translate)"
         [roleSwitchable]="roleSwitchable()" [awaitingAnswer]="roleLocked()" (roleIconPressed)="onRoleIcon()" [speech]="signedIn() && !holding() ? speech : null" [canSend]="canSend()"
-        [multiline]="docked()" [microphoneLocked]="docked() && (locked() || busy())" [canFold]="!docked() || canFold()"
+        [multiline]="docked()" [remote]="docked()" [microphoneLocked]="docked() && (locked() || busy())" [canFold]="!docked() || canFold()"
         [showSend]="!holding()" [showConversation]="signedIn() && !docked()" [conversationShown]="answerShown()" [escapeScope]="docked() ? barScope : escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
         (dictated)="onDictated($event)" (submitted)="onSubmitted($event)" [content]="content()" (contentCommand)="run($event)">

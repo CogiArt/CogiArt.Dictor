@@ -5,13 +5,14 @@
  * for a new order and for the next message of an open one is proven here, together with what the bar tells the page of its document.
  */
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
-import { KcBarFieldDirective } from '@cogiart/common/bar';
-import { beforeInput, inputEvent } from '@cogiart/common/bar/testing/input-events.testing';
+import { KcBarDockComponent, KcBarDockContentDirective, KcBarFieldDirective } from '@cogiart/common/bar';
+import { KC_FRAME_OUTSIDE, KcFrameAction, KcFrameOutside, KcOuterBarComponent } from '@cogiart/common/frame';
+import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
 import { KcUnsavedInputService } from '@cogiart/common/core';
 import { SpeechOutputController, SpeechStatus } from '@cogiart/common/speech';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
@@ -61,6 +62,16 @@ const fileOf = (name: string, size = 3): File => {
   Object.defineProperty(file, 'size', { value: size });
   return file;
 };
+
+/** The frame the page below is shown in; set by the tests of the bar drawn by a frame. */
+let frameOutside: KcFrameOutside;
+
+@Component({
+  providers: [{ provide: KC_FRAME_OUTSIDE, useFactory: () => frameOutside }],
+  imports: [KcBarDockComponent, KcBarDockContentDirective, BarComponent],
+  template: `<kc-bar-dock role="write" roleName="Dictor"><app-bar *kcBarDockContent [docked]="true" /></kc-bar-dock>`,
+})
+class DockedPageComponent {}
 
 describe('BarComponent in the bar dock', () => {
   let fixture: ComponentFixture<BarComponent>;
@@ -453,5 +464,69 @@ describe('BarComponent in the bar dock', () => {
 
     expect(localStorage.getItem(TALK_MODE_STORAGE_KEY)).not.toBe('on');
     expect(query('.kc-bar-speech-message')?.textContent?.trim()).not.toBe('');
+  });
+
+  describe('with the bar drawn by a frame', () => {
+    const state = signal<object | null>(null);
+    const handlers = new Set<(action: KcFrameAction) => void>();
+    const outside = {
+      othersUnsaved: () => false,
+      bar: (next: object | null) => state.set(next),
+      onAction: (handler: (action: KcFrameAction) => void) => {
+        handlers.add(handler);
+        return () => handlers.delete(handler);
+      },
+    } as unknown as KcFrameOutside;
+    let page: ComponentFixture<DockedPageComponent>;
+    let frame: ComponentFixture<KcOuterBarComponent>;
+
+    const round = async (): Promise<void> => {
+      for (let turns = 0; turns < 3; turns++) {
+        await page.whenStable();
+        page.detectChanges();
+        TestBed.tick();
+        frame.componentRef.setInput('state', state());
+        frame.detectChanges();
+      }
+    };
+    const framed = (): HTMLTextAreaElement => (frame.nativeElement as HTMLElement).querySelector('textarea')!;
+    const own = <T extends Element = HTMLElement>(selector: string): T | null => (page.nativeElement as HTMLElement).querySelector<T>(selector);
+
+    beforeEach(async () => {
+      state.set(null);
+      handlers.clear();
+      frameOutside = outside;
+      page = TestBed.createComponent(DockedPageComponent);
+      document.body.appendChild(page.nativeElement);
+      frame = TestBed.createComponent(KcOuterBarComponent);
+      frame.componentInstance.asked.subscribe((command) => handlers.forEach((handler) => handler({ type: 'bar', command })));
+      await round();
+    });
+
+    afterEach(() => (page?.nativeElement as HTMLElement | undefined)?.remove());
+
+    it('keeps its own controls in the page while the row and the field step aside', () => {
+      expect(own('kc-bar')!.classList).toContain('kc-bar-remote');
+      expect(own('app-bar-attachments')).not.toBeNull();
+      expect(framed().getAttribute('aria-label') ?? framed().placeholder).toBeTruthy();
+    });
+
+    it('keeps text pasted into the frame’s field foreign in its own field', async () => {
+      framed().dispatchEvent(beforeInput('insertText', 'my words '));
+      framed().value = 'my words ';
+      framed().dispatchEvent(inputEvent('insertText', 'my words '));
+      await round();
+      framed().dispatchEvent(pasteEvent('from elsewhere'));
+      framed().value = 'my words from elsewhere';
+      framed().dispatchEvent(inputEvent('insertFromPaste', 'from elsewhere'));
+      await round();
+
+      const kept = page.debugElement.query(By.directive(KcBarFieldDirective)).injector.get(KcBarFieldDirective);
+      expect(own<HTMLTextAreaElement>('#bar-field')!.value).toBe('my words from elsewhere');
+      expect(kept.runs().map((run) => [run.origin, run.text])).toEqual([
+        ['Typed', 'my words '],
+        ['Foreign', 'from elsewhere'],
+      ]);
+    });
   });
 });
