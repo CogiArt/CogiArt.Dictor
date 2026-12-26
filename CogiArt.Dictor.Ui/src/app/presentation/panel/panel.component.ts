@@ -24,6 +24,7 @@ import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame/outside';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
+import { distinctUntilChanged, map } from 'rxjs';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { ConversationChannelService } from '../../application/panel/conversation-channel.service';
@@ -77,9 +78,13 @@ export class PanelComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const first = this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER);
-    if (first) this.load(first, true);
-    else if (this.chat) this.background.run(() => this.loadNewest());
+    // The window around can ask for another order while the panel is open.
+    this.route.queryParamMap
+      .pipe(map((parameters) => parameters.get(ORDER_QUERY_PARAMETER)), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((orderId) => {
+        if (orderId) this.load(orderId, true);
+      });
+    if (this.chat && !this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER)) this.background.run(() => this.loadNewest());
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.background.run(() => this.load(orderId, true)));
   }
 
@@ -89,6 +94,8 @@ export class PanelComponent implements OnInit {
     this.revisions.set({});
     this.errorKey.set(null);
     this.conversation.startNew();
+    // Without this the same order could not be chosen a second time.
+    if (this.chat) void this.router.navigate([], { queryParams: { [ORDER_QUERY_PARAMETER]: null }, queryParamsHandling: 'merge' });
   }
 
   close(): void {

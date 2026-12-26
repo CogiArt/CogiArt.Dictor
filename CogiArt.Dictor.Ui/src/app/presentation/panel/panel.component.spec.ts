@@ -3,8 +3,8 @@
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame/outside';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of, Subject, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { DraftsService } from '../../application/drafts/drafts.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
@@ -60,6 +60,7 @@ describe('PanelComponent', () => {
   let fixture: ComponentFixture<PanelComponent>;
   let elsewhere: Subject<string>;
   let queryOrder: string | null;
+  let params: BehaviorSubject<ParamMap>;
   let frame: object | null;
   let shellWindow: FakeShell;
   let byId: Record<string, OrderDetail>;
@@ -105,7 +106,10 @@ describe('PanelComponent', () => {
         ...speechTesting(),
         shellBridgeTesting(() => shellWindow),
         { provide: KC_FRAME_OUTSIDE, useFactory: () => frame },
-        { provide: ActivatedRoute, useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryOrder ? { order: queryOrder } : {}) } }) },
+        { provide: ActivatedRoute, useFactory: () => {
+          params = new BehaviorSubject(convertToParamMap(queryOrder ? { order: queryOrder } : {}));
+          return { snapshot: { queryParamMap: params.value }, queryParamMap: params };
+        } },
         { provide: OrdersService, useValue: orders },
         { provide: DraftsService, useValue: drafts },
         { provide: OrderPostingService, useValue: posting },
@@ -270,6 +274,17 @@ describe('PanelComponent', () => {
       frame = { chat };
       await create();
     };
+
+    it('shows an order chosen while the window is open', async () => {
+      await create();
+      byId['chosen'] = orderOf('chosen');
+
+      params.next(convertToParamMap({ order: 'chosen' }));
+      await settle();
+
+      expect(orders.get).toHaveBeenCalledWith('chosen');
+      expect(texts()).toContain('Auftrag chosen');
+    });
 
     it('starts with the newest order of the server', async () => {
       orders.list.mockReturnValue(of([{ id: 'o1', createdUtc: '2026-12-18T08:00:00Z' }, { id: 'o2', createdUtc: '2026-12-19T08:00:00Z' }]));
