@@ -9,8 +9,6 @@
 
 .panel {
   height: 100%;
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  box-shadow: var(--shadowRaised);
 }
 
 .panel-body {
@@ -19,7 +17,7 @@
   gap: var(--spaceSm);
   box-sizing: border-box;
   min-height: 100%;
-  padding: var(--spaceXs) var(--spaceLg) var(--spaceMd);
+  padding: var(--spaceXs) var(--spaceXl) var(--spaceLg);
 }
 
 .line {

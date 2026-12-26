@@ -16,14 +16,14 @@ import { SessionService } from './application/session/session.service';
 import { ShellSignOutHostService } from './application/session/shell-sign-out-host.service';
 import { ORDERS_URL } from './domain/constants/app-paths.constants';
 import { isDockedPageUrl, isPanelPageUrl } from './domain/helpers/return-url.helper';
-import { ToastHostComponent } from './presentation/toast/toast-host/toast-host.component';
+import { KcToastsComponent } from '@cogiart/common/frame';
 
 const FILES_TYPE = 'Files';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastHostComponent, KcSignedOutNoticeComponent],
-  template: '@if (showsNotice) { <kc-signed-out-notice /> }<router-outlet /><app-toast-host />',
+  imports: [RouterOutlet, KcToastsComponent, KcSignedOutNoticeComponent],
+  template: '@if (showsNotice) { <kc-signed-out-notice /> }<router-outlet /><kc-toasts />',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:dragover)': 'refuseFileDrop($event)',
