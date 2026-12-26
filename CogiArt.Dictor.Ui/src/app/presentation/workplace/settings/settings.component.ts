@@ -8,10 +8,10 @@
  * fragment of a section (the hint that the local speech service does not answer, the hint of the window without a model, the
  * house's settings page), the page scrolls there.
  */
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { KcAppLinkSourceCardComponent } from '@cogiart/common/app-link';
-import { KcAppSectionsComponent, KcPageTitleComponent, KcSectionHeaderComponent } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcAppSectionsComponent, KcPageTitleComponent, KcSectionHeaderComponent } from '@cogiart/common/frame';
 import { KcLlmSettingsSectionComponent } from '@cogiart/common/llm';
 import {
   KcSpeechOutageComponent,
@@ -52,6 +52,8 @@ import { McpSettingsComponent } from './mcp-settings.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsComponent {
+  /** Inside a frame around several apps the house's shared page carries the recognition settings and the name list, once. */
+  protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
   readonly speechSectionId = SETTINGS_SPEECH_SECTION;
 
   readonly appLinkSectionId = SETTINGS_APP_LINK_SECTION;
