@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Dictor.Api.Application.Commands;
+using CogiArt.Dictor.Api.Application.Confirm;
 using CogiArt.Dictor.Api.Application.Constants;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
@@ -25,7 +26,8 @@ namespace CogiArt.Dictor.Api.Application.Handlers;
 /// token gives tokenRevoked, the new files are deleted and the draft awaiting release stays as it is, files included.
 /// When the latest draft (any state, because that is the draft the model gets) holds values the owner typed in for placeholders, a
 /// round a tool sent is refused with insertedValues before anything is read or sent, and the owner's own round of a model order needs
-/// ConfirmInsertedValues (else insertedValuesConfirm); the new draft then keeps the mark.
+/// ConfirmInsertedValues (else insertedValuesConfirm); the new draft then keeps the mark. Where the command needs the given consent, it
+/// is used up right before the model is asked and has to stand for exactly the draft the model gets (else insertedValuesConfirm).
 /// </summary>
 /// <param name="orders">Reads the order and its messages, stores the round</param>
 /// <param name="drafts">Reads the latest draft</param>
@@ -35,6 +37,7 @@ namespace CogiArt.Dictor.Api.Application.Handlers;
 /// <param name="time">The time of the messages</param>
 /// <param name="dropped">Deletes the files of superseded drafts</param>
 /// <param name="origins">Checks the token of a round a tool sent</param>
+/// <param name="consents">The consents the owner gave in the confirmation</param>
 public sealed class ReviseOrderCommandHandler(
     IOrderRepository orders,
     IDraftRepository drafts,
@@ -43,7 +46,8 @@ public sealed class ReviseOrderCommandHandler(
     DraftPipeline pipeline,
     TimeProvider time,
     DroppedDraftFiles dropped,
-    ToolOriginCheck origins)
+    ToolOriginCheck origins,
+    InsertedValuesConsents consents)
     : IRequestHandler<ReviseOrderCommand, Outcome<OrderTurnResponse>>
 {
     public async Task<Outcome<OrderTurnResponse>> Handle(ReviseOrderCommand request, CancellationToken cancellationToken)
@@ -93,6 +97,11 @@ public sealed class ReviseOrderCommandHandler(
         if (!read.Succeeded)
         {
             return Outcome<OrderTurnResponse>.Fail(read.ErrorCode!, read.Reason);
+        }
+
+        if (request.NeedsGivenConsent && (previous is null || !consents.TryTake(order.Id, DraftVersion.Of(previous))))
+        {
+            return Outcome<OrderTurnResponse>.Fail(ErrorCodes.InsertedValuesConfirm);
         }
 
         var pending = read.Value!;

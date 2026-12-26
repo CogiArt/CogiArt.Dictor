@@ -3,6 +3,7 @@
 using System.Net.Mime;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Dictor.Api.Application.Commands;
+using CogiArt.Dictor.Api.Application.Constants;
 using CogiArt.Dictor.Api.Application.Queries;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Infrastructure.Mediator;
@@ -20,7 +21,7 @@ namespace CogiArt.Dictor.Api.Presentation.Controllers;
 /// and every further text answer 201 with the order's state and either Dictor's question or the new draft. Both take JSON (body up to
 /// 256 KB) or <c>multipart/form-data</c> with attached files (body up to <see cref="AttachmentRequestLimits.MaxBodyBytes"/>, else 413). A
 /// refused request answers <c>{"code": "..."}</c>. The consent that values typed in for placeholders go to the model is given on Dictor's
-/// own page.
+/// own page, or in its own confirmation for the next revision a page that shows several apps sends.
 /// </summary>
 /// <param name="mediator">Dispatches the commands and queries</param>
 [ApiController]
@@ -72,13 +73,11 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     [Consumes(MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Revise(Guid id, [FromBody] ReviseOrderInput input, CancellationToken cancellationToken)
     {
-        if (input.ConfirmInsertedValues && KcOwnPage.IsElsewhere(HttpContext))
-        {
-            return ErrorResults.OwnPage(HttpContext);
-        }
-
-        return ToCreated(await mediator.Send(
-            new ReviseOrderCommand(id, input.Text ?? string.Empty, [], ConfirmInsertedValues: input.ConfirmInsertedValues), cancellationToken));
+        var elsewhere = input.ConfirmInsertedValues && KcOwnPage.IsElsewhere(HttpContext);
+        return ToRevised(elsewhere, await mediator.Send(
+            new ReviseOrderCommand(
+                id, input.Text ?? string.Empty, [], ConfirmInsertedValues: input.ConfirmInsertedValues, NeedsGivenConsent: elsewhere),
+            cancellationToken));
     }
 
     [HttpPost("{id:guid}/messages")]
@@ -89,21 +88,21 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     [ReadFormFirst]
     public async Task<IActionResult> ReviseWithAttachments(Guid id, [FromForm] ReviseOrderForm input, CancellationToken cancellationToken)
     {
-        if (input.ConfirmInsertedValues && KcOwnPage.IsElsewhere(HttpContext))
-        {
-            return ErrorResults.OwnPage(HttpContext);
-        }
-
+        var elsewhere = input.ConfirmInsertedValues && KcOwnPage.IsElsewhere(HttpContext);
         var files = await FormAttachments.ReadAsync(input.Files, cancellationToken);
         if (!files.Succeeded)
         {
             return ErrorResults.From(files.ErrorCode!, files.Reason);
         }
 
-        return ToCreated(await mediator.Send(
-            new ReviseOrderCommand(id, input.Text ?? string.Empty, files.Value!, ConfirmInsertedValues: input.ConfirmInsertedValues),
+        return ToRevised(elsewhere, await mediator.Send(
+            new ReviseOrderCommand(
+                id, input.Text ?? string.Empty, files.Value!, ConfirmInsertedValues: input.ConfirmInsertedValues, NeedsGivenConsent: elsewhere),
             cancellationToken));
     }
+
+    private IActionResult ToRevised(bool elsewhere, Outcome<OrderTurnResponse> outcome) =>
+        elsewhere && outcome.ErrorCode == ErrorCodes.InsertedValuesConfirm ? ErrorResults.OwnPage(HttpContext) : ToCreated(outcome);
 
     private IActionResult ToCreated(Outcome<OrderTurnResponse> outcome) =>
         outcome.Succeeded

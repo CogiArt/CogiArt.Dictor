@@ -14,8 +14,11 @@ namespace CogiArt.Dictor.Api.Application.Commands;
 /// <param name="Attachments">Files attached to this message (model orders only)</param>
 /// <param name="Via">The external AI tool that sent the text over MCP; null for the owner's own text</param>
 /// <param name="ConfirmInsertedValues">The owner agreed that the values typed in for placeholders of the latest draft go to the model</param>
+/// <param name="NeedsGivenConsent">The yes came from a page that shows several apps: it counts only with the consent the owner gave in
+/// Dictor's own confirmation for exactly the latest draft, else insertedValuesConfirm</param>
 public sealed record ReviseOrderCommand(
-    Guid OrderId, string Text, IReadOnlyList<AttachmentUpload> Attachments, ToolOrigin? Via = null, bool ConfirmInsertedValues = false)
+    Guid OrderId, string Text, IReadOnlyList<AttachmentUpload> Attachments, ToolOrigin? Via = null, bool ConfirmInsertedValues = false,
+    bool NeedsGivenConsent = false)
     : IRequest<Outcome<OrderTurnResponse>>
 {
     public override string ToString() => $"{nameof(ReviseOrderCommand)} {OrderId}";

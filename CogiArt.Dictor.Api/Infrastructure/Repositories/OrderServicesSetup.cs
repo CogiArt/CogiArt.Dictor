@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Confirm;
+using CogiArt.Dictor.Api.Application.Confirm;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Infrastructure.Attachments;
@@ -32,6 +34,8 @@ public static class OrderServicesSetup
         services.AddScoped<DroppedDraftFiles>();
         services.AddScoped<OrderRoundService>();
         services.AddScoped<ToolOriginCheck>();
+        services.AddSingleton<InsertedValuesConsents>();
+        services.AddScoped<IKcConfirmSource, DictorConfirmSource>();
         services.AddSingleton<IAttachmentReader, AttachmentReader>();
         services.AddScoped<AttachmentIntake>();
         return services;
