@@ -55,9 +55,55 @@ public class DraftContentTextTests
     {
         var shown = DraftContentText.Of(new Draft(), Full);
 
-        foreach (var part in new[] { "3 x × 1200.5", "EUR 3601.5", "25 %", "77.35", "CHF", "Σ EUR 3601.5" })
+        foreach (var part in new[] { "3 x × 1200.50", "| EUR 3601.50", "25 %", "77.35", "CHF", "Σ EUR 3601.50", "Σ x: CHF 77.35" })
         {
             shown.ShouldContain(part);
         }
+    }
+
+    [Test]
+    public void A_table_ends_with_the_totals_of_its_file()
+    {
+        var sheet = new SheetPlan(
+            "Hours",
+            [
+                new("Work", SheetColumnType.Text, null, false),
+                new("Hours", SheetColumnType.Number, null, true),
+                new("Rate", SheetColumnType.Currency, "CHF", false),
+                new("Amount", SheetColumnType.Currency, "CHF", true, ["Hours", "Rate"]),
+            ],
+            [
+                [SheetCell.OfText("A"), SheetCell.OfNumber(1.5m), SheetCell.OfNumber(33m), SheetCell.OfNumber(49.5m)],
+                [SheetCell.OfText("B"), SheetCell.OfNumber(1m), SheetCell.OfNumber(35m), SheetCell.OfNumber(35m)],
+                [SheetCell.OfText("C"), null, null, null],
+            ]);
+
+        DraftContentText.Of(new Draft(), new DraftFields { Sheets = [sheet] }).Split('\n').ShouldBe(
+        [
+            "Hours",
+            "Work | Hours | Rate (CHF) | Amount (CHF, Hours × Rate)",
+            "A | 1.5 | 33.00 | 49.50",
+            "B | 1 | 35.00 | 35.00",
+            "C | – | – | –",
+            "Σ Hours: 2.5",
+            "Σ Amount: CHF 84.50",
+        ]);
+        SheetCalculator.ColumnTotal(sheet, 3).ShouldBe(84.5m);
+    }
+
+    [Test]
+    public void A_table_without_rows_has_no_totals_like_its_file()
+    {
+        var sheet = new SheetPlan("Empty", [new("Amount", SheetColumnType.Currency, "CHF", true)], []);
+
+        DraftContentText.Of(new Draft(), new DraftFields { Sheets = [sheet] }).ShouldBe("Empty\nAmount (CHF)");
+    }
+
+    [Test]
+    public void An_amount_with_more_than_two_decimals_is_not_shortened()
+    {
+        var fields = new DraftFields { Currency = "CHF", Positions = [new("Page", 1000, "x", 0.0125m, 12.5m)] };
+
+        DraftContentText.Of(new Draft(), fields).ShouldBe("1 | Page | 1000 x × 0.0125 | CHF 12.50\nΣ CHF 12.50");
     }
 }

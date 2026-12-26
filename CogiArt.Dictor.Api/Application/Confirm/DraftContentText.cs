@@ -11,7 +11,8 @@ namespace CogiArt.Dictor.Api.Application.Confirm;
 
 /// <summary>
 /// Everything a draft holds as plain text for the confirmation: what stands in no line here, the person would release without having
-/// seen it. Rows of an offer, a sheet or a table become one line each; numbers are written plainly, a percentage as it is read.
+/// seen it. Rows of an offer, a sheet or a table become one line each, and a sheet ends with the totals its file has. Numbers are written
+/// plainly, an amount of money with at least two decimals, a percentage as it is read.
 /// </summary>
 public static class DraftContentText
 {
@@ -22,6 +23,7 @@ public static class DraftContentText
     private const string Bullet = "• ";
     private const string Indent = "   ";
     private const string NumberPattern = "0.############################";
+    private const string AmountPattern = "0.00##########################";
     private const string PercentSign = " %";
     private const decimal PercentFactor = 100m;
     private const int FirstNumber = 1;
@@ -57,18 +59,34 @@ public static class DraftContentText
         var lines = positions.Select((position, index) => Line(
             Number(index + FirstNumber),
             position.Description,
-            $"{Number(position.Quantity)} {position.Unit}{ProductSign}{Number(position.UnitPrice)}",
-            $"{currency} {Number(OfferCalculator.LineTotal(position.Quantity, position.UnitPrice))}"));
+            $"{Number(position.Quantity)} {position.Unit}{ProductSign}{Amount(position.UnitPrice)}",
+            $"{currency} {Amount(OfferCalculator.LineTotal(position.Quantity, position.UnitPrice))}"));
         var total = positions.Sum(position => OfferCalculator.LineTotal(position.Quantity, position.UnitPrice));
-        return Lines([.. lines, $"{SumSign} {currency} {Number(total)}"]);
+        return Lines([.. lines, $"{SumSign} {currency} {Amount(total)}"]);
     }
 
     private static string SheetOf(SheetPlan sheet) =>
-        Lines([sheet.Name, Line([.. sheet.Columns.Select(HeaderOf)]), .. sheet.Rows.Select(row => Line([.. row.Select((cell, index) => CellOf(cell, sheet.Columns[index]))]))]);
+        Lines(
+        [
+            sheet.Name,
+            Line([.. sheet.Columns.Select(HeaderOf)]),
+            .. sheet.Rows.Select(row => Line([.. row.Select((cell, index) => CellOf(cell, sheet.Columns[index]))])),
+            .. TotalsOf(sheet),
+        ]);
+
+    private static IEnumerable<string> TotalsOf(SheetPlan sheet) =>
+        SheetCalculator.HasTotalRow(sheet)
+            ? sheet.Columns.Select((column, index) => column.Total ? TotalOf(column, SheetCalculator.ColumnTotal(sheet, index)) : null).OfType<string>()
+            : [];
+
+    private static string TotalOf(SheetColumn column, decimal total) =>
+        column.Type == SheetColumnType.Currency
+            ? $"{SumSign} {column.Header}: {column.Currency ?? OfferLimits.DefaultCurrency} {Amount(total)}"
+            : $"{SumSign} {column.Header}: {Number(total)}";
 
     private static string HeaderOf(SheetColumn column)
     {
-        string?[] notes = [column.Currency, column.Product is { } product ? string.Join(ProductSign, product) : null, column.Total ? SumSign : null];
+        string?[] notes = [column.Currency, column.Product is { } product ? string.Join(ProductSign, product) : null];
         var said = string.Join(", ", notes.Where(note => !string.IsNullOrEmpty(note)));
         return said.Length == 0 ? column.Header : $"{column.Header} ({said})";
     }
@@ -77,7 +95,12 @@ public static class DraftContentText
         cell switch
         {
             { Text: { } text } => text,
-            { Number: { } number } => column.Type == SheetColumnType.Percent ? Number(number * PercentFactor) + PercentSign : Number(number),
+            { Number: { } number } => column.Type switch
+            {
+                SheetColumnType.Percent => Number(number * PercentFactor) + PercentSign,
+                SheetColumnType.Currency => Amount(number),
+                _ => Number(number),
+            },
             { Flag: { } flag } => flag ? "✓" : "✗",
             _ => EmptyCell,
         };
@@ -103,6 +126,8 @@ public static class DraftContentText
     private static string Line(params string[] cells) => string.Join(CellSeparator, cells);
 
     private static string Lines(IEnumerable<string?> lines) => string.Join('\n', lines.Where(line => !string.IsNullOrWhiteSpace(line)));
+
+    private static string Amount(decimal value) => value.ToString(AmountPattern, CultureInfo.InvariantCulture);
 
     private static string Number(decimal value) => value.ToString(NumberPattern, CultureInfo.InvariantCulture);
 }
