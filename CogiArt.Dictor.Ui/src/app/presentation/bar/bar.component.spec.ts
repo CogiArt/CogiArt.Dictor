@@ -659,8 +659,9 @@ describe('BarComponent', () => {
 
       expect(hint()).toBe('My Source cannot be reached. Use your own password.');
       query('#bar-sign-in')?.click();
+      await settle();
+      expect(linked.signIn).toHaveBeenCalled();
       expect(shell.login).toHaveBeenCalled();
-      expect(linked.signIn).not.toHaveBeenCalled();
     });
 
     it('checks the session again once the source signed it in', async () => {
@@ -678,6 +679,7 @@ describe('BarComponent', () => {
 
       expect(hint()).toBe('No sign-in through My Source. Use your own password.');
       query('#bar-sign-in')?.click();
+      await settle();
       expect(shell.login).toHaveBeenCalled();
     });
 
@@ -686,7 +688,33 @@ describe('BarComponent', () => {
 
       expect(hint()).toBe('Please sign in');
       query('#bar-sign-in')?.click();
-      expect(shell.login).toHaveBeenCalled();
+      expect(linked.signIn).toHaveBeenCalled();
+    });
+
+    it('opens no window after a visible sign-in that worked', async () => {
+      linked.signIn.mockResolvedValueOnce(true);
+      await signedOut(KcSignInPhase.OWN_SIGN_IN);
+
+      query('#bar-sign-in')?.click();
+      await settle();
+
+      expect(shell.login).not.toHaveBeenCalled();
+    });
+
+    it('asks again when the bar becomes visible, not while it has a session', async () => {
+      await signedOut(KcSignInPhase.NEEDS_PERSON);
+      linked.retryQuietly.mockClear();
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(linked.retryQuietly).toHaveBeenCalledTimes(1);
+
+      sessionAnswer = 'SignedIn';
+      window.dispatchEvent(new Event('focus'));
+      await settle();
+      linked.retryQuietly.mockClear();
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(linked.retryQuietly).not.toHaveBeenCalled();
     });
 
     it.each<[KcSignInPhaseName, string]>([

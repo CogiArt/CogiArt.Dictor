@@ -68,7 +68,7 @@
     @let hint = row.key | translate: { name: row.name };
     <span kcBarReplace class="bar-replace" id="bar-sign-in-row">
       <span class="bar-hint" id="bar-sign-in-hint" role="status" [title]="hint">{{ hint }}</span>
-      @if (row.command !== null) {
+      @if (row.offered) {
         <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
           <fa-icon [icon]="signInIcon" aria-hidden="true" />
         </button>

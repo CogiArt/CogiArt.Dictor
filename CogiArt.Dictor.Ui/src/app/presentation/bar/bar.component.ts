@@ -21,8 +21,10 @@
  * starts a new order. While an order is held, the empty field names it, a typed text has the short target above it, and a × in the
  * right end of the field (also Alt+N) lets the order go: the next text starts a new order, the old draft stays in the drafts and the unsent text stays in the
  * field. The settings have no command of their own here: they are in the navigation, the tray and the circle. The client shell of contract 2 only hides a folded bar
- * (ShellFoldService): a recording ends and nothing is cleared; so the writing model is asked for again whenever the bar gets the focus. Without a session the bar shows a short sign-in hint whose command opens the text window on the sign-in page; the session
- * is checked again when the bar gets the focus.
+ * (ShellFoldService): a recording ends and nothing is cleared; so the writing model is asked for again whenever the bar gets the focus. Without a session the bar shows a short sign-in hint; inside a client that
+ * passes the sign-in on the bar, which has a session of its own there, asks silently (kcBarSignIn) and its command signs in
+ * visibly, else the command opens the text window on the sign-in page. The session is checked again when the bar gets the focus
+ * or becomes visible.
  * With a client shell of contract 2 the bar recognises which app the typed or dictated text is meant for (BarRoleController): only the role
  * icon and the colour follow while typing, Enter hands the text over to that app, a click on the icon moves it to the next one at once.
  * The text stays in the field until the other bar took it; attached files are never handed over. The bar also takes text from the other
@@ -65,7 +67,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
+import { kcBarSignIn, KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
 import { kcReportUnsavedInput, KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SignInRow } from './sign-in-row.interface';
@@ -129,6 +131,7 @@ const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
 const AWAITING_ANSWER: OrderState = 'AwaitingAnswer';
 const SIGNED_OUT: SessionState = 'SignedOut';
+const PAGE_VISIBLE: DocumentVisibilityState = 'visible';
 
 const BAR_PAGE_CLASS = 'dictor-bar-page';
 const WORD_SEPARATOR = ' ';
@@ -164,6 +167,7 @@ const barSpeechSettingsOpener = (): (() => void) => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:focus)': 'onFocus()',
+    '(document:visibilitychange)': 'onVisibilityChange()',
     '(dragover)': 'onDragOver($event)',
     '(drop)': 'onDrop($event)',
     '(keydown.alt.n)': 'onNewLetterKey($event)',
@@ -303,19 +307,19 @@ export class BarComponent implements OnInit {
     const atHouse = this.session.signInAtHouse();
     switch (phase) {
       case KcSignInPhase.OWN_SIGN_IN:
-        if (!asksSource || name === null || !linked) return { key: 'bar.sign-in-needed', name, command: 'window' };
-        return { key: atHouse ? 'bar.source-not-usable-house' : 'bar.source-not-usable', name, command: 'window' };
+        if (!asksSource || name === null || !linked) return { key: 'bar.sign-in-needed', name, offered: true };
+        return { key: atHouse ? 'bar.source-not-usable-house' : 'bar.source-not-usable', name, offered: true };
       case KcSignInPhase.OWN_CHOSEN:
-        return { key: 'bar.sign-in-needed', name, command: 'window' };
+        return { key: 'bar.sign-in-needed', name, offered: true };
       case KcSignInPhase.SOURCE_UNREACHABLE:
-        if (atHouse) return { key: name === null ? 'bar.source-unreachable-generic-house' : 'bar.source-unreachable-house', name, command: 'window' };
-        return { key: name === null ? 'bar.source-unreachable-generic' : 'bar.source-unreachable', name, command: 'window' };
+        if (atHouse) return { key: name === null ? 'bar.source-unreachable-generic-house' : 'bar.source-unreachable-house', name, offered: true };
+        return { key: name === null ? 'bar.source-unreachable-generic' : 'bar.source-unreachable', name, offered: true };
       case KcSignInPhase.NEEDS_PERSON:
-        return { key: 'bar.sign-in-needed', name, command: 'source' };
+        return { key: 'bar.sign-in-needed', name, offered: true };
       case KcSignInPhase.WAITING:
-        return { key: 'auth.linked.waiting', name, command: 'source' };
+        return { key: 'auth.linked.waiting', name, offered: true };
       default:
-        return { key: name === null ? 'auth.linked.opening-generic' : 'auth.linked.opening', name, command: null };
+        return { key: name === null ? 'auth.linked.opening-generic' : 'auth.linked.opening', name, offered: false };
     }
   });
   readonly showLoading = computed(() => !this.signedIn() && !this.unreachable() && !this.sessionKnown());
@@ -337,6 +341,10 @@ export class BarComponent implements OnInit {
   private loaded = false;
   private followRun = 0;
   private boundByFocus = false;
+  private readonly barSignIn = kcBarSignIn({
+    signedOut: () => !this.docked() && this.session.state() === SIGNED_OUT,
+    ownSignIn: () => this.shell.login(),
+  });
   private waitingBinding: { readonly orderId: string | null } | null = null;
   private waitingShown: { readonly orderId: string | null } | null = null;
   private timer: Subscription | null = null;
@@ -349,7 +357,6 @@ export class BarComponent implements OnInit {
       if (!this.docked() && this.session.state() === SIGNED_OUT && this.linked.takesPart()) {
         untracked(() => {
           this.linked.loadSource();
-          void this.linked.open();
         });
       }
     });
@@ -640,7 +647,7 @@ export class BarComponent implements OnInit {
   }
 
   signIn(): void {
-    if (this.signInRow().command === 'source') void this.linked.signIn();
+    if (this.session.state() === SIGNED_OUT && !this.docked()) this.barSignIn.signIn();
     else this.shell.login();
   }
 
@@ -667,10 +674,13 @@ export class BarComponent implements OnInit {
     this.background.run(() => this.refreshOnFocus());
   }
 
+  onVisibilityChange(): void {
+    if (this.document.visibilityState === PAGE_VISIBLE && !this.signedIn()) this.background.run(() => this.checkSession(true));
+  }
+
   private refreshOnFocus(): void {
     if (!this.signedIn()) {
-      this.checkSession();
-      if (this.linked.takesPart()) void this.linked.retryQuietly();
+      this.checkSession(true);
       return;
     }
     this.speech.refresh();
@@ -681,8 +691,9 @@ export class BarComponent implements OnInit {
     if (!this.docked()) this.focus();
   }
 
-  private checkSession(): void {
+  private checkSession(askClient = false): void {
     this.session.refresh().subscribe((state) => {
+      if (askClient) this.barSignIn.retry();
       if (state === 'SignedIn') this.background.run(() => this.loadChoices());
       if (!this.docked()) this.focus();
     });

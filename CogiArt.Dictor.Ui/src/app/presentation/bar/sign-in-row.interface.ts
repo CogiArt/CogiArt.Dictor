@@ -3,5 +3,5 @@
 export interface SignInRow {
   readonly key: string;
   readonly name: string | null;
-  readonly command: 'source' | 'window' | null;
+  readonly offered: boolean;
 }
