@@ -82,20 +82,35 @@ export class PanelComponent implements OnInit {
     this.route.queryParamMap
       .pipe(map((parameters) => parameters.get(ORDER_QUERY_PARAMETER)), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((orderId) => {
-        if (orderId) this.load(orderId, true);
+        if (!orderId) return;
+        // A chosen order stands alone, not below what was shown before.
+        this.reset();
+        this.load(orderId, true);
       });
     if (this.chat && !this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER)) this.background.run(() => this.loadNewest());
-    this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.background.run(() => this.load(orderId, true)));
+    this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
+      const chosen = this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER);
+      if (this.chat && chosen && chosen !== orderId) this.forgetChosen();
+      this.background.run(() => this.load(orderId, true));
+    });
   }
 
   clear(): void {
+    this.reset();
+    this.conversation.startNew();
+    if (this.chat) this.forgetChosen();
+  }
+
+  private reset(): void {
     this.generation++;
     this.entries.set([]);
     this.revisions.set({});
     this.errorKey.set(null);
-    this.conversation.startNew();
-    // Without this the same order could not be chosen a second time.
-    if (this.chat) void this.router.navigate([], { queryParams: { [ORDER_QUERY_PARAMETER]: null }, queryParamsHandling: 'merge' });
+  }
+
+  /** Without this the same order could not be chosen a second time. */
+  private forgetChosen(): void {
+    void this.router.navigate([], { queryParams: { [ORDER_QUERY_PARAMETER]: null }, queryParamsHandling: 'merge' });
   }
 
   close(): void {

@@ -286,6 +286,20 @@ describe('PanelComponent', () => {
       expect(texts()).toContain('Auftrag chosen');
     });
 
+    it('shows the chosen order alone', async () => {
+      await create();
+      byId['first'] = orderOf('first');
+      byId['second'] = orderOf('second');
+      params.next(convertToParamMap({ order: 'first' }));
+      await settle();
+
+      params.next(convertToParamMap({ order: 'second' }));
+      await settle();
+
+      expect(texts()).toContain('Auftrag second');
+      expect(texts()).not.toContain('Auftrag first');
+    });
+
     it('starts with the newest order of the server', async () => {
       orders.list.mockReturnValue(of([{ id: 'o1', createdUtc: '2026-12-18T08:00:00Z' }, { id: 'o2', createdUtc: '2026-12-19T08:00:00Z' }]));
       byId = { o2: orderOf('o2') };
