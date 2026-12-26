@@ -35,12 +35,13 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
+import { KcElsewhereService, KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
 import { finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrderFocusService } from '../../../application/orders/order-focus.service';
 import { OrderPostingService } from '../../../application/orders/order-posting.service';
 import { OrderChangesService } from '../../../application/orders/order-changes.service';
+import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { OrdersService } from '../../../application/orders/orders.service';
 import { apiErrorKey, isStaleDraft, needsInsertedValuesConsent } from '../../../application/shared/api-error.helper';
 import { DEFAULT_DOCUMENT_LANGUAGE } from '../../../domain/constants/document-languages.constants';
@@ -195,8 +196,27 @@ export class DraftCardComponent {
       if (!untracked(this.embedded)) untracked(() => this.orderFocus.focus(id));
     });
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed()).subscribe((orderId) => {
-      const idle = !this.busy() && this.mode() === 'view';
-      if (!this.embedded() && orderId === this.id() && idle) this.background.run(() => this.reload(orderId));
+      if (orderId === this.id()) this.takeFromElsewhere();
+    });
+    if (inject(KcElsewhereService).inFrame) this.followList(inject(OrderOverviewStore));
+  }
+
+  private takeFromElsewhere(): void {
+    const idle = !this.busy() && this.mode() === 'view';
+    if (!this.embedded() && idle) this.background.run(() => this.reload(this.id()));
+  }
+
+  /** Inside a frame the bar is heard over the list of the server: this order changed there, so it is read again. */
+  private followList(overview: OrderOverviewStore): void {
+    let known: string | null = null;
+    effect(() => {
+      const id = this.id();
+      const order = overview.orders()?.find((entry) => entry.id === id);
+      if (order === undefined) return;
+      const state = [id, order.state, order.currentRound, order.latestDraft?.id, order.latestDraft?.state, order.pendingQuestion].join();
+      const changed = known !== null && known !== state;
+      known = state;
+      if (changed) untracked(() => this.takeFromElsewhere());
     });
   }
 
