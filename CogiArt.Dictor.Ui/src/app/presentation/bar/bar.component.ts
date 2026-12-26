@@ -72,7 +72,30 @@ import { kcReportUnsavedInput, KcRefuseHeldKeyDirective } from '@cogiart/common/
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SignInRow } from './sign-in-row.interface';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { KcBarComponent, KcBarDictation, KcBarFieldActionsDirective, KcBarFieldDirective, KcBarRoleName, KcBarBelowDirective, KcBarEscapeScope, KcBarStatusDirective, KcBarSubmission, KcBarTextChange, KcHandOver, KcHandOverRefusal, KcHandOverResults, KcHandOverService, kcCutText, KcHandOverTargetService, KcBarButton, KcBarCommand, KcBarContent, KcBarReplacement, KcBarStatus, kcBarTexts } from '@cogiart/common/bar';
+import {
+  KcBarComponent,
+  KcBarDictation,
+  KcBarFieldActionsDirective,
+  KcBarFieldDirective,
+  KcBarRoleName,
+  KcBarBelowDirective,
+  KcBarEscapeScope,
+  KcBarStatusDirective,
+  KcBarSubmission,
+  KcBarTextChange,
+  KcHandOver,
+  KcHandOverRefusal,
+  KcHandOverResults,
+  KcHandOverService,
+  kcCutText,
+  KcHandOverTargetService,
+  KcBarButton,
+  KcBarCommand,
+  KcBarContent,
+  KcBarReplacement,
+  KcBarStatus,
+  kcBarTexts,
+} from '@cogiart/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
 import { SpeechInputController, SpeechOutputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -135,7 +158,7 @@ const barSpeechSettingsOpener = (): (() => void) => {
     KcBarComponent,
     KcBarFieldDirective,
     KcBarStatusDirective,
-      KcBarFieldActionsDirective,
+    KcBarFieldActionsDirective,
     BarAttachmentsComponent,
     InsertedValuesConfirmComponent,
     KcBarBelowDirective,
@@ -599,7 +622,7 @@ export class BarComponent implements OnInit {
       if (file !== undefined) this.removeFile(file);
     } else if (command.key === 'release') this.release();
     else if (command.key === 'retry') this.retry();
-    else this.signIn();
+    else if (command.key === 'sign-in') this.signIn();
   }
 
   removeFile(file: File): void {
