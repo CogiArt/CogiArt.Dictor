@@ -5,7 +5,7 @@
     <section class="settings-ai" aria-labelledby="settings-ai-heading">
       <kc-section-header id="settings-ai-heading" [heading]="(framed ? 'settings.ai-section-framed' : 'settings.ai-section') | translate" foldKey="dictor.ai" controls="settings-ai-body" #aiFold="kcFold" />
       <div id="settings-ai-body" [hidden]="!aiFold.open()">
-        <kc-llm-settings-section [taskHeadingHidden]="framed" id="settings-ai" (loaded)="onAiLoaded()">
+        <kc-llm-settings-section id="settings-ai" (loaded)="onAiLoaded()">
           @if (!framed) {
             <kc-app-link-source-card kcBeforeProviders class="settings-app-link container-setting-small border-right-card border-bottom-card" [id]="appLinkSectionId" />
           }

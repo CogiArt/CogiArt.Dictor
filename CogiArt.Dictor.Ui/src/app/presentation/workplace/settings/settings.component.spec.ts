@@ -161,7 +161,7 @@ describe('SettingsComponent', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     const card = element().querySelector<HTMLElement>('#settings-mcp-framed-card')!;
 
-    expect([...element().querySelectorAll('.kc-sections-own kc-section-header button')].map((header) => header.textContent!.trim())).toEqual([
+    expect([...element().querySelectorAll('.kc-sections-block kc-section-header button')].map((header) => header.textContent!.trim())).toEqual([
       'Modell pro Aufgabe',
       'Mikrofontest und Stimme',
       'Absender für Dokumente',
