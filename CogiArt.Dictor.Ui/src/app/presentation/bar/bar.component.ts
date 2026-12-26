@@ -77,7 +77,6 @@ import {
   KcBarDictation,
   KcBarFieldActionsDirective,
   KcBarFieldDirective,
-  KcBarReplaceDirective,
   KcBarRoleName,
   KcBarBelowDirective,
   KcBarEscapeScope,
@@ -90,6 +89,12 @@ import {
   KcHandOverService,
   kcCutText,
   KcHandOverTargetService,
+  KcBarButton,
+  KcBarCommand,
+  KcBarContent,
+  KcBarReplacement,
+  KcBarStatus,
+  kcBarTexts,
 } from '@cogiart/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
 import { SpeechInputController, SpeechOutputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
@@ -99,7 +104,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { filter, finalize, interval, map, Observable, Subscription } from 'rxjs';
 import { DockedBarService } from '../../application/bar/docked-bar.service';
 import { OrderChangesService } from '../../application/orders/order-changes.service';
-import { DRAFTS_URL, ORDER_QUERY_PARAMETER, WINDOW_URL } from '../../domain/constants/app-paths.constants';
+import { DRAFTS_URL, ORDER_QUERY_PARAMETER, WINDOW_URL, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
 import { DOCKED_FIELD_MAX_ROWS, TALK_PLACEHOLDER_KEY } from '../../domain/constants/talk-placeholder.constants';
 import { fileSizeLabel } from '../../domain/helpers/file-size.helper';
 import { WritingModel } from '../../domain/models/settings/writing-model.interface';
@@ -125,6 +130,7 @@ import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confirm/inserted-values-confirm.component';
 import { BarAttachmentsComponent } from '../shared/bar-attachments/bar-attachments.component';
+import { SETTINGS_APP_LINK_SECTION } from '../../domain/constants/settings-sections.constants';
 import { BarRoleController } from './bar-role.controller';
 
 const SECOND_MS = 1000;
@@ -153,7 +159,6 @@ const barSpeechSettingsOpener = (): (() => void) => {
     KcBarComponent,
     KcBarFieldDirective,
     KcBarStatusDirective,
-    KcBarReplaceDirective,
     KcBarFieldActionsDirective,
     BarAttachmentsComponent,
     InsertedValuesConfirmComponent,
@@ -211,7 +216,9 @@ export class BarComponent implements OnInit {
   readonly signInIcon = faRightToBracket;
   readonly unbindIcon = faXmark;
   readonly fieldMaxRows = DOCKED_FIELD_MAX_ROWS;
-  readonly sizeLabel = fileSizeLabel;
+  private readonly texts = kcBarTexts();
+  private readonly fileKeys = new WeakMap<File, string>();
+  private fileCount = 0;
   readonly settings = signal<WritingModel | null>(null);
   readonly verbatimChosen = signal(false);
   readonly templateKey = signal('');
@@ -337,6 +344,10 @@ export class BarComponent implements OnInit {
   private readonly field = viewChild(KcBarFieldDirective);
   private readonly frame = viewChild.required<KcBarComponent>('frame');
   private readonly attachments = viewChild(BarAttachmentsComponent);
+  private readonly privacyLines = viewChild(OrderPrivacyComponent);
+  private readonly barRef = viewChild<KcBarComponent>('frame');
+  /** A frame draws this bar: nothing of it is seen, so everything it offers goes into its content. */
+  private readonly remote = computed(() => this.barRef()?.remoteActive() === true);
   private talkModeSeen = false;
   private loaded = false;
   private followRun = 0;
@@ -524,6 +535,183 @@ export class BarComponent implements OnInit {
       this.files.set([]);
       this.attachments()?.refuse();
     }
+  }
+
+  /** What stands beside the field, as the bar takes it: plain data in the language of the page. */
+  readonly content = computed<KcBarContent>(() => {
+    const text = this.texts();
+    const placeholder = this.placeholder();
+    return {
+      status: [...this.statusTexts(), ...(this.remote() ? this.remoteStatus() : [])],
+      replace: this.replacement(),
+      buttons: [
+        ...(this.holding()
+          ? [{ key: 'release', id: 'bar-signed-out-continue', icon: 'sign-in', label: text('auth.linked.kept-continue'), place: 'field', tone: 'attention' } as const]
+          : []),
+        ...(this.remote() ? this.remoteButtons() : []),
+      ],
+      ...this.attachedFiles(),
+      field: {
+        label: text('window.input-label'),
+        placeholder: text(placeholder.key, { subject: placeholder.subject || text('drafts.no-subject') }),
+        maxLength: this.textMaxLength,
+        modifierSends: this.docked(),
+        acceptsFiles: this.docked() && this.signedIn(),
+      },
+    };
+  });
+
+  private statusTexts(): KcBarStatus[] {
+    const text = this.texts();
+    const lines: KcBarStatus[] = [];
+    if (this.signedIn() && this.busy()) {
+      lines.push({ key: 'progress', id: 'bar-progress', kind: 'busy', place: 'row', text: text('bar.working', { seconds: this.elapsed() }) });
+    }
+    const handOverKey = this.handOverKey();
+    if (handOverKey) {
+      const detail = text(this.handOverDetailKey()!, this.handOverParams());
+      lines.push({ key: 'handover', id: 'bar-handover', kind: 'error', place: 'row', text: text(handOverKey, this.handOverParams()), detail, title: detail });
+    }
+    const errorKey = this.errorKey();
+    if (this.signedIn() && errorKey) {
+      const name = this.errorName();
+      const short = text(errorKey);
+      const long = name ? `${short} – ${name}` : short;
+      lines.push({ key: 'error', id: 'bar-error', kind: 'error', place: 'row', text: this.docked() ? long : short, title: long });
+    }
+    if (this.holding()) {
+      lines.push({ key: 'signed-out', id: 'bar-signed-out', kind: 'error', place: 'row', text: text('bar.signed-out-copy'), title: text('auth.linked.kept-notice'), wraps: true });
+    }
+    return lines;
+  }
+
+  /** The controls the bar otherwise holds as elements of its own. */
+  private remoteButtons(): KcBarButton[] {
+    const text = this.texts();
+    const buttons: KcBarButton[] = [];
+    const button = (key: string, icon: string, label: string, extra: Partial<KcBarButton> = {}): void => {
+      buttons.push({ key, icon, label, place: 'field', ...extra });
+    };
+    if (!this.signedIn()) return buttons;
+    if (this.unbindShown()) {
+      button('unbind', 'remove', text('bar.unbind', { subject: this.target()?.subject || text('drafts.no-subject') }), { shortcut: 'Alt+N' });
+    }
+    if (this.awaitingConsent() !== null) {
+      button('confirm-inserted', 'confirm', text('draft.inserted-values-confirm'), { tone: 'attention', disabled: this.busy() });
+      button('cancel-inserted', 'remove', text('common.cancel'), { disabled: this.busy() });
+    }
+    const attachments = this.attachments();
+    if (attachments && (!this.holding() || this.files().length > 0)) {
+      const count = this.files().length;
+      const label = count > 0 ? `${text('window.attach-count', { count })}\n${attachments.fileNames()}` : text(attachments.attachLabelKey());
+      button('attach', 'attach', label, { disabled: !attachments.canAttach(), tone: count > 0 ? 'active' : 'default' });
+    }
+    if (this.orderOptionsShown()) {
+      const chosen = this.verbatim();
+      button('verbatim', 'verbatim', text('window.verbatim'), { pressed: chosen, tone: chosen ? 'active' : 'default', disabled: this.busy() || !this.modelConfigured() });
+      const format = this.verbatimTemplates().find((template) => template.key === this.templateKey());
+      if (chosen && format && this.verbatimTemplates().length > 1) {
+        button('format', 'format', `${text('window.format')}: ${text(format.nameKey)}`, { disabled: this.busy() });
+      }
+    }
+    if (this.privacyShown() && this.settings()?.configured === false && !this.session.signInAtHouse()) {
+      button('providers', 'settings', text('window.link-providers'));
+    }
+    return buttons;
+  }
+
+  private remoteStatus(): KcBarStatus[] {
+    const text = this.texts();
+    const lines: KcBarStatus[] = [];
+    const line = (key: string, kind: KcBarStatus['kind'], shown: string, quiet = false): void => {
+      lines.push({ key, kind, place: 'below', text: shown, quiet });
+    };
+    if (!this.signedIn()) return lines;
+    const target = this.target();
+    if (target) line('target', 'hint', text(target.fullKey, { subject: target.subject || text('drafts.no-subject') }));
+    if (this.awaitingConsent() !== null) line('inserted-values', 'error', text('draft.inserted-values-question'));
+    const attach = this.attachments()?.attachError();
+    if (attach) line('attach-error', 'error', attach.name ? `${text(attach.key)} – ${attach.name}` : text(attach.key));
+    if (this.uncorrected()) line('uncorrected', 'hint', `${text('window.mic-uncorrected')}: ${text(`speech.correction.${this.speech.lastCorrection()}`)}`);
+    if (this.privacyShown()) {
+      const privacy = this.privacyLines()?.privacy();
+      if (privacy) line('privacy', 'hint', text(privacy.key, { model: privacy.model }), true);
+      line('privacy-speech', 'hint', text('window.privacy-speech'), true);
+    }
+    return lines;
+  }
+
+  onRemoteFiles(files: readonly File[]): void {
+    this.attachments()?.take(files);
+  }
+
+  /** The person typed in a field drawn elsewhere for this one. */
+  onRemoteInput(): void {
+    this.speech.clearMessage();
+    this.clearHandOverMessage();
+  }
+
+  private replacement(): KcBarReplacement | null {
+    const text = this.texts();
+    const action = (key: string, id: string, label: string): KcBarButton => ({ key, id, icon: 'sign-in', label: text(label), place: 'field', tone: 'attention' });
+    if (this.showUnreachable()) {
+      return { id: 'bar-unreachable-row', textId: 'bar-unreachable', text: text('bar.unreachable'), actions: [action('retry', 'bar-retry', 'bar.retry')] };
+    }
+    if (this.showSignInHint()) {
+      const row = this.signInRow();
+      const hint = text(row.key, { name: row.name });
+      return { id: 'bar-sign-in-row', textId: 'bar-sign-in-hint', text: hint, title: hint, actions: row.offered ? [action('sign-in', 'bar-sign-in', 'bar.sign-in')] : [] };
+    }
+    return this.showLoading() ? { text: text('common.loading') } : null;
+  }
+
+  private attachedFiles(): Pick<KcBarContent, 'items' | 'itemsId' | 'itemsLabel' | 'itemsLayout'> {
+    const text = this.texts();
+    if (!this.docked()) return {};
+    return {
+      itemsId: 'bar-chips',
+      itemsLabel: text('window.attach-list'),
+      itemsLayout: 'below',
+      items: this.files().map((file) => ({
+        key: this.fileKey(file),
+        kind: 'file',
+        text: file.name,
+        note: fileSizeLabel(file.size),
+        remove: { label: text('window.attach-remove', { name: file.name }), text: text('window.attach-remove', { name: file.name }), disabled: this.busy() },
+      })),
+    };
+  }
+
+  /** One key per file, so that removing one does not turn another's button into it. */
+  private fileKey(file: File): string {
+    let key = this.fileKeys.get(file);
+    if (key === undefined) {
+      key = String(++this.fileCount);
+      this.fileKeys.set(file, key);
+    }
+    return key;
+  }
+
+  run(command: KcBarCommand): void {
+    if (command.kind === 'remove') {
+      const file = this.files().find((candidate) => this.fileKey(candidate) === command.key);
+      if (file !== undefined) this.removeFile(file);
+    } else if (command.key === 'release') this.release();
+    else if (command.key === 'retry') this.retry();
+    else if (command.key === 'sign-in') this.signIn();
+    else if (command.key === 'attach') this.attachments()?.openPicker();
+    else if (command.key === 'verbatim') this.chooseVerbatim(!this.verbatim());
+    else if (command.key === 'format') this.chooseNextFormat();
+    else if (command.key === 'unbind') this.startNewLetter();
+    else if (command.key === 'confirm-inserted') this.confirmInsertedValues();
+    else if (command.key === 'cancel-inserted') this.cancelInsertedValues();
+    else if (command.key === 'providers') void this.router.navigate([SETTINGS_URL], { fragment: SETTINGS_APP_LINK_SECTION });
+  }
+
+  private chooseNextFormat(): void {
+    const formats = this.verbatimTemplates();
+    const next = formats[(formats.findIndex((template) => template.key === this.templateKey()) + 1) % formats.length];
+    if (next) this.templateKey.set(next.key);
   }
 
   removeFile(file: File): void {

@@ -37,7 +37,7 @@
           <fa-icon [icon]="icons.release" aria-hidden="true" />
         </button>
       }
-      @if (current.filingId) {
+      @if (current.filingId && offersDownload) {
         <button type="button" appIconCommand id="draft-download" [label]="'draft.download' | translate" (click)="downloadFiling()">
           <fa-icon [icon]="icons.download" aria-hidden="true" />
         </button>

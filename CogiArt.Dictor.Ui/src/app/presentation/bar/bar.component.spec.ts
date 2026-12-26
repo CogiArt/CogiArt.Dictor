@@ -197,6 +197,17 @@ describe('BarComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('does nothing for a command of the bar it does not know', async () => {
+    await create();
+    const signIn = vi.spyOn(fixture.componentInstance, 'signIn');
+
+    fixture.componentInstance.run({ kind: 'button', key: 'nothing-known' });
+
+    expect(signIn).not.toHaveBeenCalled();
+    fixture.componentInstance.run({ kind: 'button', key: 'sign-in' });
+    expect(signIn).toHaveBeenCalledOnce();
+  });
+
   it('makes the page background transparent while it is open', async () => {
     await create();
     expect(document.documentElement.classList.contains('dictor-bar-page')).toBe(true);

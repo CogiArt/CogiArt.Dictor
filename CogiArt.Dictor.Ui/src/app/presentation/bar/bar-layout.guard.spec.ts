@@ -13,10 +13,6 @@ describe('the bar keeps its field usable and nothing cut off', () => {
   const global = readFileSync(GLOBAL_STYLES, 'utf8');
   const narrow = global.slice(global.indexOf('@container (max-width: 479px)'));
 
-  it('lets the status shrink beside the field', () => {
-    expect(bar).toMatch(/\.bar-status\s*\{\s*flex:\s*0 1 auto;[^}]*min-width:\s*0;/);
-  });
-
   it('keeps the target of the next input out of the row, so it takes no width from the field', () => {
     expect(bar).toMatch(/\.bar-target\s*\{\s*position:\s*absolute;/);
   });

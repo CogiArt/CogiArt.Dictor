@@ -5,18 +5,20 @@
  * for a new order and for the next message of an open one is proven here, together with what the bar tells the page of its document.
  */
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
-import { KcBarFieldDirective } from '@cogiart/common/bar';
-import { beforeInput, inputEvent } from '@cogiart/common/bar/testing/input-events.testing';
+import { KcBarDockComponent, KcBarDockContentDirective, KcBarFieldDirective } from '@cogiart/common/bar';
+import { KC_FRAME_OUTSIDE, KcFrameAction, KcFrameOutside, KcOuterBarComponent } from '@cogiart/common/frame';
+import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
 import { KcUnsavedInputService } from '@cogiart/common/core';
 import { SpeechOutputController, SpeechStatus } from '@cogiart/common/speech';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
 import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.type';
+import { TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { DockedBarService } from '../../application/bar/docked-bar.service';
 import { OrderChangesService } from '../../application/orders/order-changes.service';
@@ -56,11 +58,23 @@ const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
 
 const template = (key: string, verbatimAllowed: boolean) => ({ key, nameKey: `templates.${key}.name`, verbatimAllowed }) as unknown as DocumentTemplate;
 
+const englishText = (key: string, params?: object): string => TestBed.inject(TranslateService).instant(key, params);
+
 const fileOf = (name: string, size = 3): File => {
   const file = new File(['abc'], name);
   Object.defineProperty(file, 'size', { value: size });
   return file;
 };
+
+/** The frame the page below is shown in; set by the tests of the bar drawn by a frame. */
+let frameOutside: KcFrameOutside;
+
+@Component({
+  providers: [{ provide: KC_FRAME_OUTSIDE, useFactory: () => frameOutside }],
+  imports: [KcBarDockComponent, KcBarDockContentDirective, BarComponent],
+  template: `<kc-bar-dock role="write" roleName="Dictor"><app-bar *kcBarDockContent [docked]="true" /></kc-bar-dock>`,
+})
+class DockedPageComponent {}
 
 describe('BarComponent in the bar dock', () => {
   let fixture: ComponentFixture<BarComponent>;
@@ -119,7 +133,7 @@ describe('BarComponent in the bar dock', () => {
     await settle();
   };
 
-  const chips = (): string[] => [...element().querySelectorAll('.bar-chip')].map((chip) => chip.textContent!.replace(/\s+/g, ' ').trim());
+  const chips = (): string[] => [...element().querySelectorAll('.kc-bar-chip')].map((chip) => chip.textContent!.replace(/\s+/g, ' ').trim());
   const verbatimSwitch = (): HTMLInputElement => query<HTMLInputElement>('#bar-verbatim')!;
 
   const holdSpace = async (target: Element = field()): Promise<void> => {
@@ -255,7 +269,7 @@ describe('BarComponent in the bar dock', () => {
     expect(chips()[0]).toContain('offerte.pdf');
     expect(chips()[0]).toContain('2 KB');
 
-    element().querySelectorAll<HTMLButtonElement>('.bar-chip-remove')[1].click();
+    element().querySelectorAll<HTMLButtonElement>('.kc-bar-item-remove')[1].click();
     await settle();
     type('Siehe Anhang');
     enter();
@@ -453,5 +467,198 @@ describe('BarComponent in the bar dock', () => {
 
     expect(localStorage.getItem(TALK_MODE_STORAGE_KEY)).not.toBe('on');
     expect(query('.kc-bar-speech-message')?.textContent?.trim()).not.toBe('');
+  });
+
+  describe('with the bar drawn by a frame', () => {
+    const state = signal<object | null>(null);
+    const handlers = new Set<(action: KcFrameAction) => void>();
+    const outside = {
+      othersUnsaved: () => false,
+      bar: (next: object | null) => state.set(next),
+      onAction: (handler: (action: KcFrameAction) => void) => {
+        handlers.add(handler);
+        return () => handlers.delete(handler);
+      },
+    } as unknown as KcFrameOutside;
+    let page: ComponentFixture<DockedPageComponent>;
+    let frame: ComponentFixture<KcOuterBarComponent>;
+
+    const round = async (): Promise<void> => {
+      for (let turns = 0; turns < 3; turns++) {
+        await page.whenStable();
+        page.detectChanges();
+        TestBed.tick();
+        frame.componentRef.setInput('app', 'dictor');
+        frame.componentRef.setInput('state', state());
+        frame.detectChanges();
+      }
+    };
+    const framed = (): HTMLTextAreaElement => (frame.nativeElement as HTMLElement).querySelector('textarea')!;
+    const own = <T extends Element = HTMLElement>(selector: string): T | null => (page.nativeElement as HTMLElement).querySelector<T>(selector);
+
+    beforeEach(async () => {
+      state.set(null);
+      handlers.clear();
+      frameOutside = outside;
+      page = TestBed.createComponent(DockedPageComponent);
+      document.body.appendChild(page.nativeElement);
+      frame = TestBed.createComponent(KcOuterBarComponent);
+      frame.componentInstance.asked.subscribe((command) => handlers.forEach((handler) => handler({ type: 'bar', command })));
+      await round();
+    });
+
+    afterEach(() => (page?.nativeElement as HTMLElement | undefined)?.remove());
+
+    it('keeps its own controls in the page while the row and the field step aside', () => {
+      expect(own('kc-bar')!.classList).toContain('kc-bar-remote');
+      expect(own('app-bar-attachments')).not.toBeNull();
+      expect(framed().getAttribute('aria-label') ?? framed().placeholder).toBeTruthy();
+    });
+
+    const framedButton = (label: string): HTMLButtonElement | undefined =>
+      [...(frame.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.kc-bar-data-button')].find((button) => button.getAttribute('aria-label')?.startsWith(label));
+
+    it('offers the paperclip in the frame’s bar and opens its own file dialog within the same click', async () => {
+      const picker = own<HTMLInputElement>('#bar-attach-picker')!;
+      let opened = 0;
+      picker.click = () => (opened += 1);
+
+      framedButton('Attach a file')!.click();
+
+      expect(opened).toBe(1);
+    });
+
+    it('takes the text as written from a button of the frame’s bar', async () => {
+      const button = framedButton('Take the text exactly as written')!;
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+
+      button.click();
+      await round();
+
+      expect(framedButton('Take the text exactly as written')!.getAttribute('aria-pressed')).toBe('true');
+      expect(own<HTMLInputElement>('#bar-verbatim')!.checked).toBe(true);
+    });
+
+    it('posts the order on Ctrl+Enter in the frame’s field', async () => {
+      posting.post.mockReturnValue(of(turn));
+      framed().dispatchEvent(beforeInput('insertText', 'an order'));
+      framed().value = 'an order';
+      framed().dispatchEvent(inputEvent('insertText', 'an order'));
+      await round();
+
+      framed().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+      await round();
+
+      expect(posting.post).toHaveBeenCalledTimes(1);
+      expect(posting.post.mock.calls[0][0].text).toBe('an order');
+    });
+
+    it('takes back the speech notice as soon as the person types in the frame’s field', async () => {
+      const speech = page.debugElement.query(By.directive(BarComponent)).componentInstance as BarComponent;
+      const cleared = vi.spyOn(speech.speech, 'clearMessage');
+      framed().dispatchEvent(beforeInput('insertText', 'x'));
+      framed().value = 'x';
+      framed().dispatchEvent(inputEvent('insertText', 'x'));
+      await round();
+
+      expect(cleared).toHaveBeenCalled();
+    });
+
+    const framedText = (): string => ((frame.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+    const typeFramed = async (text: string): Promise<void> => {
+      framed().dispatchEvent(beforeInput('insertText', text));
+      framed().value += text;
+      framed().dispatchEvent(inputEvent('insertText', text));
+      await round();
+    };
+    const sendFramed = async (): Promise<void> => {
+      framed().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await round();
+    };
+    const dropFramed = async (file: File): Promise<Event> => {
+      const drop = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], files: [file], getData: () => '' } });
+      framed().dispatchEvent(drop);
+      await round();
+      return drop;
+    };
+    const showOrder = async (): Promise<void> => {
+      orders.get.mockReturnValue(of(orderOf({ state: 'Open' })));
+      TestBed.inject(OrderFocusService).showHere('o1');
+      await round();
+    };
+
+    it('attaches a file dropped on the frame’s field, as its own drop area does', async () => {
+      const drop = await dropFramed(fileOf('brief.docx'));
+
+      expect(drop.defaultPrevented).toBe(true);
+      expect(framedButton('1 ')!.getAttribute('aria-label')).toContain('brief.docx');
+    });
+
+    it('offers to let go of the order from the frame’s bar', async () => {
+      await showOrder();
+      const unbind = (): HTMLButtonElement | undefined => framedButton(englishText('bar.unbind', { subject: 'Offerte' }));
+
+      unbind()!.click();
+      await round();
+
+      expect(unbind()).toBeUndefined();
+      expect(framed().placeholder).not.toContain('Offerte');
+    });
+
+    it('asks about inserted values in the frame’s bar and sends with the consent given there', async () => {
+      await showOrder();
+      posting.revise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+      await typeFramed('Kürzer bitte');
+      await sendFramed();
+      expect(framedText()).toContain(englishText('draft.inserted-values-question'));
+
+      framedButton(englishText('draft.inserted-values-confirm'))!.click();
+      await round();
+
+      expect(posting.revise).toHaveBeenNthCalledWith(2, 'o1', 'Kürzer bitte', [], true);
+    });
+
+    it('takes the next format from the frame’s bar and sends with it', async () => {
+      framedButton('Take the text exactly as written')!.click();
+      await round();
+      const format = (): HTMLButtonElement => framedButton(englishText('window.format'))!;
+      const before = format().getAttribute('aria-label');
+
+      format().click();
+      await round();
+      expect(format().getAttribute('aria-label')).not.toBe(before);
+      await typeFramed('# Notiz');
+      await sendFramed();
+
+      expect(posting.post).toHaveBeenCalledWith({ text: '# Notiz', verbatim: true, templateKey: 'note', files: [] });
+    });
+
+    it('says in the frame’s bar where the text goes and why a file was refused', async () => {
+      await typeFramed('Text');
+      expect(framedText()).toContain('qwen3');
+
+      await dropFramed(fileOf('bild.png'));
+
+      expect(framedText()).toContain('bild.png');
+    });
+
+    it('keeps text pasted into the frame’s field foreign in its own field', async () => {
+      framed().dispatchEvent(beforeInput('insertText', 'my words '));
+      framed().value = 'my words ';
+      framed().dispatchEvent(inputEvent('insertText', 'my words '));
+      await round();
+      framed().dispatchEvent(pasteEvent('from elsewhere'));
+      framed().value = 'my words from elsewhere';
+      framed().dispatchEvent(inputEvent('insertFromPaste', 'from elsewhere'));
+      await round();
+
+      const kept = page.debugElement.query(By.directive(KcBarFieldDirective)).injector.get(KcBarFieldDirective);
+      expect(own<HTMLTextAreaElement>('#bar-field')!.value).toBe('my words from elsewhere');
+      expect(kept.runs().map((run) => [run.origin, run.text])).toEqual([
+        ['Typed', 'my words '],
+        ['Foreign', 'from elsewhere'],
+      ]);
+    });
   });
 });

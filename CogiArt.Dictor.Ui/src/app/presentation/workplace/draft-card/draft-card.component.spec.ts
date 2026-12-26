@@ -736,6 +736,20 @@ describe('DraftCardComponent', () => {
       expect(query('#draft-release')).toBeNull();
     });
 
+    it('offers no download in the client’s chat window, which refuses files; opening the order stays', async () => {
+      (window as unknown as Record<string, unknown>)['__KC_SHELL__'] = Object.freeze({ contract: 2, frame: true, oneBar: true });
+      draft = draftOf({ state: 'Released', filingId: 'f1' });
+      order = orderOf({ state: 'Released' });
+      try {
+        await createCompact();
+      } finally {
+        delete (window as unknown as Record<string, unknown>)['__KC_SHELL__'];
+      }
+
+      expect(query('#draft-download')).toBeNull();
+      expect(query('#draft-open')).not.toBeNull();
+    });
+
     it('offers the inputs for open placeholders and asks once before the release', async () => {
       draft = draftOf({ placeholders: ['NAME-0001'] });
       await createCompact();

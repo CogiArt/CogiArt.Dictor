@@ -9,7 +9,7 @@
  * privacy settings of the microphone. The chat panel's two signals (hide the panel, open an order's full draft page in the text window)
  * are sent only inside a shell window.
  */
-import { KcKeepPageService } from '@cogiart/common/core';
+import { KcKeepPageService, kcShellShowsOneBar } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { LOGIN_URL, SETTINGS_URL } from '../../domain/constants/app-paths.constants';
@@ -56,7 +56,8 @@ export class ShellSignalService {
 
   sent(orderId: string): void {
     const query = new URLSearchParams({ [BAR_ORDER_PARAMETER]: orderId });
-    this.signalFromBar(`${BAR_SENT_URL}?${query.toString()}`);
+    // The one bar of a frame only asks for the chat window: it names nothing.
+    this.signalFromBar(kcShellShowsOneBar(this.document.defaultView) ? BAR_SENT_URL : `${BAR_SENT_URL}?${query.toString()}`);
   }
 
   login(): void {
