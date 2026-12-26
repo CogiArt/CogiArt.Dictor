@@ -14,7 +14,6 @@ namespace CogiArt.Dictor.Api.Application.Confirm;
 /// <param name="ValuesNote">What the consent allows, once</param>
 /// <param name="Subject">Label of the subject</param>
 /// <param name="Recipient">Label of the recipient</param>
-/// <param name="FileHash">Label of the file format and its SHA-256</param>
 /// <param name="Content">Label above the text of the draft</param>
 public sealed record ConfirmTexts(
     string ReleaseTitle,
@@ -24,7 +23,6 @@ public sealed record ConfirmTexts(
     string ValuesNote,
     string Subject,
     string Recipient,
-    string FileHash,
     string Content)
 {
     private static readonly ConfirmTexts English = new(
@@ -35,7 +33,6 @@ public sealed record ConfirmTexts(
         "This draft holds real values you filled in. With your yes the next revision may hand the draft below, with these values, to the AI model. It holds once and for a few minutes.",
         "Subject",
         "Recipient",
-        "File",
         "Content");
 
     private static readonly Dictionary<string, ConfirmTexts> ByLanguage = new(StringComparer.Ordinal)
@@ -48,7 +45,6 @@ public sealed record ConfirmTexts(
             "Dieser Entwurf enthält echte Werte, die du eingesetzt hast. Mit deinem Ja darf die nächste Überarbeitung den Entwurf unten mit diesen Werten an das KI-Modell geben. Das gilt einmal und für wenige Minuten.",
             "Betreff",
             "Empfänger",
-            "Datei",
             "Inhalt"),
         [UiLanguages.En] = English,
         [UiLanguages.Fr] = new(
@@ -59,7 +55,6 @@ public sealed record ConfirmTexts(
             "Ce brouillon contient de vraies valeurs que vous avez saisies. Avec votre oui, la prochaine révision peut transmettre le brouillon ci-dessous, avec ces valeurs, au modèle d’IA. Cela vaut une seule fois et pour quelques minutes.",
             "Objet",
             "Destinataire",
-            "Fichier",
             "Contenu"),
         [UiLanguages.It] = new(
             "Approvare questa bozza?",
@@ -69,7 +64,6 @@ public sealed record ConfirmTexts(
             "Questa bozza contiene valori reali che hai inserito. Con il tuo sì, la prossima revisione può passare la bozza qui sotto, con questi valori, al modello di IA. Vale una sola volta e per pochi minuti.",
             "Oggetto",
             "Destinatario",
-            "File",
             "Contenuto"),
     };
 

@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CogiArt.Common.Api.Auth;
+using CogiArt.Common.Api.Confirm;
 using CogiArt.Common.Api.Llm.Providers;
 using CogiArt.Dictor.Api.Application.Confirm;
 using CogiArt.Dictor.Api.Presentation.Hosting;
@@ -68,7 +69,7 @@ public class ConfirmApiTests
 
         var shown = await ShowAsync(reference);
         var text = shown.Text("text");
-        foreach (var part in new[] { draft.Text("sha256"), "Termin", "Seestrasse 5", "Der Termin mit NAME-0001 und NAME-0002 steht.", "NAME-0001, NAME-0002" })
+        foreach (var part in new[] { "Termin", "Seestrasse 5", "Der Termin mit NAME-0001 und NAME-0002 steht.", "NAME-0001, NAME-0002" })
         {
             text.ShouldContain(part);
         }
@@ -81,6 +82,19 @@ public class ConfirmApiTests
         filing.Text("sha256").ShouldBe(draft.Text("sha256"));
         (await ConfirmAsync(reference, shown)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await _client.GetAsync(ConfirmPath + reference)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task The_texts_follow_the_language_the_page_shows()
+    {
+        var (_, draft) = await CreateAsync();
+        var address = ConfirmPath + DictorConfirmSource.DraftPrefix + draft.Id();
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        request.Headers.Add(KcConfirmRoutes.LanguageHeader, "de");
+
+        using var answer = await _client.SendAsync(request);
+
+        (await answer.Content.ReadFromJsonAsync<JsonElement>()).Text("title").ShouldBe("Diesen Entwurf freigeben?");
     }
 
     [Test]

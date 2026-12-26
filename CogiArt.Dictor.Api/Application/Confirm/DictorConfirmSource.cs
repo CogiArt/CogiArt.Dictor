@@ -24,12 +24,14 @@ namespace CogiArt.Dictor.Api.Application.Confirm;
 /// <param name="orders">Reads the order of a consent</param>
 /// <param name="mediator">Runs the release command</param>
 /// <param name="consents">Keeps the consent</param>
-/// <param name="preferences">Names the UI language of the owner</param>
+/// <param name="shownLanguage">Names the UI language of the page</param>
+/// <param name="preferences">Names the UI language of the owner where the page names none</param>
 public sealed class DictorConfirmSource(
     IDraftRepository drafts,
     IOrderRepository orders,
     IMediator mediator,
     InsertedValuesConsents consents,
+    KcConfirmLanguage shownLanguage,
     OwnerPreferenceService preferences)
     : IKcConfirmSource
 {
@@ -99,7 +101,7 @@ public sealed class DictorConfirmSource(
         var fields = DraftFieldsJson.Read(draft.FieldsJson);
         var placeholders = DraftPlaceholders.Find(draft.Subject, fields, draft.Body);
         var left = placeholders.Count == 0 ? null : $"{texts.PlaceholdersLeft} {string.Join(", ", placeholders)}";
-        var text = Paragraphs(texts.ReleaseNote, left, $"{texts.FileHash}: {draft.Format}, SHA-256 {file.Sha256}", ContentOf(draft, fields, texts));
+        var text = Paragraphs(texts.ReleaseNote, left, ContentOf(draft, fields, texts));
         return (new KcConfirmation(texts.ReleaseTitle, text, DraftVersion.Of(draft, file.Sha256)), file.Sha256);
     }
 
@@ -125,7 +127,7 @@ public sealed class DictorConfirmSource(
     private static string Paragraphs(params string?[] parts) => string.Join("\n\n", parts.Where(part => part is not null));
 
     private async Task<ConfirmTexts> TextsAsync(CancellationToken cancellationToken) =>
-        ConfirmTexts.Of((await preferences.GetAsync(cancellationToken)).Language);
+        ConfirmTexts.Of(shownLanguage.Value ?? (await preferences.GetAsync(cancellationToken)).Language);
 
     private static Guid? IdOf(string reference, string prefix) =>
         reference.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(reference.AsSpan(prefix.Length), IdFormat, out var id)
