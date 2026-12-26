@@ -95,6 +95,12 @@ describe('McpSettingsComponent', () => {
     expect(text('#kc-mcp-privacy')).toContain('(for Claude: Anthropic)');
   });
 
+  it('shows its name once: on the card, with the section’s heading only read out', async () => {
+    await create();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('#mcp-title')!.classList).toContain('sr-only');
+  });
+
   it('gives the card the fixed local address, so its examples name Dictor\'s MCP route', async () => {
     await create();
 

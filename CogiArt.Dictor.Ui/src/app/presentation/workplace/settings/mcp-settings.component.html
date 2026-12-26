@@ -1,5 +1,6 @@
 <section class="mcp-settings" id="settings-mcp" aria-labelledby="mcp-title">
-  <kc-section-header id="mcp-title" [heading]="'settings.mcp.title' | translate" />
+  <!-- The tile below carries the same name; this heading is read out only. -->
+  <kc-section-header class="sr-only" id="mcp-title" [heading]="'settings.mcp.title' | translate" />
   @if (framed) {
     <kc-settings-card class="mcp-tile" [heading]="'settings.mcp.title' | translate">
       <kc-own-page-note />
