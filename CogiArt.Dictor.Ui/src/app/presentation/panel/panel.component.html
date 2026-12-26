@@ -1,6 +1,9 @@
 <kc-panel-frame class="panel" [role]="role" [roleName]="'bar.role' | translate" [showNew]="!empty()" (cleared)="clear()" (closed)="close()">
   <div class="panel-body" id="panel-log" role="log" aria-live="polite" [attr.aria-label]="'panel.conversation' | translate">
     @for (order of entries(); track order.id) {
+      @if (order.messages.length === 0) {
+        <p class="panel-expired">{{ 'panel.conversation-gone' | translate }}</p>
+      }
       @for (message of order.messages; track message.round + message.author) {
         @let own = message.author === 'Owner';
         <div class="line" [class.line-owner]="own" [class.line-dictor]="!own">
@@ -30,6 +33,17 @@
       }
       <app-draft-card class="line-card" [id]="order.id" [compact]="true" [revision]="revisions()[order.id] ?? 0"
                       (changed)="reload(order.id)" (openRequested)="open($event)" />
+      @if (order.messages.length > 0) {
+        <div class="panel-delete">
+          @if (asking() === order.id) {
+            <span>{{ 'panel.delete-question' | translate }}</span>
+            <button type="button" class="btn btn-secondary btn-sm panel-delete-yes" (click)="deleteConversation(order)">{{ 'panel.delete' | translate }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="asking.set(null)">{{ 'common.cancel' | translate }}</button>
+          } @else {
+            <button type="button" class="btn btn-secondary btn-sm panel-delete-ask" (click)="asking.set(order.id)">{{ 'panel.delete' | translate }}</button>
+          }
+        </div>
+      }
     } @empty {
       <p class="panel-empty" id="panel-empty">{{ 'panel.empty' | translate }}</p>
     }

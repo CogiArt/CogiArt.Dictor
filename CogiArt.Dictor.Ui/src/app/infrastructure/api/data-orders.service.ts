@@ -36,6 +36,10 @@ export class DataOrdersService {
     return this.http.get<OrderDetail>(`${ApiRoutes.ORDERS}/${encodeURIComponent(id)}`);
   }
 
+  deleteConversation(id: string): Observable<void> {
+    return this.http.delete<void>(`${ApiRoutes.ORDERS}/${encodeURIComponent(id)}/conversation`);
+  }
+
   createOrder(body: OrderRequest, files: readonly File[] = []): Observable<OrderTurn> {
     if (files.length === 0) return this.http.post<OrderTurn>(ApiRoutes.ORDERS, body);
     const form = this.form(body.text, files);
