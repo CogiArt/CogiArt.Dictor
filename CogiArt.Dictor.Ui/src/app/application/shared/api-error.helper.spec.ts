@@ -80,6 +80,14 @@ describe('needsInsertedValuesConsent', () => {
     expect(needsInsertedValuesConsent(refusal(409, 'roundConflict'))).toBe(false);
     expect(apiErrorKey(refusal(409, 'insertedValues'))).toBe('errors.inserted-values');
   });
+
+  it('is true when the consent was not given in the own window', () => {
+    const own = (step: string): HttpErrorResponse =>
+      new HttpErrorResponse({ status: 403, headers: new HttpHeaders({ 'X-Kc-Fresh-Sign-In': step }) });
+
+    expect(needsInsertedValuesConsent(own('own-page'))).toBe(true);
+    expect(needsInsertedValuesConsent(own('required'))).toBe(false);
+  });
 });
 
 describe('retryAfterSeconds', () => {

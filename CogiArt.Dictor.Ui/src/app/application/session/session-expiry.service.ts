@@ -6,14 +6,14 @@
  * together navigate once: when the session is already signed out, or the sign-in, setup or return page is open or about to open, nothing
  * navigates. The input bar /bar and the chat panel /panel never navigate (the bar is one line high and shows its own sign-in hint from the session
  * state; the panel only shows the error, the bar leads to the sign-in). Inside a shell with the shared sign-in the source is asked once
- * first (never by the panel) and a new session keeps the page as it is. After a sign-out that left unsaved input on the page,
+ * first (never by the panel or the confirmation, which says itself that nobody is signed in) and a new session keeps the page as it is. After a sign-out that left unsaved input on the page,
  * nothing happens until the owner releases it.
  */
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { KcLinkedSignInService, KcShellSignOutService } from '@cogiart/common/auth';
 import { LOGIN_URL, RETURN_URL_PARAMETER } from '../../domain/constants/app-paths.constants';
-import { isAuthPageUrl, isDockedPageUrl, isPanelPageUrl, safeReturnUrl } from '../../domain/helpers/return-url.helper';
+import { isAuthPageUrl, isConfirmPageUrl, isDockedPageUrl, isPanelPageUrl, safeReturnUrl } from '../../domain/helpers/return-url.helper';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SessionService } from './session.service';
 
@@ -29,7 +29,9 @@ export class SessionExpiryService {
 
   end(): void {
     if (this.recovering || this.signOut.holding()) return;
-    if (this.session.state() !== SIGNED_OUT && this.linked.takesPart() && !isPanelPageUrl(this.currentPageUrl())) {
+    const pageUrl = this.currentPageUrl();
+    const asksTheSource = !isPanelPageUrl(pageUrl) && !isConfirmPageUrl(pageUrl);
+    if (this.session.state() !== SIGNED_OUT && this.linked.takesPart() && asksTheSource) {
       this.recovering = true;
       void this.linked.afterUnauthorized().then((signedIn) => {
         this.recovering = false;

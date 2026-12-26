@@ -2,6 +2,7 @@
 
 import { Routes } from '@angular/router';
 import { kcUnsavedInputGuard } from '@cogiart/common/frame';
+import { KcConfirmPageComponent } from '@cogiart/common/confirm';
 import { KcHouseReturnComponent } from '@cogiart/common/house-return';
 import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
@@ -11,6 +12,8 @@ import { AppPaths, ORDER_ID_PARAMETER } from './domain/constants/app-paths.const
 export const routes: Routes = [
   // First, without a guard and part of the start file: the answer of the house in its fragment has to reach this page as it came.
   { path: AppPaths.FROM_HOUSE, component: KcHouseReturnComponent },
+  // Without a guard: signed out, the confirmation says so itself.
+  { path: AppPaths.CONFIRM, component: KcConfirmPageComponent },
   {
     path: AppPaths.SETUP,
     canActivate: [setupRequiredGuard],

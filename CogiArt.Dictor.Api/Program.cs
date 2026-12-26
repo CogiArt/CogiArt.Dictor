@@ -5,6 +5,7 @@ using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Auth.Endpoints;
 using CogiArt.Common.Api.Auth.Maintenance;
+using CogiArt.Common.Api.Confirm;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Llm.Settings;
@@ -139,6 +140,7 @@ if (!EF.IsDesignTime)
 
 app.MapDictorPreferences();
 app.MapCogiArtCommonOwnerNotices(OwnerSessionPolicy.Require);
+app.MapCogiArtCommonConfirm(OwnerSessionPolicy.Require);
 app.MapDictorSpeech();
 app.MapDictorLlm();
 app.MapDictorAppLink();

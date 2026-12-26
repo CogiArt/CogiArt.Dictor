@@ -493,6 +493,15 @@ because the conversion failed: `previewAvailable: false`, which is also what a d
 
 Errors: `notFound` (404), `notReleasable` (409), `hashMismatch` (409). A release marks the draft and its order `Released`.
 
+`GET` and `POST api/common/confirm/{reference}` (CogiArt.Common, page `/modal/confirm?ref=…`): the owner's yes in a window of Dictor's
+own. `GET` → `{ "title", "text", "tag" }`; `POST` with `{ "tag" }` → `204`, `409` (another content by now), `404` (nothing left to
+confirm). References:
+
+- `draft-{draft id}`: releases the draft as shown, like `release` with its `sha256`. The filing is then the `filingId` of the draft.
+- `values-{order id}`: the consent for `confirmInsertedValues` to a page that shows several apps (`Dictor:Hosting:FrameOrigins`). It
+  holds once, for five minutes and for exactly the draft that was shown; the next `messages` request with `confirmInsertedValues: true`
+  uses it up. Without it such a request from that page gets `403` with `X-Kc-Fresh-Sign-In: own-page`.
+
 `POST api/drafts/{id}/placeholders` → `200`, body = **Draft** made again:
 
 ```json

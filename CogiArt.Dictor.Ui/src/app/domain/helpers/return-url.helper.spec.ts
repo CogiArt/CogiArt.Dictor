@@ -7,7 +7,7 @@ describe('return url and the page the house comes back to', () => {
     expect(safeReturnUrl(page)).toBe('/overview');
   });
 
-  it.each(['/from-house', '/from-house#kc=value', '/login', '/setup'])('counts %s as a page of the sign-in, which nothing moves away', (page) => {
+  it.each(['/from-house', '/from-house#kc=value', '/login', '/setup', '/modal/confirm?ref=draft-1'])('counts %s as a page of the sign-in, which nothing moves away', (page) => {
     expect(isAuthPageUrl(page)).toBe(true);
   });
 
