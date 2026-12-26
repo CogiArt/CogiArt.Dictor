@@ -556,6 +556,7 @@ export class BarComponent implements OnInit {
         placeholder: text(placeholder.key, { subject: placeholder.subject || text('drafts.no-subject') }),
         maxLength: this.textMaxLength,
         modifierSends: this.docked(),
+        acceptsFiles: this.docked() && this.signedIn(),
       },
     };
   });
@@ -638,6 +639,10 @@ export class BarComponent implements OnInit {
       line('privacy-speech', 'hint', text('window.privacy-speech'), true);
     }
     return lines;
+  }
+
+  onRemoteFiles(files: readonly File[]): void {
+    this.attachments()?.take(files);
   }
 
   /** The person typed in a field drawn elsewhere for this one. */

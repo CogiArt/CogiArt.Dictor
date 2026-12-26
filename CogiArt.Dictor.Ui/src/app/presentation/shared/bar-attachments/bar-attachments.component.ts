@@ -85,7 +85,12 @@ export class BarAttachmentsComponent {
   onDrop(event: DragEvent): void {
     if (!this.takesFiles(event)) return;
     event.preventDefault();
-    if (this.canAttach()) this.add([...(event.dataTransfer?.files ?? [])]);
+    this.take([...(event.dataTransfer?.files ?? [])]);
+  }
+
+  /** Files dropped on the bar, here or on a bar drawn elsewhere for it. */
+  take(files: readonly File[]): void {
+    if (this.canAttach()) this.add(files);
     else this.attachError.set({ key: NEEDS_MODEL_KEY, name: '' });
   }
 

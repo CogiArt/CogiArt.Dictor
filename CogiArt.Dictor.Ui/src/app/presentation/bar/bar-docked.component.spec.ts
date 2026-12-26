@@ -18,6 +18,7 @@ import { SpeechOutputController, SpeechStatus } from '@cogiart/common/speech';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
 import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.type';
+import { TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { DockedBarService } from '../../application/bar/docked-bar.service';
 import { OrderChangesService } from '../../application/orders/order-changes.service';
@@ -56,6 +57,8 @@ const orderOf = (changes: Partial<OrderDetail> = {}): OrderDetail => ({
 });
 
 const template = (key: string, verbatimAllowed: boolean) => ({ key, nameKey: `templates.${key}.name`, verbatimAllowed }) as unknown as DocumentTemplate;
+
+const englishText = (key: string, params?: object): string => TestBed.inject(TranslateService).instant(key, params);
 
 const fileOf = (name: string, size = 3): File => {
   const file = new File(['abc'], name);
@@ -559,6 +562,85 @@ describe('BarComponent in the bar dock', () => {
       await round();
 
       expect(cleared).toHaveBeenCalled();
+    });
+
+    const framedText = (): string => ((frame.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+    const typeFramed = async (text: string): Promise<void> => {
+      framed().dispatchEvent(beforeInput('insertText', text));
+      framed().value += text;
+      framed().dispatchEvent(inputEvent('insertText', text));
+      await round();
+    };
+    const sendFramed = async (): Promise<void> => {
+      framed().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await round();
+    };
+    const dropFramed = async (file: File): Promise<Event> => {
+      const drop = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], files: [file], getData: () => '' } });
+      framed().dispatchEvent(drop);
+      await round();
+      return drop;
+    };
+    const showOrder = async (): Promise<void> => {
+      orders.get.mockReturnValue(of(orderOf({ state: 'Open' })));
+      TestBed.inject(OrderFocusService).showHere('o1');
+      await round();
+    };
+
+    it('attaches a file dropped on the frame’s field, as its own drop area does', async () => {
+      const drop = await dropFramed(fileOf('brief.docx'));
+
+      expect(drop.defaultPrevented).toBe(true);
+      expect(framedButton('1 ')!.getAttribute('aria-label')).toContain('brief.docx');
+    });
+
+    it('offers to let go of the order from the frame’s bar', async () => {
+      await showOrder();
+      const unbind = (): HTMLButtonElement | undefined => framedButton(englishText('bar.unbind', { subject: 'Offerte' }));
+
+      unbind()!.click();
+      await round();
+
+      expect(unbind()).toBeUndefined();
+      expect(framed().placeholder).not.toContain('Offerte');
+    });
+
+    it('asks about inserted values in the frame’s bar and sends with the consent given there', async () => {
+      await showOrder();
+      posting.revise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'insertedValuesConfirm' } })));
+      await typeFramed('Kürzer bitte');
+      await sendFramed();
+      expect(framedText()).toContain(englishText('draft.inserted-values-question'));
+
+      framedButton(englishText('draft.inserted-values-confirm'))!.click();
+      await round();
+
+      expect(posting.revise).toHaveBeenNthCalledWith(2, 'o1', 'Kürzer bitte', [], true);
+    });
+
+    it('takes the next format from the frame’s bar and sends with it', async () => {
+      framedButton('Take the text exactly as written')!.click();
+      await round();
+      const format = (): HTMLButtonElement => framedButton(englishText('window.format'))!;
+      const before = format().getAttribute('aria-label');
+
+      format().click();
+      await round();
+      expect(format().getAttribute('aria-label')).not.toBe(before);
+      await typeFramed('# Notiz');
+      await sendFramed();
+
+      expect(posting.post).toHaveBeenCalledWith({ text: '# Notiz', verbatim: true, templateKey: 'note', files: [] });
+    });
+
+    it('says in the frame’s bar where the text goes and why a file was refused', async () => {
+      await typeFramed('Text');
+      expect(framedText()).toContain('qwen3');
+
+      await dropFramed(fileOf('bild.png'));
+
+      expect(framedText()).toContain('bild.png');
     });
 
     it('keeps text pasted into the frame’s field foreign in its own field', async () => {

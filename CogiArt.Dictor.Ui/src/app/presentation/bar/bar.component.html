@@ -3,7 +3,7 @@
         [multiline]="docked()" [remote]="docked()" [microphoneLocked]="docked() && (locked() || busy())" [canFold]="!docked() || canFold()"
         [showSend]="!holding()" [showConversation]="signedIn() && !docked()" [conversationShown]="answerShown()" [escapeScope]="docked() ? barScope : escapeScope"
         (moveStarted)="onGripDown()" (foldRequested)="close()" (escaped)="onEscape()" (conversationToggled)="toggleAnswer()"
-        (dictated)="onDictated($event)" (submitted)="onSubmitted($event)" [content]="content()" (contentCommand)="run($event)">
+        (dictated)="onDictated($event)" (submitted)="onSubmitted($event)" [content]="content()" (contentCommand)="run($event)" (remoteFiles)="onRemoteFiles($event)">
   @if (target(); as shown) {
     <span kcBarStatus class="bar-target" [id]="shown.id">
       @let subject = shown.subject || ('drafts.no-subject' | translate);
