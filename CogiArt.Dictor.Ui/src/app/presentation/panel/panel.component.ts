@@ -3,7 +3,7 @@
 /**
  * The chat panel /panel (its own frameless shell window docked to the input bar, as wide as the bar, above it in the lower half of the
  * screen and below it in the upper half; the shell places it). It sits on the shared panel frame of CogiArt.Common (kc-panel-frame, role
- * write): a rounded card with the head "Dictor" (role stripe, icon and name), the bin (a new conversation: the visible history is hidden
+ * write): a rounded card with the head "Dictor" (role icon and name), the bin (a new conversation: the visible history is hidden
  * and the bar forgets its current order, so the next text starts a new order; nothing is deleted, the orders stay under "Alle Aufträge")
  * and the cross (closes the panel, like Escape), and a scroll area that keeps the newest entry at the bottom. In it, the conversation,
  * newest at the bottom: the owner's messages as bubbles on the right, Dictor's questions on the left, and after each order's messages its

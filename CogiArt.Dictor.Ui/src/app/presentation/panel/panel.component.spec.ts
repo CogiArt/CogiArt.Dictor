@@ -127,7 +127,7 @@ describe('PanelComponent', () => {
     await create();
 
     expect(query('kc-panel-frame')?.getAttribute('aria-label')).toBe('Dictor');
-    expect(query('.kc-panel-head')?.classList.contains('kc-bar-role-write')).toBe(true);
+    expect(query('.kc-panel-head kc-icon-mouth')).not.toBeNull();
     expect(query('.kc-panel-role-icon kc-icon-mouth')).not.toBeNull();
     expect(query('.kc-panel-role-name')?.textContent).toContain('Dictor');
     expect(query('.kc-panel-new')).toBeNull();
