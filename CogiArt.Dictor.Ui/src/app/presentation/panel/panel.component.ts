@@ -11,7 +11,8 @@
  * the owner types in the bar. The panel shows every order the bar or another window created or continued since it was loaded or cleared
  * (channel 'dictor'), moving the order just touched to the bottom; started by the shell with the query parameter "order" it begins with
  * that order. Escape closes the panel from anywhere on the page; an Escape inside the frame is the frame's own and closes once. The page
- * background is transparent so that only the rounded card shows.
+ * background is transparent so that only the rounded card shows. In the chat window of a frame it starts with the newest order
+ * of the server, closes that window, and has an order opened in the frame's main window.
  */
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
@@ -19,6 +20,7 @@ import { BackgroundRequestsService } from '../../application/shared/background-r
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { KcBarRole, KcPanelFrameComponent } from '@cogiart/common/bar';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame/outside';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -57,6 +59,7 @@ export class PanelComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  private readonly chat = inject(KC_FRAME_OUTSIDE, { optional: true })?.chat;
   readonly role = KcBarRole.WRITE;
   readonly attachIcon = faPaperclip;
 
@@ -76,6 +79,7 @@ export class PanelComponent implements OnInit {
   ngOnInit(): void {
     const first = this.route.snapshot.queryParamMap.get(ORDER_QUERY_PARAMETER);
     if (first) this.load(first, true);
+    else if (this.chat) this.background.run(() => this.loadNewest());
     this.posting.touchedElsewhere.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => this.background.run(() => this.load(orderId, true)));
   }
 
@@ -89,11 +93,13 @@ export class PanelComponent implements OnInit {
 
   close(): void {
     this.conversation.reportClosed();
-    this.shell.closePanel();
+    if (this.chat) this.chat.close();
+    else this.shell.closePanel();
   }
 
   open(orderId: string): void {
-    if (this.shell.inShellWindow()) this.shell.openOrderInWindow(orderId);
+    if (this.chat) this.chat.open('order', orderId);
+    else if (this.shell.inShellWindow()) this.shell.openOrderInWindow(orderId);
     else void this.router.navigate([ORDERS_URL, orderId]);
   }
 
@@ -120,6 +126,18 @@ export class PanelComponent implements OnInit {
       error: (error: unknown) => {
         if (generation === this.generation) this.errorKey.set(apiErrorKey(error));
       },
+    });
+  }
+
+  /** A chat window opened anew starts with the newest order the server knows. */
+  private loadNewest(): void {
+    const generation = this.generation;
+    this.orders.list().subscribe({
+      next: (orders) => {
+        const newest = orders.reduce<(typeof orders)[number] | null>((found, order) => (found === null || order.createdUtc > found.createdUtc ? order : found), null);
+        if (newest !== null && generation === this.generation && this.empty()) this.load(newest.id, true);
+      },
+      error: (error: unknown) => this.errorKey.set(apiErrorKey(error)),
     });
   }
 

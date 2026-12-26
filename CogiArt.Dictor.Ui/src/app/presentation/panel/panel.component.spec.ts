@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame/outside';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
@@ -59,9 +60,10 @@ describe('PanelComponent', () => {
   let fixture: ComponentFixture<PanelComponent>;
   let elsewhere: Subject<string>;
   let queryOrder: string | null;
+  let frame: object | null;
   let shellWindow: FakeShell;
   let byId: Record<string, OrderDetail>;
-  const orders = { get: vi.fn() };
+  const orders = { get: vi.fn(), list: vi.fn() };
   const drafts = { get: vi.fn() };
   const posting = { touchedElsewhere: of<string>() };
   const conversation = { startNew: vi.fn(), reportClosed: vi.fn() };
@@ -88,6 +90,7 @@ describe('PanelComponent', () => {
     vi.clearAllMocks();
     shell.inShellWindow.mockReturnValue(true);
     queryOrder = null;
+    frame = null;
     shellWindow = fakeShell(2, true, true, true);
     byId = { o1: orderOf('o1'), o2: orderOf('o2') };
     elsewhere = new Subject<string>();
@@ -101,6 +104,7 @@ describe('PanelComponent', () => {
         englishTranslation(),
         ...speechTesting(),
         shellBridgeTesting(() => shellWindow),
+        { provide: KC_FRAME_OUTSIDE, useFactory: () => frame },
         { provide: ActivatedRoute, useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryOrder ? { order: queryOrder } : {}) } }) },
         { provide: OrdersService, useValue: orders },
         { provide: DraftsService, useValue: drafts },
@@ -253,5 +257,39 @@ describe('PanelComponent', () => {
     await settle();
 
     expect(query('#panel-error')).not.toBeNull();
+  });
+
+  describe('in the chat window of a frame', () => {
+    const chat = { close: vi.fn(), open: vi.fn() };
+    beforeEach(() => {
+      chat.close.mockClear();
+      chat.open.mockClear();
+      orders.list.mockReturnValue(of([]));
+    });
+    const framed = async (): Promise<void> => {
+      frame = { chat };
+      await create();
+    };
+
+    it('starts with the newest order of the server', async () => {
+      orders.list.mockReturnValue(of([{ id: 'o1', createdUtc: '2026-12-18T08:00:00Z' }, { id: 'o2', createdUtc: '2026-12-19T08:00:00Z' }]));
+      byId = { o2: orderOf('o2') };
+
+      await framed();
+
+      expect(texts()).toContain('Auftrag o2');
+      expect(texts()).not.toContain('Auftrag o1');
+    });
+
+    it('closes the window, and has an order opened in the main window', async () => {
+      await framed();
+
+      fixture.componentInstance.open('o2');
+      fixture.componentInstance.close();
+
+      expect(chat.open).toHaveBeenCalledExactlyOnceWith('order', 'o2');
+      expect(chat.close).toHaveBeenCalledOnce();
+      expect(shell.closePanel).not.toHaveBeenCalled();
+    });
   });
 });
