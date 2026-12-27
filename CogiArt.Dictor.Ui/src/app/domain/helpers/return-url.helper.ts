@@ -41,7 +41,7 @@ export function isAuthPageUrl(url: string): boolean {
   return path === LOGIN_URL || path === SETUP_URL || path === FROM_HOUSE_URL || isConfirmPageUrl(url);
 }
 
-/** The confirmation in its own window: signed out, it says so itself and never becomes the sign-in page. */
+/** The confirmation in its own window: signed out, the app never moves it to the sign-in; its page does that itself, with its own way back. */
 export function isConfirmPageUrl(url: string): boolean {
   return url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase() === CONFIRM_URL;
 }
