@@ -151,6 +151,18 @@ describe('LoginComponent with the shared sign-in', () => {
     expect(navigate).toHaveBeenCalledWith('/overview');
   });
 
+  it('leads back to the confirmation the sign-in was asked for', async () => {
+    takesPart = false;
+    const back = '/modal/confirm?ref=run-1&back=1';
+    await create();
+    fixture.componentRef.setInput('returnUrl', back);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    fixture.componentInstance.password.set('secret');
+    fixture.componentInstance.submit(new Event('submit'));
+
+    expect(navigate).toHaveBeenCalledWith(back);
+  });
+
   it('is the form of today in a plain browser', async () => {
     takesPart = false;
 

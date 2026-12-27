@@ -27,6 +27,7 @@ import {
   kcTranslateLoader,
   provideCogiArtCommon,
 } from '@cogiart/common/core';
+import { KC_CONFIRM_SIGN_IN_PAGE } from '@cogiart/common/confirm';
 import { LanguageService } from '@cogiart/common/language';
 import { KC_MCP_PUBLIC_BASE_URL } from '@cogiart/common/mcp';
 import { kcReloadOnCatalogueError, kcReloadOnChunkError } from '@cogiart/common/reload';
@@ -40,6 +41,7 @@ import { backgroundRequestsInterceptor } from './application/shared/background-r
 import { McpTokenStepUpService } from './application/session/mcp-token-step-up.service';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
 import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
+import { LOGIN_URL } from './domain/constants/app-paths.constants';
 import { DICTOR_APP_NAME, DICTOR_STORAGE_PREFIX } from './domain/constants/cogiart-common.constants';
 import { OWNER_NOTICE_PLACES } from './domain/constants/owner-notice-places.constants';
 import { mcpBaseUrl } from './domain/helpers/mcp-base-url.helper';
@@ -96,5 +98,6 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService).start();
       return inject(LanguageService).start();
     }),
+    { provide: KC_CONFIRM_SIGN_IN_PAGE, useValue: LOGIN_URL },
   ],
 };

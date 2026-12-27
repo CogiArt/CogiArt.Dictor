@@ -6,6 +6,9 @@ import { KcHouseReturnComponent } from '@cogiart/common/house-return';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { routes } from './app.routes';
 import { AppPaths } from './domain/constants/app-paths.constants';
+import { KC_CONFIRM_SIGN_IN_PAGE } from '@cogiart/common/confirm';
+import { appConfig } from './app.config';
+import { LOGIN_URL } from './domain/constants/app-paths.constants';
 
 describe('routes', () => {
   const inShell = routes.find((route) => route.path === '' && route.children !== undefined)?.children ?? [];
@@ -45,5 +48,9 @@ describe('routes', () => {
 
   it.each([AppPaths.SETTINGS, AppPaths.PROFILE])('asks before unsaved input on /%s is thrown away', (path) => {
     expect(inShell.find((route) => route.path === path)?.canDeactivate).toEqual([kcUnsavedInputGuard]);
+  });
+
+  it('names the sign-in page to the confirmation page', () => {
+    expect(appConfig.providers).toContainEqual({ provide: KC_CONFIRM_SIGN_IN_PAGE, useValue: LOGIN_URL });
   });
 });
