@@ -1,4 +1,4 @@
-<kc-panel-frame class="panel" [role]="role" [roleName]="'bar.role' | translate" [showNew]="!empty()" (cleared)="clear()" (closed)="close()">
+<kc-panel-frame class="panel" [role]="role" [roleName]="'bar.role' | translate" [fill]="true" [showNew]="!empty()" (cleared)="clear()" (closed)="close()">
   <div class="panel-body" id="panel-log" role="log" aria-live="polite" [attr.aria-label]="'panel.conversation' | translate">
     @for (order of entries(); track order.id) {
       @if (order.messages.length === 0) {

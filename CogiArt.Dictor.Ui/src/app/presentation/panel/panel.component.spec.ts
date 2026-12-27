@@ -1,8 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame/outside';
+import { KC_FRAME_OUTSIDE, KcFrameAction, KcFramePanelState } from '@cogiart/common/frame/outside';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { DraftsService } from '../../application/drafts/drafts.service';
@@ -296,6 +298,78 @@ describe('PanelComponent', () => {
     await settle();
 
     expect(orders.deleteConversation).toHaveBeenCalledWith('o1');
+  });
+
+  it('takes the whole window on its own and tells a frame that it can draw card and head', async () => {
+    await create();
+
+    expect(query('kc-panel-frame')!.classList).toContain('kc-panel-fill');
+    expect(readFileSync(join(process.cwd(), 'src', 'main.ts'), 'utf8')).toContain('{ panelOutside: true }');
+  });
+
+  describe('in a chat window that draws card and head', () => {
+    const chat = { close: vi.fn(), open: vi.fn(), panel: vi.fn<(state: KcFramePanelState | null) => void>() };
+    const handlers = new Set<(action: KcFrameAction) => void>();
+    const onAction = (handler: (action: KcFrameAction) => void) => (handlers.add(handler), () => handlers.delete(handler));
+    const state = () => chat.panel.mock.calls.at(-1)![0]!;
+    const act = async (command: 'new' | 'close'): Promise<void> => {
+      handlers.forEach((handler) => handler({ type: 'panel', command }));
+      await settle();
+    };
+
+    beforeEach(async () => {
+      chat.close.mockClear();
+      chat.panel.mockClear();
+      handlers.clear();
+      orders.list.mockReturnValue(of([]));
+      frame = { chat, report: () => undefined, onAction, othersUnsaved: () => false };
+      await create();
+    });
+
+    it('draws neither card nor head and offers a new conversation only once there is one', async () => {
+      expect(query('.kc-panel-head')).toBeNull();
+      expect(query('kc-panel-frame')!.className).not.toContain('kc-panel-fill');
+      expect(state()).toEqual({ showNew: false, newDisabled: false, newLabel: undefined, actions: [] });
+      await act('new');
+      expect(conversation.startNew).not.toHaveBeenCalled();
+
+      elsewhere.next('o1');
+      await settle();
+      expect(state().showNew).toBe(true);
+      await act('new');
+
+      expect(texts()).toEqual([]);
+      expect(conversation.startNew).toHaveBeenCalledTimes(1);
+      expect(state().showNew).toBe(false);
+    });
+
+    it('closes once for the cross of the head and for Escape inside and outside the panel', async () => {
+      await act('close');
+      expect(chat.close).toHaveBeenCalledTimes(1);
+
+      query('#panel-empty')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(chat.close).toHaveBeenCalledTimes(2);
+
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(chat.close).toHaveBeenCalledTimes(3);
+    });
+
+    it('leaves a waiting draft card where it is while the head changes', async () => {
+      byId['o2'] = orderOf('o2', {
+        drafts: [{ id: 'd1', round: 2, state: 'AwaitingRelease', createdUtc: '2026-12-18T08:01:00Z', templateKey: 'letter', format: 'Docx', previewAvailable: true }],
+      });
+      elsewhere.next('o2');
+      await settle();
+      const card = query('#draft-compact');
+      const scroll = query('.kc-panel-scroll');
+      expect(card).not.toBeNull();
+
+      elsewhere.next('o1');
+      await settle();
+
+      expect(element().querySelector('#draft-compact')).toBe(card);
+      expect(query('.kc-panel-scroll')).toBe(scroll);
+    });
   });
 
   describe('in the chat window of a frame', () => {

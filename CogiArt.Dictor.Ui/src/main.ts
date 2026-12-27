@@ -10,5 +10,5 @@ import { kcStartApp } from '@cogiart/common/frame/outside';
 import { AppComponent } from './app/app.component';
 import { appConfig } from './app/app.config';
 
-kcStartApp(AppComponent, { ...appConfig, providers: [provideZoneChangeDetection(), ...appConfig.providers] })
+kcStartApp(AppComponent, { ...appConfig, providers: [provideZoneChangeDetection(), ...appConfig.providers] }, { panelOutside: true })
   .catch((error: unknown) => console.error(error));
