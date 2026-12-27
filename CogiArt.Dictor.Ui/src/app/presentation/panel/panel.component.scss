@@ -42,9 +42,15 @@
   font-style: italic;
 }
 
+// The content of a chat line is as wide as what it holds: the card asks for all of it and gets the width of a bubble.
 .line-card {
   display: block;
-  max-width: 85%;
+  width: 100vw;
+  max-width: 100%;
+}
+
+.line-card-blank {
+  display: none;
 }
 
 .panel-empty {

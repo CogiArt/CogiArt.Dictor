@@ -30,8 +30,10 @@
           }
         </kc-chat-line>
       }
-      <app-draft-card class="line-card" [id]="order.id" [compact]="true" [revision]="revisions()[order.id] ?? 0"
-                      (changed)="reload(order.id)" (openRequested)="open($event)" />
+      <kc-chat-line class="line-card-row" [class.line-card-blank]="card.blank()" [plain]="true" [appRole]="role" [roleLabel]="'window.author-dictor' | translate">
+        <app-draft-card #card class="line-card" [id]="order.id" [compact]="true" [revision]="revisions()[order.id] ?? 0"
+                        (changed)="reload(order.id)" (openRequested)="open($event)" />
+      </kc-chat-line>
       @if (order.messages.length > 0) {
         <div class="panel-delete">
           @if (asking() === order.id) {

@@ -83,3 +83,11 @@ app-bar .kc-bar-row > input.bar-field:enabled {
   }
 }
 
+// The draft card of the window stands in a chat line (symbol beside it) and takes the whole rest of the width: its preview and
+// revision field need the room, which the bubble-wide content of the shared line would not give. The element name in the
+// selector puts this above the line's own rule.
+kc-chat-line.window-card-line .kc-chat-content {
+  flex: 1;
+  align-items: stretch;
+  max-width: none;
+}

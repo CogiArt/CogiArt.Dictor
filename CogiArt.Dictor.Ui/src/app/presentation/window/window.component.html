@@ -64,7 +64,10 @@
     }
 
     @if (orderId(); as id) {
-      <app-draft-card [id]="id" [embedded]="true" [inlineRevise]="true" [revision]="cardRevision()" (changed)="refresh()" />
+      <kc-chat-line class="window-card-line" [class.line-card-blank]="card.blank()" [plain]="true" [appRole]="role"
+                    [roleLabel]="'window.author-dictor' | translate">
+        <app-draft-card #card [id]="id" [embedded]="true" [inlineRevise]="true" [revision]="cardRevision()" (changed)="refresh()" />
+      </kc-chat-line>
     }
   </div>
 

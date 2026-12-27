@@ -9,6 +9,7 @@ import { DraftsService } from '../../application/drafts/drafts.service';
 import { OrderPostingService } from '../../application/orders/order-posting.service';
 import { OrdersService } from '../../application/orders/orders.service';
 import { WritingModelService } from '../../application/settings/writing-model.service';
+import { Draft } from '../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { OrderTurn } from '../../domain/models/orders/order-turn.interface';
 import { WritingModel } from '../../domain/models/settings/writing-model.interface';
@@ -40,6 +41,26 @@ const questionOrder: OrderDetail = {
     { round: 1, author: 'Dictor', text: 'An wen geht die Offerte?', createdUtc: '2026-12-17T08:00:01Z', attachments: [], viaTool: null },
   ],
   drafts: [],
+};
+
+const draft: Draft = {
+  id: 'd1',
+  orderId: 'o1',
+  round: 1,
+  state: 'AwaitingRelease',
+  createdUtc: '2026-12-17T08:01:00Z',
+  composedBy: 'Model',
+  templateKey: 'letter',
+  format: 'Markdown',
+  subject: 'Offerte Muster',
+  fields: { subject: 'Offerte Muster' },
+  body: 'Text',
+  sha256: 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
+  sizeBytes: 100,
+  previewAvailable: false,
+  filingId: null,
+  placeholders: [],
+  insertedValues: false,
 };
 
 const questionTurn: OrderTurn = { orderId: 'o1', state: 'AwaitingAnswer', round: 1, question: 'An wen geht die Offerte?', draft: null, attachments: [] };
@@ -270,5 +291,46 @@ describe('WindowComponent', () => {
 
     expect(query('#window-conversation')).not.toBeNull();
     expect(query('#window-conversation app-via-tool-badge')).toBeNull();
+  });
+
+  it('draws every message as a chat line, a person beside the own one and the lips beside an answer', async () => {
+    await create();
+    TestBed.inject(DockedBarService).reportAccepted(questionTurn);
+    await settle();
+
+    const lines = element().querySelectorAll('#window-conversation kc-chat-line');
+    expect(lines).toHaveLength(2);
+    expect(lines[0].classList.contains('kc-chat-line-own')).toBe(true);
+    expect(lines[0].querySelector('.kc-chat-avatar fa-icon')).not.toBeNull();
+    expect(lines[0].querySelector('.kc-chat-bubble .bubble-text')?.textContent).toBe('Mach mir eine Offerte');
+    expect(lines[1].classList.contains('kc-chat-line-own')).toBe(false);
+    expect(lines[1].querySelector('.kc-chat-avatar kc-icon-mouth')).not.toBeNull();
+    expect(lines[1].querySelector('time')?.getAttribute('datetime')).toBe('2026-12-17T08:00:01Z');
+  });
+
+  it('keeps the line of the draft card out of sight while there is no draft', async () => {
+    await create();
+    TestBed.inject(DockedBarService).reportAccepted(questionTurn);
+    await settle();
+
+    const line = query('kc-chat-line.window-card-line')!;
+    expect(line.querySelector('.kc-chat-body app-draft-card')).not.toBeNull();
+    expect(line.querySelector('.kc-chat-bubble')).toBeNull();
+    expect(line.classList.contains('line-card-blank')).toBe(true);
+  });
+
+  it('shows the draft card in a line without a bubble, beside the lips', async () => {
+    orders.get.mockReturnValue(of({ ...questionOrder, drafts: [{ id: 'd1', round: 1 }] }));
+    drafts.get.mockReturnValue(of(draft));
+    await create();
+    TestBed.inject(DockedBarService).reportAccepted(questionTurn);
+    await settle();
+    await settle();
+
+    const line = query('kc-chat-line.window-card-line')!;
+    expect(line.classList.contains('line-card-blank')).toBe(false);
+    expect(line.querySelector('.kc-chat-avatar kc-icon-mouth')).not.toBeNull();
+    expect(line.querySelector('.kc-chat-body app-draft-card .draft-title')?.textContent).toContain('Offerte Muster');
+    expect(line.querySelector('.kc-chat-bubble')).toBeNull();
   });
 });

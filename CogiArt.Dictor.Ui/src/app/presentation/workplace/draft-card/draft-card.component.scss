@@ -108,3 +108,9 @@
 .draft-compact .confirm-box {
   margin-top: 0;
 }
+
+// The empty error region keeps no line in the small card. It stays rendered, so that a later message is still announced.
+.draft-compact .field-error:empty {
+  min-height: 0;
+  margin-top: calc(-1 * var(--spaceSm));
+}

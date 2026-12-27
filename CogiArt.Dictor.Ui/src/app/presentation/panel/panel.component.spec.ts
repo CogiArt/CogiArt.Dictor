@@ -165,6 +165,15 @@ describe('PanelComponent', () => {
     expect(time.textContent).toBe(new LocalizedDateTimePipe().transform('2026-12-18T08:00:00Z', TestBed.inject(LanguageService).language()));
   });
 
+  it('keeps the line of the draft card out of sight for an order without a draft', async () => {
+    await create();
+    elsewhere.next('o1');
+    await settle();
+    await settle();
+
+    expect(query('kc-chat-line.line-card-row')!.classList.contains('line-card-blank')).toBe(true);
+  });
+
   it('moves an order that got a new turn to the bottom and shows its turn', async () => {
     await create();
     elsewhere.next('o1');
@@ -190,6 +199,10 @@ describe('PanelComponent', () => {
     await settle();
 
     expect(query('#draft-compact-title')?.textContent).toContain('Brief an Frau Muster');
+    const cardLine = query('kc-chat-line.line-card-row')!;
+    expect(cardLine.querySelector('.kc-chat-avatar kc-icon-mouth')).not.toBeNull();
+    expect(cardLine.querySelector('.kc-chat-body #draft-compact')).not.toBeNull();
+    expect(cardLine.classList.contains('line-card-blank')).toBe(false);
     query('#draft-open')?.click();
     expect(shell.openOrderInWindow).toHaveBeenCalledWith('o2');
   });

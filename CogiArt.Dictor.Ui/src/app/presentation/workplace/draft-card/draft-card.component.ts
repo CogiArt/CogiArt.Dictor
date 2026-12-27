@@ -138,6 +138,10 @@ export class DraftCardComponent {
   readonly loaded = signal(false);
   readonly orderMissing = signal(false);
 
+  /** True when the card draws nothing (a small card without a draft), so that what stands around it can step back. */
+  readonly blank = computed(
+    () => this.loaded() && !this.orderMissing() && this.loadErrorKey() === null && this.draft() === null && (this.embedded() || this.compact()),
+  );
   readonly hash = computed(() => {
     const draft = this.draft();
     return draft ? shortHash(draft.sha256) : '';
