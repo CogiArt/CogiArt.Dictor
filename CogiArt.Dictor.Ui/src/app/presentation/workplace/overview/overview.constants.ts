@@ -7,7 +7,7 @@ import {
   faFileCircleCheck,
   faFileLines,
   faPenNib,
-  faWandMagicSparkles,
+  faRobot,
 } from '@fortawesome/free-solid-svg-icons';
 import type { KcDayChartKeys } from '@cogiart/common/overview';
 
@@ -16,7 +16,7 @@ export const OVERVIEW_ICONS = {
   unfinished: faPenNib,
   questions: faCircleQuestion,
   approved: faCircleCheck,
-  model: faWandMagicSparkles,
+  model: faRobot,
   chart: faChartColumn,
   recent: faFileLines,
 } as const;
