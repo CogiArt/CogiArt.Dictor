@@ -15,28 +15,29 @@
       <ol class="conversation" id="window-conversation" [attr.aria-label]="'window.conversation' | translate">
         @for (message of messages(); track message.round + message.author) {
           <li class="bubble" [class.bubble-owner]="message.author === 'Owner'" [class.bubble-dictor]="message.author === 'Dictor'">
-            <span class="visually-hidden">
-              {{ (message.author === 'Owner' ? 'window.author-owner' : 'window.author-dictor') | translate }}:
-            </span>
-            {{ message.text }}
-            @if (message.author === 'Owner' && message.viaTool; as tool) {
-              <span class="bubble-via-tool">
-                <app-via-tool-badge [viaTool]="tool" />
-              </span>
-            }
-            @if (message.attachments.length > 0) {
-              <ul class="bubble-attachments" [attr.aria-label]="'window.attach-list' | translate">
-                @for (attachment of message.attachments; track attachment.id) {
-                  <li class="bubble-attachment">
-                    <fa-icon [icon]="attachIcon" aria-hidden="true" />
-                    {{ attachment.fileName }}
-                    @if (attachment.truncated) {
-                      <span class="bubble-attachment-cut">({{ 'window.attach-truncated-short' | translate }})</span>
-                    }
-                  </li>
-                }
-              </ul>
-            }
+            <kc-chat-line [appRole]="role" [own]="message.author === 'Owner'"
+                          [roleLabel]="(message.author === 'Owner' ? 'window.author-owner' : 'window.author-dictor') | translate"
+                          [time]="message.createdUtc | localizedDateTime: language()" [timeIso]="message.createdUtc">
+              <p class="bubble-text">{{ message.text }}</p>
+              @if (message.author === 'Owner' && message.viaTool; as tool) {
+                <span class="bubble-via-tool">
+                  <app-via-tool-badge [viaTool]="tool" />
+                </span>
+              }
+              @if (message.attachments.length > 0) {
+                <ul class="bubble-attachments" [attr.aria-label]="'window.attach-list' | translate">
+                  @for (attachment of message.attachments; track attachment.id) {
+                    <li class="bubble-attachment">
+                      <fa-icon [icon]="attachIcon" aria-hidden="true" />
+                      {{ attachment.fileName }}
+                      @if (attachment.truncated) {
+                        <span class="bubble-attachment-cut">({{ 'window.attach-truncated-short' | translate }})</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </kc-chat-line>
           </li>
         }
       </ol>

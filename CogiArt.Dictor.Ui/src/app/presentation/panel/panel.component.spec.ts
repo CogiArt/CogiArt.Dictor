@@ -14,6 +14,7 @@ import { Draft } from '../../domain/models/orders/draft.interface';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { PanelComponent } from './panel.component';
+import { LocalizedDateTimePipe } from '../shared/formats/localized-date-time.pipe';
 import { LanguageService } from '@cogiart/common/language';
 import { FakeShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
 import { ThemeService } from '@cogiart/common/theme';
@@ -157,6 +158,11 @@ describe('PanelComponent', () => {
     expect(lines[0].classList.contains('line-owner')).toBe(true);
     expect(lines[1].classList.contains('line-dictor')).toBe(true);
     expect(query('#panel-empty')).toBeNull();
+    expect(lines[0].querySelector('.kc-chat-avatar fa-icon')).not.toBeNull();
+    expect(lines[1].querySelector('.kc-chat-avatar kc-icon-mouth')).not.toBeNull();
+    const time = lines[0].querySelector('time')!;
+    expect(time.getAttribute('datetime')).toBe('2026-12-18T08:00:00Z');
+    expect(time.textContent).toBe(new LocalizedDateTimePipe().transform('2026-12-18T08:00:00Z', TestBed.inject(LanguageService).language()));
   });
 
   it('moves an order that got a new turn to the bottom and shows its turn', async () => {

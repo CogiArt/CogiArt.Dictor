@@ -28,38 +28,22 @@
   list-style: none;
 }
 
-.bubble {
-  max-width: 85%;
-  padding: var(--spaceSm) var(--spaceMd);
-  border-radius: var(--radiusLg);
+.bubble-text {
+  margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.bubble-owner {
-  align-self: flex-end;
-  background-color: var(--kcRoleFillWrite);
-  color: var(--kcRoleFillText);
-}
-
-.bubble-dictor {
-  align-self: flex-start;
-  background-color: var(--backgroundColorCard);
-  border: var(--borderWidthThin) solid var(--colorLine);
 }
 
 .bubble-attachments {
   margin: var(--spaceXs) 0 0;
   padding: 0;
   list-style: none;
-  white-space: normal;
   font-size: var(--fontSizeSmall);
 }
 
 .bubble-via-tool {
   display: block;
   margin: var(--spaceXs) 0 0;
-  white-space: normal;
 }
 
 .bubble-attachment-cut {

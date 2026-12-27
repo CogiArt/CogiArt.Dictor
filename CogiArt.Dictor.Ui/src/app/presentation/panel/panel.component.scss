@@ -20,28 +20,6 @@
   padding: var(--spaceXs) var(--spaceXl) var(--spaceLg);
 }
 
-.line {
-  display: flex;
-}
-
-.line-owner {
-  justify-content: flex-end;
-}
-
-.line-bubble {
-  max-width: 85%;
-  padding: var(--spaceSm) var(--spaceMd);
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusLg);
-  background-color: var(--backgroundColorWorkplace);
-}
-
-.line-owner .line-bubble {
-  border-color: var(--assistantOwnBubbleBackground);
-  background-color: var(--assistantOwnBubbleBackground);
-  color: var(--assistantOwnBubbleText);
-}
-
 .line-text {
   margin: 0;
   white-space: pre-wrap;

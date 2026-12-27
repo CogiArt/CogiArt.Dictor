@@ -2,7 +2,7 @@
 
 /**
  * The answer window /w (about 420 px wide, outside the navigation chrome): the conversation of the current order (the owner's
- * messages and Dictor's questions) and its draft card. It has no field of its own: the input bar is the only input, the window of
+ * messages and Dictor's questions, each drawn by the shared kc-chat-line with date and time in the UI language) and its draft card. It has no field of its own: the input bar is the only input, the window of
  * the client or, in a plain browser, the bar in the bar dock, and the draft card takes a revision itself. A line names where the
  * text and the text of attachments go (the model of the task "writing" of the LLM area, or nowhere without one; "on your PC" only
  * for a loopback address of a provider that calls its stored address). Files attached to an owner message are named under it (marked
@@ -22,6 +22,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip, faPlus, faStop } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
+import { KcBarRole, KcChatLineComponent } from '@cogiart/common/bar';
+import { LanguageService } from '@cogiart/common/language';
 import { SpeechOutputController } from '@cogiart/common/speech';
 import { ShellFoldService } from '../../application/shell/shell-fold.service';
 import { OrderFocusService } from '../../application/orders/order-focus.service';
@@ -39,6 +41,7 @@ import { IconCommandDirective } from '../shared/icon-command/icon-command.direct
 import { KcPageTitleComponent } from '@cogiart/common/frame';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { OrderPrivacyComponent } from '../shared/order-privacy/order-privacy.component';
+import { LocalizedDateTimePipe } from '../shared/formats/localized-date-time.pipe';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
 
@@ -54,6 +57,8 @@ const RELEASED: OrderState = 'Released';
     OrderPrivacyComponent,
     DraftCardComponent,
     ViaToolBadgeComponent,
+    KcChatLineComponent,
+    LocalizedDateTimePipe,
   ],
   templateUrl: './window.component.html',
   styleUrl: './window.component.scss',
@@ -79,6 +84,8 @@ export class WindowComponent implements OnInit {
   readonly newIcon = faPlus;
   readonly attachIcon = faPaperclip;
   readonly stopIcon = faStop;
+  readonly role = KcBarRole.WRITE;
+  readonly language = inject(LanguageService).language;
 
   private readonly hosted = inject(ShellSignalService).inShellWindow();
   private readonly dockedBar = inject(DockedBarService);

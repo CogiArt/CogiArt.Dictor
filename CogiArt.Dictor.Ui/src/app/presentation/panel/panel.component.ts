@@ -6,7 +6,8 @@
  * write): a rounded card with the head "Dictor" (role icon and name), the bin (a new conversation: the visible history is hidden
  * and the bar forgets its current order, so the next text starts a new order; nothing is deleted, the orders stay under "Alle Aufträge")
  * and the cross (closes the panel, like Escape), and a scroll area that keeps the newest entry at the bottom. In it, the conversation,
- * newest at the bottom: the owner's messages as bubbles on the right, Dictor's questions on the left, and after each order's messages its
+ * newest at the bottom: the owner's messages on the right, Dictor's questions on the left, each drawn by the shared kc-chat-line (a person
+ * or Dictor's symbol, date and time in the UI language), and after each order's messages its
  * latest draft as a compact card (open the full page in the normal window, release, download, fill in names). There is no input here;
  * the owner types in the bar. The panel shows every order the bar or another window created or continued since it was loaded or cleared
  * (channel 'dictor'), moving the order just touched to the bottom; started by the shell with the query parameter "order" it begins with
@@ -19,7 +20,8 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, i
 import { BackgroundRequestsService } from '../../application/shared/background-requests.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { KcBarRole, KcPanelFrameComponent } from '@cogiart/common/bar';
+import { KcBarRole, KcChatLineComponent, KcPanelFrameComponent } from '@cogiart/common/bar';
+import { LanguageService } from '@cogiart/common/language';
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame/outside';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
@@ -32,6 +34,7 @@ import { apiErrorKey } from '../../application/shared/api-error.helper';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { ORDER_QUERY_PARAMETER, ORDERS_URL } from '../../domain/constants/app-paths.constants';
 import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
+import { LocalizedDateTimePipe } from '../shared/formats/localized-date-time.pipe';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
 
@@ -40,7 +43,7 @@ const ESCAPE_KEY = 'Escape';
 
 @Component({
   selector: 'app-panel',
-  imports: [TranslateModule, FaIconComponent, KcPanelFrameComponent, ViaToolBadgeComponent, DraftCardComponent],
+  imports: [TranslateModule, FaIconComponent, KcPanelFrameComponent, KcChatLineComponent, LocalizedDateTimePipe, ViaToolBadgeComponent, DraftCardComponent],
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +66,7 @@ export class PanelComponent implements OnInit {
   private readonly chat = inject(KC_FRAME_OUTSIDE, { optional: true })?.chat;
   readonly role = KcBarRole.WRITE;
   readonly attachIcon = faPaperclip;
+  readonly language = inject(LanguageService).language;
 
   readonly entries = signal<readonly OrderDetail[]>([]);
   readonly revisions = signal<Readonly<Record<string, number>>>({});
