@@ -9,7 +9,7 @@ namespace CogiArt.Dictor.Api.Infrastructure.Documents;
 
 /// <summary>
 /// Turns document blocks into Word body elements: headings with the heading styles, paragraphs, list items with their numbering,
-/// tables with a bold, repeated header row and page breaks. Every text passes <see cref="XmlTextSanitizer"/>.
+/// tables with a bold, repeated header row and page breaks. The last item of a list is followed by the space of a paragraph. Every text passes <see cref="XmlTextSanitizer"/>.
 /// </summary>
 /// <param name="numbering">Hands out the numbering ids of the lists in this document</param>
 internal sealed class WordBlockWriter(WordNumbering numbering)
@@ -36,11 +36,14 @@ internal sealed class WordBlockWriter(WordNumbering numbering)
     {
         var instanceId = numbering.NextInstanceId(list.Kind, list.Start);
         var styleId = list.Kind == ListKind.Bullet ? WordStyleIds.ListBullet : WordStyleIds.ListNumber;
-        return list.Items
+        var items = list.Items
             .Select(item => WithRuns(
                 new ParagraphProperties(new ParagraphStyleId { Val = styleId }, WordNumbering.ItemProperties(instanceId)),
                 item.Runs))
             .ToList();
+        items.LastOrDefault()?.ParagraphProperties!.Append(
+            new SpacingBetweenLines { After = WordLayout.ParagraphAfterTwips.ToString() });
+        return items;
     }
 
     private static Table WriteTable(TableBlock table)

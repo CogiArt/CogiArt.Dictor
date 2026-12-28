@@ -103,6 +103,19 @@ public class WordLetterRendererTests
     }
 
     [Test]
+    public void The_last_item_of_a_list_is_followed_by_the_space_of_a_paragraph()
+    {
+        using var document = Open(Render(
+            new ListBlock(ListKind.Bullet, [Item("a"), Item("b")]),
+            new ParagraphBlock([new InlineRun("after")])));
+
+        var paragraphs = BodyParagraphs(document.MainDocumentPart!.Document.Body!).ToList();
+
+        paragraphs[0].ParagraphProperties!.SpacingBetweenLines.ShouldBeNull();
+        paragraphs[1].ParagraphProperties!.SpacingBetweenLines!.After!.Value.ShouldBe("160");
+    }
+
+    [Test]
     public void List_items_carry_numbering_and_each_numbered_list_restarts()
     {
         var bytes = Render(
