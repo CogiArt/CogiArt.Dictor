@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CogiArt.Common.Api.AboutMe;
@@ -133,6 +134,22 @@ public class AboutMeApiTests
 
         _provider.Requests.ShouldAllBe(request => request.SystemPrompt == PlanPrompt.Text);
         LatestLetterText().ShouldNotContain("marker-");
+    }
+
+    [Test]
+    public async Task A_new_round_of_a_model_order_is_refused_after_the_model_call_when_the_house_is_gone()
+    {
+        var house = new MarkerAboutMeReader();
+        using var client = await StartAsync(house);
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, Order, verbatim: false));
+        var calls = _provider.Requests.Count;
+        house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>>(), unreachable: true);
+
+        var response = await OrderApi.PostMessageAsync(client, turn.Text("orderId"), "Kürzer, bitte.");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await OrderApi.CodeOf(response)).ShouldBe("senderUnavailable");
+        _provider.Requests.Count.ShouldBe(calls + 1);
     }
 
     [Test]

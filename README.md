@@ -85,7 +85,7 @@ Dictor deinen Text wörtlich.
 Führt eine verbundene App unter «Über mich» Angaben für Dictor, gehen beim Schreiben ausserdem Rufname, Ansprache (vertraut oder förmlich)
 und Geschlecht an das gewählte Modell, soweit angegeben. Strasse, Postleitzahl, Wohnort, Land und Telefon gibt Dictor nicht von sich aus an ein Modell:
 Dictor setzt sie nur ins Dokument (Absender von Brief und Offerte, wenn dein eigener leer ist; der Wohnort in die Datumszeile, wenn
-dein Ort leer ist; vom Telefon nur die erste Nummer, ohne ihre Bezeichnung). Stehen sie in einem Auftrag, auch in einem von Ratio,
+dein Ort leer ist; vom Telefon nur die erste Nummer, ohne ihre Bezeichnung). Stehen diese Angaben in einem Auftrag, auch in einem von Ratio,
 oder in einem Dokument, das du anhängst, gehen sie mit dem übrigen Text an das Modell. In fertigen Dokumenten bleiben sie stehen. Ist die verbundene
 App nicht erreichbar, verwendet Dictor nichts aus «Über mich».
 

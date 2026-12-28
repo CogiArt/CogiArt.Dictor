@@ -28,6 +28,15 @@ public class LetterheadFromHouseTests
     }
 
     [Test]
+    public void A_first_number_without_a_label_is_printed_as_it_is()
+    {
+        var letter = Build(new OwnerProfile(), House with { Phones = ["044 111 11 11", "privat: 044 000 00 00"] });
+
+        letter.Sender.ShouldEndWith("\n044 111 11 11");
+        letter.Sender.ShouldNotContain("044 000 00 00");
+    }
+
+    [Test]
     public void The_own_sender_and_place_stay()
     {
         var letter = Build(new OwnerProfile { Sender = "Own", Place = "Ownplace" }, House);
