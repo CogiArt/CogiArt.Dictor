@@ -19,6 +19,7 @@ describe('PlaceholderFillComponent', () => {
 
   const create = async (placeholders: readonly string[], editable = true): Promise<void> => {
     fixture = TestBed.createComponent(PlaceholderFillComponent);
+    fixture.componentRef.setInput('orderId', 'o1');
     fixture.componentRef.setInput('placeholders', placeholders);
     fixture.componentRef.setInput('editable', editable);
     emitted = [];
@@ -55,12 +56,25 @@ describe('PlaceholderFillComponent', () => {
     expect(emitted).toEqual([{ 'NAME-0001': 'Anna Muster', 'MAIL-0001': 'anna@example.ch' }]);
   });
 
-  it('forgets every typed value when the placeholders change', async () => {
+  it('keeps the value of a placeholder that is still listed and forgets the one that is gone', async () => {
     await create(['NAME-0001', 'MAIL-0001']);
     type(0, 'Anna');
     type(1, 'anna@example.ch');
 
     fixture.componentRef.setInput('placeholders', ['MAIL-0001']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.values()).toEqual({ 'MAIL-0001': 'anna@example.ch' });
+    expect((query('#placeholder-value-0') as HTMLInputElement).value).toBe('anna@example.ch');
+  });
+
+  it('forgets every typed value for another order with the same placeholders', async () => {
+    await create(['NAME-0001']);
+    type(0, 'Anna');
+
+    fixture.componentRef.setInput('orderId', 'o2');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

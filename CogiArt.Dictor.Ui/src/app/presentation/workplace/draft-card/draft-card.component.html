@@ -228,7 +228,7 @@
 
 <ng-template #placeholderChecks>
   @if (hasPlaceholders() && (awaitingRelease() || draft()?.state === 'Released')) {
-    <app-placeholder-fill [placeholders]="openPlaceholders()" [editable]="awaitingRelease() && mode() === 'view'"
+    <app-placeholder-fill [orderId]="id()" [placeholders]="openPlaceholders()" [editable]="awaitingRelease() && mode() === 'view'"
                           [busy]="busy()" (fill)="fillPlaceholders($event)" />
   }
 

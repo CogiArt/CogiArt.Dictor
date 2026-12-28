@@ -9,11 +9,12 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { KcLinkedSignInService, KcShellSignOutService, KcSignInPhase } from '@cogiart/common/auth';
 import { KcBarDockComponent, KcBarDockContentDirective, KcBarFieldDirective } from '@cogiart/common/bar';
-import { KC_FRAME_OUTSIDE, KcFrameAction, KcFrameOutside, KcOuterBarComponent } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KC_SECTIONS_CONFIG, kcUnsavedInputGuard, KcFrameAction, KcFrameOutside, KcOuterBarComponent } from '@cogiart/common/frame';
 import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
-import { KcUnsavedInputService } from '@cogiart/common/core';
+import { kcReportUnsavedInput, KcUnsavedInputService } from '@cogiart/common/core';
 import { SpeechOutputController, SpeechStatus } from '@cogiart/common/speech';
 import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
@@ -75,6 +76,17 @@ let frameOutside: KcFrameOutside;
   template: `<kc-bar-dock role="write" roleName="Dictor"><app-bar *kcBarDockContent [docked]="true" /></kc-bar-dock>`,
 })
 class DockedPageComponent {}
+
+/** A page that holds begun input, as the order page does with a begun revision. */
+@Component({ template: '' })
+class BegunPageComponent {
+  constructor() {
+    kcReportUnsavedInput({ input: () => true });
+  }
+}
+
+@Component({ template: '' })
+class OtherPageComponent {}
 
 describe('BarComponent in the bar dock', () => {
   let fixture: ComponentFixture<BarComponent>;
@@ -177,6 +189,7 @@ describe('BarComponent in the bar dock', () => {
         { provide: OrderPostingService, useValue: posting },
         { provide: WritingModelService, useValue: { get: () => of({ configured, modelName: 'qwen3', local: true }) } },
         { provide: ShellSignalService, useValue: shell },
+        { provide: KC_SECTIONS_CONFIG, useValue: {} },
       ],
     });
     useEnglish();
@@ -187,6 +200,30 @@ describe('BarComponent in the bar dock', () => {
     fixture.nativeElement.remove();
     TestBed.resetTestingModule();
     localStorage.clear();
+  });
+
+  it('has sent the sentence before the page asks, and keeps the page when the owner stays', async () => {
+    const router = TestBed.inject(Router);
+    vi.mocked(router.navigate).mockRestore();
+    router.resetConfig([
+      { path: 'orders/:id', component: BegunPageComponent, canDeactivate: [kcUnsavedInputGuard] },
+      { path: 'w', component: OtherPageComponent },
+    ]);
+    await RouterTestingHarness.create('/orders/o1');
+    await create();
+
+    type('An Frau Muster');
+    enter();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('.modal')).not.toBeNull();
+    expect(posting.post.mock.calls[0][0].text).toBe('An Frau Muster');
+    expect(field().value).toBe('');
+    document.body.querySelector<HTMLElement>('.modal .btn-close, .modal .cancel-btn, .modal button')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(router.url).toBe('/orders/o1');
+    document.body.querySelectorAll('ngb-modal-window, ngb-modal-backdrop').forEach((node) => node.remove());
   });
 
   it('is a field of several lines with grip and fold, without the chat command and without taking the focus or touching the window', async () => {

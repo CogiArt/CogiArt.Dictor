@@ -210,6 +210,62 @@ describe('DraftCardComponent', () => {
     expect(query('#draft-question')).toBeNull();
   });
 
+  describe('typed placeholder values', () => {
+    const input = (index = 0): HTMLInputElement => element().querySelectorAll<HTMLInputElement>('#placeholder-fill input')[index];
+
+    const type = (index: number, value: string): void => {
+      input(index).value = value;
+      input(index).dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    const render = async (): Promise<void> => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    /** The card inside a frame, where it reads the order again when the list of the server shows a new turn. */
+    const createInFrame = async (): Promise<(currentRound: number) => Promise<void>> => {
+      Object.defineProperty(TestBed.inject(KcElsewhereService), 'inFrame', { value: true });
+      await create();
+      const list = TestBed.inject(OrderOverviewStore);
+      const listed = async (currentRound: number) => {
+        list.orders.set([{ id: 'o1', state: 'Open', currentRound, latestDraft: null, pendingQuestion: null } as never]);
+        await render();
+      };
+      await listed(1);
+      return listed;
+    };
+
+    it('stay for the placeholders a new turn still has, and go with those it has not', async () => {
+      draft = draftOf({ placeholders: ['NAME-0001', 'NAME-0002'] });
+      const listed = await createInFrame();
+      type(0, 'Kim');
+      type(1, 'Robin');
+      draft = draftOf({ id: 'd2', round: 2, placeholders: ['NAME-0001', 'NAME-0003'] });
+
+      await listed(2);
+      expect([input(0).value, input(1).value]).toEqual(['Kim', '']);
+
+      draft = draftOf({ id: 'd3', round: 3, placeholders: ['NAME-0001', 'NAME-0002'] });
+      await listed(3);
+      expect([input(0).value, input(1).value]).toEqual(['Kim', '']);
+    });
+
+    it('are not there for another order with the same placeholder', async () => {
+      draft = draftOf({ placeholders: ['NAME-0001'] });
+      await create();
+      type(0, 'Kim');
+      order = orderOf({ id: 'o2' });
+
+      fixture.componentRef.setInput('id', 'o2');
+      await render();
+
+      expect(input().value).toBe('');
+    });
+  });
+
   it('says that an unknown or deleted order does not exist and leads back to the drafts', async () => {
     orders.get.mockImplementation(() => throwError(() => new HttpErrorResponse({ status: 404 })));
     fixture = TestBed.createComponent(DraftCardComponent);

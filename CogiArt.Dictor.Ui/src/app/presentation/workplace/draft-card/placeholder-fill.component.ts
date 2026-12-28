@@ -3,8 +3,10 @@
 /**
  * The open placeholders of a draft (Auditus pseudonyms such as NAME-0001): a warning with their number and, while the draft can still
  * change, one input per placeholder labelled with the placeholder itself. "Einsetzen" emits the typed values (trimmed, empty ones left
- * out). The values live only in this form: they are cleared whenever the list of placeholders changes (a filled draft comes back with
- * fewer), are never stored in the browser (no autocomplete) and never logged.
+ * out). The values live only in this form: when the list of placeholders of the order changes (a filled draft comes back with fewer, a
+ * new round makes a new draft), a value stays while its placeholder is still listed; another order starts empty. They are never stored
+ * in the browser (no autocomplete) and never logged.
+ * @param orderId - The order of the draft; typed values belong to it
  * @param placeholders - The open placeholders of the draft, in the order of their first appearance
  * @param editable - The draft awaits release, so values can be filled in; false shows the warning only
  * @param busy - A command of the card runs; the form is disabled
@@ -26,6 +28,7 @@ const INPUT_ID_PREFIX = 'placeholder-value-';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlaceholderFillComponent {
+  readonly orderId = input.required<string>();
   readonly placeholders = input.required<readonly string[]>();
   readonly editable = input(true);
   readonly busy = input(false);
@@ -44,8 +47,12 @@ export class PlaceholderFillComponent {
   constructor() {
     kcReportUnsavedInput({ input: () => this.hasValue() });
     effect(() => {
-      this.placeholders();
+      this.orderId();
       untracked(() => this.values.set({}));
+    });
+    effect(() => {
+      const open = this.placeholders();
+      untracked(() => this.values.update((values) => Object.fromEntries(Object.entries(values).filter(([name]) => open.includes(name)))));
     });
   }
 
