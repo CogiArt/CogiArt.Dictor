@@ -3,10 +3,10 @@
 /**
  * The open placeholders of a draft (Auditus pseudonyms such as NAME-0001): a warning with their number and, while the draft can still
  * change, one input per placeholder labelled with the placeholder itself. "Einsetzen" emits the typed values (trimmed, empty ones left
- * out). The values live only in this form: when the list of placeholders of the order changes (a filled draft comes back with fewer, a
- * new round makes a new draft), a value stays while its placeholder is still listed; another order starts empty. They are never stored
- * in the browser (no autocomplete) and never logged.
- * @param orderId - The order of the draft; typed values belong to it
+ * out). The values live only in this form and belong to one draft: when the same draft is read again, a value stays while its placeholder
+ * is still listed; another draft starts empty, because the same placeholder may stand for someone else there, and the form says so if
+ * something typed was dropped. The values are never stored in the browser (no autocomplete) and never logged.
+ * @param draftId - The draft the placeholders belong to; typed values are bound to it
  * @param placeholders - The open placeholders of the draft, in the order of their first appearance
  * @param editable - The draft awaits release, so values can be filled in; false shows the warning only
  * @param busy - A command of the card runs; the form is disabled
@@ -28,13 +28,15 @@ const INPUT_ID_PREFIX = 'placeholder-value-';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlaceholderFillComponent {
-  readonly orderId = input.required<string>();
+  readonly draftId = input.required<string>();
   readonly placeholders = input.required<readonly string[]>();
   readonly editable = input(true);
   readonly busy = input(false);
   readonly fill = output<Record<string, string>>();
   readonly valueMaxLength = PLACEHOLDER_VALUE_MAX_LENGTH;
   readonly values = signal<Readonly<Record<string, string>>>({});
+  readonly dropped = signal(false);
+  private boundDraftId: string | null = null;
   readonly filled = computed(() =>
     Object.fromEntries(
       Object.entries(this.values())
@@ -47,13 +49,20 @@ export class PlaceholderFillComponent {
   constructor() {
     kcReportUnsavedInput({ input: () => this.hasValue() });
     effect(() => {
-      this.orderId();
-      untracked(() => this.values.set({}));
-    });
-    effect(() => {
+      const draftId = this.draftId();
       const open = this.placeholders();
-      untracked(() => this.values.update((values) => Object.fromEntries(Object.entries(values).filter(([name]) => open.includes(name)))));
+      untracked(() => this.follow(draftId, open));
     });
+  }
+
+  private follow(draftId: string, open: readonly string[]): void {
+    if (draftId === this.boundDraftId) {
+      this.values.update((values) => Object.fromEntries(Object.entries(values).filter(([name]) => open.includes(name))));
+      return;
+    }
+    this.boundDraftId = draftId;
+    if (Object.values(this.values()).some((value) => value.trim() !== '')) this.dropped.set(true);
+    this.values.set({});
   }
 
   inputId(index: number): string {
@@ -65,6 +74,7 @@ export class PlaceholderFillComponent {
   }
 
   setValue(placeholder: string, value: string): void {
+    this.dropped.set(false);
     this.values.update((current) => ({ ...current, [placeholder]: value }));
   }
 

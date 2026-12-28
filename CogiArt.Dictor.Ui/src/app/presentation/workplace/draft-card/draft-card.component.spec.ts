@@ -238,19 +238,28 @@ describe('DraftCardComponent', () => {
       return listed;
     };
 
-    it('stay for the placeholders a new turn still has, and go with those it has not', async () => {
+    it('stay while the same draft is read again, for the placeholders it still has', async () => {
       draft = draftOf({ placeholders: ['NAME-0001', 'NAME-0002'] });
       const listed = await createInFrame();
       type(0, 'Kim');
       type(1, 'Robin');
-      draft = draftOf({ id: 'd2', round: 2, placeholders: ['NAME-0001', 'NAME-0003'] });
+      draft = draftOf({ placeholders: ['NAME-0001', 'NAME-0003'] });
 
       await listed(2);
-      expect([input(0).value, input(1).value]).toEqual(['Kim', '']);
 
-      draft = draftOf({ id: 'd3', round: 3, placeholders: ['NAME-0001', 'NAME-0002'] });
-      await listed(3);
       expect([input(0).value, input(1).value]).toEqual(['Kim', '']);
+    });
+
+    it('are gone for a new draft, also under the same name, and the card says why', async () => {
+      draft = draftOf({ placeholders: ['NAME-0001'] });
+      const listed = await createInFrame();
+      type(0, 'Kim');
+      draft = draftOf({ id: 'd2', round: 2, placeholders: ['NAME-0001'] });
+
+      await listed(2);
+
+      expect(input().value).toBe('');
+      expect(query('#placeholder-values-dropped')).not.toBeNull();
     });
 
     it('are not there for another order with the same placeholder', async () => {
@@ -258,6 +267,7 @@ describe('DraftCardComponent', () => {
       await create();
       type(0, 'Kim');
       order = orderOf({ id: 'o2' });
+      draft = draftOf({ id: 'd9', orderId: 'o2', placeholders: ['NAME-0001'] });
 
       fixture.componentRef.setInput('id', 'o2');
       await render();

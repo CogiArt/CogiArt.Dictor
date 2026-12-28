@@ -74,6 +74,7 @@
   "draft.placeholders-download-question": "Le brouillon contient encore des marqueurs. Télécharger quand même ?",
   "draft.placeholders-filled": "Valeurs saisies.",
   "draft.placeholders-insert": "Remplir",
+  "draft.placeholders-new-draft": "Le brouillon est nouveau. Saisissez à nouveau les valeurs.",
   "draft.placeholders-note": "Dictor place les valeurs exactement à ces endroits et recrée les documents, sans IA. Ensuite, les valeurs ne figurent que dans le brouillon.",
   "draft.placeholders-release-confirm": "Valider quand même",
   "draft.placeholders-release-question": "Le brouillon contient encore des marqueurs. Valider quand même ?",

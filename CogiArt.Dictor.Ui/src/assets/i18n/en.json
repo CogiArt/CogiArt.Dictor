@@ -74,6 +74,7 @@
   "draft.placeholders-download-question": "The draft still holds placeholders. Download anyway?",
   "draft.placeholders-filled": "Values filled in.",
   "draft.placeholders-insert": "Fill in",
+  "draft.placeholders-new-draft": "This is a new draft. Enter the values again.",
   "draft.placeholders-note": "Dictor puts the values exactly in these places and makes the documents again, without AI. Afterwards the values are only in the draft.",
   "draft.placeholders-release-confirm": "Release anyway",
   "draft.placeholders-release-question": "The draft still holds placeholders. Release anyway?",

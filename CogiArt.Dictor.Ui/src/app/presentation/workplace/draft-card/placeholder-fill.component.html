@@ -4,6 +4,9 @@
 </div>
 
 @if (editable()) {
+  @if (dropped()) {
+    <p class="page-note" id="placeholder-values-dropped" role="status">{{ 'draft.placeholders-new-draft' | translate }}</p>
+  }
   <form class="placeholder-form" id="placeholder-fill" (submit)="submit($event)" novalidate>
     @for (placeholder of placeholders(); track placeholder; let index = $index) {
       <div class="placeholder-row">
