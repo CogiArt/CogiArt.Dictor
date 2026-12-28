@@ -45,6 +45,11 @@
   font-size: var(--fontSizeSmall);
 }
 
+// On the filled bubble the text takes the colour of the bubble.
+.bubble-via-tool app-via-tool-badge {
+  color: inherit;
+}
+
 .bubble-via-tool {
   display: block;
   margin: var(--spaceXs) 0 0;

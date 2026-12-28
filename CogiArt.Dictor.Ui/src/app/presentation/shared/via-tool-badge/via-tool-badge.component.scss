@@ -1,5 +1,6 @@
 :host {
   display: inline-block;
+  color: var(--colorLabel);
 }
 
 .via-tool-badge {
@@ -8,6 +9,6 @@
   border: var(--borderWidthThin) solid var(--colorLine);
   border-radius: var(--radiusPill);
   font-size: var(--fontSizeXSmall);
-  color: var(--colorLabel);
+  color: inherit;
   white-space: normal;
 }

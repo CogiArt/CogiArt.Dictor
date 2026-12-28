@@ -17,6 +17,11 @@
   overflow-wrap: anywhere;
 }
 
+// On the filled bubble the text takes the colour of the bubble.
+.line-via-tool app-via-tool-badge {
+  color: inherit;
+}
+
 .line-via-tool {
   display: block;
   margin-top: var(--spaceXs);
