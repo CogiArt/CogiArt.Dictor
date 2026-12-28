@@ -66,6 +66,7 @@ export const routes: Routes = [
       },
       {
         path: `${AppPaths.ORDERS}/:${ORDER_ID_PARAMETER}`,
+        canDeactivate: [kcUnsavedInputGuard],
         loadComponent: () => import('./presentation/workplace/draft-card/draft-card.component').then((m) => m.DraftCardComponent),
       },
       {

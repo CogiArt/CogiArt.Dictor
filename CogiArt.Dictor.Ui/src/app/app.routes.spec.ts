@@ -5,7 +5,7 @@ import { KC_CONFIRM_PAGE_PATH, KcConfirmPageComponent } from '@cogiart/common/co
 import { KcHouseReturnComponent } from '@cogiart/common/house-return';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { routes } from './app.routes';
-import { AppPaths } from './domain/constants/app-paths.constants';
+import { AppPaths, ORDER_ID_PARAMETER } from './domain/constants/app-paths.constants';
 import { KC_CONFIRM_SIGN_IN_PAGE } from '@cogiart/common/confirm';
 import { appConfig } from './app.config';
 import { LOGIN_URL } from './domain/constants/app-paths.constants';
@@ -46,7 +46,7 @@ describe('routes', () => {
     expect(inShell.find((route) => route.path === path)?.loadComponent).toBeDefined();
   });
 
-  it.each([AppPaths.SETTINGS, AppPaths.PROFILE])('asks before unsaved input on /%s is thrown away', (path) => {
+  it.each([AppPaths.SETTINGS, AppPaths.PROFILE, `${AppPaths.ORDERS}/:${ORDER_ID_PARAMETER}`])('asks before unsaved input on /%s is thrown away', (path) => {
     expect(inShell.find((route) => route.path === path)?.canDeactivate).toEqual([kcUnsavedInputGuard]);
   });
 
