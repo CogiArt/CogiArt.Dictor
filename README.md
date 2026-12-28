@@ -12,7 +12,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 
 ## Was Dictor kann
 
-- **Brief, Offerte, Notiz** als Word-Datei mit PDF-Vorschau. Absender, Ort, Datum und Unterschrift kommen aus «Meine Angaben»; die
+- **Brief, Offerte, Notiz** als Word-Datei mit PDF-Vorschau. Absender, Ort, Datum und Unterschrift kommen aus «Meine Angaben» (leeren
+  Absender und Ort füllt Dictor aus «Über mich» einer verbundenen App, siehe «Was an das Sprachmodell geht»); die
   Beträge einer Offerte rechnet Dictor selbst.
 - **Text** (zum Beispiel ein Ticket) als Markdown-Datei.
 - **Tabelle** als Excel-Datei mit PDF-Vorschau, zum Beispiel «Kostenaufstellung Sommerfest: Miete 800, Essen 35 pro Person für 40
@@ -50,8 +51,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 - **Dictor gibt nichts ohne deine Freigabe heraus.** Eine Freigabe gilt genau für die Datei mit der angezeigten Prüfsumme (SHA-256).
   Heruntergeladen wird immer diese gespeicherte Datei, nie eine neu erzeugte.
 - **Dictor nimmt sich keine Rechte im Internet.** Es ruft nur das Sprachmodell auf, das du in den Einstellungen wählst, und beim
-  Diktieren den eingestellten Sprachdienst. Verbindest du Dictor mit einer anderen App, fragt es dort regelmässig nach den KI-Anbietern;
-  deine Texte schickt es dabei nicht. Aufnahmen speichert Dictor nicht.
+  Diktieren den eingestellten Sprachdienst. Verbindest du Dictor mit einer anderen App, fragt es dort regelmässig nach den KI-Anbietern
+  und beim Schreiben nach deinen Angaben «Über mich»; deine Texte schickt es dabei nicht. Aufnahmen speichert Dictor nicht.
 - **Ein verbundenes KI-Werkzeug gibt nichts frei.** Über die MCP-Schnittstelle (unten) kann ein Werkzeug Entwürfe erstellen, lesen
   und überarbeiten, aber nie freigeben, ablegen, verwerfen, herunterladen, senden oder Einstellungen ändern. Tests
   (`McpCommandAllowListGuardTests`, `McpSchemeIsolationTests`) brechen den Build, wenn der MCP-Code eine andere Funktion erreicht.
@@ -80,6 +81,12 @@ Modell wird nicht korrigiert, das Standardmodell springt nie ein. Wählst du ein
 bleibt alles bei dir; ein Modell ohne Schlüssel in deinem Netz geht auch. Eine Pseudonymisierung gibt es nicht. Schlüssel werden
 verschlüsselt gespeichert, nie zurückgegeben und über unverschlüsseltes `http` nur an diesen Computer geschickt. Ohne Modell übernimmt
 Dictor deinen Text wörtlich.
+
+Führt eine verbundene App unter «Über mich» Angaben für Dictor, gehen beim Schreiben ausserdem Rufname, Ansprache (vertraut oder förmlich)
+und Geschlecht an das gewählte Modell, soweit angegeben. Strasse, Postleitzahl, Wohnort, Land und Telefon gehen nie an ein Modell:
+Dictor setzt sie nur ins Dokument (Absender von Brief und Offerte, wenn dein eigener leer ist; der Wohnort in die Datumszeile, wenn
+dein Ort leer ist). Was du selbst in einen Auftrag oder Anhang schreibst, geht wie der übrige Text an das Modell. Ist die verbundene
+App nicht erreichbar, verwendet Dictor nichts aus «Über mich».
 
 Wenn du einen KI-Anbieter neu anlegst, seinen Schlüssel änderst oder seine Adresse umlenkst und deine Anmeldung älter als 15
 Minuten ist, fragt Dictor im Dialog noch einmal nach deinem Passwort und macht dann mit deinen Eingaben weiter.
