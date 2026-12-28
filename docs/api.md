@@ -281,6 +281,12 @@ the UI names them in the UI language)
 - **Adding a document language** is one entry in `Application/Services/DocumentLanguageCatalog.cs` (code and the printed labels);
   `DocumentLanguageCatalogGuardTests` refuses a missing label and checks every language with every country. Names come from .NET
   (model) and from the browser (UI), so no language file needs a new text.
+- **Details from the house ("About me"):** linked to a house that lists them for Dictor, Dictor reads them when a draft needs them
+  and stores none of them. The model gets only the call name, the form of address (for a question back, never for a recipient) and
+  the writing form; none stated means no text about the person. Street, postal code, town, country and phone never reach a model:
+  the program puts them into the sender of a letter or offer whose own `sender` is empty (below the `signature`), and the town into
+  an empty `place`. The own fields always go first, and the call name is never the sender. While the house cannot be reached,
+  Dictor says nothing about the person and fills nothing. A draft keeps what was printed in its files.
 
 ## Display preferences (CogiArt.Common)
 

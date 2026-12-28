@@ -87,6 +87,26 @@ the setup link.
 A restore of Dictor or of the house ends the pairing; run `dictor-join-house` again. An upgrade alone changes nothing: an install with a
 password of its own keeps it.
 
+### Connecting Dictor again, marked as Dictor
+
+The house notes which app a connection was made for when the pairing is offered, from the app name in the command. A connection
+without that note gets none of the owner's "About me" details. `dictor-join-house` leaves a working connection as it is and so adds no
+note. To pair anew, as root, in one line, once the house has a release that lists details for Dictor:
+
+```
+set -o pipefail; cogiart_home-owner --pair-offer "Dictor" --return-origin https://<host of Dictor> | dictor-owner --link-to-house
+```
+
+The name is the one Dictor gives itself to the house, `Dictor`: the house refuses the code under another name. It also offers none
+while it holds a connection of another name, or of none, for the same address: disconnect that one at the house first. The earlier
+link ends and Dictor's sessions from the house with it. On one PC the library's pairing tool runs both sides:
+
+```
+cogiart-pair --name "Dictor" --return-origin http://127.0.0.1:5090 --house <the house's program> --app <Dictor's program>
+```
+
+Neither command has been executed for Dictor; both are read from the code and the library's README.
+
 ### Taking an upgrade back after joining
 
 `dictor-install-release --rollback` to a release from before the house is refused. It switches the program and leaves the database,

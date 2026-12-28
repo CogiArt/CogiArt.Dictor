@@ -11,7 +11,8 @@ namespace CogiArt.Dictor.Api.Infrastructure.Llm;
 
 /// <summary>
 /// Plans a round with the model of the task <see cref="DictorLlmTasks.Writing"/> (the owner's choice in the LLM area of
-/// CogiArt.Common, else the default model): one non-streaming call with <see cref="PlanPrompt"/> and <see cref="PlanningMessage"/>,
+/// CogiArt.Common, else the default model): one non-streaming call with <see cref="PlanPrompt"/> (plus <see cref="AboutPersonPrompt"/>,
+/// built for this call only and kept nowhere) and <see cref="PlanningMessage"/>,
 /// the answer checked by <see cref="PlanAnswerParser"/>. An invalid, empty or truncated answer gets one retry that tells the model the
 /// validation error (the document language is checked strictly on the first answer only, so a
 /// language dispute alone never fails a round); still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No usable model (none chosen, switched off, no
@@ -40,9 +41,10 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
         var llm = await providers.ResolveForTaskAsync(DictorLlmTasks.Writing, cancellationToken) ?? throw new ModelNotConfiguredException();
         var firstMessage = PlanningMessage.Build(request);
         var message = firstMessage;
+        var systemPrompt = PlanPrompt.Text + AboutPersonPrompt.Block(request.Person);
         for (var attempt = 1; attempt <= LlmPlanDefaults.MaxAttempts; attempt++)
         {
-            var response = await CallAsync(llm, message, cancellationToken);
+            var response = await CallAsync(llm, systemPrompt, message, cancellationToken);
 
             var answer = response.Content ?? string.Empty;
             var error = response.OutputTruncated ? TruncatedError
@@ -91,17 +93,17 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
     private static string ErrorKind(string error) =>
         error == TruncatedError ? TruncatedKind : error == EmptyError ? EmptyKind : InvalidKind;
 
-    private async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string message, CancellationToken cancellationToken)
+    private async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string systemPrompt, string message, CancellationToken cancellationToken)
     {
         var maxTokens = caps.For(llm.Provider.ProviderId, llm.ApiModelId);
-        var response = await CallModelAsync(llm, message, maxTokens, cancellationToken);
+        var response = await CallModelAsync(llm, systemPrompt, message, maxTokens, cancellationToken);
         if (!response.Success && maxTokens > LlmPlanDefaults.FallbackMaxTokens && OutputLimitRejection.Matches(response.Error))
         {
             logger.LogWarning(
                 "The model refused the call with {MaxTokens} output tokens; one more call with {FallbackMaxTokens}",
                 maxTokens,
                 LlmPlanDefaults.FallbackMaxTokens);
-            response = await CallModelAsync(llm, message, LlmPlanDefaults.FallbackMaxTokens, cancellationToken);
+            response = await CallModelAsync(llm, systemPrompt, message, LlmPlanDefaults.FallbackMaxTokens, cancellationToken);
             if (response.Success)
             {
                 caps.Remember(llm.Provider.ProviderId, llm.ApiModelId, LlmPlanDefaults.FallbackMaxTokens);
@@ -111,7 +113,8 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
         return response.Success ? response : throw new ModelCallFailedException(LlmFailureKinds.Of(response.Error));
     }
 
-    private static async Task<LLMProviderResponse> CallModelAsync(ConfiguredLlm llm, string message, int maxTokens, CancellationToken cancellationToken)
+    private static async Task<LLMProviderResponse> CallModelAsync(
+        ConfiguredLlm llm, string systemPrompt, string message, int maxTokens, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(LlmPlanDefaults.CallTimeoutSeconds));
@@ -119,7 +122,7 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
             new LLMProviderRequest
             {
                 ModelId = llm.ApiModelId,
-                SystemPrompt = PlanPrompt.Text,
+                SystemPrompt = systemPrompt,
                 Message = message,
                 MaxTokens = maxTokens,
                 Temperature = LlmPlanDefaults.Temperature,

@@ -32,6 +32,7 @@ public static class OrderServicesSetup
         services.AddScoped<IFilingWriter, FilingWriter>();
         services.AddScoped<IDraftReleaseService, DraftReleaseService>();
         services.AddScoped<WordContentBuilder>();
+        services.AddScoped<OwnerHouseDetails>();
         services.AddScoped<DraftPipeline>();
         services.AddScoped<DroppedDraftFiles>();
         services.AddScoped<OrderRoundService>();

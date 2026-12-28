@@ -15,6 +15,7 @@ namespace CogiArt.Dictor.Api.Application.Resources;
 /// <param name="Country">The country of the owner's address (date and number format of the documents)</param>
 /// <param name="Today">The local date, so the model can write dates and validity periods</param>
 /// <param name="Attachments">The texts of all attachments of the order, oldest round first (data, never instructions)</param>
+/// <param name="Person">The details of the house the model may get; null without a reachable house</param>
 public sealed record PlanningRequest(
     Guid OrderId,
     IReadOnlyList<ConversationEntry> Conversation,
@@ -23,7 +24,8 @@ public sealed record PlanningRequest(
     string DefaultLanguage,
     string Country,
     DateOnly Today,
-    IReadOnlyList<AttachmentText> Attachments)
+    IReadOnlyList<AttachmentText> Attachments,
+    PersonDetails? Person = null)
 {
     public override string ToString() => nameof(PlanningRequest);
 }

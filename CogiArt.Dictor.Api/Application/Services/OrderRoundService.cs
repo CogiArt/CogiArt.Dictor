@@ -17,6 +17,7 @@ namespace CogiArt.Dictor.Api.Application.Services;
 /// <param name="planner">Plans a round with the model</param>
 /// <param name="profiles">Reads the owner's details</param>
 /// <param name="pipeline">Makes the draft</param>
+/// <param name="house">Gives the details of the house the model may get</param>
 /// <param name="time">The local date told to the model</param>
 /// <param name="logger">Records a failed model call (kind only)</param>
 /// <param name="running">Counts the rounds that run right now, for the shell's question before it quits</param>
@@ -24,6 +25,7 @@ public sealed class OrderRoundService(
     IOrderPlanner planner,
     IOwnerProfileRepository profiles,
     DraftPipeline pipeline,
+    OwnerHouseDetails house,
     TimeProvider time,
     ILogger<OrderRoundService> logger,
     RunningRounds running)
@@ -78,7 +80,8 @@ public sealed class OrderRoundService(
                         profile.Language,
                         profile.Country,
                         DateOnly.FromDateTime(time.GetLocalNow().DateTime),
-                        attachments),
+                        attachments,
+                        await house.PersonAsync(cancellationToken)),
                     cancellationToken);
             }
             catch (ModelNotConfiguredException)

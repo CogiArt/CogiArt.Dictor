@@ -3,6 +3,7 @@
 using CogiArt.Dictor.Api.Application.Constants;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
+using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Domain.Enums;
 using CogiArt.Dictor.Api.Domain.Exceptions;
 using CogiArt.Dictor.Api.Domain.Models;
@@ -20,6 +21,7 @@ namespace CogiArt.Dictor.Api.Application.Services;
 /// Nothing is written to the database here.
 /// </summary>
 /// <param name="contentBuilder">Turns a Word plan into letter content</param>
+/// <param name="house">Gives the address of the house for a letter whose own sender or place is empty</param>
 /// <param name="renderer">Renders and validates the Word document</param>
 /// <param name="workbookRenderer">Renders and validates the Excel workbook</param>
 /// <param name="deckRenderer">Renders and validates the PowerPoint deck</param>
@@ -29,6 +31,7 @@ namespace CogiArt.Dictor.Api.Application.Services;
 /// <param name="logger">Records a failed preview</param>
 public sealed class DraftPipeline(
     WordContentBuilder contentBuilder,
+    OwnerHouseDetails house,
     IDocumentRenderer renderer,
     IWorkbookRenderer workbookRenderer,
     IDeckRenderer deckRenderer,
@@ -92,7 +95,10 @@ public sealed class DraftPipeline(
         }
 
         draft.Body = plan.Body;
-        var document = renderer.Render(contentBuilder.Build(plan, profile));
+        var needsHouse = template.Key != TemplateKeys.Note
+            && (string.IsNullOrWhiteSpace(profile.Sender) || string.IsNullOrWhiteSpace(profile.Place));
+        var letterhead = needsHouse ? await house.LetterheadAsync(cancellationToken) : null;
+        var document = renderer.Render(contentBuilder.Build(plan, profile, letterhead));
         return await WithPreviewAsync(draft, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken);
     }
 

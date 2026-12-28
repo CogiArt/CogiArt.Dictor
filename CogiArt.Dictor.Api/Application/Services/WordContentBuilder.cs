@@ -10,7 +10,7 @@ namespace CogiArt.Dictor.Api.Application.Services;
 
 /// <summary>
 /// Turns a Word draft plan into the content of the Word renderer. A letter and an offer take sender, place and signature from the
-/// owner's details and recipient, subject, salutation and closing from the fields; an offer appends its positions table
+/// owner's details (an empty sender or place is filled from the house) and recipient, subject, salutation and closing from the fields; an offer appends its positions table
 /// (<see cref="OfferBlocks"/>) to the introduction. A note has its title as subject and no address block, salutation, closing or
 /// signature.
 /// </summary>
@@ -19,7 +19,8 @@ public sealed class WordContentBuilder(IContentParser parser)
 {
     /// <param name="plan">The validated plan of a Word template</param>
     /// <param name="profile">The owner's details (with the country of the date and number format)</param>
-    public LetterContent Build(DraftPlan plan, OwnerProfile profile)
+    /// <param name="house">The address at the house; null without a reachable house</param>
+    public LetterContent Build(DraftPlan plan, OwnerProfile profile, LetterheadDetails? house = null)
     {
         var fields = plan.Fields;
         var format = DocumentCultures.For(plan.Language, profile.Country);
@@ -42,9 +43,9 @@ public sealed class WordContentBuilder(IContentParser parser)
 
         return new LetterContent
         {
-            Sender = profile.Sender,
+            Sender = string.IsNullOrWhiteSpace(profile.Sender) ? SenderFrom(profile.Signature, house) : profile.Sender,
             Recipient = fields.Recipient ?? string.Empty,
-            Place = profile.Place,
+            Place = string.IsNullOrWhiteSpace(profile.Place) ? house?.Town ?? string.Empty : profile.Place,
             Subject = fields.Subject ?? string.Empty,
             Salutation = fields.Salutation ?? string.Empty,
             Body = body,
@@ -53,5 +54,25 @@ public sealed class WordContentBuilder(IContentParser parser)
             CultureName = format.CultureName,
             DateFormat = format.DatePattern,
         };
+    }
+
+    private static string SenderFrom(string signature, LetterheadDetails? house)
+    {
+        if (house is null)
+        {
+            return string.Empty;
+        }
+
+        string?[] address =
+        [
+            house.Street,
+            string.Join(' ', new[] { house.PostalCode, house.Town }.Where(part => !string.IsNullOrWhiteSpace(part))),
+            house.Country,
+            .. house.Phones,
+        ];
+        var lines = address.Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
+        return lines.Count == 0
+            ? string.Empty
+            : string.Join('\n', string.IsNullOrWhiteSpace(signature) ? lines : lines.Prepend(signature));
     }
 }
