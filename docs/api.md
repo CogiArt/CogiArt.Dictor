@@ -287,7 +287,7 @@ the UI names them in the UI language)
   the writing form; none stated means no text about the person. Dictor does not pass street, postal code, town, country and phone to a model by itself (in an order or an attachment they go
   there like any text):
   the program puts them into the sender of a letter or offer whose own `sender` is empty (below the `signature`), and the town into
-  an empty `place`. The own fields always go first, and the call name is never the sender. While the house cannot be reached,
+  an empty `place`. Of the phone numbers only the first is printed, without its label. The own fields always go first, and the call name is never the sender. While the house cannot be reached,
   Dictor says nothing about the person and fills nothing. A draft keeps what was printed in its files.
 
 ## Display preferences (CogiArt.Common)

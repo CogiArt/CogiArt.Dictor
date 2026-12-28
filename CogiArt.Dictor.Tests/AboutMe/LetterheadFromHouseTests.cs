@@ -15,14 +15,14 @@ namespace CogiArt.Dictor.Tests.AboutMe;
 public class LetterheadFromHouseTests
 {
     private static readonly LetterheadDetails House =
-        new("Musterweg 1", "8000", "Musterstadt", "Musterland", ["work: 044 000 00 00", "044 111 11 11"]);
+        new("Musterweg 1", "8000", "Musterstadt", "Musterland", ["privat: 044 000 00 00", "044 111 11 11"]);
 
     [Test]
-    public void An_empty_sender_gets_signature_street_town_country_and_phones()
+    public void An_empty_sender_gets_signature_street_town_country_and_the_first_number_without_its_label()
     {
         var letter = Build(new OwnerProfile { Signature = "Kim Muster" }, House);
 
-        letter.Sender.ShouldBe("Kim Muster\nMusterweg 1\n8000 Musterstadt\nMusterland\nwork: 044 000 00 00\n044 111 11 11");
+        letter.Sender.ShouldBe("Kim Muster\nMusterweg 1\n8000 Musterstadt\nMusterland\n044 000 00 00");
         letter.Place.ShouldBe("Musterstadt");
         letter.SignatureName.ShouldBe("Kim Muster");
     }

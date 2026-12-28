@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AboutMe;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Domain.Constants;
@@ -56,6 +57,13 @@ public sealed class WordContentBuilder(IContentParser parser)
         };
     }
 
+    /// <summary>The house gives a number as "label: number"; a sender prints the number alone.</summary>
+    private static string? WithoutLabel(string? phone)
+    {
+        var split = phone?.IndexOf(AboutMeKinds.LabelSeparator, StringComparison.Ordinal) ?? -1;
+        return split < 0 ? phone : phone![(split + AboutMeKinds.LabelSeparator.Length)..];
+    }
+
     private static string SenderFrom(string signature, LetterheadDetails? house)
     {
         if (house is null)
@@ -68,7 +76,7 @@ public sealed class WordContentBuilder(IContentParser parser)
             house.Street,
             string.Join(' ', new[] { house.PostalCode, house.Town }.Where(part => !string.IsNullOrWhiteSpace(part))),
             house.Country,
-            .. house.Phones,
+            WithoutLabel(house.Phones.FirstOrDefault()),
         ];
         var lines = address.Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
         return lines.Count == 0
