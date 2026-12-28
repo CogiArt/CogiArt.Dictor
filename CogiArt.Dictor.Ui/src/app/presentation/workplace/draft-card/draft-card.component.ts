@@ -12,7 +12,9 @@
  * of a model order asks once that they go to the model (also when the server asks for that consent). On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. On its own page the card reports its order to the input bar and loads it again when another window sent a new turn for it (not over a revision being written). An order without a draft yet (Dictor asked a question)
- * shows no card. An order that does not exist (unknown or deleted, e.g. from a jump of another app) is said with a way to the drafts.
+ * shows no card. When the card is given another order (the address changes), nothing of the one before stays: not its text, not an open
+ * revision or question, and no late answer about it; a command still running for it ends on its own and only a toast reports it. An
+ * order that does not exist (unknown or deleted, e.g. from a jump of another app) is said with a way to the drafts.
  * In the chat panel the card is compact: format symbol, title, type and state, and the commands open (the full page in the normal window),
  * release and download, plus the placeholder inputs and the in-page questions before release and download; revise and discard stay on the
  * full page, a revision is typed into the bar.
@@ -37,7 +39,7 @@ import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KcElsewhereService, KcPageTitleComponent, KcSettingsCardComponent } from '@cogiart/common/frame';
-import { finalize, map, Observable, of, switchMap } from 'rxjs';
+import { filter, finalize, map, Observable, of, switchMap } from 'rxjs';
 import { DraftsService } from '../../../application/drafts/drafts.service';
 import { OrderFocusService } from '../../../application/orders/order-focus.service';
 import { OrderPostingService } from '../../../application/orders/order-posting.service';
@@ -190,13 +192,19 @@ export class DraftCardComponent {
   readonly revisionNeedsConsent = computed(() => this.modelOrder() && (this.draft()?.insertedValues ?? false) && !this.revisionConsent());
 
   private offeredRevision = '';
+  private shownId: string | null = null;
+  private orderGeneration = 0;
 
   constructor() {
     kcReportUnsavedInput({ input: () => this.mode() === 'revise' && this.revisionText() !== this.offeredRevision });
     effect(() => {
       const id = this.id();
       this.revision();
-      untracked(() => this.reload(id));
+      untracked(() => {
+        if (this.shownId !== id) this.forget();
+        this.shownId = id;
+        this.reload(id);
+      });
     });
     effect(() => {
       const id = this.id();
@@ -206,6 +214,18 @@ export class DraftCardComponent {
       if (orderId === this.id()) this.takeFromElsewhere();
     });
     if (inject(KcElsewhereService).inFrame) this.followList(inject(OrderOverviewStore));
+  }
+
+  /** Everything the card holds belongs to one order. */
+  private forget(): void {
+    this.orderGeneration++;
+    this.order.set(null);
+    this.draft.set(null);
+    this.loaded.set(false);
+    this.busy.set(false);
+    this.cancel();
+    this.revisionText.set('');
+    this.offeredRevision = '';
   }
 
   private takeFromElsewhere(): void {
@@ -309,16 +329,27 @@ export class DraftCardComponent {
     this.busy.set(true);
     this.errorKey.set(null);
     let done = false;
-    action.pipe(finalize(() => this.busy.set(false))).subscribe({
+    const generation = this.orderGeneration;
+    const stillShown = (): boolean => generation === this.orderGeneration;
+    const release = (): void => {
+      if (stillShown()) this.busy.set(false);
+    };
+    action.pipe(finalize(release)).subscribe({
       next: () => {
         done = true;
         this.toast.showSuccess(this.translate.instant(doneKey));
-        this.mode.set('view');
-        this.reload(this.id());
+        if (stillShown()) {
+          this.mode.set('view');
+          this.reload(this.id());
+        }
         this.changes.notify();
         if (notify) this.changed.emit();
       },
       error: (error: unknown) => {
+        if (!stillShown()) {
+          this.toast.showError(this.translate.instant(apiErrorKey(error)));
+          return;
+        }
         if (needsInsertedValuesConsent(error)) {
           this.revisionConsent.set(false);
           this.mode.set('confirm-revise');
@@ -328,7 +359,7 @@ export class DraftCardComponent {
         if (isStaleDraft(error)) this.reload(this.id());
       },
       complete: () => {
-        if (done) return;
+        if (done || !stillShown()) return;
         this.mode.set('view');
         this.reload(this.id());
       },
@@ -340,9 +371,12 @@ export class DraftCardComponent {
     this.orderMissing.set(false);
     this.revisionConsent.set(false);
     const carried = this.background.carry();
+    const generation = this.orderGeneration;
+    const stillShown = (): boolean => generation === this.orderGeneration;
     this.orders
       .get(orderId)
       .pipe(
+        filter(stillShown),
         switchMap((order) => {
           this.order.set(order);
           const latest = [...order.drafts].sort((first, second) => second.round - first.round)[0];
@@ -351,10 +385,12 @@ export class DraftCardComponent {
       )
       .subscribe({
         next: (draft) => {
+          if (!stillShown()) return;
           this.draft.set(draft);
           this.loaded.set(true);
         },
         error: (error: unknown) => {
+          if (!stillShown()) return;
           if (error instanceof HttpErrorResponse && error.status === HttpStatus.NOT_FOUND) this.orderMissing.set(true);
           else this.loadErrorKey.set(apiErrorKey(error));
         },

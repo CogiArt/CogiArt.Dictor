@@ -112,6 +112,86 @@ describe('DraftCardComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  describe('when the address changes to another order', () => {
+    const orderB = (): OrderDetail => orderOf({ id: 'o2' });
+
+    const switchTo = async (id: string): Promise<void> => {
+      fixture.componentRef.setInput('id', id);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('drops a begun revision, so nothing of it can be sent to the other order', async () => {
+      await create();
+      fixture.componentInstance.startRevision();
+      fixture.componentInstance.revisionText.set('A new text for the first letter.');
+      fixture.detectChanges();
+      order = orderB();
+
+      await switchTo('o2');
+      fixture.componentInstance.sendRevision(new Event('submit'));
+
+      expect(query('#draft-revision')).toBeNull();
+      expect(fixture.componentInstance.revisionText()).toBe('');
+      expect(orders.revise).not.toHaveBeenCalled();
+    });
+
+    it('drops an open question before discarding', async () => {
+      await create();
+      fixture.componentInstance.askDiscard();
+      fixture.detectChanges();
+      order = orderB();
+
+      await switchTo('o2');
+
+      expect(query('#draft-discard-question')).toBeNull();
+      expect(query('#draft-discard')).not.toBeNull();
+    });
+
+    it('keeps nothing of the first order on screen while the other one is still loading', async () => {
+      await create();
+      orders.get.mockImplementation(() => new Subject<OrderDetail>());
+
+      await switchTo('o2');
+
+      expect(fixture.componentInstance.order()).toBeNull();
+      expect(fixture.componentInstance.draft()).toBeNull();
+      expect(query('#draft-hash')).toBeNull();
+    });
+
+    it('ignores a late answer about the first order', async () => {
+      const late = new Subject<OrderDetail>();
+      await create();
+      orders.get.mockImplementation((id: string) => (id === 'o1' ? late : of(orderB())));
+      fixture.componentRef.setInput('revision', 1);
+      fixture.detectChanges();
+      await switchTo('o2');
+
+      late.next(orderOf());
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.order()?.id).toBe('o2');
+    });
+
+    it('does not show the failure of an action on the first order under the other one', async () => {
+      const alarm = vi.spyOn(TestBed.inject(ToastService), 'showError');
+      const release = new Subject<void>();
+      drafts.releaseAndDownload.mockReturnValue(release);
+      await create();
+      fixture.componentInstance.release();
+      order = orderB();
+      await switchTo('o2');
+
+      release.error(new HttpErrorResponse({ status: 500 }));
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.errorKey()).toBeNull();
+      expect(fixture.componentInstance.busy()).toBe(false);
+      expect(alarm).toHaveBeenCalledOnce();
+    });
+  });
+
   it('says that an unknown or deleted order does not exist and leads back to the drafts', async () => {
     orders.get.mockImplementation(() => throwError(() => new HttpErrorResponse({ status: 404 })));
     fixture = TestBed.createComponent(DraftCardComponent);
