@@ -10,6 +10,7 @@
 } @else if (draft() === null) {
   @if (!embedded() && !compact()) {
     <p id="draft-none">{{ 'draft.none' | translate }}</p>
+    <ng-container [ngTemplateOutlet]="question" />
     <a [routerLink]="windowUrl" [queryParams]="windowQuery()" id="draft-open-window">{{ 'draft.open-window' | translate }}</a>
   }
 } @else if (compact()) {
@@ -60,6 +61,7 @@
     <h2 class="draft-title">{{ current.subject || ('drafts.no-subject' | translate) }}</h2>
   } @else {
     <kc-page-title [heading]="current.subject || ('drafts.no-subject' | translate)" />
+    <ng-container [ngTemplateOutlet]="question" />
     @if (orderOpen()) {
       <p><a [routerLink]="windowUrl" [queryParams]="windowQuery()" id="draft-open-window">{{ 'draft.open-window' | translate }}</a></p>
     }
@@ -217,6 +219,12 @@
     </kc-settings-card>
   }
 }
+
+<ng-template #question>
+  @if (openQuestion(); as text) {
+    <p class="alert alert-info" id="draft-question">{{ 'window.author-dictor' | translate }}: {{ text }}</p>
+  }
+</ng-template>
 
 <ng-template #placeholderChecks>
   @if (hasPlaceholders() && (awaitingRelease() || draft()?.state === 'Released')) {

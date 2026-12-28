@@ -12,7 +12,7 @@
  * of a model order asks once that they go to the model (also when the server asks for that consent). On the page, revise opens a text field (a new text
  * for a verbatim order, a change request for a model order); embedded, it asks the window to focus its own input. A released order
  * offers the download of its filing. A round conflict reloads the order. On its own page the card reports its order to the input bar and loads it again when another window sent a new turn for it (not over a revision being written). An order without a draft yet (Dictor asked a question)
- * shows no card. When the card is given another order (the address changes), nothing of the one before stays: not its text, not an open
+ * shows no card. A question Dictor still waits on is shown on the order page at once. When the card is given another order (the address changes), nothing of the one before stays: not its text, not an open
  * revision or question, and no late answer about it; a command still running for it ends on its own and only a toast reports it. An
  * order that does not exist (unknown or deleted, e.g. from a jump of another app) is said with a way to the drafts.
  * In the chat panel the card is compact: format symbol, title, type and state, and the commands open (the full page in the normal window),
@@ -186,6 +186,12 @@ export class DraftCardComponent {
   readonly awaitingRelease = computed(() => this.draft()?.state === 'AwaitingRelease');
   readonly orderOpen = computed(() => this.order() !== null && this.order()?.state !== 'Released');
   readonly canRevise = computed(() => this.orderOpen() && this.draft() !== null);
+  /** On the order page only: the window and the panel show the conversation themselves. */
+  readonly openQuestion = computed(() => {
+    const order = this.order();
+    if (this.embedded() || this.compact() || order?.state !== 'AwaitingAnswer') return null;
+    return order.messages.filter((message) => message.author === 'Dictor').at(-1)?.text ?? null;
+  });
   readonly modelOrder = computed(() => !(this.order()?.verbatim ?? true));
   readonly openPlaceholders = computed<readonly string[]>(() => this.draft()?.placeholders ?? []);
   readonly hasPlaceholders = computed(() => this.openPlaceholders().length > 0);

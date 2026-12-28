@@ -192,6 +192,24 @@ describe('DraftCardComponent', () => {
     });
   });
 
+  it('shows the open question on the order page at once, with and without a draft', async () => {
+    const asked = { state: 'AwaitingAnswer', messages: [{ author: 'Dictor', text: 'To whom is the letter?' }] } as never as Partial<OrderDetail>;
+    order = orderOf({ ...asked, drafts: [] });
+    await create();
+    expect(query('#draft-question')?.textContent).toContain('To whom is the letter?');
+
+    order = orderOf(asked);
+    fixture.componentRef.setInput('revision', 1);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(query('#draft-question')?.textContent).toContain('To whom is the letter?');
+
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+    expect(query('#draft-question')).toBeNull();
+  });
+
   it('says that an unknown or deleted order does not exist and leads back to the drafts', async () => {
     orders.get.mockImplementation(() => throwError(() => new HttpErrorResponse({ status: 404 })));
     fixture = TestBed.createComponent(DraftCardComponent);
