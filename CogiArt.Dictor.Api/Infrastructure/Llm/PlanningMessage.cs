@@ -85,7 +85,7 @@ public static partial class PlanningMessage
         {
             message.Append(PreviousDraftOpen).Append(NewLine)
                 .Append(TemplateLabel).Append(previous.TemplateKey).Append(NewLine)
-                .Append(FieldsLabel).Append(Clean(previous.FieldsJson)).Append(NewLine)
+                .Append(FieldsLabel).Append(Clean(DraftFieldsJson.Write(DraftFieldsJson.Read(previous.FieldsJson) with { SenderFromHouse = null, PlaceFromHouse = null }))).Append(NewLine)
                 .Append(BodyLabel).Append(NewLine).Append(Clean(previous.Body)).Append(NewLine)
                 .Append(PreviousDraftClose).Append(NewLine).Append(NewLine);
         }

@@ -40,6 +40,7 @@ export const REFUSAL_CODE_KEYS: Readonly<Record<string, string>> = {
   attachmentsNeedModel: 'errors.attachments-need-model',
   attachmentBusy: 'errors.attachment-busy',
   notFillable: 'errors.not-fillable',
+  senderUnavailable: 'errors.sender-unavailable',
   placeholderValueInvalid: 'errors.placeholder-value-invalid',
   insertedValues: 'errors.inserted-values',
   insertedValuesConfirm: 'errors.inserted-values-confirm',

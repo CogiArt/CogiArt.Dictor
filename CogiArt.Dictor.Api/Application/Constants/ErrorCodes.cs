@@ -33,4 +33,5 @@ public static class ErrorCodes
     public const string InsertedValues = "insertedValues";
     public const string InsertedValuesConfirm = "insertedValuesConfirm";
     public const string ForeignOrder = "foreignOrder";
+    public const string SenderUnavailable = "senderUnavailable";
 }

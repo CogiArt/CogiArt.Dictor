@@ -12,6 +12,9 @@ internal sealed class MarkerAboutMeReader(bool unreachable = false) : IAboutMeRe
 
     internal List<bool> Reads { get; } = [];
 
+    /// <summary>Set to what the house answers from now on; null answers the marker values.</summary>
+    internal AboutMeDetails? Now { get; set; }
+
     internal static string Marker(AboutMeKind kind) => "marker-" + AboutMeKinds.Key(kind) + "-7q";
 
     internal static AboutMeDetails All(bool unreachable = false) => new(
@@ -20,7 +23,7 @@ internal sealed class MarkerAboutMeReader(bool unreachable = false) : IAboutMeRe
     public Task<AboutMeDetails> ReadAsync(bool fresh, CancellationToken cancellationToken)
     {
         Reads.Add(fresh);
-        return Task.FromResult(All(unreachable));
+        return Task.FromResult(Now ?? All(unreachable));
     }
 
     private static string ValueOf(AboutMeKind kind) => kind switch

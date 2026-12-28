@@ -6,6 +6,7 @@ using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Enums;
+using CogiArt.Dictor.Api.Domain.Exceptions;
 using CogiArt.Dictor.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Dictor.Api.Application.Handlers;
@@ -14,7 +15,8 @@ namespace CogiArt.Dictor.Api.Application.Handlers;
 /// Puts the owner's values in place of placeholders of a draft and makes its files again through the normal render path, without any
 /// model: notFound for an unknown draft, notFillable when it does not await release (or changed meanwhile), hashMismatch when the
 /// shown SHA-256 is not the one of its file, placeholderValueInvalid when a placeholder is not open or a value is not acceptable
-/// (<see cref="PlaceholderFill"/>). The draft keeps its id and round and is marked insertedValues; its files are replaced in one transaction, the old ones are
+/// (<see cref="PlaceholderFill"/>), senderUnavailable when the sender or place of the letter came from the house and the house no
+/// longer gives it (nothing is replaced). The draft keeps its id and round and is marked insertedValues; its files are replaced in one transaction, the old ones are
 /// deleted from disk after the commit, the new ones when the draft could not be stored. A failed render is logged by its exception type
 /// only and rethrown without its message, because a validation message could quote document text. The values stay only in the draft; the log
 /// names the draft id and the refusal code, never a value or a placeholder.
@@ -78,6 +80,10 @@ public sealed class FillPlaceholdersCommandHandler(
         try
         {
             built = await pipeline.RebuildAsync(draft.Id, plan, profile, cancellationToken);
+        }
+        catch (SenderUnavailableException)
+        {
+            return Outcome<DraftResponse>.Fail(ErrorCodes.SenderUnavailable);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

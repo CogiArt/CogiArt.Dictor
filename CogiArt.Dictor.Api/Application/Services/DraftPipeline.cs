@@ -18,7 +18,8 @@ namespace CogiArt.Dictor.Api.Application.Services;
 /// page per slide, speaker notes are not in the preview); it has no body either. A
 /// Markdown template stores the normalised UTF-8 text itself (<see cref="MarkdownFile"/>), without LibreOffice and without preview.
 /// When the preview step ends in a cancellation or any failure other than a refused conversion, the files stored so far are deleted.
-/// Nothing is written to the database here.
+/// Nothing is written to the database here. A letter or offer whose sender or place came from the house is not made again without
+/// it (<see cref="SenderUnavailableException"/>, before any file is stored).
 /// </summary>
 /// <param name="contentBuilder">Turns a Word plan into letter content</param>
 /// <param name="house">Gives the address of the house for a letter whose own sender or place is empty</param>
@@ -98,7 +99,12 @@ public sealed class DraftPipeline(
         var needsHouse = template.Key != TemplateKeys.Note
             && (string.IsNullOrWhiteSpace(profile.Sender) || string.IsNullOrWhiteSpace(profile.Place));
         var letterhead = needsHouse ? await house.LetterheadAsync(cancellationToken) : null;
-        var document = renderer.Render(contentBuilder.Build(plan, profile, letterhead));
+        var content = contentBuilder.Build(plan, profile, letterhead);
+        var senderFromHouse = FromHouse(profile.Sender, content.Sender, plan.Fields.SenderFromHouse);
+        var placeFromHouse = FromHouse(profile.Place, content.Place, plan.Fields.PlaceFromHouse);
+        draft.FieldsJson = DraftFieldsJson.Write(
+            WithTotalText(plan.Fields, culture) with { SenderFromHouse = senderFromHouse, PlaceFromHouse = placeFromHouse });
+        var document = renderer.Render(content);
         return await WithPreviewAsync(draft, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken);
     }
 
@@ -110,6 +116,22 @@ public sealed class DraftPipeline(
         {
             files.Delete(file.StorageKey);
         }
+    }
+
+    /// <returns>True when the printed value came from the house, null when not</returns>
+    private static bool? FromHouse(string own, string printed, bool? before)
+    {
+        if (!string.IsNullOrWhiteSpace(own))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(printed))
+        {
+            return true;
+        }
+
+        return before == true ? throw new SenderUnavailableException() : null;
     }
 
     private static DraftFields WithTotalText(DraftFields fields, DocumentCulture culture) =>
