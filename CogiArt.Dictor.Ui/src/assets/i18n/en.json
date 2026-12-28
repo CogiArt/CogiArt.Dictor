@@ -182,7 +182,7 @@
   "help.mcp-3-server": "Messages and orders a tool wrote carry a mark in the order window and in the drafts list with the name of the token and its last four characters. A token is valid for 90 days; you can revoke it at any time. Dictor offers no sign-in by OAuth.",
   "help.mcp-title": "External AI tools",
   "help.model-1": "Without a model Dictor takes your text exactly as written, as a letter, note or Markdown. That always works and sends nothing out.",
-  "help.model-2": "With a model, your order text, the conversation so far and, for a revision, the last draft go in clear to the configured model (for example DeepSeek, OpenAI or a local model). It does not get your details (sender, place, signature).",
+  "help.model-2": "With a model, your order text, the conversation so far and, for a revision, the last draft go in clear to the configured model (for example DeepSeek, OpenAI or a local model). It does not get your details (sender, place, signature). This statement is about \"My details\". From \"About me\" of a connected app, your call name, form of address and gender can go to the model, street, postal code, town, country and phone never; see the page \"Privacy policy\" for more.",
   "help.model-3": "The model picks the fitting template (letter, offer, note, Markdown, table, presentation) or asks a question. Dictor computes the amounts of an offer and the totals of a table itself; there are no formulas from the model. If the model gives nothing usable twice, nothing is saved.",
   "help.model-4": "The model key is stored encrypted and never shown again. A local service usually needs no key.",
   "help.model-title": "What goes to the model?",
