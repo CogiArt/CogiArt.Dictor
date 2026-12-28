@@ -16,9 +16,10 @@ public static class AboutPersonPrompt
     private const string Rules =
         "\n\nIn these details \"the user\" means the person. The form of address above applies only to a question you ask back "
         + "(\"action\": \"question\"); it never changes how a document addresses its recipient, which the rules about salutation and "
-        + "address decide. The name to call the person is for such a question only: never write it into a field, the body, a slide or "
-        + "a cell, and never as sender or signature. A stated gender or neutral language applies to the words a document uses about the "
-        + "person.";
+        + "address decide. The name to call the person is only for addressing them in conversation, that is in such a question: never "
+        + "write it into a field, the body, a slide or a cell, and never as sender or signature. Letters are signed with the sender's "
+        + "name from the stored details, which the application prints itself. A stated gender or neutral language applies to the words "
+        + "a document uses about the person.";
 
     /// <param name="person">The details of the house; null when there is no house or it could not be reached</param>
     public static string Block(PersonDetails? person)

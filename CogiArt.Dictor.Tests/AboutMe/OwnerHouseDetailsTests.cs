@@ -61,6 +61,15 @@ public class OwnerHouseDetailsTests
     }
 
     [Test]
+    public void The_block_says_the_call_name_is_for_conversation_and_letters_carry_the_senders_name()
+    {
+        var block = AboutPersonPrompt.Block(new PersonDetails("Kim", null, null));
+
+        block.ShouldContain("The name to call the person is only for addressing them in conversation");
+        block.ShouldContain("Letters are signed with the sender's name from the stored details, which the application prints itself.");
+    }
+
+    [Test]
     public void The_block_keeps_form_of_address_and_name_away_from_documents()
     {
         var block = AboutPersonPrompt.Block(new PersonDetails("Kim", AboutMeRules.Informal, "female"));
