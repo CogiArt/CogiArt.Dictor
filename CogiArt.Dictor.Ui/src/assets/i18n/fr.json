@@ -152,7 +152,7 @@
   "errors.order-released": "Cette demande est déjà validée et n'accepte plus de tour.",
   "errors.placeholder-value-invalid": "Une valeur ne convient pas : une seule ligne, 200 caractères au maximum, sans marqueur, et le marqueur doit encore être ouvert. Certains endroits (nom de feuille, texte de diapositive) ont moins de place.",
   "errors.round-conflict": "Une autre révision a été enregistrée entre-temps. La page a été rechargée ; veuillez réessayer.",
-  "errors.sender-unavailable": "Rien n'a été inséré : l'expéditeur ou le lieu de cette lettre venait de « À propos de moi », et ces informations ne sont pas disponibles pour le moment. Le brouillon reste tel quel. Réessayez plus tard ou saisissez l'expéditeur et le lieu sous « Mes données ».",
+  "errors.sender-unavailable": "Rien n'a été modifié : l'expéditeur ou le lieu de cette lettre venait de « À propos de moi », et ces informations ne sont pas disponibles pour le moment. Le brouillon reste tel quel. Réessayez plus tard ou saisissez l'expéditeur et le lieu sous « Mes données ».",
   "errors.setup-done": "Dictor est déjà configuré. Veuillez vous connecter.",
   "errors.setup-first": "Dictor n'est pas encore configuré.",
   "errors.too-large": "Le texte est trop long.",

@@ -152,7 +152,7 @@
   "errors.order-released": "This order is already released and takes no further round.",
   "errors.placeholder-value-invalid": "A value does not fit: one line, at most 200 characters, no placeholder in it, and the placeholder must still be open. Some places (sheet name, slide text) have less room.",
   "errors.round-conflict": "Another revision was stored in the meantime. The page was reloaded; please try again.",
-  "errors.sender-unavailable": "Nothing was filled in: the sender or place of this letter came from \"About me\", and those details cannot be had right now. The draft stays as it is. Try again later or enter sender and place under \"My details\".",
+  "errors.sender-unavailable": "Nothing was changed: the sender or place of this letter came from \"About me\", and those details cannot be had right now. The draft stays as it is. Try again later or enter sender and place under \"My details\".",
   "errors.setup-done": "Dictor is already set up. Please sign in.",
   "errors.setup-first": "Dictor is not set up yet.",
   "errors.too-large": "The text is too long.",

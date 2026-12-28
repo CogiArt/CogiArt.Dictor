@@ -14,8 +14,8 @@ using Shouldly;
 namespace CogiArt.Dictor.Tests.AboutMe;
 
 /// <summary>
-/// Filling in placeholders makes a letter again. When its sender or place came from the house and the house no longer gives them,
-/// nothing is replaced and the person is told.
+/// Filling in placeholders and a new round both make a letter again. When its sender or place came from the house and the house no
+/// longer gives them, nothing is replaced and the person is told.
 /// </summary>
 [TestFixture]
 public class PlaceholderFillWithoutHouseTests
@@ -89,6 +89,33 @@ public class PlaceholderFillWithoutHouseTests
 
         second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await OrderApi.CodeOf(second)).ShouldBe(Refusal);
+    }
+
+    [Test]
+    public async Task A_new_round_without_the_house_is_refused_and_makes_no_draft_without_a_sender()
+    {
+        var draft = await OrderApi.CreateDraftAsync(_client, LetterText);
+        var before = Directory.GetFiles(_factory.FilesRoot).Order().ToList();
+        _house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>>(), unreachable: true);
+
+        var response = await OrderApi.PostMessageAsync(_client, draft.Text("orderId"), "Liebe alle, bis morgen.");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await OrderApi.CodeOf(response)).ShouldBe(Refusal);
+        Directory.GetFiles(_factory.FilesRoot).Order().ToList().ShouldBe(before);
+        (await OrderApi.ReleaseAsync(_client, draft.Id(), draft.Text("sha256"))).IsSuccessStatusCode.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task A_new_round_after_own_details_were_entered_is_made()
+    {
+        var draft = await OrderApi.CreateDraftAsync(_client, LetterText);
+        _house.Now = AboutMeDetails.Empty;
+        await SaveProfileAsync(sender: "Own Sender", place: "Own Place");
+
+        var response = await OrderApi.PostMessageAsync(_client, draft.Text("orderId"), "Liebe alle, bis morgen.");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     private async Task RefusedAndUnchanged(AboutMeDetails now)

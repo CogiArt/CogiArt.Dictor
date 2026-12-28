@@ -152,7 +152,7 @@
   "errors.order-released": "Questo incarico è già rilasciato e non ammette altri giri.",
   "errors.placeholder-value-invalid": "Un valore non va bene: una sola riga, al massimo 200 caratteri, nessun segnaposto al suo interno, e il segnaposto deve essere ancora aperto. Alcuni punti (nome del foglio, testo di una diapositiva) hanno meno spazio.",
   "errors.round-conflict": "Nel frattempo è stata salvata un'altra revisione. La pagina è stata ricaricata; riprova.",
-  "errors.sender-unavailable": "Non è stato inserito nulla: il mittente o il luogo di questa lettera venivano da «Su di me», e questi dati al momento non sono disponibili. La bozza resta com'è. Riprova più tardi o inserisci mittente e luogo in «I miei dati».",
+  "errors.sender-unavailable": "Non è stato modificato nulla: il mittente o il luogo di questa lettera venivano da «Su di me», e questi dati al momento non sono disponibili. La bozza resta com'è. Riprova più tardi o inserisci mittente e luogo in «I miei dati».",
   "errors.setup-done": "Dictor è già configurato. Accedi.",
   "errors.setup-first": "Dictor non è ancora configurato.",
   "errors.too-large": "Il testo è troppo lungo.",

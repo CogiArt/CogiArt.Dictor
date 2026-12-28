@@ -38,7 +38,7 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 | `attachmentUnreadable` | 400 | Damaged, encrypted, not text, or extraction over 10 s (`reason`: file name) |
 | `attachmentEmpty` | 400 | No text at all, for example a scanned PDF without text layer (`reason`: file name) |
 | `attachmentsNeedModel` | 400 | Files sent with a verbatim order or to a verbatim order (there is no model call to give them to) |
-| `senderUnavailable` | 409 | Placeholders: the sender or place of the letter came from the house, which no longer gives it (unreachable, unlinked or deleted); nothing is replaced |
+| `senderUnavailable` | 409 | Placeholders and a new round: the sender or place of the letter came from the house, which no longer gives it (unreachable, unlinked or deleted); nothing is replaced and no new draft is made |
 | `notFillable` | 409 | Placeholders: the draft is not `AwaitingRelease`, or it changed between reading and storing (reload) |
 | `placeholderValueInvalid` | 400 | Placeholders: no values, a placeholder that is not open in the draft, more than 50 values, a value that is blank, longer than 200 characters, has a line break, a control character, an invisible or bidi character (`SafeText`) or a placeholder of its own, or a field over its limit after the fill (sheet name rules, slide text lengths) |
 | `insertedValues` | 409 | MCP `revise_draft` only: the latest draft of the order (any state) holds values the owner typed in for placeholders; `reason`: `draft contains owner-inserted values; revise in Dictor or start a new draft`. Nothing is read or sent to a model |

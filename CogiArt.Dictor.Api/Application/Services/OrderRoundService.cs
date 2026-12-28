@@ -35,7 +35,8 @@ public sealed class OrderRoundService(
     /// <param name="previousDraft">The latest draft of the order, null when none exists</param>
     /// <param name="attachments">The texts of all attachments of the order including this round's (only a model order has any)</param>
     /// <returns>The question or the draft; noModel when the order needs the model and none is configured; modelFailed (with the
-    /// failure kind as reason) when the call failed or its answer stayed invalid</returns>
+    /// failure kind as reason) when the call failed or its answer stayed invalid; senderUnavailable when the draft before carried
+    /// details of the house that cannot be had now</returns>
     public async Task<Outcome<RoundResult>> RunAsync(
         Order order,
         IReadOnlyList<ConversationEntry> conversation,
@@ -100,7 +101,15 @@ public sealed class OrderRoundService(
             return Outcome<RoundResult>.Ok(new RoundResult(question, null));
         }
 
-        return Outcome<RoundResult>.Ok(new RoundResult(null, await pipeline.BuildAsync(plan.Draft!, profile, cancellationToken)));
+        try
+        {
+            return Outcome<RoundResult>.Ok(
+                new RoundResult(null, await pipeline.BuildAsync(plan.Draft!, profile, previousDraft, cancellationToken)));
+        }
+        catch (SenderUnavailableException)
+        {
+            return Outcome<RoundResult>.Fail(ErrorCodes.SenderUnavailable);
+        }
     }
 
     /// <param name="messages">The stored messages of an order</param>

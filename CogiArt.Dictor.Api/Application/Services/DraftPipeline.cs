@@ -19,7 +19,8 @@ namespace CogiArt.Dictor.Api.Application.Services;
 /// Markdown template stores the normalised UTF-8 text itself (<see cref="MarkdownFile"/>), without LibreOffice and without preview.
 /// When the preview step ends in a cancellation or any failure other than a refused conversion, the files stored so far are deleted.
 /// Nothing is written to the database here. A letter or offer whose sender or place came from the house is not made again without
-/// it (<see cref="SenderUnavailableException"/>, before any file is stored).
+/// it, neither in a new round nor when placeholders are filled in (<see cref="SenderUnavailableException"/>, before any file is
+/// stored).
 /// </summary>
 /// <param name="contentBuilder">Turns a Word plan into letter content</param>
 /// <param name="house">Gives the address of the house for a letter whose own sender or place is empty</param>
@@ -43,17 +44,19 @@ public sealed class DraftPipeline(
 {
     /// <param name="plan">The validated plan</param>
     /// <param name="profile">The owner's details (sender, place, signature, country of the date and number format)</param>
-    public Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken) =>
-        BuildAsync(Guid.NewGuid(), plan, profile, cancellationToken);
+    /// <param name="previous">The latest draft of the order, null in its first round</param>
+    public Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, Draft? previous, CancellationToken cancellationToken) =>
+        BuildAsync(Guid.NewGuid(), plan, profile, previous is null ? null : DraftFieldsJson.Read(previous.FieldsJson), cancellationToken);
 
     /// <summary>Makes the files of a stored draft again from its changed plan; the draft keeps its id.</summary>
     /// <param name="draftId">The id of the stored draft</param>
     /// <param name="plan">The changed plan</param>
     /// <param name="profile">The owner's details</param>
     public Task<BuiltDraft> RebuildAsync(Guid draftId, DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken) =>
-        BuildAsync(draftId, plan, profile, cancellationToken);
+        BuildAsync(draftId, plan, profile, plan.Fields, cancellationToken);
 
-    private async Task<BuiltDraft> BuildAsync(Guid draftId, DraftPlan plan, OwnerProfile profile, CancellationToken cancellationToken)
+    private async Task<BuiltDraft> BuildAsync(
+        Guid draftId, DraftPlan plan, OwnerProfile profile, DraftFields? before, CancellationToken cancellationToken)
     {
         var template = TemplateCatalog.Find(plan.TemplateKey)
             ?? throw new InvalidOperationException($"The plan names the unknown template '{plan.TemplateKey}'.");
@@ -100,8 +103,9 @@ public sealed class DraftPipeline(
             && (string.IsNullOrWhiteSpace(profile.Sender) || string.IsNullOrWhiteSpace(profile.Place));
         var letterhead = needsHouse ? await house.LetterheadAsync(cancellationToken) : null;
         var content = contentBuilder.Build(plan, profile, letterhead);
-        var senderFromHouse = FromHouse(profile.Sender, content.Sender, plan.Fields.SenderFromHouse);
-        var placeFromHouse = FromHouse(profile.Place, content.Place, plan.Fields.PlaceFromHouse);
+        var carried = template.Key == TemplateKeys.Note ? null : before;
+        var senderFromHouse = FromHouse(profile.Sender, content.Sender, carried?.SenderFromHouse);
+        var placeFromHouse = FromHouse(profile.Place, content.Place, carried?.PlaceFromHouse);
         draft.FieldsJson = DraftFieldsJson.Write(
             WithTotalText(plan.Fields, culture) with { SenderFromHouse = senderFromHouse, PlaceFromHouse = placeFromHouse });
         var document = renderer.Render(content);
