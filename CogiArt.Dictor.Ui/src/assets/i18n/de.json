@@ -405,6 +405,7 @@
   "settings.profile-place": "Ort",
   "settings.profile-sender": "Absender (Name und Adresse)",
   "settings.profile-signature": "Unterschrift",
+  "settings.profile-signature-hint": "Füllt Dictor den Absender aus «Über mich», kommt der Name darin aus dieser Unterschrift. Ist sie leer, beginnt der Absender ohne Namen.",
   "settings.profile-title": "Meine Angaben",
   "settings.save": "Speichern",
   "settings.saved": "Gespeichert.",

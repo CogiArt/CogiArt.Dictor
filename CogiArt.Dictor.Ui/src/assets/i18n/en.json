@@ -405,6 +405,7 @@
   "settings.profile-place": "Place",
   "settings.profile-sender": "Sender (name and address)",
   "settings.profile-signature": "Signature",
+  "settings.profile-signature-hint": "When Dictor fills the sender from \"About me\", the name in it comes from this signature. If it is empty, the sender starts without a name.",
   "settings.profile-title": "My details",
   "settings.save": "Save",
   "settings.saved": "Saved.",

@@ -405,6 +405,7 @@
   "settings.profile-place": "Lieu",
   "settings.profile-sender": "Expéditeur (nom et adresse)",
   "settings.profile-signature": "Signature",
+  "settings.profile-signature-hint": "Quand Dictor remplit l'expéditeur à partir de « À propos de moi », le nom qui y figure vient de cette signature. Si elle est vide, l'expéditeur commence sans nom.",
   "settings.profile-title": "Mes données",
   "settings.save": "Enregistrer",
   "settings.saved": "Enregistré.",

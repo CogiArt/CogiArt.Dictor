@@ -96,6 +96,15 @@ describe('ProfileSettingsComponent', () => {
     expect(options('#profile-country').map(([, name]) => name)).toEqual(['France', 'Germany', 'Italy', 'Switzerland']);
   });
 
+  it('says at the signature that the name of a sender from «Über mich» comes from it', async () => {
+    await render('de');
+
+    const hint = element().querySelector('#profile-signature-hint')?.textContent;
+    expect(hint).toContain('Name');
+    expect(hint).toContain('Unterschrift');
+    expect(element().querySelector('#profile-signature')?.getAttribute('aria-describedby')).toBe('profile-signature-hint');
+  });
+
   it('saves the chosen country and language', async () => {
     await render('de');
 

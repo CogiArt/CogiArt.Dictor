@@ -35,7 +35,8 @@
       <div class="field-wide">
         <label class="form-label" for="profile-signature">{{ 'settings.profile-signature' | translate }}</label>
         <textarea id="profile-signature" class="form-control" name="signature" rows="2" [maxlength]="fieldMaxLength" [disabled]="busy()"
-                  [ngModel]="signature()" (ngModelChange)="signature.set($event)"></textarea>
+                  aria-describedby="profile-signature-hint" [ngModel]="signature()" (ngModelChange)="signature.set($event)"></textarea>
+        <p class="page-note" id="profile-signature-hint">{{ 'settings.profile-signature-hint' | translate }}</p>
       </div>
       <div class="field-wide command-row">
         <button type="submit" class="btn btn-primary" id="profile-save" [disabled]="busy()">{{ 'settings.save' | translate }}</button>

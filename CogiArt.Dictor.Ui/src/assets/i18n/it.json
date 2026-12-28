@@ -405,6 +405,7 @@
   "settings.profile-place": "Luogo",
   "settings.profile-sender": "Mittente (nome e indirizzo)",
   "settings.profile-signature": "Firma",
+  "settings.profile-signature-hint": "Quando Dictor compila il mittente da «Su di me», il nome che vi compare viene da questa firma. Se è vuota, il mittente inizia senza nome.",
   "settings.profile-title": "I miei dati",
   "settings.save": "Salva",
   "settings.saved": "Salvato.",
