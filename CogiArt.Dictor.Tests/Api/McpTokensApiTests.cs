@@ -53,7 +53,9 @@ public class McpTokensApiTests
         entry.TryGetProperty("tokenHash", out _).ShouldBeFalse();
         entry.GetProperty("state").GetString().ShouldBe(nameof(McpTokenState.Active));
         entry.GetProperty("lastUsedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
-        (DateTime.Parse(entry.GetProperty("expiresUtc").GetString()!) - DateTime.Parse(entry.GetProperty("createdUtc").GetString()!))
+        entry.GetProperty("createdUtc").GetString()!.ShouldEndWith("Z");
+        entry.GetProperty("expiresUtc").GetString()!.ShouldEndWith("Z");
+        (entry.GetProperty("expiresUtc").GetDateTimeOffset() - entry.GetProperty("createdUtc").GetDateTimeOffset())
             .ShouldBe(TimeSpan.FromDays(KcMcpOptions.DefaultTokenLifetimeDays));
     }
 
