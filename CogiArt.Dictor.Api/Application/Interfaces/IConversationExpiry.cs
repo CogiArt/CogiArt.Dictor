@@ -12,7 +12,8 @@ public interface IConversationExpiry
     /// Removes every conversation whose last message is too old, except of an order that waits for the owner: a draft that still awaits
     /// release, or a question of Dictor that is not answered.
     /// </summary>
-    Task DeleteExpiredAsync(CancellationToken cancellationToken);
+    /// <returns>False when the retention is not known and nothing was looked at</returns>
+    Task<bool> DeleteExpiredAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes the conversation of one order only when it is expired at the moment of the deletion, asked while the order is

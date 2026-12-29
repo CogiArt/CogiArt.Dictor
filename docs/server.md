@@ -55,6 +55,10 @@ prints the archive's SHA-256.
 Upgrade: `dictor-install-release` with the next archive and the sum of its build run; it checks the sum before it unpacks, and before anything is switched it asks the new release whether it opens the key ring and the stored secrets (`--check-key-ring`). It installs the app only (see below for `deploy/`). Back: `dictor-install-release --rollback`. Backup and restore:
 `dictor-backup`, `dictor-restore <dump> --identity <key> [--files]`. Details and the way back by hand: the README of the scripts.
 
+**Going back deletes conversations.** How long a conversation is kept is one setting of the house (5 to 365 days; see the library's
+README). An older release knows nothing of it and deletes at its start, and then daily, every conversation older than its own fixed
+time: 5 days again. What it deleted comes back only from a backup of the database and the files.
+
 **After an upgrade run setup once more** when `deploy/app.conf` or `deploy/server` changed (a new release says so at the end of its
 installation): `bash /opt/dictor/current/deploy/server/setup.sh /opt/dictor/current/deploy/app.conf <public-host>`. The proxy site, the
 unit and the role's connection limit come from there, not from the release. An existing `dictor.env` is never rewritten: add

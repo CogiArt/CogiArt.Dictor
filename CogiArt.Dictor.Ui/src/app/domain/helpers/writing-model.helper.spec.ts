@@ -14,6 +14,7 @@ const task = (effectiveModelId: string | null, effectiveModelName: string | null
 });
 
 const model = (modelId: string, providerId: string): LlmModel => ({
+  id: `id-${modelId}`,
   modelId,
   modelName: modelId,
   apiModelId: modelId,
