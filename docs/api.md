@@ -75,7 +75,7 @@ once more. In the local mode:
   locks. The brake is **persistent** (table `auth_throttle`, survives a restart): 5 wrong attempts from one address within 15 min
   lock that address for 15 min; 10 on the whole password way within 24 h lock it for 15 min; locks are checked before the password is
   hashed. A successful sign-in clears the counters.
-- `POST api/session/logout` (anonymous, always `204`), `GET api/session/events` (sign-in log), `POST api/session/step-up`,
+- `POST api/session/logout` (anonymous, always `204`), `POST api/session/events` (sign-in log, the newest 200 entries), `POST api/session/step-up`,
   `GET api/session/second-factor`, `POST api/session/totp/enrolment`, `POST api/session/totp`, `POST api/session/totp/disable`,
   `POST api/session/recovery-codes`, `POST api/session/password`: as in the library README. The authenticator is optional in the local
   mode; the settings page has the section "Anmeldung und Sicherheit" (package P3: password change, the library's authenticator card,
