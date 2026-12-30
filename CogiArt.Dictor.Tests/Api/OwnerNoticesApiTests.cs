@@ -3,6 +3,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CogiArt.Common.Api.AppLink.SignIn.Emergency;
+using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core.Notices;
 using CogiArt.Dictor.Tests.Integration;
@@ -18,6 +20,10 @@ public class OwnerNoticesApiTests
 {
     private const string Route = "/api/session/notices";
     private const string SeenRoute = Route + "/seen";
+    private const string OnceRoute = "/api/app-link/sign-in/once";
+    private const string SignInAtHouseKey = "Auth:SignInAtHouse";
+    private const string UrlsKey = "urls";
+    private const string OwnAddress = "http://127.0.0.1:5090";
     private const string Provider = "Example AI";
     private const string RestrictAllSessions = "UPDATE owner_session SET recovery_restricted = true";
 
@@ -67,6 +73,29 @@ public class OwnerNoticesApiTests
     }
 
     [Test]
+    public async Task A_session_with_fewer_rights_reads_the_notices_and_marks_none()
+    {
+        using var owner = await _factory.CreateSignedInClientAsync();
+        using var atHouse = new DictorApiFactory(
+            settings: new Dictionary<string, string?> { [SignInAtHouseKey] = "true", [UrlsKey] = OwnAddress });
+        using var client = await OpenRestrictedSessionAsync(atHouse);
+
+        var notices = await OpenAsync(client);
+        notices.Select(notice => notice.GetProperty("kind").GetString()).ShouldBe(
+            [nameof(OwnerSecurityNoticeKind.EmergencyLinkCreated), nameof(OwnerSecurityNoticeKind.EmergencyLinkUsed)],
+            ignoreOrder: true);
+        var ids = notices.Select(notice => notice.GetProperty("id").GetGuid()).ToArray();
+
+        var refused = await client.PostAsJsonAsync(SeenRoute, new { ids });
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        refused.Headers.GetValues(KcRecoveryRestriction.HeaderName).ShouldBe([KcRecoveryRestriction.HeaderValue]);
+        (await OpenAsync(client)).Count.ShouldBe(ids.Length);
+        (await owner.PostAsJsonAsync(SeenRoute, new { ids })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await OpenAsync(owner)).ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task The_owner_reset_keeps_the_open_notices_for_the_next_owner()
     {
         using var before = await _factory.CreateSignedInClientAsync();
@@ -77,6 +106,26 @@ public class OwnerNoticesApiTests
         (await before.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var next = await _factory.CreateSignedInClientAsync();
         (await OpenAsync(next)).ShouldHaveSingleItem().GetProperty("name").GetString().ShouldBe(Provider);
+    }
+
+    private static async Task<HttpClient> OpenRestrictedSessionAsync(DictorApiFactory factory)
+    {
+        var client = factory.CreateGuardedClient(baseAddress: new Uri(OwnAddress));
+        var address = string.Empty;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var creation = scope.ServiceProvider.GetRequiredService<EmergencyLinkCreation>();
+            (await creation.RefusalAsync()).ShouldBeNull();
+            await creation.CreateAsync(value =>
+            {
+                address = value;
+                return Task.CompletedTask;
+            });
+        }
+
+        var once = address[(address.IndexOf(EmergencyLinkRules.Fragment, StringComparison.Ordinal) + EmergencyLinkRules.Fragment.Length)..];
+        (await client.PostAsJsonAsync(OnceRoute, new { value = once })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        return client;
     }
 
     private static async Task<List<JsonElement>> OpenAsync(HttpClient client) =>
