@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CogiArt.Common.Api.AppLink.SignIn.Emergency;
 using CogiArt.Common.Api.Auth;
+using CogiArt.Common.Api.Auth.SignInLog;
 using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Core.Notices;
 using CogiArt.Dictor.Tests.Integration;
@@ -106,6 +107,26 @@ public class OwnerNoticesApiTests
         (await before.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var next = await _factory.CreateSignedInClientAsync();
         (await OpenAsync(next)).ShouldHaveSingleItem().GetProperty("name").GetString().ShouldBe(Provider);
+    }
+
+    [Test]
+    public async Task A_shorter_keeping_time_marked_as_seen_stays_in_the_sign_in_log_with_its_days_and_time()
+    {
+        using var client = await _factory.CreateSignedInClientAsync();
+        var happened = new DateTime(2026, 3, 1, 8, 0, 0, DateTimeKind.Utc);
+        var id = Guid.NewGuid();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IOwnerSecurityNotices>()
+                .NoticeAsync(id, OwnerSecurityNoticeKind.ConversationRetentionShortened, "30", happened);
+        }
+
+        (await client.PostAsJsonAsync(SeenRoute, new { ids = new[] { id } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await using var reading = _factory.Services.CreateAsyncScope();
+        var log = await reading.ServiceProvider.GetRequiredService<ISignInEventRepository>().ListAsync(1, 50, CancellationToken.None);
+        log.Items.ShouldContain(entry =>
+            entry.Kind == (SignInEventKind)((int)SignInEventKind.ShorterRetentionRead + 30) && entry.OccurredUtc == happened);
     }
 
     private static async Task<HttpClient> OpenRestrictedSessionAsync(DictorApiFactory factory)
