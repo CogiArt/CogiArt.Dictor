@@ -307,8 +307,27 @@ A refused value is `400` as an ASP.NET validation problem (`errors.Theme` or `er
 
 ## Security notices (CogiArt.Common, `OwnerNotices`)
 
-What the owner is told about the security of Dictor (connected to the house by root, the address of an AI provider changed), kept until
-seen; the shell shows it above every page.
+What the owner is told about the security of Dictor, kept until seen; the shell shows it above every page. The kinds are those of the
+library (`OwnerSecurityNoticeKind`); which of them arise depends on how Dictor is set up.
+
+| `kind` | Meaning |
+| --- | --- |
+| `AppConnected` | Another app connected to this one. |
+| `ConnectedToHouse` | Root connected Dictor with the house. |
+| `AiAddressChanged` | The house moved an AI service to another address. |
+| `HouseCredentialsChanged` | At the house the password, the authenticator or the recovery codes were changed, or the owner signed out everywhere. |
+| `HouseUnreachable` | The house has not answered for about an hour. |
+| `HouseReachableAgain` | The house answers again. |
+| `HouseLinkEnded` | The connection was ended at the house, not in Dictor. |
+| `HouseCredentialsNotNamed` | The house answers, but for about an hour it has no longer said whether the credentials there changed. |
+| `PasskeyAdded` | A passkey was added. |
+| `PasskeyRemoved` | A passkey was removed. |
+| `ConversationRetentionShortened` | A shorter time for keeping conversations started to wait. |
+| `PasswordChanged` | The password was changed. |
+| `AuthenticatorChanged` | The authenticator was set up anew or removed. |
+| `RecoveryCodesRenewed` | New recovery codes replaced the old ones. |
+| `EmergencyLinkCreated` | A link was created that opens the app once while the house cannot sign the owner in. |
+| `EmergencyLinkUsed` | The app was opened with such a link. |
 
 `GET api/session/notices` → `200` `{ "notices": [{ "id", "kind", "name", "occurredUtc" }], "further": 0, "oldestUtc": null }`, the newest
 five and the number of the others; also for a recovery session. `name` comes from outside: never show it as a link.
