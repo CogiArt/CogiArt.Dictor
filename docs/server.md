@@ -111,14 +111,21 @@ cogiart-pair --name "Dictor" --return-origin http://127.0.0.1:5090 --house <the 
 
 Neither command has been executed for Dictor; both are read from the code and the library's README.
 
-### Taking an upgrade back after joining
+### Taking an upgrade back together with its database
 
-`dictor-install-release --rollback` to a release from before the house is refused. It switches the program and leaves the database,
-and the older release does not start with an owner that has no authenticator of its own ("The server mode needs an authenticator for
-the existing owner"). The newer release keeps running, and nobody gets in without the house.
+`dictor-install-release --rollback` switches the program and leaves the database. When the older release does not start with the newer
+database, the newer one keeps running. To go back anyway, the database of before the upgrade has to come back with the program. The
+server scripts have no command for this; it is done by hand, as root.
 
-To go back anyway, the database of before the upgrade has to come back with the program. The server scripts have no command for
-this; by hand, as root:
+**Check first.** While Dictor signs in at the house, this works only for a release that lists `way-back` in the `RELEASE_COMMANDS` of its own
+`deploy/app.conf`. An older one is refused, but only at the last command, when the database has already been exchanged and Dictor stands
+still. The release `--rollback` leads to has to print a line here; when nothing comes, do not go on:
+
+```sh
+grep -E '^RELEASE_COMMANDS=(.* )?way-back( |$)' "$(cat /opt/dictor/previous)/deploy/app.conf"
+```
+
+CI plays these commands with Dictor (the delivery rehearsal of the house), back and forward again.
 
 ```sh
 ls -l /var/backups/kc/dictor/dictor-pre-deploy-*.dump.age   # take the one written by the upgrade that is undone
@@ -138,8 +145,7 @@ dictor-install-release --rollback
 
 Delete the key file again. The database that was in use stays as `dictor_newer`; drop it when it is no longer needed, and before the
 next time, because the name has to be free. Files in the data folder are not taken back. What happened since the upgrade is gone,
-the link to the house included: Dictor is then as before the upgrade and opens its setup only with the link root shows. An app with a
-database extension needs the extra steps of the server scripts' README ("Going back").
+a link to the house made since then included: nobody signs in to Dictor until it is joined again.
 
 Forward again: `dictor-install-release --rollback` once more, then `dictor-join-house`.
 
