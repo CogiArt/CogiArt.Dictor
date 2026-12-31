@@ -2,8 +2,8 @@
 
 /**
  * The form Ratio gives pasted text before it reaches a model, and so an order Ratio writes into Dictor: an opening and a closing mark
- * with one code on lines of their own and the fixed notice below the opening one. A copy of Ratio's texts for display only; nothing checks
- * that the two stay equal.
+ * with one code on lines of their own and the fixed notice below the opening one. A copy of Ratio's texts; the notice
+ * equals the one of Dictor's server (PastedTextMarks), which a server test checks, but nothing checks it against Ratio's.
  */
 export const PASTED_OPEN_MARK = /^<<pasted-text ([0-9a-f]{16})>>$/;
 export const pastedCloseMark = (code: string): string => `<</pasted-text ${code}>>`;

@@ -19,11 +19,10 @@ import { FORMAT_LABEL_KEYS } from '../draft-card/format-label-keys.constants';
 import { LocalizedDateTimePipe } from '../../shared/formats/localized-date-time.pipe';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
-import { OrderSubjectPipe } from '../../shared/formats/order-subject.pipe';
 
 @Component({
   selector: 'app-filed',
-  imports: [OrderSubjectPipe, TranslateModule, LocalizedDateTimePipe, FaIconComponent, IconCommandDirective, KcIconTrayComponent, KcNoteCardComponent, KcPageTitleComponent],
+  imports: [TranslateModule, LocalizedDateTimePipe, FaIconComponent, IconCommandDirective, KcIconTrayComponent, KcNoteCardComponent, KcPageTitleComponent],
   templateUrl: './filed.component.html',
   styleUrl: './filed.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

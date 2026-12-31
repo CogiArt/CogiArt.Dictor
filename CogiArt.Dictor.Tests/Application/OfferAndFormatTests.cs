@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Dictor.Api.Application.Constants;
 using CogiArt.Dictor.Api.Application.Services;
+using CogiArt.Dictor.Tests.Architecture;
 using Shouldly;
 
 namespace CogiArt.Dictor.Tests.Application;
@@ -51,5 +53,31 @@ public class OfferAndFormatTests
     public void The_title_is_the_first_non_empty_line(string text, string expected)
     {
         OrderTitle.From(text).ShouldBe(expected);
+    }
+
+    [TestCase("", "Dear Sam")]
+    [TestCase("Summarise this:\n", "Summarise this:")]
+    public void The_title_of_pasted_text_is_its_first_real_line_never_the_marks_around_it(string before, string expected)
+    {
+        const string code = "0123456789abcdef";
+        var text = $"{before}<<pasted-text {code}>>\n{PastedTextMarks.Notice}\n\nDear Sam\nSecond line\n<</pasted-text {code}>>\nThanks";
+
+        OrderTitle.From(text).ShouldBe(expected);
+        OrderTitle.From(text.ReplaceLineEndings("\r\n")).ShouldBe(expected);
+    }
+
+    [TestCase("What is <<pasted-text 0123456789abcdef>>?")]
+    [TestCase("<<pasted-text abc>>")]
+    public void A_line_that_only_looks_like_a_mark_stays_the_title(string text)
+    {
+        OrderTitle.From(text).ShouldBe(text);
+    }
+
+    [Test]
+    public void The_screen_knows_the_same_notice_of_pasted_text()
+    {
+        var constants = File.ReadAllText(Path.Combine(RepositoryPaths.RepositoryRoot(), "CogiArt.Dictor.Ui", "src", "app", "domain", "constants", "pasted-text.constants.ts"));
+
+        constants.Replace("\\'", "'").ShouldContain($"'{PastedTextMarks.Notice}'");
     }
 }

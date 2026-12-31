@@ -99,14 +99,6 @@ describe('OverviewComponent', () => {
     expect(element().querySelector('kc-overview-list a')?.getAttribute('href')).toBe('/orders/abc');
   });
 
-  it('names a listed order whose title is only the opening mark of pasted text', () => {
-    orders.set([draftOrder('abc', { subject: '<<pasted-text 0123456789abcdef>>' })]);
-    render();
-
-    expect(element().querySelector('kc-overview-list')!.textContent).not.toContain('pasted-text');
-    expect(element().querySelector('kc-overview-list')!.textContent).toContain('Pasted text');
-  });
-
   it('shows the chart of the writing jobs', () => {
     orders.set([draftOrder('1')]);
     render();

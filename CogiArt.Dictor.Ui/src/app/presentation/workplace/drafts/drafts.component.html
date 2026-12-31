@@ -12,7 +12,7 @@
 } @else {
   <div class="note-grid">
     @for (entry of list(); track entry.order.id) {
-      <kc-note-card [heading]="(entry.order.subject | orderSubject: ('owner-text.pasted-label' | translate)) || ('drafts.no-subject' | translate)">
+      <kc-note-card [heading]="entry.order.subject || ('drafts.no-subject' | translate)">
         <kc-icon-notes kcNoteCardIcon />
         <span kcNoteCardMeta>
           @if (entry.kindKey; as kind) {

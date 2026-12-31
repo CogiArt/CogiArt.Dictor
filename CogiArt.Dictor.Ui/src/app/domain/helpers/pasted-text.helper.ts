@@ -27,8 +27,3 @@ export function splitPastedText(text: string): readonly TextPart[] {
   if (plainFrom < lines.length) parts.push({ pasted: false, text: lines.slice(plainFrom).join('\n') });
   return parts;
 }
-
-/** Whether a text is nothing but an opening mark: an order title is the first line of its text. */
-export function isPastedOpenMark(text: string): boolean {
-  return PASTED_OPEN_MARK.test(text);
-}

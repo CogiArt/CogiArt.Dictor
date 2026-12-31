@@ -28,12 +28,10 @@ import { WritingModelService } from '../../../application/settings/writing-model
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ViaToolBadgeComponent } from '../../shared/via-tool-badge/via-tool-badge.component';
 import { ATTENTION_SITUATIONS, SITUATION_LABEL_KEYS, SITUATION_TODO_KEYS } from './draft-situation.constants';
-import { OrderSubjectPipe } from '../../shared/formats/order-subject.pipe';
 
 @Component({
   selector: 'app-drafts',
   imports: [
-    OrderSubjectPipe,
     TranslateModule,
     RouterLink,
     LocalizedDateTimePipe,

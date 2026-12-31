@@ -132,7 +132,6 @@ import { InsertedValuesConfirmComponent } from '../shared/inserted-values-confir
 import { BarAttachmentsComponent } from '../shared/bar-attachments/bar-attachments.component';
 import { SETTINGS_APP_LINK_SECTION } from '../../domain/constants/settings-sections.constants';
 import { BarRoleController } from './bar-role.controller';
-import { OrderSubjectPipe } from '../shared/formats/order-subject.pipe';
 
 const SECOND_MS = 1000;
 const RELEASED: OrderState = 'Released';
@@ -273,14 +272,10 @@ export class BarComponent implements OnInit {
     const path = this.url().split(/[?#]/)[0];
     return path !== WINDOW_URL && path !== DRAFTS_URL;
   });
-  private readonly shownSubject = computed(() => {
-    const subject = this.orderSubject();
-    return subject === null ? null : new OrderSubjectPipe().transform(subject, this.texts()('owner-text.pasted-label'));
-  });
   readonly canFold = computed(() => !this.busy() && this.speech.phase() === 'idle' && !this.voice.speaking() && this.awaitingConsent() === null);
   readonly target = computed(() => {
     if (this.canStartNewLetter()) {
-      const subject = this.shownSubject();
+      const subject = this.orderSubject();
       if (subject === null) return { id: 'bar-revising', key: 'bar.revising', fullKey: 'bar.revising', subject };
       const key = this.orderState() === AWAITING_ANSWER ? 'bar.answering' : 'bar.changing';
       return { id: 'bar-revising', key, fullKey: this.subjectKey(), subject };
@@ -338,7 +333,7 @@ export class BarComponent implements OnInit {
   readonly talkModeShown = computed(() => this.speech.available() && this.speech.talkMode());
   readonly placeholder = computed(() => {
     if (this.revising()) {
-      const subject = this.shownSubject();
+      const subject = this.orderSubject();
       if (subject !== null) return { key: this.subjectKey(), subject };
       return { key: this.revisingVerbatim() ? 'window.placeholder-revise-verbatim' : 'window.placeholder-revise', subject };
     }

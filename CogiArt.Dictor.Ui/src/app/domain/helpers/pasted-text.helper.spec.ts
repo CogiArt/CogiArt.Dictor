@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { PASTED_NOTICE } from '../constants/pasted-text.constants';
-import { isPastedOpenMark, splitPastedText } from './pasted-text.helper';
+import { splitPastedText } from './pasted-text.helper';
 
 const CODE = '0123456789abcdef';
 const open = `<<pasted-text ${CODE}>>`;
@@ -34,10 +34,5 @@ describe('splitPastedText', () => {
     ['plain words', 'What is <<pasted-text>>?'],
   ])('shows %s as it is', (_name, text) => {
     expect(splitPastedText(text)).toEqual([{ pasted: false, text }]);
-  });
-
-  it('knows a lone opening mark, as an order title holds it', () => {
-    expect(isPastedOpenMark(open)).toBe(true);
-    expect(isPastedOpenMark(`${open} x`)).toBe(false);
   });
 });

@@ -58,12 +58,6 @@ describe('FiledComponent', () => {
     expect(card.querySelector('.note-todo')?.textContent).toContain('Nothing to do.');
   });
 
-  it('names a filed letter whose title is only the opening mark of pasted text', () => {
-    const [card] = cards(render([filing({ subject: '<<pasted-text 0123456789abcdef>>' })]));
-
-    expect(card.querySelector('.note-title')?.textContent?.trim()).toBe('Pasted text');
-  });
-
   it('keeps the checksum behind the details, not in the text of the card', () => {
     const [card] = cards(render([filing()]));
 

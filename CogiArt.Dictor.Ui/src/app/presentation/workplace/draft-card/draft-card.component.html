@@ -19,7 +19,7 @@
     <div class="draft-compact-head">
       <fa-icon class="draft-compact-icon" [icon]="formatIcons[current.format]" aria-hidden="true" />
       <div class="draft-compact-text">
-        <p class="draft-compact-title" id="draft-compact-title">{{ (current.subject | orderSubject: ('owner-text.pasted-label' | translate)) || ('drafts.no-subject' | translate) }}</p>
+        <p class="draft-compact-title" id="draft-compact-title">{{ current.subject || ('drafts.no-subject' | translate) }}</p>
         <p class="draft-compact-meta" id="draft-format">
           @if (templateNameKey(); as nameKey) {
             {{ nameKey | translate }} ·
@@ -58,9 +58,9 @@
 } @else {
   @let current = draft()!;
   @if (embedded()) {
-    <h2 class="draft-title">{{ (current.subject | orderSubject: ('owner-text.pasted-label' | translate)) || ('drafts.no-subject' | translate) }}</h2>
+    <h2 class="draft-title">{{ current.subject || ('drafts.no-subject' | translate) }}</h2>
   } @else {
-    <kc-page-title [heading]="(current.subject | orderSubject: ('owner-text.pasted-label' | translate)) || ('drafts.no-subject' | translate)" />
+    <kc-page-title [heading]="current.subject || ('drafts.no-subject' | translate)" />
     <ng-container [ngTemplateOutlet]="question" />
     @if (orderOpen()) {
       <p><a [routerLink]="windowUrl" [queryParams]="windowQuery()" id="draft-open-window">{{ 'draft.open-window' | translate }}</a></p>
