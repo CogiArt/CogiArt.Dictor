@@ -18,6 +18,7 @@ public static class DictorLlmSettings
     public static void Apply(KcLlmOptions options)
     {
         options.Enabled = true;
+        options.CountDailyUsage = true;
         options.SecretPurpose = DataProtectionSetup.SecretPurpose;
         options.Tasks = DictorLlmTasks.All;
     }

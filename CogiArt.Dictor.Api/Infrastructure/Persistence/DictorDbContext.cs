@@ -35,7 +35,7 @@ public class DictorDbContext(DbContextOptions<DictorDbContext> options) : DbCont
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyCogiArtCommonConfigurations(CogiArtCommonAreas.Llm | CogiArtCommonAreas.Mcp | CogiArtCommonAreas.Auth | CogiArtCommonAreas.AppLinkLinked
-            | CogiArtCommonAreas.SignInLinked | CogiArtCommonAreas.OwnerNotices);
+            | CogiArtCommonAreas.SignInLinked | CogiArtCommonAreas.OwnerNotices | CogiArtCommonAreas.LlmDailyUsage);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()

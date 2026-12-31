@@ -604,6 +604,8 @@ model; the encrypted key was copied as it was).
   (`LlmTaskModelCarryOver.SpeechCorrectionToPostProcessSql`, only while no `speech-postprocess` row exists). Each task also carries `keyUnreadableProviderId` (the provider whose unreadable key is why the task runs on
   the default model or on none; else `null`).
 - `GET api/llm/administration` → `{ "providerSettingsLocked": false, "allowKeyOverPlainHttp": false }`.
+- `GET api/llm/usage/today` → `{ "counted": true, "day", "inputTokens", "outputTokens", "calls", "failedCalls", "estimatedCalls" }`: the
+  model calls of the current day in `Dictor:TimeZone` (table `llm_daily_usage`: date and numbers only).
 
 Endpoint rule of the library: `https` anywhere; plain `http` to this computer; plain `http` to another computer (own network) only
 without a key (`400` otherwise). Keys are encrypted with Dictor's Data Protection registration (application name `CogiArt.Dictor`,

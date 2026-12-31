@@ -14,7 +14,7 @@ unknown value stops the start.
 | `Dictor:Hosting:PublicOrigin` | the public https address, required |
 | `Dictor:DataRoot` | data folder (files, key ring, setup code, upload and preview folders) |
 | `Dictor:Hosting:SetupCodeFile` | file of the one-time setup code; default `<DataRoot>/setup-code` |
-| `Dictor:TimeZone` | IANA zone that decides the date on a letter; default: the zone of the machine (works in both modes) |
+| `Dictor:TimeZone` | IANA zone that decides the date on a letter and the day of the daily count of model calls; default: the zone of the machine (works in both modes) |
 | `Dictor:Hosting:AllowedPrivateEndpoints` (list) | a local AI inside the network, each as host or address **with port**; see below |
 | `Dictor:Mcp:AllowFromSameMachine` | `true` opens `/mcp` for programs of this server only (default: closed); `ratio-connect dictor` sets it after a yes |
 | `Dictor:Hosting:FrameOrigins` (list) | exact origins of a page that shows Dictor together with other apps; default none. Works in both modes |
