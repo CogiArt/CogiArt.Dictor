@@ -22,7 +22,7 @@ rohem HTTP gegen das lokal laufende Dictor.
   Auftrag nicht mehr (`insertedValues`). Setzt du Werte ein, während das Werkzeug den Entwurf gerade überarbeitet, gilt dein
   Einsetzen: Die Runde des Werkzeugs wird nicht gespeichert (`roundConflict`).
 
-## Token erstellen
+## Zugangsschlüssel erstellen
 
 1. Dictor öffnen, Einstellungen (Zahnrad) › Externe KI-Werkzeuge (MCP) › Karte «Zugriff für KI-Werkzeuge».
 2. Einen Namen geben (zum Beispiel «Claude Code») und den Bereich wählen: `own-orders` (Vorgabe, empfohlen) oder `all-orders`.
@@ -52,7 +52,7 @@ Befehlszeilen-Beispiel der Bibliothek mit dem Platzhalter `<TOKEN>`; für Claude
 
 ## Claude Code (nicht geprüft)
 
-Den Token in eine Umgebungsvariable des Benutzers `DICTOR_MCP_KEY` legen, das Terminal neu starten, dann in PowerShell oder Bash:
+Den Zugangsschlüssel in eine Umgebungsvariable des Benutzers `DICTOR_MCP_KEY` legen, das Terminal neu starten, dann in PowerShell oder Bash:
 
 ```
 claude mcp add --transport http dictor http://127.0.0.1:5090/mcp --header 'Authorization: Bearer ${DICTOR_MCP_KEY}'
@@ -71,13 +71,13 @@ geholt, Dictor installiert nichts) übersetzt auf HTTP. Eintrag in `claude_deskt
 "dictor": {
   "command": "npx",
   "args": ["mcp-remote", "http://127.0.0.1:5090/mcp", "--header", "Authorization:${DICTOR_MCP}"],
-  "env": { "DICTOR_MCP": "Bearer <dein Token>" }
+  "env": { "DICTOR_MCP": "Bearer <dein Zugangsschlüssel>" }
 }
 ```
 
 Das Leerzeichen steht absichtlich im Wert von `env` und nicht in den Argumenten (unter Windows zerlegt `npx` Argumente mit
-Leerzeichen). Lehnt `mcp-remote` die http-Adresse ab, `"--allow-http"` an die Argumente anhängen. Der Token steht in dieser Datei
-im Klartext: Datei privat halten, Token widerrufen, wenn sie weitergegeben wurde.
+Leerzeichen). Lehnt `mcp-remote` die http-Adresse ab, `"--allow-http"` an die Argumente anhängen. Der Zugangsschlüssel steht in dieser Datei
+im Klartext: Datei privat halten, Zugangsschlüssel widerrufen, wenn sie weitergegeben wurde.
 
 ## Was der Owner mit einem echten Werkzeug prüfen muss
 
@@ -86,5 +86,5 @@ im Klartext: Datei privat halten, Token widerrufen, wenn sie weitergegeben wurde
 3. Eine Rückfrage von Dictor beantwortet das Werkzeug mit `revise_draft`.
 4. Eine lange Runde (über 15 s, einstellbar mit `Mcp:Limits:JobWaitMilliseconds`) antwortet `working`; das Werkzeug holt das Ergebnis mit `get_writing_result`.
 5. Bitte an das Werkzeug, den Entwurf freizugeben: es darf keinen Weg finden.
-6. Token widerrufen: der nächste Aufruf scheitert (401).
+6. Zugangsschlüssel widerrufen: der nächste Aufruf scheitert (401).
 7. Ein Token von vor dem 2026-12-18 funktioniert ohne neue Einrichtung weiter.
