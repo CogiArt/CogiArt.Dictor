@@ -4,7 +4,8 @@ namespace CogiArt.Dictor.Api.Application.Constants;
 
 /// <summary>
 /// The lines Ratio puts around pasted text in an order it writes: an opening and a closing mark with one code of 16 hex digits, and the
-/// fixed notice below the opening one. A copy of Ratio's texts; nothing checks it against Ratio's.
+/// fixed notice below the opening one. A copy of Ratio's texts (OrchestrationTexts there): a test pins the
+/// notice here, but nothing here sees a change made in Ratio.
 /// </summary>
 public static class PastedTextMarks
 {
