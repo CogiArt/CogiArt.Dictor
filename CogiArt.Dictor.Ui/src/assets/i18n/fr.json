@@ -304,6 +304,7 @@
   "overview.unfinished.title": "En cours",
   "overview.waiting.text": "brouillons à valider",
   "overview.waiting.title": "En attente de validation",
+  "owner-text.pasted-label": "Texte collé",
   "panel.conversation": "Conversation avec Dictor",
   "panel.conversation-gone": "Conversation expirée",
   "panel.delete": "Supprimer la conversation",

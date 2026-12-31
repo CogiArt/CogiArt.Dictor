@@ -12,7 +12,7 @@ namespace CogiArt.Dictor.Api.Application.Confirm;
 /// <summary>
 /// Everything a draft holds as plain text for the confirmation: what stands in no line here, the person would release without having
 /// seen it. Rows of an offer, a sheet or a table become one line each, and a sheet ends with the totals its file has. Numbers are written
-/// plainly, an amount of money with at least two decimals, a percentage as it is read.
+/// plainly, an amount of money with at least two decimals, a percentage as it is read, a date cell in the form of the language.
 /// </summary>
 public static class DraftContentText
 {
@@ -27,11 +27,14 @@ public static class DraftContentText
     private const string PercentSign = " %";
     private const decimal PercentFactor = 100m;
     private const int FirstNumber = 1;
+    private const string StoredDayFormat = "yyyy-MM-dd";
 
     /// <param name="draft">The draft</param>
     /// <param name="fields">Its stored fields</param>
-    public static string Of(Draft draft, DraftFields fields)
+    /// <param name="texts">The language of the page; null gives English</param>
+    public static string Of(Draft draft, DraftFields fields, ConfirmTexts? texts = null)
     {
+        var language = texts ?? ConfirmTexts.Of(null);
         string?[] parts =
         [
             fields.Title == draft.Subject ? null : fields.Title,
@@ -42,7 +45,7 @@ public static class DraftContentText
             fields.ValidUntil,
             fields.PaymentTerms,
             fields.Closing,
-            .. (fields.Sheets ?? []).Select(SheetOf),
+            .. (fields.Sheets ?? []).Select(sheet => SheetOf(sheet, language)),
             .. (fields.Slides ?? []).Select(SlideOf),
         ];
         return string.Join("\n\n", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
@@ -65,12 +68,12 @@ public static class DraftContentText
         return Lines([.. lines, $"{SumSign} {currency} {Amount(total)}"]);
     }
 
-    private static string SheetOf(SheetPlan sheet) =>
+    private static string SheetOf(SheetPlan sheet, ConfirmTexts texts) =>
         Lines(
         [
             sheet.Name,
             Line([.. sheet.Columns.Select(HeaderOf)]),
-            .. sheet.Rows.Select(row => Line([.. row.Select((cell, index) => CellOf(cell, sheet.Columns[index]))])),
+            .. sheet.Rows.Select(row => Line([.. row.Select((cell, index) => CellOf(cell, sheet.Columns[index], texts))])),
             .. TotalsOf(sheet),
         ]);
 
@@ -91,10 +94,10 @@ public static class DraftContentText
         return said.Length == 0 ? column.Header : $"{column.Header} ({said})";
     }
 
-    private static string CellOf(SheetCell? cell, SheetColumn column) =>
+    private static string CellOf(SheetCell? cell, SheetColumn column, ConfirmTexts texts) =>
         cell switch
         {
-            { Text: { } text } => text,
+            { Text: { } text } => column.Type == SheetColumnType.Date ? Day(text, texts) : text,
             { Number: { } number } => column.Type switch
             {
                 SheetColumnType.Percent => Number(number * PercentFactor) + PercentSign,
@@ -104,6 +107,11 @@ public static class DraftContentText
             { Flag: { } flag } => flag ? "✓" : "✗",
             _ => EmptyCell,
         };
+
+    private static string Day(string stored, ConfirmTexts texts) =>
+        DateOnly.TryParseExact(stored, StoredDayFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? day.ToString(texts.DayFormat, CultureInfo.GetCultureInfo(texts.Culture))
+            : stored;
 
     private static string SlideOf(SlidePlan slide, int index) =>
         Lines(

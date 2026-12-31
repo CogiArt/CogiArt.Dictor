@@ -1,0 +1,10 @@
+@for (part of parts(); track $index) {
+  @if (part.pasted) {
+    <blockquote class="owner-text-pasted">
+      <span class="owner-text-label">{{ 'owner-text.pasted-label' | translate }}</span>
+      <span class="owner-text-words">{{ part.text }}</span>
+    </blockquote>
+  } @else {
+    <span class="owner-text-words">{{ part.text }}</span>
+  }
+}

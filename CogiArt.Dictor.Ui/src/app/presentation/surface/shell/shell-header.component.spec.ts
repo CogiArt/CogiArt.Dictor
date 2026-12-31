@@ -132,6 +132,17 @@ describe('ShellComponent header', () => {
     expect(links[1].textContent).toContain('Ready to release');
   });
 
+  it('names a bell entry whose title is only the opening mark of pasted text', () => {
+    orders.set([order({ subject: '<<pasted-text 0123456789abcdef>>' })]);
+    fixture.detectChanges();
+    query<HTMLButtonElement>('.kc-frame-bell')!.click();
+    fixture.detectChanges();
+
+    const list = query('.bell-list')!.textContent;
+    expect(list).not.toContain('pasted-text');
+    expect(list).toContain('Pasted text');
+  });
+
   it('says quietly that nothing is open', () => {
     orders.set([]);
     fixture.detectChanges();

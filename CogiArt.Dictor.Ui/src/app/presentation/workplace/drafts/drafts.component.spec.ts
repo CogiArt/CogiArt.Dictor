@@ -94,6 +94,19 @@ describe('DraftsComponent', () => {
     expect(card.querySelector('.note-todo')?.textContent).toContain('Read and release.');
   });
 
+  it('names an order whose subject is only the opening mark of pasted text', () => {
+    const element = render([orderOf({ subject: '<<pasted-text 0123456789abcdef>>' })]);
+
+    expect(element.textContent).not.toContain('pasted-text');
+    expect(element.textContent).toContain('Pasted text');
+  });
+
+  it('keeps a subject that only looks like such a mark', () => {
+    const element = render([orderOf({ subject: '<<pasted-text abc>>' })]);
+
+    expect(element.textContent).toContain('<<pasted-text abc>>');
+  });
+
   it('shows the excerpt of the draft', () => {
     const [card] = cards(render([{ ...ready, excerpt: 'Sehr geehrte Frau Beispiel' }]));
 

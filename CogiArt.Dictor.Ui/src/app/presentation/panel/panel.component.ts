@@ -37,13 +37,14 @@ import { OrderDetail } from '../../domain/models/orders/order-detail.interface';
 import { LocalizedDateTimePipe } from '../shared/formats/localized-date-time.pipe';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
+import { OwnerTextComponent } from '../shared/owner-text/owner-text.component';
 
 const PANEL_PAGE_CLASS = 'dictor-panel-page';
 const ESCAPE_KEY = 'Escape';
 
 @Component({
   selector: 'app-panel',
-  imports: [TranslateModule, FaIconComponent, KcPanelFrameComponent, KcChatLineComponent, LocalizedDateTimePipe, ViaToolBadgeComponent, DraftCardComponent],
+  imports: [OwnerTextComponent, TranslateModule, FaIconComponent, KcPanelFrameComponent, KcChatLineComponent, LocalizedDateTimePipe, ViaToolBadgeComponent, DraftCardComponent],
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

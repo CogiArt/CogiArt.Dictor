@@ -92,6 +92,16 @@ public class DraftContentTextTests
     }
 
     [Test]
+    public void A_date_cell_is_not_shown_in_the_iso_form()
+    {
+        var sheet = new SheetPlan("Dates", [new("Due", SheetColumnType.Date, null, false)], [[SheetCell.OfText("2026-12-31")]]);
+
+        var shown = DraftContentText.Of(new Draft(), new DraftFields { Sheets = [sheet] });
+
+        shown.ShouldBe("Dates\nDue\nDec 31, 2026");
+    }
+
+    [Test]
     public void A_table_without_rows_has_no_totals_like_its_file()
     {
         var sheet = new SheetPlan("Empty", [new("Amount", SheetColumnType.Currency, "CHF", true)], []);

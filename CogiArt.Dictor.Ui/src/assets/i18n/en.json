@@ -304,6 +304,7 @@
   "overview.unfinished.title": "In progress",
   "overview.waiting.text": "drafts to approve",
   "overview.waiting.title": "Waiting for approval",
+  "owner-text.pasted-label": "Pasted text",
   "panel.conversation": "Conversation with Dictor",
   "panel.conversation-gone": "Conversation expired",
   "panel.delete": "Delete conversation",

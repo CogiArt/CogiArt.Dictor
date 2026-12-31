@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.owner-text-words {
+  display: block;
+}
+
+.owner-text-pasted {
+  margin: var(--spaceXs) 0;
+  padding: var(--spaceXs) var(--spaceSm);
+  border-left: var(--borderWidthThin) solid var(--cardBorderColor);
+  color: var(--standartTextColor);
+  background: var(--backgroundColorSubCards);
+}
+
+.owner-text-label {
+  display: block;
+  font-size: var(--fontSizeSmall);
+}

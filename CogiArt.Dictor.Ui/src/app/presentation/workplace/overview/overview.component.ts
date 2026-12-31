@@ -25,6 +25,7 @@ import {
 import { OrderFocusService } from '../../../application/orders/order-focus.service';
 import { OrderOverviewStore } from '../../../application/orders/order-overview.store';
 import { apiErrorKey } from '../../../application/shared/api-error.helper';
+import { OrderSubjectPipe } from '../../shared/formats/order-subject.pipe';
 import { WritingModelService } from '../../../application/settings/writing-model.service';
 import { DRAFTS_URL, FILED_URL, ORDERS_URL, SETTINGS_URL } from '../../../domain/constants/app-paths.constants';
 import { SETTINGS_AI_SECTION } from '../../../domain/constants/settings-sections.constants';
@@ -53,6 +54,7 @@ import { OVERVIEW_CHART_KEYS, OVERVIEW_ICONS } from './overview.constants';
 })
 export class OverviewComponent {
   private readonly store = inject(OrderOverviewStore);
+  private readonly orderSubject = new OrderSubjectPipe();
   private readonly writingModels = inject(WritingModelService);
   private readonly translate = inject(TranslateService);
   private readonly languageChange = toSignal(this.translate.onLangChange);
@@ -128,7 +130,7 @@ export class OverviewComponent {
       id: order.id,
       icon: FORMAT_ICONS[draft.format],
       iconLabel: this.translate.instant(`templates.${draft.templateKey}.name`),
-      title: order.subject || this.translate.instant('drafts.no-subject'),
+      title: this.orderSubject.transform(order.subject, this.translate.instant('owner-text.pasted-label')) || this.translate.instant('drafts.no-subject'),
       time: new Intl.DateTimeFormat(this.language(), parts).format(written),
       path: `${ORDERS_URL}/${order.id}`,
     };

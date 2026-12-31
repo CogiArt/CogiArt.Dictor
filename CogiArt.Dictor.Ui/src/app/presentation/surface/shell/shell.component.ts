@@ -30,6 +30,7 @@ import { ToastService } from '../../toast/toast.service';
 import { ShellHeaderFacade } from './shell-header.facade';
 import { NAV_PAGES } from './nav-pages.constants';
 import { FRAME_SETTINGS_SECTIONS } from './settings-sections.constants';
+import { OrderSubjectPipe } from '../../shared/formats/order-subject.pipe';
 
 const PRODUCT_NAME = 'Dictor';
 const SIGN_OUT_ERROR_KEY = 'header.sign-out-failed';
@@ -46,7 +47,7 @@ const TEXT_KEYS = [
 
 @Component({
   selector: 'app-shell',
-  imports: [KcAppFrameComponent, KcBarDockComponent, KcBarDockContentDirective, BarComponent, KcOwnerNoticesComponent, RouterLink, RouterOutlet, TranslateModule],
+  imports: [OrderSubjectPipe, KcAppFrameComponent, KcBarDockComponent, KcBarDockContentDirective, BarComponent, KcOwnerNoticesComponent, RouterLink, RouterOutlet, TranslateModule],
   providers: [ShellHeaderFacade],
   templateUrl: './shell.component.html',
   host: {

@@ -70,6 +70,7 @@ import { MarkdownPreviewComponent } from './markdown-preview.component';
 import { PlaceholderFillComponent } from './placeholder-fill.component';
 import { PREVIEW_NOTE_KEYS } from './preview-note-keys.constants';
 import { SlideOutlineComponent } from './slide-outline.component';
+import { OrderSubjectPipe } from '../../shared/formats/order-subject.pipe';
 
 const RELEASED_KEY = 'draft.released';
 const DISCARDED_KEY = 'draft.discarded';
@@ -78,7 +79,8 @@ const PLACEHOLDERS_FILLED_KEY = 'draft.placeholders-filled';
 
 @Component({
   selector: 'app-draft-card',
-  imports: [KcRefuseHeldKeyDirective, 
+  imports: [
+    OrderSubjectPipe, KcRefuseHeldKeyDirective, 
     KcPageTitleComponent,
     KcSettingsCardComponent,
     TranslateModule,

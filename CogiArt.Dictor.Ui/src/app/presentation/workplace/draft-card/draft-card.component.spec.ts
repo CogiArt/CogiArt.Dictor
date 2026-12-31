@@ -192,6 +192,25 @@ describe('DraftCardComponent', () => {
     });
   });
 
+  it.each([
+    [true, '#draft-compact-title'],
+    [false, '.draft-title, kc-page-title .page-title'],
+  ])('names a draft whose title is only the opening mark of pasted text, compact %s', async (compact, selector) => {
+    draft = draftOf({ subject: '<<pasted-text 0123456789abcdef>>' });
+    orders.get.mockImplementation(() => of(order));
+    drafts.get.mockImplementation(() => of(draft));
+    fixture = TestBed.createComponent(DraftCardComponent);
+    fixture.componentRef.setInput('id', 'o1');
+    fixture.componentRef.setInput('compact', compact);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query(selector)?.textContent?.trim()).toBe('Pasted text');
+  });
+
   it('shows the open question on the order page at once, with and without a draft', async () => {
     const asked = { state: 'AwaitingAnswer', messages: [{ author: 'Dictor', text: 'To whom is the letter?' }] } as never as Partial<OrderDetail>;
     order = orderOf({ ...asked, drafts: [] });

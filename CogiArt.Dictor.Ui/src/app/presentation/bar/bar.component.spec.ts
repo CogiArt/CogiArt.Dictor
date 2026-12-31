@@ -839,6 +839,18 @@ describe('BarComponent', () => {
       expect(field().placeholder).toBe('Answer to: Zusage an den Maler');
     });
 
+    it('names a target whose title is only the opening mark of pasted text', async () => {
+      await revise();
+      orders.get.mockReturnValue(of(orderOf({ subject: '<<pasted-text 0123456789abcdef>>' })));
+      posting.revise.mockReturnValue(of(questionTurn));
+
+      typeInField('An den Maler');
+      pressEnter();
+      await settle();
+
+      expect(field().placeholder).toBe('Answer to: Pasted text');
+    });
+
     it('shows the target briefly beside a typed text, with the full subject as title and for screen readers', async () => {
       await revise();
       typeInField('Am Freitag');

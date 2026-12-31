@@ -12,7 +12,7 @@
 } @else {
   <div class="note-grid">
     @for (filing of list(); track filing.id) {
-      <kc-note-card [heading]="filing.subject || filing.fileName">
+      <kc-note-card [heading]="(filing.subject | orderSubject: ('owner-text.pasted-label' | translate)) || filing.fileName">
         <kc-icon-tray kcNoteCardIcon />
         <span kcNoteCardMeta>{{ filing.filedUtc | localizedDateTime: language() }}</span>
         <button kcNoteCardCommands type="button" appIconCommand [label]="'filed.download-file' | translate: { name: filing.fileName }"

@@ -9,7 +9,11 @@
         <kc-chat-line class="line" [class.line-owner]="own" [class.line-dictor]="!own" [appRole]="role" [own]="own"
                       [roleLabel]="(own ? 'window.author-owner' : 'window.author-dictor') | translate"
                       [time]="message.createdUtc | localizedDateTime: language()" [timeIso]="message.createdUtc">
-          <p class="line-text">{{ message.text }}</p>
+          @if (own) {
+            <app-owner-text class="line-text" [text]="message.text" />
+          } @else {
+            <p class="line-text">{{ message.text }}</p>
+          }
           @if (own && message.viaTool; as tool) {
             <span class="line-via-tool">
               <app-via-tool-badge [viaTool]="tool" />

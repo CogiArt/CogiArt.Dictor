@@ -44,12 +44,14 @@ import { OrderPrivacyComponent } from '../shared/order-privacy/order-privacy.com
 import { LocalizedDateTimePipe } from '../shared/formats/localized-date-time.pipe';
 import { ViaToolBadgeComponent } from '../shared/via-tool-badge/via-tool-badge.component';
 import { DraftCardComponent } from '../workplace/draft-card/draft-card.component';
+import { OwnerTextComponent } from '../shared/owner-text/owner-text.component';
 
 const RELEASED: OrderState = 'Released';
 
 @Component({
   selector: 'app-window',
   imports: [
+    OwnerTextComponent,
     TranslateModule,
     KcPageTitleComponent,
     FaIconComponent,

@@ -18,7 +18,11 @@
             <kc-chat-line [appRole]="role" [own]="message.author === 'Owner'"
                           [roleLabel]="(message.author === 'Owner' ? 'window.author-owner' : 'window.author-dictor') | translate"
                           [time]="message.createdUtc | localizedDateTime: language()" [timeIso]="message.createdUtc">
-              <p class="bubble-text">{{ message.text }}</p>
+              @if (message.author === 'Owner') {
+                <app-owner-text class="bubble-text" [text]="message.text" />
+              } @else {
+                <p class="bubble-text">{{ message.text }}</p>
+              }
               @if (message.author === 'Owner' && message.viaTool; as tool) {
                 <span class="bubble-via-tool">
                   <app-via-tool-badge [viaTool]="tool" />
