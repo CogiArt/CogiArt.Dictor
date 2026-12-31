@@ -517,7 +517,7 @@ describe('BarComponent', () => {
     expect(shell.openSettings).not.toHaveBeenCalled();
   });
 
-  it('toggles the chat panel through the shell and flips its tooltip', async () => {
+  it('toggles the chat panel through the shell and marks the conversation button as expanded or collapsed', async () => {
     await create();
 
     expect(query('.kc-bar-conversation')?.getAttribute('aria-expanded')).toBe('false');
@@ -548,7 +548,7 @@ describe('BarComponent', () => {
     expect(shell.close).toHaveBeenCalledTimes(1);
   });
 
-  it('shows its speech-bubbles command as show again when the chat panel reports that it was closed', async () => {
+  it('marks the conversation button as collapsed again when the chat panel reports that it was closed', async () => {
     await create();
     query('.kc-bar-conversation')?.click();
     fixture.detectChanges();
