@@ -168,6 +168,26 @@ public class McpToolsApiTests
     }
 
     [Test]
+    public async Task A_verbatim_draft_over_the_tool_holds_pasted_text_without_its_envelope_and_the_order_keeps_it()
+    {
+        const string code = "0123456789abcdef";
+        var owner = await StartAsync();
+        var (_, key) = await McpApi.CreateTokenAsync(owner);
+        await using var client = await McpApi.ConnectAsync(_factory!, key);
+        string Wrapped(string text) => $"<<pasted-text {code}>>\n{PastedTextMarks.Notice}\n{text}\n<</pasted-text {code}>>";
+
+        var created = await CreateVerbatimAsync(client, Wrapped("Liebe Anna\n\nDanke."));
+        var orderId = created.GetProperty("orderId").GetString()!;
+        var (_, revised) = await McpApi.CallAsync(client, McpToolNames.ReviseDraft, Args(("orderId", orderId), ("instruction", Wrapped("Liebe Berta"))));
+        var (_, read) = await McpApi.CallAsync(client, McpToolNames.GetDraft, Args(("orderId", orderId)));
+
+        created.GetProperty("draft").GetProperty("body").GetString()!.Trim().ShouldBe("Liebe Anna\n\nDanke.");
+        created.GetProperty("draft").GetProperty("subject").GetString().ShouldBe("Liebe Anna");
+        revised.GetProperty("turn").GetProperty("draft").GetProperty("body").GetString()!.Trim().ShouldBe("Liebe Berta");
+        read.GetProperty("messages")[0].GetProperty("text").GetString().ShouldBe(Wrapped("Liebe Anna\n\nDanke."));
+    }
+
+    [Test]
     public async Task Create_revise_and_read_report_the_open_placeholders_count()
     {
         var owner = await StartAsync();
