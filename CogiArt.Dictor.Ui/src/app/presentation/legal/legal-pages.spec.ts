@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -42,6 +44,12 @@ describe('legal pages', () => {
     const shellChildren = (shellRoute?.children ?? []).map((child) => child.path);
     expect(shellChildren).not.toContain(AppPaths.BAR);
     expect(shellChildren).toContain(AppPaths.WINDOW);
+  });
+
+  it('are as high as the area of the frame inside the house, not as the window, so their end can be reached', () => {
+    const card = readFileSync(join(process.cwd(), 'src/app/presentation/auth/_auth-card.scss'), 'utf8');
+
+    expect(card).toMatch(/:host-context\(\.surface-app\) \{\s*display: block;\s*height: 100%;\s*\}\s*:host-context\(\.surface-app\) \.background \{\s*height: 100%;/);
   });
 
   it('names Klacks Software as a sole proprietorship, never a company with a UID', () => {
