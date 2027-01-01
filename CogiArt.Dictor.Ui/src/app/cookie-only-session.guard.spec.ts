@@ -6,7 +6,8 @@
  * The one browser store is the preference store of CogiArt.Common (compiled into Dictor from the submodule, scanned here too), under
  * Dictor's prefix: the theme and the language (copies of the server values), and since the speech area (F3, 2026-12-17) the speech
  * input preferences of this device (microphone id and name, speech pause, talk mode; since the voice, S2, the speech interruption
- * switch "barge-in", on or off), the library's key conversation-notice, which explanations are open, and where the bar dock stands and whether it is folded. None of them is
+ * switch "barge-in", on or off), the library's key conversation-notice, which explanations are open, and where the bar dock stands and whether it is folded, and
+ * the library's key signed-out-by-person (one fixed word: the person signed out on a page), which Dictor never writes. None of them is
  * a secret or a session; they are per device by design (the microphone differs per computer). The one file that names the bearer
  * header is the connection example of the MCP token card of CogiArt.Common: it builds the text the owner copies into an AI tool, with
  * the placeholder <TOKEN> in place of a token, and sends nothing. CogiArt.Common uses sessionStorage three times, for this window and
@@ -47,6 +48,7 @@ const ALLOWED_STORAGE_KEYS: readonly string[] = [
   'dictor.expandedExplanations',
   'dictor.assistant-bar-offset',
   'dictor.assistant-bar-collapsed',
+  'dictor.signed-out-by-person',
 ];
 const COMMON_FOLDERS_SKIPPED: readonly string[] = [...BUILD_OUTPUT_FOLDERS, 'test-host', 'testing', 'guards'];
 
@@ -154,7 +156,7 @@ describe('cookie-only session', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('stores only the language, the theme and the speech input preferences, under the dictor. prefix', () => {
+  it('stores only the language, the theme, the speech input preferences and that the person signed out, under the dictor. prefix', () => {
     const union = readFileSync(join(UI_ROOT, STORAGE_KEY_TYPE), 'utf8').match(STORAGE_KEY_UNION)?.[1] ?? '';
     const keys = union
       .split('|')
