@@ -8,7 +8,9 @@ namespace CogiArt.Dictor.Api.Application.Resources;
 /// <param name="Town">Home town</param>
 /// <param name="Country">Country</param>
 /// <param name="Phones">Phone numbers as the house gives them, with their label</param>
-public sealed record LetterheadDetails(string? Street, string? PostalCode, string? Town, string? Country, IReadOnlyList<string> Phones)
+/// <param name="Name">First and last name; null unless the house holds both</param>
+public sealed record LetterheadDetails(string? Street, string? PostalCode, string? Town, string? Country, IReadOnlyList<string> Phones,
+    string? Name = null)
 {
     public override string ToString() => nameof(LetterheadDetails);
 }

@@ -28,7 +28,8 @@ public sealed class OwnerHouseDetails(IAboutMeReader reader)
                 details.Of(AboutMeKind.PostalCode),
                 details.Of(AboutMeKind.HomeTown),
                 details.Of(AboutMeKind.Country),
-                details.AllOf(AboutMeKind.Phone));
+                details.AllOf(AboutMeKind.Phone),
+                details.Of(AboutMeKind.FirstName) is { } first && details.Of(AboutMeKind.LastName) is { } last ? $"{first} {last}" : null);
 
     private async Task<AboutMeDetails?> ReadAsync(CancellationToken cancellationToken)
     {

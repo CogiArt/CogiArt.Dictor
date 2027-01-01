@@ -10,7 +10,7 @@ namespace CogiArt.Dictor.Api.Application.Resources;
 /// not offer it and wrote the document in English instead. <see cref="LanguageExpected"/> names the language the language rule
 /// expected when the model kept another offered language also on its last answer (the draft card shows both). An Excel draft has
 /// its <see cref="Title"/> and its checked <see cref="Sheets"/>; a PowerPoint draft its <see cref="Title"/>, optional
-/// <see cref="Subtitle"/> and checked <see cref="Slides"/>. <see cref="SenderFromHouse"/> and <see cref="PlaceFromHouse"/> say that the
+/// <see cref="Subtitle"/> and checked <see cref="Slides"/>. <see cref="SenderFromHouse"/>, <see cref="PlaceFromHouse"/> and <see cref="SignatureFromHouse"/> say that the
 /// files of a letter or offer took their sender or place from the house (set by the server, never a value).
 /// </summary>
 public sealed record DraftFields
@@ -52,4 +52,6 @@ public sealed record DraftFields
     public bool? SenderFromHouse { get; init; }
 
     public bool? PlaceFromHouse { get; init; }
+
+    public bool? SignatureFromHouse { get; init; }
 }

@@ -100,14 +100,20 @@ public sealed class DraftPipeline(
 
         draft.Body = plan.Body;
         var needsHouse = template.Key != TemplateKeys.Note
-            && (string.IsNullOrWhiteSpace(profile.Sender) || string.IsNullOrWhiteSpace(profile.Place));
+            && (string.IsNullOrWhiteSpace(profile.Sender) || string.IsNullOrWhiteSpace(profile.Place) || string.IsNullOrWhiteSpace(profile.Signature));
         var letterhead = needsHouse ? await house.LetterheadAsync(cancellationToken) : null;
         var content = contentBuilder.Build(plan, profile, letterhead);
         var carried = template.Key == TemplateKeys.Note ? null : before;
         var senderFromHouse = FromHouse(profile.Sender, content.Sender, carried?.SenderFromHouse);
         var placeFromHouse = FromHouse(profile.Place, content.Place, carried?.PlaceFromHouse);
+        var signatureFromHouse = FromHouse(profile.Signature, content.SignatureName, carried?.SignatureFromHouse);
         draft.FieldsJson = DraftFieldsJson.Write(
-            WithTotalText(plan.Fields, culture) with { SenderFromHouse = senderFromHouse, PlaceFromHouse = placeFromHouse });
+            WithTotalText(plan.Fields, culture) with
+            {
+                SenderFromHouse = senderFromHouse,
+                PlaceFromHouse = placeFromHouse,
+                SignatureFromHouse = signatureFromHouse,
+            });
         var document = renderer.Render(content);
         return await WithPreviewAsync(draft, DraftFileKind.Docx, document, FileExtensions.Docx, cancellationToken);
     }

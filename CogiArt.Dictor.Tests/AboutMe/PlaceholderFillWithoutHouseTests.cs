@@ -69,7 +69,7 @@ public class PlaceholderFillWithoutHouseTests
     {
         var draft = await OrderApi.CreateDraftAsync(_client, LetterText);
         _house.Now = AboutMeDetails.Empty;
-        await SaveProfileAsync(sender: "Own Sender", place: "Own Place");
+        await SaveProfileAsync(sender: "Own Sender", place: "Own Place", signature: "Own Name");
 
         var response = await FillAsync(draft);
 
@@ -111,11 +111,37 @@ public class PlaceholderFillWithoutHouseTests
     {
         var draft = await OrderApi.CreateDraftAsync(_client, LetterText);
         _house.Now = AboutMeDetails.Empty;
-        await SaveProfileAsync(sender: "Own Sender", place: "Own Place");
+        await SaveProfileAsync(sender: "Own Sender", place: "Own Place", signature: "Own Name");
 
         var response = await OrderApi.PostMessageAsync(_client, draft.Text("orderId"), "Liebe alle, bis morgen.");
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task A_signature_that_came_from_the_house_has_to_be_entered_too()
+    {
+        var draft = await OrderApi.CreateDraftAsync(_client, LetterText);
+        _house.Now = AboutMeDetails.Empty;
+        await SaveProfileAsync(sender: "Own Sender", place: "Own Place");
+
+        var response = await FillAsync(draft);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await OrderApi.CodeOf(response)).ShouldBe(Refusal);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task A_letter_that_never_had_a_signature_is_never_refused_for_it(bool unreachable)
+    {
+        await SaveProfileAsync(sender: "Own Sender", place: "Own Place");
+        _house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>> { [AboutMeKind.FirstName] = ["Kim"] }, false);
+        var draft = await OrderApi.CreateDraftAsync(_client, LetterText);
+        _house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>>(), unreachable);
+
+        (await FillAsync(draft)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await OrderApi.PostMessageAsync(_client, draft.Text("orderId"), "Liebe alle, bis morgen.")).StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     private async Task RefusedAndUnchanged(AboutMeDetails now)
@@ -133,8 +159,8 @@ public class PlaceholderFillWithoutHouseTests
         release.IsSuccessStatusCode.ShouldBeTrue();
     }
 
-    private async Task SaveProfileAsync(string sender, string place) =>
-        (await _client.PutAsJsonAsync("/api/settings/profile", new { sender, place, language = "de" })).EnsureSuccessStatusCode();
+    private async Task SaveProfileAsync(string sender, string place, string signature = "") =>
+        (await _client.PutAsJsonAsync("/api/settings/profile", new { sender, place, signature, language = "de" })).EnsureSuccessStatusCode();
 
     private Task<HttpResponseMessage> FillAsync(JsonElement draft, string placeholder = "NAME-0001") =>
         _client.PostAsJsonAsync(

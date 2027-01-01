@@ -63,6 +63,28 @@ public class LetterheadFromHouseTests
         letter.Place.ShouldBeEmpty();
     }
 
+    [Test]
+    public void The_name_of_the_house_signs_while_the_own_signature_is_empty()
+    {
+        var letter = Build(new OwnerProfile { Signature = " " }, House with { Name = "Kim Muster" });
+
+        letter.SignatureName.ShouldBe("Kim Muster");
+        letter.Sender.ShouldStartWith("Kim Muster\nMusterweg 1\n");
+    }
+
+    [Test]
+    public void The_own_signature_goes_before_the_name_of_the_house()
+    {
+        var letter = Build(new OwnerProfile { Signature = "K. Muster" }, House with { Name = "Kim Muster" });
+
+        letter.SignatureName.ShouldBe("K. Muster");
+        letter.Sender.ShouldStartWith("K. Muster\n");
+    }
+
+    [Test]
+    public void Without_a_name_at_the_house_an_empty_signature_stays_empty() =>
+        Build(new OwnerProfile(), House).SignatureName.ShouldBeEmpty();
+
     private static LetterContent Build(OwnerProfile profile, LetterheadDetails house)
     {
         var plan = PlanAnswerParser.Parse(PlanAnswers.Letter, "de").Plan!.Draft!;

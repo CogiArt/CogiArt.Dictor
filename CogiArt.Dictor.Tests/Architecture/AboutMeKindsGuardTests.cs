@@ -16,7 +16,7 @@ public class AboutMeKindsGuardTests
     [Test]
     public void Only_the_kind_list_and_the_house_reader_name_the_program_only_kinds() =>
         SourceTokenScan.ScanApi(
-            ["AboutMeKind.Street", "AboutMeKind.PostalCode", "AboutMeKind.Phone"],
+            ["AboutMeKind.Street", "AboutMeKind.PostalCode", "AboutMeKind.Phone", "AboutMeKind.FirstName", "AboutMeKind.LastName"],
             ["../common/", "Domain/Constants/DictorAboutMe.cs", "Application/Services/OwnerHouseDetails.cs"]).ShouldBeEmpty();
 
     [Test]

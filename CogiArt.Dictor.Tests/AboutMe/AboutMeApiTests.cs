@@ -27,7 +27,8 @@ public class AboutMeApiTests
     private const string Order = "Kündige meine Wohnung.";
 
     private static readonly AboutMeKind[] ProgramOnly =
-        [AboutMeKind.Street, AboutMeKind.PostalCode, AboutMeKind.HomeTown, AboutMeKind.Country, AboutMeKind.Phone];
+        [AboutMeKind.Street, AboutMeKind.PostalCode, AboutMeKind.HomeTown, AboutMeKind.Country, AboutMeKind.Phone,
+            AboutMeKind.FirstName, AboutMeKind.LastName];
 
     private DictorApiFactory? _factory;
     private ScriptedLlmProvider _provider = null!;
@@ -43,7 +44,7 @@ public class AboutMeApiTests
     public void TearDown() => _factory?.Dispose();
 
     [Test]
-    public void Dictor_asks_the_house_for_exactly_eight_kinds()
+    public void Dictor_asks_the_house_for_exactly_ten_kinds()
     {
         _factory = new DictorApiFactory();
 
@@ -52,7 +53,7 @@ public class AboutMeApiTests
         wanted.Kinds.ShouldBe(
             [
                 AboutMeKind.CallName, AboutMeKind.AddressForm, AboutMeKind.Gender, AboutMeKind.Street, AboutMeKind.PostalCode,
-                AboutMeKind.HomeTown, AboutMeKind.Country, AboutMeKind.Phone,
+                AboutMeKind.HomeTown, AboutMeKind.Country, AboutMeKind.Phone, AboutMeKind.FirstName, AboutMeKind.LastName,
             ],
             ignoreOrder: true);
     }
@@ -150,6 +151,24 @@ public class AboutMeApiTests
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await OrderApi.CodeOf(response)).ShouldBe("senderUnavailable");
         _provider.Requests.Count.ShouldBe(calls + 1);
+    }
+
+    [Test]
+    public async Task An_empty_signature_alone_takes_the_name_of_the_house_and_a_revision_never_loses_it()
+    {
+        var house = new MarkerAboutMeReader();
+        using var client = await StartAsync(house);
+        (await client.PutAsJsonAsync("/api/settings/profile", new { sender = "Own Sender Line", place = "Own Place", signature = "", language = "de" }))
+            .EnsureSuccessStatusCode();
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(client, Order, verbatim: false));
+
+        LatestLetterText().ShouldContain($"{MarkerAboutMeReader.Marker(AboutMeKind.FirstName)} {MarkerAboutMeReader.Marker(AboutMeKind.LastName)}");
+        house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>>(), unreachable: true);
+        var response = await OrderApi.PostMessageAsync(client, turn.Text("orderId"), "Kürzer, bitte.");
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await OrderApi.CodeOf(response)).ShouldBe("senderUnavailable");
+        _provider.Requests.ShouldAllBe(request => !request.Message.Contains("FromHouse", StringComparison.OrdinalIgnoreCase));
     }
 
     [Test]

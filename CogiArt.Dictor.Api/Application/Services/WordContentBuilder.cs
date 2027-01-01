@@ -11,7 +11,7 @@ namespace CogiArt.Dictor.Api.Application.Services;
 
 /// <summary>
 /// Turns a Word draft plan into the content of the Word renderer. A letter and an offer take sender, place and signature from the
-/// owner's details (an empty sender or place is filled from the house) and recipient, subject, salutation and closing from the fields; an offer appends its positions table
+/// owner's details (what is empty is filled from the house, the signature only with first and last name together) and recipient, subject, salutation and closing from the fields; an offer appends its positions table
 /// (<see cref="OfferBlocks"/>) to the introduction. A note has its title as subject and no address block, salutation, closing or
 /// signature.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class WordContentBuilder(IContentParser parser)
 {
     /// <param name="plan">The validated plan of a Word template</param>
     /// <param name="profile">The owner's details (with the country of the date and number format)</param>
-    /// <param name="house">The address at the house; null without a reachable house</param>
+    /// <param name="house">The address and the name at the house; null without a reachable house</param>
     public LetterContent Build(DraftPlan plan, OwnerProfile profile, LetterheadDetails? house = null)
     {
         var fields = plan.Fields;
@@ -42,16 +42,17 @@ public sealed class WordContentBuilder(IContentParser parser)
             body = [.. body, .. OfferBlocks.Build(fields, format)];
         }
 
+        var signature = string.IsNullOrWhiteSpace(profile.Signature) ? house?.Name ?? string.Empty : profile.Signature;
         return new LetterContent
         {
-            Sender = string.IsNullOrWhiteSpace(profile.Sender) ? SenderFrom(profile.Signature, house) : profile.Sender,
+            Sender = string.IsNullOrWhiteSpace(profile.Sender) ? SenderFrom(signature, house) : profile.Sender,
             Recipient = fields.Recipient ?? string.Empty,
             Place = string.IsNullOrWhiteSpace(profile.Place) ? house?.Town ?? string.Empty : profile.Place,
             Subject = fields.Subject ?? string.Empty,
             Salutation = fields.Salutation ?? string.Empty,
             Body = body,
             Closing = fields.Closing ?? string.Empty,
-            SignatureName = profile.Signature,
+            SignatureName = signature,
             CultureName = format.CultureName,
             DateFormat = format.DatePattern,
         };

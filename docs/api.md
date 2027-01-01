@@ -284,10 +284,10 @@ the UI names them in the UI language)
   (model) and from the browser (UI), so no language file needs a new text.
 - **Details from the house ("About me"):** linked to a house that lists them for Dictor, Dictor reads them when a draft needs them
   and stores none of them. The model gets only the call name, the form of address (for a question back, never for a recipient) and
-  the writing form; none stated means no text about the person. Dictor does not pass street, postal code, town, country and phone to a model by itself (in an order or an attachment they go
+  the writing form; none stated means no text about the person. Dictor does not pass first name, last name, street, postal code, town, country and phone to a model by itself (in an order or an attachment they go
   there like any text):
   the program puts them into the sender of a letter or offer whose own `sender` is empty (below the `signature`), and the town into
-  an empty `place`. Of the phone numbers only the first is printed, without its label. The own fields always go first, and the call name is never the sender. While the house cannot be reached,
+  an empty `place`. First and last name sign while the own `signature` is empty, only when the house holds both. Of the phone numbers only the first is printed, without its label. The own fields always go first, and the call name is never the sender. While the house cannot be reached,
   Dictor says nothing about the person and fills nothing. A draft keeps what was printed in its files.
 
 ## Display preferences (CogiArt.Common)

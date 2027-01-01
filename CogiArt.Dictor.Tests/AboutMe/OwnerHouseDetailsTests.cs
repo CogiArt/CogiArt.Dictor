@@ -37,6 +37,27 @@ public class OwnerHouseDetailsTests
         (await house.LetterheadAsync(CancellationToken.None)).ShouldBeNull();
     }
 
+    [TestCase("Kim", "Muster", "Kim Muster")]
+    [TestCase("Kim", null, null)]
+    [TestCase(null, "Muster", null)]
+    public async Task Only_both_names_together_make_a_name(string? first, string? last, string? expected)
+    {
+        var values = new Dictionary<AboutMeKind, IReadOnlyList<string>> { [AboutMeKind.CallName] = ["Kimi"] };
+        if (first is not null)
+        {
+            values[AboutMeKind.FirstName] = [first];
+        }
+
+        if (last is not null)
+        {
+            values[AboutMeKind.LastName] = [last];
+        }
+
+        var house = new OwnerHouseDetails(new MarkerAboutMeReader { Now = new AboutMeDetails(values, false) });
+
+        (await house.LetterheadAsync(CancellationToken.None))!.Name.ShouldBe(expected);
+    }
+
     [Test]
     public void No_record_of_the_details_shows_a_value_as_text()
     {

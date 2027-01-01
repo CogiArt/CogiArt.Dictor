@@ -6,7 +6,7 @@ namespace CogiArt.Dictor.Api.Domain.Constants;
 
 /// <summary>
 /// The owner's details Dictor asks the house for. Call name, form of address and writing form may reach the model; street, postal
-/// code, town, country and phone are for the letterhead of a document only and never reach a model.
+/// code, town, country, phone, first and last name are for the letterhead and the signature of a document only and never reach a model.
 /// </summary>
 public static class DictorAboutMe
 {
@@ -14,5 +14,6 @@ public static class DictorAboutMe
     [
         AboutMeKind.CallName, AboutMeKind.AddressForm, AboutMeKind.Gender,
         AboutMeKind.Street, AboutMeKind.PostalCode, AboutMeKind.HomeTown, AboutMeKind.Country, AboutMeKind.Phone,
+        AboutMeKind.FirstName, AboutMeKind.LastName,
     ];
 }
