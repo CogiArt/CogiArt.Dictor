@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { KC_SIGN_OUT_WAIT_MS } from '@cogiart/common/auth';
 import { kcSessionKind, KcSessionRestrictionService } from '@cogiart/common/core';
 import { LibrarySessionStateService } from './library-session-state.service';
 import { SessionService } from './session.service';
@@ -66,6 +67,42 @@ describe('SessionService', () => {
     session.markSignedOut();
     expect(restriction.restricted()).toBe(false);
     expect(library.state()?.recoveryRestricted).toBe(false);
+  });
+
+  describe('the end of the session another window told of, for the library', () => {
+    let library: LibrarySessionStateService;
+    let answers: (string | undefined)[];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      session.refresh().subscribe();
+      http.expectOne('/api/session').flush(answer('SignedIn'));
+      library = TestBed.runInInjectionContext(() => new LibrarySessionStateService());
+      answers = [];
+      library.endedElsewhere().subscribe((state) => answers.push(state?.state));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it.each(['SignedIn', 'SignedOut'])('leaves the decision to the server, which says %s', (expected) => {
+      expect(session.state()).toBe('SignedIn');
+      http.expectOne('/api/session').flush(answer(expected));
+
+      expect([session.state(), answers]).toEqual([expected, [expected]]);
+    });
+
+    it('counts when the state cannot be read', () => {
+      http.expectOne('/api/session').flush(null, { status: 503, statusText: 'Error' });
+
+      expect([session.state(), answers]).toEqual(['SignedOut', ['SignedOut']]);
+    });
+
+    it('counts when the server does not answer in time', () => {
+      const request = http.expectOne('/api/session');
+      vi.advanceTimersByTime(KC_SIGN_OUT_WAIT_MS);
+
+      expect(request.cancelled).toBe(true);
+      expect([session.state(), answers]).toEqual(['SignedOut', ['SignedOut']]);
+    });
   });
 
   it('counts a session as unrestricted when the API does not say otherwise', () => {

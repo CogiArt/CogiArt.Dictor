@@ -3,11 +3,12 @@
 /**
  * Stands in for the SessionStateService of CogiArt.Common, so the library's parts (the step-up hint in the AI provider dialog, which
  * names this app's OWN password after a sign-in through the source) see the session Dictor already loaded. It reads Dictor's
- * SessionService and never asks the API a second time.
+ * SessionService and never asks the API a second time. endedElsewhere follows the library: the server decides whether an end another
+ * window told of still holds, and when it cannot be read in time the end counts.
  */
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, switchMap, catchError, of, map } from 'rxjs';
-import { SessionSignedInVia, SessionSignedInViaValue, SessionState, SessionStateService } from '@cogiart/common/auth';
+import { Observable, switchMap, catchError, of, map, timeout } from 'rxjs';
+import { KC_SIGN_OUT_WAIT_MS, SessionSignedInVia, SessionSignedInViaValue, SessionState, SessionStateService } from '@cogiart/common/auth';
 import { SessionService } from './session.service';
 
 @Injectable()
@@ -46,6 +47,16 @@ export class LibrarySessionStateService implements Pick<SessionStateService, key
 
   markSignedOut(): void {
     this.session.markSignedOut();
+  }
+
+  endedElsewhere(): Observable<SessionState | null> {
+    return this.session.refresh().pipe(
+      timeout({ first: KC_SIGN_OUT_WAIT_MS, with: () => of(null) }),
+      map((read) => {
+        if (read === null) this.markSignedOut();
+        return this.state();
+      }),
+    );
   }
 
   signOut(): Observable<SessionState | null> {
