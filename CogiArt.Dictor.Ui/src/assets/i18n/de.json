@@ -153,7 +153,7 @@
   "errors.order-released": "Dieser Auftrag ist schon freigegeben und nimmt keine Runde mehr an.",
   "errors.placeholder-value-invalid": "Ein Wert passt nicht: eine Zeile, höchstens 200 Zeichen, kein Platzhalter darin, und der Platzhalter muss noch offen sein. An manchen Stellen (Blattname, Folientext) ist weniger Platz.",
   "errors.round-conflict": "Inzwischen wurde eine andere Überarbeitung gespeichert. Die Seite ist neu geladen; versuche es nochmals.",
-  "errors.sender-unavailable": "Nichts geändert: Absender, Ort oder Unterschrift dieses Briefs kamen aus «Über mich», und diese Angaben sind gerade nicht zu bekommen. Der Entwurf bleibt, wie er ist. Versuch es später noch einmal oder trage Absender, Ort und Unterschrift unter «Meine Angaben» ein. Für die Unterschrift genügen auch Vorname und Nachname in «Über mich».",
+  "errors.sender-unavailable": "Nichts geändert: Absender, Ort oder Unterschrift dieses Briefs kamen aus «Über mich», und dort fehlen diese Angaben jetzt. Der Entwurf bleibt, wie er ist. Versuch es später noch einmal oder trage Absender, Ort und Unterschrift unter «Meine Angaben» ein. Für die Unterschrift genügen auch Vorname und Nachname in «Über mich».",
   "errors.setup-done": "Dictor ist schon eingerichtet. Melde dich an.",
   "errors.setup-first": "Dictor ist noch nicht eingerichtet.",
   "errors.too-large": "Der Text ist zu lang.",

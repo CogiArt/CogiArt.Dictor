@@ -12,8 +12,8 @@ Lizenz: AGPL-3.0-only (siehe [`LICENSE`](LICENSE)).
 
 ## Was Dictor kann
 
-- **Brief, Offerte, Notiz** als Word-Datei mit PDF-Vorschau. Absender, Ort, Datum und Unterschrift kommen aus «Meine Angaben» (leeren
-  Absender und Ort füllt Dictor aus «Über mich» einer verbundenen App, siehe «Was an das Sprachmodell geht»); die
+- **Brief, Offerte, Notiz** als Word-Datei mit PDF-Vorschau. Absender, Ort, Datum und Unterschrift kommen aus «Meine Angaben» (einen leeren
+  Absender und Ort und eine leere Unterschrift füllt Dictor aus «Über mich» einer verbundenen App, siehe «Was an das Sprachmodell geht»); die
   Beträge einer Offerte rechnet Dictor selbst.
 - **Text** (zum Beispiel ein Ticket) als Markdown-Datei.
 - **Tabelle** als Excel-Datei mit PDF-Vorschau, zum Beispiel «Kostenaufstellung Sommerfest: Miete 800, Essen 35 pro Person für 40
@@ -84,7 +84,7 @@ Dictor deinen Text wörtlich.
 
 Führt eine verbundene App unter «Über mich» Angaben für Dictor, gehen beim Schreiben ausserdem Rufname, Ansprache (vertraut oder förmlich)
 und Geschlecht an das gewählte Modell, soweit angegeben. Vorname, Nachname, Strasse, Postleitzahl, Wohnort, Land und Telefon gibt Dictor nicht von sich aus an ein Modell:
-Dictor setzt sie nur ins Dokument (Absender von Brief und Offerte, wenn dein eigener leer ist; der Wohnort in die Datumszeile, wenn
+Dictor setzt sie nur ins Dokument (Absender von Brief und Offerte, wenn dein eigener leer ist; Vorname und Nachname als Unterschrift, wenn deine eigene leer ist und beide dort stehen; der Wohnort in die Datumszeile, wenn
 dein Ort leer ist; vom Telefon nur die erste Nummer, ohne ihre Bezeichnung). Stehen diese Angaben in einem Auftrag, auch in einem von Ratio,
 oder in einem Dokument, das du anhängst, gehen sie mit dem übrigen Text an das Modell. In fertigen Dokumenten bleiben sie stehen. Ist die verbundene
 App nicht erreichbar, verwendet Dictor nichts aus «Über mich».
