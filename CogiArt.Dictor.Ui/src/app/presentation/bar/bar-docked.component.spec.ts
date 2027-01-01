@@ -184,7 +184,7 @@ describe('BarComponent in the bar dock', () => {
         { provide: MicrophoneAccessService, useValue: { probe: vi.fn(async () => probe), microphoneGranted: vi.fn(async () => false) } },
         { provide: SessionService, useValue: { state: signal('SignedIn'), checkFailed: signal(false), signInAtHouse: signal(false), serverMode: signal(false), refresh: () => of('SignedIn') } },
         { provide: KcLinkedSignInService, useValue: { takesPart: () => false, sourceName: () => null, connection: () => null, phase: signal(KcSignInPhase.IDLE) } },
-        { provide: KcShellSignOutService, useValue: { holding: signal(false) } },
+        { provide: KcShellSignOutService, useValue: { holding: signal(false), keptSignedOut: signal(false) } },
         { provide: OrdersService, useValue: orders },
         { provide: OrderPostingService, useValue: posting },
         { provide: WritingModelService, useValue: { get: () => of({ configured, modelName: 'qwen3', local: true }) } },

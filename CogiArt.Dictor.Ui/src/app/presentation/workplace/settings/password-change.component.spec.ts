@@ -4,7 +4,7 @@ import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { kcTranslateLoader, KcNotifier, provideCogiArtCommon } from '@cogiart/common/core';
+import { kcTranslateLoader, KcNotifier, KcSessionEndService, provideCogiArtCommon } from '@cogiart/common/core';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { DICTOR_APP_NAME, DICTOR_STORAGE_PREFIX } from '../../../domain/constants/cogiart-common.constants';
@@ -84,6 +84,34 @@ describe('PasswordChangeComponent', () => {
   afterEach(() => {
     http.verify();
     TestBed.resetTestingModule();
+  });
+
+  const leave = async (): Promise<void> => {
+    TestBed.inject(KcSessionEndService).leave();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  const typed = (): string[] => ['#password-change-current', '#password-change-new', '#password-change-repeat'].map(value);
+
+  it('empties the typed passwords as soon as the person signs out', async () => {
+    await fill(CURRENT, NEXT, NEXT);
+
+    await leave();
+
+    expect(typed()).toEqual(['', '', '']);
+  });
+
+  it('closes an open step-up on sign-out, so no change goes out with emptied fields', async () => {
+    await fill(CURRENT, NEXT, NEXT);
+    await submit();
+    await answer(403, new HttpHeaders({ 'X-Kc-Fresh-Sign-In': 'required' }));
+    expect(fixture.componentInstance.stepUp()).toBe(true);
+
+    await leave();
+
+    expect(fixture.componentInstance.stepUp()).toBe(false);
+    expect(typed()).toEqual(['', '', '']);
+    http.match(() => true);
   });
 
   it('offers the password manager the right fields and shows German texts', () => {

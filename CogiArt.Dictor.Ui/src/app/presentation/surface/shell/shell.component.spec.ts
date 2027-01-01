@@ -18,7 +18,7 @@ import { ShellComponent } from './shell.component';
 
 describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
-  const commonSignOut = { signOut: vi.fn<() => Promise<boolean>>(), holding: () => false };
+  const commonSignOut = { signOut: vi.fn<() => Promise<boolean>>(), holding: () => false, keptSignedOut: () => false };
   const toast = { showError: vi.fn() };
   const jumps = { start: vi.fn() };
   const overview = { refresh: vi.fn(), orders: () => null, ordersErrorKey: () => null };

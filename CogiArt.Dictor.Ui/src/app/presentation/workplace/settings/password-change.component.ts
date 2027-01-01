@@ -5,7 +5,8 @@
  * asks for a fresh sign-in first when the last sign-in is older than a few minutes (403 with X-Kc-Fresh-Sign-In): then the step-up
  * panel opens and the owner sends the change again. A wrong current password is 422, a brake 429 with the seconds. Success ends every
  * other session of the owner (this one stays signed in) and empties the fields. Passwords live only in the signals of this card and
- * are cleared after every answer, except a fresh-sign-in refusal (nothing was checked yet, the owner sends the same values again).
+ * are cleared after every answer, except a fresh-sign-in refusal (nothing was checked yet, the owner sends the same values again),
+ * and as soon as the person signs out or the session has ended, which also closes the step-up panel.
  * @param current - The password in use
  * @param next - The new password
  * @param repeat - The new password once more
@@ -17,7 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { KcSettingsCardComponent } from '@cogiart/common/frame';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AuthErrorText, authErrorText, authFailure } from '@cogiart/common/auth';
+import { AuthErrorText, authErrorText, authFailure, kcForgetOnSessionEnd } from '@cogiart/common/auth';
 import { kcReportUnsavedInput, statusOf } from '@cogiart/common/core';
 import { finalize } from 'rxjs';
 import { SessionService } from '../../../application/session/session.service';
@@ -54,7 +55,15 @@ export class PasswordChangeComponent {
   readonly error = signal<AuthErrorText | null>(null);
 
   constructor() {
-    kcReportUnsavedInput({ input: () => [this.current(), this.next(), this.repeat()].some((value) => value !== '') });
+    const typed = (): boolean => [this.current(), this.next(), this.repeat()].some((value) => value !== '');
+    kcReportUnsavedInput({ input: typed });
+    kcForgetOnSessionEnd(
+      () => typed() || this.stepUp(),
+      () => {
+        this.stepUp.set(false);
+        this.clear();
+      },
+    );
   }
 
   submit(event: Event): void {

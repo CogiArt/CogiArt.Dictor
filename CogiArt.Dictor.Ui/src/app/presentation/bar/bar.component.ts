@@ -289,6 +289,7 @@ export class BarComponent implements OnInit {
   );
   readonly takesAttachments = computed(() => barTakesAttachments(this.barState()));
   readonly holding = this.shellSignOut.holding;
+  private readonly keptSignedOut = this.shellSignOut.keptSignedOut;
   readonly canSend = computed(() => !this.holding() && this.signedIn() && !this.busy() && !this.binding() && !this.handOver.pending() && this.text().trim() !== '');
   readonly roleLocked = computed(
     () => this.revising() || this.busy() || this.awaitingConsent() !== null || this.files().length > 0,
@@ -545,7 +546,7 @@ export class BarComponent implements OnInit {
       status: [...this.statusTexts(), ...(this.remote() ? this.remoteStatus() : [])],
       replace: this.replacement(),
       buttons: [
-        ...(this.holding()
+        ...(this.keptSignedOut()
           ? [{ key: 'release', id: 'bar-signed-out-continue', icon: 'sign-in', label: text('auth.linked.kept-continue'), place: 'field', tone: 'attention' } as const]
           : []),
         ...(this.remote() ? this.remoteButtons() : []),
@@ -579,7 +580,7 @@ export class BarComponent implements OnInit {
       const long = name ? `${short} – ${name}` : short;
       lines.push({ key: 'error', id: 'bar-error', kind: 'error', place: 'row', text: this.docked() ? long : short, title: long });
     }
-    if (this.holding()) {
+    if (this.keptSignedOut()) {
       lines.push({ key: 'signed-out', id: 'bar-signed-out', kind: 'error', place: 'row', text: text('bar.signed-out-copy'), title: text('auth.linked.kept-notice'), wraps: true });
     }
     return lines;

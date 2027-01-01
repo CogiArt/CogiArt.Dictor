@@ -99,7 +99,8 @@ describe('BarComponent', () => {
     signIn: vi.fn(() => Promise.resolve(false)),
     retryQuietly: vi.fn(() => Promise.resolve(false)),
   };
-  const commonSignOut = { holding, release: vi.fn() };
+  const keptSignedOut = signal(false);
+  const commonSignOut = { holding, keptSignedOut, release: vi.fn() };
   let speechApi: FakeSpeechApi;
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -158,6 +159,7 @@ describe('BarComponent', () => {
     takesPart = false;
     phase.set(KcSignInPhase.IDLE);
     holding.set(false);
+    keptSignedOut.set(false);
     elsewhere = new Subject<string>();
     posting.touchedElsewhere = elsewhere.asObservable();
     cleared = new Subject<void>();
@@ -779,11 +781,32 @@ describe('BarComponent', () => {
       expect(unsaved.state()).toBe('input');
     });
 
+    it('keeps half a letter while signing out, and says signed out only once the session has ended', async () => {
+      await create();
+      typeInField('Am Freitag');
+
+      holding.set(true);
+      await settle();
+
+      expect(field().value).toBe('Am Freitag');
+      expect(fixture.componentInstance.canSend()).toBe(false);
+      expect(query('#bar-signed-out')).toBeNull();
+      expect(query('#bar-signed-out-continue')).toBeNull();
+
+      keptSignedOut.set(true);
+      await settle();
+
+      expect(field().value).toBe('Am Freitag');
+      expect(query('#bar-signed-out')).not.toBeNull();
+      expect(query('#bar-signed-out-continue')).not.toBeNull();
+    });
+
     it('keeps the text after a sign-out elsewhere and goes on only when the owner says so', async () => {
       await create();
       typeInField('Am Freitag');
 
       holding.set(true);
+      keptSignedOut.set(true);
       await settle();
 
       expect(field().value).toBe('Am Freitag');

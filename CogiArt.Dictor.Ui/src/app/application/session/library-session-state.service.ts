@@ -44,6 +44,10 @@ export class LibrarySessionStateService implements Pick<SessionStateService, key
     return this.session.refresh().pipe(map(() => this.state()));
   }
 
+  markSignedOut(): void {
+    this.session.markSignedOut();
+  }
+
   signOut(): Observable<SessionState | null> {
     return this.session.logout().pipe(
       catchError(() => of(undefined)),
