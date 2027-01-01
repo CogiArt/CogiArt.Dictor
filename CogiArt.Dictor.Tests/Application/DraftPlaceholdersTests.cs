@@ -10,7 +10,7 @@ namespace CogiArt.Dictor.Tests.Application;
 /// <summary>
 /// Finding and replacing Auditus placeholders. The accepted shapes follow CogiArt.Auditus
 /// <c>Domain/Services/Assistant/Pseudonymization/PseudonymTokenShape.cs</c> and <c>PseudonymRestorer.cs</c>: prefixes NAME, MAIL, TEL,
-/// URL, IBAN, AHV, REF, an ASCII hyphen, four digits, an optional name part and, after a name, an optional possessive s.
+/// URL, IBAN, AHV, REF, ADDR, an ASCII hyphen, four digits, an optional name part and, after a name, an optional possessive s.
 /// </summary>
 [TestFixture]
 public class DraftPlaceholdersTests
@@ -30,6 +30,7 @@ public class DraftPlaceholdersTests
     [TestCase("IBAN-0001")]
     [TestCase("AHV-0001")]
     [TestCase("REF-9999")]
+    [TestCase("ADDR-0001")]
     public void Every_auditus_kind_is_a_placeholder(string token) =>
         Find($"Text {token} Text").ShouldBe([token]);
 

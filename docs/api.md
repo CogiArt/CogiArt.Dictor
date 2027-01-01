@@ -406,7 +406,7 @@ names `http://127.0.0.1:5095/`, so the local service counts as there unless the 
 
 - `placeholders`: the Auditus pseudonymisation placeholders still open in the draft (subject, every text field, sheets, slides,
   body), distinct, in the order of their first appearance; `[]` when there are none. Shape (`PlaceholderFormat`, same as Auditus'
-  `PseudonymTokenShape`): `NAME|MAIL|TEL|URL|IBAN|AHV|REF`, ASCII hyphen, four ASCII digits, optional `-<digit>` name part, no letter or
+  `PseudonymTokenShape`): `NAME|MAIL|TEL|URL|IBAN|AHV|REF|ADDR`, ASCII hyphen, four ASCII digits, optional `-<digit>` name part, no letter or
   digit on either side; after a name a possessive `s` may follow (`NAME-0001s`), it is not part of the placeholder. Other prefixes
   (`EMAIL-`) and lower case are no placeholder.
 - `insertedValues`: the owner typed in values for placeholders of this draft (`POST api/drafts/{id}/placeholders`), or of an
