@@ -52,6 +52,12 @@ describe('legal pages', () => {
     expect(card).toMatch(/:host-context\(\.surface-app\) \{\s*display: block;\s*height: 100%;\s*\}\s*:host-context\(\.surface-app\) \.background \{\s*height: 100%;/);
   });
 
+  it('breaks a long name of a component, so the licence page never scrolls sideways', () => {
+    const styles = readFileSync(join(process.cwd(), 'src/app/presentation/legal/licence/licence.component.scss'), 'utf8');
+
+    expect(styles).toMatch(/td:first-child \{\s*overflow-wrap: anywhere;/);
+  });
+
   it('names Klacks Software as a sole proprietorship, never a company with a UID', () => {
     const text = render(ImprintComponent).textContent ?? '';
     expect(text).toContain('Klacks Software');

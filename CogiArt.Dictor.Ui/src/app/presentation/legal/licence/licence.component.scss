@@ -4,3 +4,7 @@
   font-size: var(--fontSizeLabel);
   font-weight: 600;
 }
+
+td:first-child {
+  overflow-wrap: anywhere;
+}
