@@ -110,7 +110,7 @@ public static class PlanAnswerParser
                 : Text(TemplateFieldNames.Title),
             Subtitle = isDeck ? SlidesAnswerReader.DeckText(fieldsElement, TemplateFieldNames.Subtitle, SlideLimits.SubtitleMaxLength) : null,
             Recipient = Text(TemplateFieldNames.Recipient),
-            Salutation = Text(TemplateFieldNames.Salutation),
+            Salutation = SalutationName.Shorten(Text(TemplateFieldNames.Salutation), Text(TemplateFieldNames.Recipient)),
             Closing = Text(TemplateFieldNames.Closing),
             ValidUntil = Text(TemplateFieldNames.ValidUntil),
             PaymentTerms = Text(TemplateFieldNames.PaymentTerms),

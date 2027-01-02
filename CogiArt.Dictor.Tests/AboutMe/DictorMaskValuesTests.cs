@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Net.Http.Json;
 using CogiArt.Common.Api.AboutMe;
 using CogiArt.Common.Api.Llm.Masking;
 using CogiArt.Dictor.Tests.Api;
@@ -78,6 +79,16 @@ public class DictorMaskValuesTests
         _house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>> { [AboutMeKind.CallName] = ["Zozo"] });
 
         (await ReadAsync()).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, "Zozo")]);
+    }
+
+    [Test]
+    public async Task The_signature_gives_its_postal_code_too()
+    {
+        _house.Now = AboutMeDetails.Empty;
+        using var client = await _factory.CreateSignedInClientAsync();
+        (await client.PutAsJsonAsync("/api/settings/profile", new { sender = "", place = "", signature = "Zoë Beispül\nIm Winkel 7\n3998 Musterwil", language = "de" })).EnsureSuccessStatusCode();
+
+        (await ReadAsync()).ShouldNotBeNull().ShouldContain(new LlmMaskValue(LlmMaskKind.Address, "3998"));
     }
 
     [Test]

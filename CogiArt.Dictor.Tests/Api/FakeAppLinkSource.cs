@@ -5,6 +5,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CogiArt.Common.Api.AboutMe;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Sections;
 using CogiArt.Common.Api.AppLink.Protocol;
@@ -15,7 +16,7 @@ namespace CogiArt.Dictor.Tests.Api;
 /// <summary>
 /// The source side of an app link without a network, built from the library's own protocol pieces: it answers the exchange of one link
 /// code and then every section fetch with the sealed content of <see cref="Providers"/> (its tag follows the content), with a sealed
-/// revocation when <see cref="IsRevoked"/>, or not at all when <see cref="IsUnreachable"/>. A linked app that leaves is
+/// revocation when <see cref="IsRevoked"/>, with "not offered" for the owner's details, or not at all when <see cref="IsUnreachable"/>. A linked app that leaves is
 /// remembered in <see cref="IsSignedOff"/>.
 /// </summary>
 internal sealed class FakeAppLinkSource : HttpMessageHandler
@@ -79,6 +80,11 @@ internal sealed class FakeAppLinkSource : HttpMessageHandler
         if (path == AppLinkRoutes.AiProvidersSection)
         {
             return Section(RequestNumber(request));
+        }
+
+        if (AboutMeKinds.All.Select(AboutMeKinds.Section).FirstOrDefault(section => path == AppLinkRoutes.SectionOf(section)) is { } detail)
+        {
+            return Sealed(new AppLinkSharedAnswer { State = AppLinkAnswerStates.NotOffered }, detail, RequestNumber(request));
         }
 
         return path == AppLinkRoutes.ProfileSection ? Profile(RequestNumber(request)) : new HttpResponseMessage(HttpStatusCode.Unauthorized);

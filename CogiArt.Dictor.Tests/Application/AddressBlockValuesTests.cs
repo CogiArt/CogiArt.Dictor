@@ -18,6 +18,18 @@ public class AddressBlockValuesTests
     [TestCase("Madame Zoé Exemple", "Zoé Exemple")]
     [TestCase("Anna Müsterli, Leiterin", "Anna Müsterli")]
     [TestCase("Frau Huber", "Huber")]
+    [TestCase("Müsterli", "Müsterli")]
+    [TestCase("Dr. med. Jan de Vries", "Jan de Vries")]
+    [TestCase("Dr.med. Jan de Vries", "Jan de Vries")]
+    [TestCase("Prof. Dr. iur. Eva Roth", "Eva Roth")]
+    [TestCase("lic. phil. Eva Roth", "Eva Roth")]
+    [TestCase("Dipl.-Ing. ETH Eva Roth", "Eva Roth")]
+    [TestCase("Eva Roth MSc", "Eva Roth")]
+    [TestCase("Eva Roth, MSc", "Eva Roth")]
+    [TestCase("Müsterli, Hans", "Hans Müsterli")]
+    [TestCase("von Müsterli, Dr. Hans", "Hans von Müsterli")]
+    [TestCase("Müsterli, Leiterin", "Müsterli")]
+    [TestCase("Anna Maria von der Mühll", "Anna Maria von der Mühll")]
     [TestCase("Herr Beat Müller", "Beat Müller")]
     public void A_person_is_a_name_without_title_and_function(string line, string name) =>
         AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, name)]);
@@ -27,12 +39,25 @@ public class AddressBlockValuesTests
     [TestCase("Sehr geehrte Damen und Herren")]
     [TestCase("An die Verwaltung")]
     [TestCase("Damen Herren")]
+    [TestCase("Damen und Herren")]
+    [TestCase("Human Resources")]
+    [TestCase("Vermieterin")]
+    [TestCase("Herr")]
     [TestCase("anna@example.ch")]
     [TestCase("NAME-0001")]
     [TestCase("")]
     [TestCase(null)]
     public void A_line_that_names_nobody_gives_nothing(string? line) =>
         AddressBlockValues.Read(line).ShouldBeEmpty();
+
+    [TestCase("Anna Müsterli und Beat Probe", "Anna Müsterli", "Beat Probe")]
+    [TestCase("Anna Müsterli & Beat Müsterli", "Anna Müsterli", "Beat Müsterli")]
+    [TestCase("Anna und Beat Müsterli", "Anna Müsterli", "Beat Müsterli")]
+    [TestCase("Madame Zoé Exemple et Monsieur Luc Exemple", "Zoé Exemple", "Luc Exemple")]
+    [TestCase("Ms Zoe Sample and Mr Luke Sample", "Zoe Sample", "Luke Sample")]
+    [TestCase("Signora Zoe Esempio e Signor Luca Esempio", "Zoe Esempio", "Luca Esempio")]
+    public void Two_people_in_one_line_are_two_names(string line, string first, string second) =>
+        AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, first), new LlmMaskValue(LlmMaskKind.Name, second)]);
 
     [Test]
     public void A_company_counts_as_its_whole_line_only() =>
@@ -42,6 +67,22 @@ public class AddressBlockValuesTests
     [TestCase("Rose Müsterli", "Rose Müsterli")]
     public void A_name_with_an_ordinary_word_counts_as_a_whole_only(string line, string name) =>
         AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, name, WholeOnly: true)]);
+
+    [TestCase("Hotel Bellevue")]
+    [TestCase("Garage Huber")]
+    [TestCase("Müsterli & Söhne")]
+    [TestCase("Gasthof zum Goldenen Löwen")]
+    [TestCase("Gemeinde Musterfeld")]
+    [TestCase("Architekturbüro Müsterli & Partner")]
+    [TestCase("Hôtel du Lac")]
+    [TestCase("Farmacia Esempio")]
+    [TestCase("Church of Example")]
+    public void A_name_that_begins_with_a_kind_of_business_counts_as_a_whole_only(string line) =>
+        AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, line, WholeOnly: true)]);
+
+    [Test]
+    public void A_kind_of_business_alone_is_no_value() =>
+        AddressBlockValues.Read("Gemeinde").ShouldBeEmpty();
 
     [Test]
     public void An_ordinary_word_alone_is_no_value() =>

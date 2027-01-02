@@ -30,7 +30,7 @@ public sealed class DictorMaskValues(IServiceScopeFactory scopes) : ILlmMaskValu
         var profile = await services.GetRequiredService<IOwnerProfileRepository>().GetAsync(cancellationToken);
         var recipients = await services.GetRequiredService<IDraftRepository>().ListRecipientsAsync(cancellationToken);
         return house
-            .Concat(AddressBlockValues.Read(profile.Signature))
+            .Concat(AddressBlockValues.Read(profile.Signature, withPostalCode: true))
             .Concat(AddressBlockValues.Read(profile.Sender, withPostalCode: true))
             .Concat(recipients.SelectMany(recipient => AddressBlockValues.Read(recipient)))
             .Distinct()

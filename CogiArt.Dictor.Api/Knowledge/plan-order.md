@@ -99,6 +99,8 @@ or a draft:
 - When the person says which greeting to use, use it.
 - A name, a company or an address can arrive as a code that stands for it. The code counts as the real value: write it where the value
   belongs, never ask what is behind it, and greet neutrally unless the gender is stated next to it or elsewhere in the text.
+  A capital letter right behind the digits of a code means one word of that name (A the first, B the second). After a form of address
+  write the code with the letter of the family name when the text shows it.
 
 ## Formal or informal address
 

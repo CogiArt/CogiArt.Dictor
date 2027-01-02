@@ -188,6 +188,20 @@ public partial class CloudModelMaskingApiTests
     }
 
     [Test]
+    public async Task A_whole_name_behind_a_form_of_address_is_shortened_in_the_finished_letter()
+    {
+        await RecordingCloudModel.ChooseAsync(_client);
+        _model.Steps.Enqueue(OpenLetter);
+        await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, "Lade die Nachbarin ein.", verbatim: false));
+        _model.Steps.Enqueue(
+            """{"action":"draft","templateKey":"letter","language":"de","fields":{"recipient":"Frau XNAME-0001\nXADDR-0001\n3997 Musterfeld","subject":"Dank","salutation":"Sehr geehrte Frau XNAME-0001","closing":"Herzlich"},"body":"Danke."}""");
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, "Danke Änni Müsterli, Im Chratz 5.", verbatim: false));
+
+        turn.GetProperty("draft").GetProperty("fields").Text("salutation").ShouldBe("Sehr geehrte Frau Müsterli");
+    }
+
+    [Test]
     public async Task Dictors_own_texts_and_the_placeholders_of_auditus_are_not_replaced()
     {
         await RecordingCloudModel.ChooseAsync(_client);
