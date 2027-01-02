@@ -672,6 +672,16 @@ describe('BarComponent in the bar dock', () => {
       expect(posting.post).toHaveBeenCalledWith({ text: '# Notiz', verbatim: true, templateKey: 'note', files: [] });
     });
 
+    it('shows the whole reason of a refused order under the row of the frame’s bar', async () => {
+      posting.post.mockReturnValue(throwError(() => new Error('refused')));
+      await typeFramed('Mach mir eine Offerte');
+      await sendFramed();
+
+      const bar = frame.nativeElement as HTMLElement;
+      expect(bar.querySelector('.kc-bar-status-below .kc-bar-note-error')?.textContent?.trim()).toBeTruthy();
+      expect(bar.querySelector('.kc-bar-row .kc-bar-flag-error')).toBeNull();
+    });
+
     it('says in the frame’s bar where the text goes and why a file was refused', async () => {
       await typeFramed('Text');
       expect(framedText()).toContain('qwen3');
