@@ -45,8 +45,21 @@ public sealed class DraftPipeline(
     /// <param name="plan">The validated plan</param>
     /// <param name="profile">The owner's details (sender, place, signature, country of the date and number format)</param>
     /// <param name="previous">The latest draft of the order, null in its first round</param>
-    public Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, Draft? previous, CancellationToken cancellationToken) =>
-        BuildAsync(Guid.NewGuid(), plan, profile, previous is null ? null : DraftFieldsJson.Read(previous.FieldsJson), cancellationToken);
+    public async Task<BuiltDraft> BuildAsync(DraftPlan plan, OwnerProfile profile, Draft? previous, CancellationToken cancellationToken)
+    {
+        var before = previous is null ? null : DraftFieldsJson.Read(previous.FieldsJson);
+        if (plan.TemplateKey == TemplateKeys.Offer)
+        {
+            var hadOffer = previous?.TemplateKey == TemplateKeys.Offer;
+            var ofCountry = plan.Fields.Currency is null && !hadOffer ? await house.CurrencyAsync(cancellationToken) : null;
+            plan = plan with
+            {
+                Fields = plan.Fields with { Currency = OfferCurrency.Choose(plan.Fields.Currency, hadOffer, before?.Currency, ofCountry) },
+            };
+        }
+
+        return await BuildAsync(Guid.NewGuid(), plan, profile, before, cancellationToken);
+    }
 
     /// <summary>Makes the files of a stored draft again from its changed plan; the draft keeps its id.</summary>
     /// <param name="draftId">The id of the stored draft</param>

@@ -98,7 +98,8 @@ public static class PlanAnswerParser
                 : null;
 
         var positions = used.Contains(TemplateFieldNames.Positions) ? ReadPositions(fieldsElement) : null;
-        var currency = used.Contains(TemplateFieldNames.Currency) ? ReadCurrency(Text(TemplateFieldNames.Currency)) : null;
+        var named = Text(TemplateFieldNames.Currency);
+        var currency = string.IsNullOrEmpty(named) ? null : ReadCurrency(named);
         var sheets = used.Contains(TemplateFieldNames.Sheets) ? SheetAnswerReader.Read(fieldsElement, out ignoredComputedValues) : null;
         var isDeck = used.Contains(TemplateFieldNames.Slides);
         var slides = isDeck ? SlidesAnswerReader.Read(fieldsElement) : null;

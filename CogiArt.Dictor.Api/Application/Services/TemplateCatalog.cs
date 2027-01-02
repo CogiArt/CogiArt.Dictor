@@ -34,7 +34,7 @@ public static class TemplateCatalog
             DraftFormat.Docx,
             "An offer (quotation) as a Word letter with a positions table. Fields: recipient (optional), subject, salutation, "
             + "closing, positions (array of objects with description, quantity (number), unit (text, e.g. \"Tag\", \"Stk.\"), "
-            + "unitPrice (number, without currency)), currency (optional ISO code, default CHF), validUntil (optional text, e.g. "
+            + "unitPrice (number, without currency)), currency (ISO code, only when the order or the earlier draft names one, else leave it out), validUntil (optional text, e.g. "
             + "\"31. Januar 2027\"), paymentTerms (optional text). The body is only the introduction text; the application computes line "
             + "totals and the grand total itself and prints the table, so the body must not repeat prices or totals.",
             [TemplateFieldNames.Subject, TemplateFieldNames.Salutation, TemplateFieldNames.Closing, TemplateFieldNames.Positions],

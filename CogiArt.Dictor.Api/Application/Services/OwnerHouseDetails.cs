@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Common.Api.AboutMe;
+using CogiArt.Common.Api.Geo;
 using CogiArt.Dictor.Api.Application.Resources;
 
 namespace CogiArt.Dictor.Api.Application.Services;
@@ -30,6 +31,10 @@ public sealed class OwnerHouseDetails(IAboutMeReader reader)
                 details.Of(AboutMeKind.Country),
                 details.AllOf(AboutMeKind.Phone),
                 details.Of(AboutMeKind.FirstName) is { } first && details.Of(AboutMeKind.LastName) is { } last ? $"{first} {last}" : null);
+
+    /// <returns>The currency of the country of the address; null without a country or when the house cannot be had</returns>
+    public async Task<string?> CurrencyAsync(CancellationToken cancellationToken) =>
+        CountryProfiles.Resolve(await ReadAsync(cancellationToken)).Currency;
 
     private async Task<AboutMeDetails?> ReadAsync(CancellationToken cancellationToken)
     {

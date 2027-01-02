@@ -29,7 +29,8 @@ public class PlanAnswerParserTests
 
         fields.Positions!.Select(position => position.LineTotal).ShouldBe([3600.00m, 50.00m]);
         fields.Total.ShouldBe(3650.00m);
-        fields.Currency.ShouldBe("CHF");
+        // An answer that names no currency leaves it open; the draft takes that of the country (OfferCurrency).
+        fields.Currency.ShouldBeNull();
     }
 
     [Test]
