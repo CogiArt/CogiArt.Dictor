@@ -17,6 +17,8 @@ public class AddressBlockValuesTests
     [TestCase("z. Hd. Frau Müsterli", "Müsterli")]
     [TestCase("Madame Zoé Exemple", "Zoé Exemple")]
     [TestCase("Anna Müsterli, Leiterin", "Anna Müsterli")]
+    [TestCase("Frau Huber", "Huber")]
+    [TestCase("Herr Beat Müller", "Beat Müller")]
     public void A_person_is_a_name_without_title_and_function(string line, string name) =>
         AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, name)]);
 

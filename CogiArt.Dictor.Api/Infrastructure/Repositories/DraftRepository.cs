@@ -3,6 +3,7 @@
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Application.Services;
+using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Domain.Enums;
 using CogiArt.Dictor.Api.Domain.Models.Orders;
 using CogiArt.Dictor.Api.Infrastructure.Persistence;
@@ -39,6 +40,7 @@ public sealed class DraftRepository(DictorDbContext context) : IDraftRepository
     public async Task<IReadOnlyList<string>> ListRecipientsAsync(CancellationToken cancellationToken)
     {
         var fields = await context.Drafts.AsNoTracking()
+            .Where(draft => draft.TemplateKey == TemplateKeys.Letter || draft.TemplateKey == TemplateKeys.Offer)
             .OrderBy(draft => draft.CreatedUtc)
             .ThenBy(draft => draft.Id)
             .Select(draft => draft.FieldsJson)

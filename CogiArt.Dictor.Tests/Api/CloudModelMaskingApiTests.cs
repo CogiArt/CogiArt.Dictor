@@ -6,7 +6,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using CogiArt.Common.Api.AboutMe;
 using CogiArt.Common.Api.Llm.Settings;
+using CogiArt.Dictor.Api.Presentation.Constants;
 using CogiArt.Dictor.Tests.AboutMe;
+using CogiArt.Dictor.Tests.Attachments;
 using CogiArt.Dictor.Tests.Integration;
 using CogiArt.Dictor.Tests.Llm;
 using DocumentFormat.OpenXml.Packaging;
@@ -167,6 +169,22 @@ public partial class CloudModelMaskingApiTests
         turn.Text("question").ShouldBe("Zozo, an wen?");
         _model.AllSent.ShouldContain("XNAME-0001 aus XADDR-0001 Musterwil sagt ab.");
         NotReadable(_model.AllSent, "Zoë", "Beispül", "Zozo", "3998");
+    }
+
+    [Test]
+    public async Task An_attachment_and_its_file_name_reach_the_model_as_codes()
+    {
+        await RecordingCloudModel.ChooseAsync(_client);
+        (await _client.PutAsJsonAsync("/api/settings/profile", new { sender = "Zoë Beispül\nIm Winkel 7\n3998 Musterwil", place = "Musterwil", signature = "Zoë Beispül", language = "de" }))
+            .EnsureSuccessStatusCode();
+        _model.Steps.Enqueue(PlanAnswers.Question);
+        using var form = new MultipartFormDataContent { { new StringContent("Antworte darauf."), "text" }, { new StringContent("false"), "verbatim" } };
+        form.Add(new ByteArrayContent(AttachmentFixtures.Utf8("Mieterin: Zoë Beispül, Im Winkel 7, kündigt per Ende März.")), AttachmentRequestLimits.FilesFieldName, "Brief-Beispül.txt");
+
+        await OrderApi.TurnAsync(await _client.PostAsync(OrderApi.OrdersPath, form));
+
+        _model.AllSent.ShouldContain("kündigt per Ende März.");
+        NotReadable(_model.AllSent, "Zoë", "Beispül", "Im Winkel");
     }
 
     [Test]

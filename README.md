@@ -78,7 +78,8 @@ Texte gehen nur an einen KI-Anbieter, wenn Dictor schreibt oder ein Diktat korri
 Auftrag samt bisherigen Rückfragen, letztem Entwurf und dem Text deiner Anhänge an das Modell der Aufgabe «Dokumente schreiben» (sonst
 an das Standardmodell). Beim Diktieren geht der erkannte Text nur an das Modell, das du für «Diktat korrigieren» wählst; ohne gewähltes
 Modell wird nicht korrigiert, das Standardmodell springt nie ein. Wählst du ein lokales Modell (zum Beispiel Ollama auf deinem PC),
-bleibt alles bei dir; ein Modell ohne Schlüssel in deinem Netz geht auch. Eine Pseudonymisierung gibt es nicht. Schlüssel werden
+bleibt alles bei dir; ein Modell ohne Schlüssel in deinem Netz geht auch. Bei einem Modell in der Cloud ersetzt Dictor Namen und Adressen, die es
+kennt, vor dem Senden durch Kürzel und setzt sie in der Antwort wieder ein; ein neuer Empfänger, der nur im Auftrag steht, geht lesbar mit. Schlüssel werden
 verschlüsselt gespeichert, nie zurückgegeben und über unverschlüsseltes `http` nur an diesen Computer geschickt. Ohne Modell übernimmt
 Dictor deinen Text wörtlich.
 
@@ -86,8 +87,9 @@ Führt eine verbundene App unter «Über mich» Angaben für Dictor, gehen beim 
 und Geschlecht an das gewählte Modell, soweit angegeben. Vorname, Nachname, Strasse, Postleitzahl, Wohnort, Land und Telefon gibt Dictor nicht von sich aus an ein Modell:
 Dictor setzt sie nur ins Dokument (Absender von Brief und Offerte, wenn dein eigener leer ist; Vorname und Nachname als Unterschrift, wenn deine eigene leer ist und beide dort stehen; der Wohnort in die Datumszeile, wenn
 dein Ort leer ist; vom Telefon nur die erste Nummer, ohne ihre Bezeichnung). Stehen diese Angaben in einem Auftrag, auch in einem von Ratio,
-oder in einem Dokument, das du anhängst, gehen sie mit dem übrigen Text an das Modell. In fertigen Dokumenten bleiben sie stehen. Ist die verbundene
-App nicht erreichbar, verwendet Dictor nichts aus «Über mich».
+oder in einem Dokument, das du anhängst, gehen sie mit dem übrigen Text an das Modell, in die Cloud als Kürzel. In fertigen Dokumenten bleiben sie stehen. Ist die verbundene
+App nicht erreichbar, schreibt Dictor nichts aus «Über mich» ins Dokument; hat sie seit dem Start von Dictor noch nie geantwortet, schickt
+Dictor nichts an ein Modell in der Cloud.
 
 Wenn du einen KI-Anbieter neu anlegst, seinen Schlüssel änderst oder seine Adresse umlenkst und deine Anmeldung älter als 15
 Minuten ist, fragt Dictor im Dialog noch einmal nach deinem Passwort und macht dann mit deinen Eingaben weiter.

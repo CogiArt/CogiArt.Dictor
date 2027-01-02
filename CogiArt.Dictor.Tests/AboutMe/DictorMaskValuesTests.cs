@@ -72,6 +72,15 @@ public class DictorMaskValuesTests
     }
 
     [Test]
+    public async Task What_the_house_no_longer_gives_is_forgotten_while_the_rest_counts()
+    {
+        await ReadAsync();
+        _house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>> { [AboutMeKind.CallName] = ["Zozo"] });
+
+        (await ReadAsync()).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, "Zozo")]);
+    }
+
+    [Test]
     public async Task A_connected_house_that_was_never_read_makes_them_unknown()
     {
         _house.Now = new AboutMeDetails(new Dictionary<AboutMeKind, IReadOnlyList<string>>(), unreachable: true);

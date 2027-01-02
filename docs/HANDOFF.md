@@ -231,7 +231,8 @@ task `speech-correction` has no model (`effectiveModelId` null), so dictation is
   model order the owner's text is an instruction, so a verbatim letter of it would be wrong. Only an unreadable or truncated answer
   falls back (with `composeWarning`). Decision of this task, not in the plan.
 - **Form values win over model values** for subject, salutation and closing; the model fills only empty ones. Decision of this task.
-- **The order text, the recipient and the form fields go to the model in clear** (no pseudonymisation, as decided for tonight). The UI
+- **The order text, the recipient and the form fields go to the model in clear** (as decided for that night; since 2027-01-02 a model in the
+  cloud gets codes for what Dictor knows, see `docs/api.md`). The UI
   must say so next to the "let the model write" switch.
 - **No private-network guard on the LLM client.** Any http/https URL is accepted, local ones on purpose. Fine for the loopback-only
   local mode; before a server deployment the Auditus guard (approvals of private destinations) is needed.
