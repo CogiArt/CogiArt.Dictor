@@ -1,9 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Llm.Masking;
 using CogiArt.Common.Api.Llm.Providers;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
 using CogiArt.Dictor.Api.Application.Services;
+using CogiArt.Dictor.Api.Domain.Constants;
 using CogiArt.Dictor.Api.Domain.Enums;
 using CogiArt.Dictor.Api.Domain.Exceptions;
 
@@ -30,7 +32,9 @@ namespace CogiArt.Dictor.Api.Infrastructure.Llm;
 /// <param name="logger">Records refused answers by kind and length only (the validation error can quote strings the model chose) and the
 /// number of model values the server replaced in computed sheet cells, never their content; a draft whose last answer kept another
 /// language than the language rule expected is recorded with the order id and the two language codes only</param>
-public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenCaps caps, ILogger<LlmOrderPlanner> logger) : IOrderPlanner
+/// <param name="ownValues">The names a model in the cloud sees as codes only, for the salutation (<see cref="SalutationName"/>)</param>
+public sealed class LlmOrderPlanner(
+    ILlmProviderFactory providers, IOutputTokenCaps caps, ILogger<LlmOrderPlanner> logger, ILlmMaskValueSource? ownValues = null) : IOrderPlanner
 {
     private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body, fewer rows or fewer or shorter slides.";
     private const string EmptyError = "The answer was empty.";
@@ -80,7 +84,7 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
                             expected);
                     }
 
-                    return plan;
+                    return llm.IsMasked ? await WithShortSalutationAsync(plan, request, cancellationToken) : plan;
                 }
 
                 error = parsed.Error!;
@@ -96,6 +100,22 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
         }
 
         throw new ModelCallFailedException(failure);
+    }
+
+    private async Task<OrderPlan> WithShortSalutationAsync(OrderPlan plan, PlanningRequest request, CancellationToken cancellationToken)
+    {
+        if (plan.Draft is not { } draft || ownValues is null || await ownValues.ReadAsync(cancellationToken) is not { } values)
+        {
+            return plan;
+        }
+
+        var names = values.Where(value => value.Kind == LlmMaskKind.Name).Select(value => value.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var order = string.Join('\n', request.Conversation.Where(entry => entry.Author == MessageAuthor.Owner).Select(entry => entry.Text));
+        return OrderPlan.Make(draft with
+        {
+            Fields = draft.Fields with { Salutation = SalutationName.Shorten(draft.Fields.Salutation, names, order) },
+            Body = draft.TemplateKey == TemplateKeys.Markdown ? SalutationName.ShortenInMail(draft.Body, names, order) : draft.Body,
+        });
     }
 
     private static string ErrorKind(string error) =>

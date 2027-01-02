@@ -18,6 +18,8 @@ public class AddressBlockValuesTests
     [TestCase("Madame Zoé Exemple", "Zoé Exemple")]
     [TestCase("Anna Müsterli, Leiterin", "Anna Müsterli")]
     [TestCase("Frau Huber", "Huber")]
+    [TestCase("Frau Doktor Huber", "Huber")]
+    [TestCase("Herrn Direktor Beat Huber", "Beat Huber")]
     [TestCase("Müsterli", "Müsterli")]
     [TestCase("Dr. med. Jan de Vries", "Jan de Vries")]
     [TestCase("Dr.med. Jan de Vries", "Jan de Vries")]
@@ -43,6 +45,10 @@ public class AddressBlockValuesTests
     [TestCase("Human Resources")]
     [TestCase("Vermieterin")]
     [TestCase("Herr")]
+    [TestCase("Herrn Direktor")]
+    [TestCase("Madame la Directrice")]
+    [TestCase("Monsieur le Maire")]
+    [TestCase("le Maire")]
     [TestCase("anna@example.ch")]
     [TestCase("NAME-0001")]
     [TestCase("")]
@@ -59,6 +65,11 @@ public class AddressBlockValuesTests
     public void Two_people_in_one_line_are_two_names(string line, string first, string second) =>
         AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, first), new LlmMaskValue(LlmMaskKind.Name, second)]);
 
+    [TestCase("Müsterli AG, Frau Huber", "Müsterli AG", "Huber")]
+    [TestCase("Restaurant Sonne, Herr Peter Probe", "Restaurant Sonne", "Peter Probe")]
+    public void A_person_behind_the_name_of_a_business_is_a_name_too(string line, string business, string person) =>
+        AddressBlockValues.Read(line).ShouldBe([new LlmMaskValue(LlmMaskKind.Name, business, WholeOnly: true), new LlmMaskValue(LlmMaskKind.Name, person)]);
+
     [Test]
     public void A_company_counts_as_its_whole_line_only() =>
         AddressBlockValues.Read("Garten Müsterli AG").ShouldBe([new LlmMaskValue(LlmMaskKind.Name, "Garten Müsterli AG", WholeOnly: true)]);
@@ -71,6 +82,8 @@ public class AddressBlockValuesTests
     [TestCase("Hotel Bellevue")]
     [TestCase("Garage Huber")]
     [TestCase("Müsterli & Söhne")]
+    [TestCase("Meier, Müsterli & Partner")]
+    [TestCase("Liegenschaftsverwaltung Huber & Söhne")]
     [TestCase("Gasthof zum Goldenen Löwen")]
     [TestCase("Gemeinde Musterfeld")]
     [TestCase("Architekturbüro Müsterli & Partner")]

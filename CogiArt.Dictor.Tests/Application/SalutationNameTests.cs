@@ -5,33 +5,67 @@ using Shouldly;
 
 namespace CogiArt.Dictor.Tests.Application;
 
-/// <summary>After a form of address only the family name of the recipient stands, whatever the model wrote.</summary>
+/// <summary>After a form of address only the family name stands, where the name is one that went out as a code.</summary>
 [TestFixture]
 public class SalutationNameTests
 {
-    [TestCase("Sehr geehrte Frau Anna Müsterli", "Anna Müsterli", "Sehr geehrte Frau Müsterli")]
-    [TestCase("Sehr geehrte Frau Anna Maria Müsterli,", "Frau Anna Maria Müsterli", "Sehr geehrte Frau Müsterli,")]
-    [TestCase("Sehr geehrter Herr Jan de Vries", "Dr. med. Jan de Vries", "Sehr geehrter Herr de Vries")]
-    [TestCase("Sehr geehrter Herr Dr. Jan de Vries", "Dr. med. Jan de Vries", "Sehr geehrter Herr Dr. de Vries")]
-    [TestCase("Sehr geehrte Frau Anna Maria von der Mühll", "Anna Maria von der Mühll", "Sehr geehrte Frau von der Mühll")]
-    [TestCase("Sehr geehrte Frau Anna Koch", "Anna Koch", "Sehr geehrte Frau Koch")]
-    [TestCase("Chère Madame Zoé Exemple,", "Madame Zoé Exemple", "Chère Madame Exemple,")]
-    [TestCase("Gentile Signor Luca Esempio", "Signor Luca Esempio", "Gentile Signor Esempio")]
-    [TestCase("Dear Ms Zoe Sample", "Ms Zoe Sample", "Dear Ms Sample")]
-    [TestCase("Dear Mr. Luke Sample", "Luke Sample", "Dear Mr. Sample")]
-    [TestCase("Sehr geehrte Frau Anna Meier, sehr geehrter Herr Beat Probe", "Anna Meier und Beat Probe", "Sehr geehrte Frau Meier, sehr geehrter Herr Probe")]
-    [TestCase("Sehr geehrte Frau Anna Meier, sehr geehrter Herr Beat Meier", "Anna und Beat Meier", "Sehr geehrte Frau Meier, sehr geehrter Herr Meier")]
-    [TestCase("Sehr geehrte Frau Anna Müsterli", "Muster AG\nFrau Anna Müsterli\nIm Chratz 5\n3997 Musterfeld", "Sehr geehrte Frau Müsterli")]
-    public void Only_the_family_name_stays_after_a_form_of_address(string salutation, string recipient, string expected) =>
-        SalutationName.Shorten(salutation, recipient).ShouldBe(expected);
+    private static readonly string[] Known =
+    [
+        "Anna Müsterli", "Eva Müsterli", "Beat Müsterli", "Jan de Vries", "Mia van der Probe", "Zoé Exemple", "Luca Esempio", "Zoe Sample",
+        "Anna García López", "Nguyen Van An", "Anna Maria Müsterli", "Huber",
+    ];
 
-    [TestCase("Guten Tag Anna Müsterli", "Anna Müsterli")]
-    [TestCase("Liebe Anna", "Anna Müsterli")]
-    [TestCase("Sehr geehrte Frau Müsterli", "Anna Müsterli")]
-    [TestCase("Sehr geehrte Damen und Herren", "Muster AG")]
-    [TestCase("Sehr geehrte Frau Anna Müsterlin", "Anna Müsterli")]
-    [TestCase("Sehr geehrte Frau Zoë Probe", null)]
-    [TestCase(null, "Anna Müsterli")]
-    public void Every_other_salutation_stays_as_it_is(string? salutation, string? recipient) =>
-        SalutationName.Shorten(salutation, recipient).ShouldBe(salutation);
+    [TestCase("Sehr geehrte Frau Anna Müsterli", "Sehr geehrte Frau Müsterli")]
+    [TestCase("Sehr geehrter Herr Dr. Jan de Vries,", "Sehr geehrter Herr Dr. de Vries,")]
+    [TestCase("Guten Tag Frau Mia van der Probe", "Guten Tag Frau van der Probe")]
+    [TestCase("Chère Madame Zoé Exemple,", "Chère Madame Exemple,")]
+    [TestCase("Gentile Signor Luca Esempio", "Gentile Signor Esempio")]
+    [TestCase("Dear Ms Zoe Sample", "Dear Ms Sample")]
+    [TestCase("Sehr geehrte Frau Anna Müsterli, sehr geehrter Herr Beat Müsterli", "Sehr geehrte Frau Müsterli, sehr geehrter Herr Müsterli")]
+    public void Only_the_family_name_stays_after_a_form_of_address(string salutation, string expected)
+    {
+        SalutationName.Shorten(salutation, Known, string.Empty).ShouldBe(expected);
+        SalutationName.ShortenInMail($"Betreff: Termin\n\n{salutation}\n\nFrau Anna Müsterli kommt.", Known, string.Empty)
+            .ShouldBe($"Betreff: Termin\n\n{expected}\n\nFrau Anna Müsterli kommt.");
+    }
+
+    [TestCase("Sehr geehrte Frau Anna Müsterli und Frau Eva Müsterli")]
+    [TestCase("Sehr geehrte Frau Anna García López")]
+    [TestCase("Sehr geehrter Herr Nguyen Van An")]
+    [TestCase("Sehr geehrte Frau Anna Maria Müsterli")]
+    [TestCase("Sehr geehrte Frau Anna Unbekannt")]
+    [TestCase("Sehr geehrte Frau Anna Müsterlin")]
+    [TestCase("Sehr geehrte Frau Huber")]
+    [TestCase("Guten Tag Anna Müsterli")]
+    [TestCase("Sehr geehrte Damen und Herren")]
+    public void Every_other_salutation_stays_as_it_is(string salutation)
+    {
+        SalutationName.Shorten(salutation, Known, string.Empty).ShouldBe(salutation);
+        SalutationName.ShortenInMail(salutation, Known, string.Empty).ShouldBe(salutation);
+    }
+
+    [TestCase("Beginne mit «Sehr geehrte Frau Anna Müsterli».", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Anrede: Frau Anna Müsterli", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Mail an Frau Anna Müsterli.", "Sehr geehrte Frau Müsterli,")]
+    public void A_salutation_with_the_whole_name_in_the_order_stays(string order, string expected)
+    {
+        SalutationName.Shorten("Sehr geehrte Frau Anna Müsterli,", Known, order).ShouldBe(expected);
+        SalutationName.ShortenInMail("Sehr geehrte Frau Anna Müsterli,", Known, order).ShouldBe(expected);
+    }
+
+    [TestCase("An: anna@example.com\r\nBetreff: Termin\r\n\r\nLiebe Frau Anna Müsterli\r\nText", "An: anna@example.com\r\nBetreff: Termin\r\n\r\nLiebe Frau Müsterli\r\nText")]
+    [TestCase("Objet : Visite\n\nMadame Zoé Exemple,\nTexte", "Objet : Visite\n\nMadame Exemple,\nTexte")]
+    public void The_lines_before_the_salutation_of_an_email_are_passed_over(string body, string expected) =>
+        SalutationName.ShortenInMail(body, Known, string.Empty).ShouldBe(expected);
+
+    [TestCase("Betreff: Frau Anna Müsterli\n\nGuten Tag\n\nFrau Anna Müsterli kommt.")]
+    [TestCase("# Titel\n\nSehr geehrte Frau Anna Müsterli")]
+    [TestCase("Frau Anna Müsterli hat heute angerufen.")]
+    [TestCase("")]
+    public void A_text_without_a_salutation_in_that_line_stays_as_it_is(string body) =>
+        SalutationName.ShortenInMail(body, Known, string.Empty).ShouldBe(body);
+
+    [Test]
+    public void Nothing_is_shortened_without_a_salutation() =>
+        SalutationName.Shorten(null, Known, string.Empty).ShouldBeNull();
 }

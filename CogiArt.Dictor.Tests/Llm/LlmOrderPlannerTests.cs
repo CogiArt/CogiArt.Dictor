@@ -20,6 +20,19 @@ public class LlmOrderPlannerTests
     private static readonly DateOnly Today = new(2026, 12, 17);
 
     [Test]
+    public async Task A_model_that_is_not_masked_keeps_the_salutation_it_wrote()
+    {
+        const string Letter =
+            """{"action":"draft","templateKey":"letter","language":"de","fields":{"recipient":"Anna Müsterli","subject":"Dank","salutation":"Sehr geehrte Frau Anna Müsterli","closing":"Grüsse"},"body":"Danke."}""";
+        var planner = new LlmOrderPlanner(
+            new FakeLlmProviderFactory(new ScriptedLlmProvider(Letter)), new OutputTokenCaps(), NullLogger<LlmOrderPlanner>.Instance, new KnownNames("Anna Müsterli"));
+
+        var plan = await planner.PlanAsync(Request("x"), CancellationToken.None);
+
+        plan.Draft!.Fields.Salutation.ShouldBe("Sehr geehrte Frau Anna Müsterli");
+    }
+
+    [Test]
     public async Task A_valid_answer_is_used_after_one_call()
     {
         var provider = new ScriptedLlmProvider(PlanAnswers.Letter);

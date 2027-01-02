@@ -21,7 +21,8 @@ public static partial class AddressBlockValues
     internal const string Titles =
         @"herrn?|hr\.|frau|fr\.|familie|fam\.|monsieur|madame|mademoiselle|mme|mlle|m\.|mr\.?|mrs\.?|ms\.?|miss|signora?|signore|sig\.(?:ra)?|famiglia|famille|family"
         + @"|dr\.?|prof\.?|pd|med\.|dent\.|vet\.|iur\.|jur\.|phil\.|lic\.|rer\.|nat\.|pol\.|oec\.|theol\.|sc\.|techn\.|h\.\s?c\.|habil\.|mag\.|dipl\.(?:-ing\.)?|ing\.|arch\.|msc|bsc"
-        + @"|mba|phd|eth|fh|hsg|me|ma[iî]tre|avv\.|dott\.(?:ssa)?|geom\.|z\.\s?hd?\.(?:\s?v\.)?|c/o|p\.\s?a\.|attn\.?:?|à l['’]attention de";
+        + @"|mba|phd|eth|fh|hsg|me|ma[iî]tre|avv\.|dott\.(?:ssa)?|geom\.|do[ck]tor|docteure?|dottor(?:e|essa)|professor(?:in)?|professeure?"
+        + @"|professor(?:e|essa)|pfarrer(?:in)?|präsident(?:in)?|direktor(?:in)?|direct(?:or|eur|rice)|dirett(?:ore|rice)|z\.\s?hd?\.(?:\s?v\.)?|c/o|p\.\s?a\.|attn\.?:?|à l['’]attention de";
 
     /// <param name="block">The lines of an address</param>
     /// <param name="withPostalCode">True for the owner's own address: its postal code also counts where no street stands before it</param>
@@ -63,6 +64,17 @@ public static partial class AddressBlockValues
     /// <returns>Nothing when the line names nobody for certain</returns>
     private static IEnumerable<LlmMaskValue> NamesOf(string line)
     {
+        var parts = line.Split(Comma, StringSplitOptions.TrimEntries);
+        if (parts.Length > 1 && (Company().IsMatch(parts[0]) || BusinessWords.All.Contains(parts[0].Split(' ')[0])))
+        {
+            return NamesOf(parts[0]).Concat(parts[1..].Select(Plain).Where(person => person.HasTitle).Select(ValueOf).OfType<LlmMaskValue>());
+        }
+
+        if (Partners().IsMatch(line))
+        {
+            return [new LlmMaskValue(LlmMaskKind.Name, line, WholeOnly: true)];
+        }
+
         if (Company().IsMatch(line))
         {
             return [new LlmMaskValue(LlmMaskKind.Name, line, WholeOnly: true)];
@@ -89,7 +101,7 @@ public static partial class AddressBlockValues
 
     private static LlmMaskValue? ValueOf((string Name, bool HasTitle) person)
     {
-        if (!Person().IsMatch(person.Name) || (!person.HasTitle && Office().IsMatch(person.Name)))
+        if (Function().IsMatch(person.Name) || !Person().IsMatch(person.Name) || (!person.HasTitle && Office().IsMatch(person.Name)))
         {
             return null;
         }
@@ -127,6 +139,12 @@ public static partial class AddressBlockValues
 
     [GeneratedRegex(@"(?:\s+(?:MSc|BSc|MBA|PhD|Ph\.\s?D\.|M\.\s?A\.|B\.\s?A\.|LL\.\s?M\.|MAS|CAS|ETH|FH|HF|HSG|EPFL|MD|Jr\.?|Sr\.?))+$", RegexOptions.CultureInvariant)]
     private static partial Regex Degrees();
+
+    [GeneratedRegex(@"\s(?:&|und|et|e|and)\s+(?:Partner|Söhne|Sohn|Töchter|Co\.?|Cie\.?|Associés|Fils|Figli|Associati|Partners|Sons|Brothers)$", RegexOptions.CultureInvariant)]
+    private static partial Regex Partners();
+
+    [GeneratedRegex(@"^(?:la\s|le\s|l['’])\s*\p{L}+$", RegexOptions.CultureInvariant)]
+    private static partial Regex Function();
 
     [GeneratedRegex(@"\s+(?:und|et|e|and|&)\s+", RegexOptions.CultureInvariant)]
     private static partial Regex Joiner();

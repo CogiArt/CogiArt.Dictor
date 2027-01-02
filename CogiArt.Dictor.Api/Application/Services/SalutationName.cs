@@ -1,36 +1,69 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.RegularExpressions;
-using CogiArt.Common.Api.Llm.Masking;
 using CogiArt.Dictor.Api.Application.Masking;
 
 namespace CogiArt.Dictor.Api.Application.Services;
 
 /// <summary>
-/// Leaves only the family name of a recipient after a form of address ("Frau", "Monsieur", "Mr"). A model in the cloud sees a name as one
-/// code and cannot tell its parts, so it may put the whole name there. A salutation without a form of address stays as it is.
+/// Leaves only the family name after a form of address ("Frau", "Monsieur", "Mr"). A model in the cloud sees a name as one code and cannot
+/// tell its parts, so it may put the whole name there. The whole name stays when it is not exactly one given name and a family name, when
+/// the order gives the salutation with it, and when two people would get the same form of address.
 /// </summary>
-public static class SalutationName
+public static partial class SalutationName
 {
     private const string TitleGroup = "title";
+    private const string LineGroup = "line";
+    private const string Greetings =
+        @"sehr geehrte[rs]?|geehrte[rs]?|geschätzte[rs]?|werte[rs]?|liebe[rs]?|guten (?:tag|morgen|abend)|grüezi|hallo|ch[eè]re?s?|bonjour|bonsoir|gentil[ei]|gentilissim[ao]"
+        + @"|egregi[ao]?|car[aoie]|buongiorno|buonasera|dear|hello|hi|good (?:morning|afternoon|evening)";
 
-    /// <param name="salutation">The salutation the model wrote, with the real values</param>
-    /// <param name="recipient">The lines of the recipient of the same document</param>
-    public static string? Shorten(string? salutation, string? recipient)
+    /// <param name="salutation">The salutation with the real values</param>
+    /// <param name="names">The names the model saw as codes only</param>
+    /// <param name="order">What the person wrote</param>
+    public static string? Shorten(string? salutation, IReadOnlyCollection<string> names, string order)
     {
         if (string.IsNullOrEmpty(salutation))
         {
             return salutation;
         }
 
-        return AddressBlockValues.Read(recipient)
-            .Where(value => value.Kind == LlmMaskKind.Name)
-            .Select(value => value.Value)
-            .OrderByDescending(name => name.Length)
-            .Aggregate(salutation, (text, name) => Regex.Replace(
-                text,
-                $@"(?<{TitleGroup}>(?<!\p{{L}})(?:{AddressBlockValues.Titles})\s+){string.Join(@"\s+", name.Split(' ').Select(Regex.Escape))}(?![\p{{L}}\p{{N}}])",
-                match => match.Groups[TitleGroup].Value + PersonName.FamilyNameOf(name),
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        var addressed = new List<string>();
+        var shortened = names
+            .Where(name => salutation.Contains(name, StringComparison.OrdinalIgnoreCase) && PersonName.IsGivenAndFamilyName(name) && !IsAskedFor(name, order))
+            .Aggregate(salutation, (text, name) => Regex.Replace(text, WithTitle(name), match => Kept(match, name), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        return addressed.Exists(one => shortened.Split(one, StringSplitOptions.None).Length > 2) ? salutation : shortened;
+
+        string Kept(Match match, string name)
+        {
+            addressed.Add(match.Groups[TitleGroup].Value + PersonName.FamilyNameOf(name));
+            return addressed[^1];
+        }
     }
+
+    /// <param name="body">An e-mail, which has no field for its recipient: its salutation is the first line behind "Subject: ..." and the like</param>
+    /// <param name="names">The names the model saw as codes only</param>
+    /// <param name="order">What the person wrote</param>
+    public static string ShortenInMail(string body, IReadOnlyCollection<string> names, string order)
+    {
+        var line = FirstLine().Match(body).Groups[LineGroup];
+        return Salutation().IsMatch(line.Value)
+            ? body[..line.Index] + Shorten(line.Value, names, order) + body[(line.Index + line.Length)..]
+            : body;
+    }
+
+    private static string WithTitle(string name) =>
+        $@"(?<{TitleGroup}>(?<!\p{{L}})(?:{AddressBlockValues.Titles})\s+){Regex.Escape(name)}(?![\p{{L}}\p{{N}}])";
+
+    private static bool IsAskedFor(string name, string order) =>
+        Regex.IsMatch(order, $@"(?<!\p{{L}})(?:{Greetings}|anrede|salutation)[\s:«""„“]+(?:(?:{AddressBlockValues.Titles})\s+)+{Regex.Escape(name)}(?![\p{{L}}\p{{N}}])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    [GeneratedRegex(@"\A(?:[^\S\n]*\n|\p{L}[\p{L}\-]{0,11}[ \u00a0]?:[ \t][^\n]*\n)*(?<" + LineGroup + @">[^\r\n]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex FirstLine();
+
+    [GeneratedRegex(
+        "^(?:(?:" + Greetings + @")\s+(?:" + AddressBlockValues.Titles + @")\s|(?:" + AddressBlockValues.Titles + @")\s.*[,!]\s*$)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Salutation();
 }

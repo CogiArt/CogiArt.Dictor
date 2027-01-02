@@ -201,6 +201,32 @@ public partial class CloudModelMaskingApiTests
         turn.GetProperty("draft").GetProperty("fields").Text("salutation").ShouldBe("Sehr geehrte Frau Müsterli");
     }
 
+    [TestCase("Schreib Änni Müsterli eine Mail.", "Sehr geehrte Frau Müsterli,")]
+    [TestCase("Mail an Änni Müsterli, beginne mit: Sehr geehrte Frau Änni Müsterli", "Sehr geehrte Frau Änni Müsterli,")]
+    public async Task A_whole_name_in_the_salutation_of_an_email_is_shortened_unless_the_order_gives_it(string order, string expected)
+    {
+        await RecordingCloudModel.ChooseAsync(_client);
+        _model.Steps.Enqueue(OpenLetter);
+        await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, "Lade die Nachbarin ein.", verbatim: false));
+        _model.Steps.Enqueue(
+            """{"action":"draft","templateKey":"markdown","language":"de","fields":{"title":"Dank"},"body":"Betreff: Dank\n\nSehr geehrte Frau XNAME-0001,\n\nDanke, Frau XNAME-0001."}""");
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, order, verbatim: false, templateKey: "markdown"));
+
+        turn.GetProperty("draft").Text("body").ShouldBe($"Betreff: Dank\n\n{expected}\n\nDanke, Frau Änni Müsterli.\n");
+    }
+
+    [Test]
+    public async Task A_whole_name_the_model_wrote_readable_stays()
+    {
+        await RecordingCloudModel.ChooseAsync(_client);
+        _model.Steps.Enqueue(OpenLetter.Replace("Sehr geehrte Frau Müsterli", "Sehr geehrte Frau Änni Müsterli", StringComparison.Ordinal));
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, "Brief an Änni Müsterli, Nachbarin.", verbatim: false));
+
+        turn.GetProperty("draft").GetProperty("fields").Text("salutation").ShouldBe("Sehr geehrte Frau Änni Müsterli");
+    }
+
     [Test]
     public async Task Dictors_own_texts_and_the_placeholders_of_auditus_are_not_replaced()
     {
