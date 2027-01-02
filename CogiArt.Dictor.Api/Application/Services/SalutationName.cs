@@ -41,26 +41,43 @@ public static partial class SalutationName
         }
     }
 
-    /// <param name="body">An e-mail, which has no field for its recipient: its salutation is the first line behind "Subject: ..." and the like</param>
+    /// <param name="body">An e-mail, which has no field for its recipient: its salutation is the first line behind "Subject: ..." and the like, and the
+    /// next one when it is a salutation too</param>
     /// <param name="names">The names the model saw as codes only</param>
     /// <param name="order">What the person wrote</param>
     public static string ShortenInMail(string body, IReadOnlyCollection<string> names, string order)
     {
         var line = FirstLine().Match(body).Groups[LineGroup];
-        return Salutation().IsMatch(line.Value)
-            ? body[..line.Index] + Shorten(line.Value, names, order) + body[(line.Index + line.Length)..]
-            : body;
+        if (!Salutation().IsMatch(line.Value))
+        {
+            return body;
+        }
+
+        var end = line.Index + line.Length;
+        var next = NextLine().Match(body, end);
+        end += Salutation().IsMatch(next.Groups[LineGroup].Value) ? next.Length : 0;
+        return body[..line.Index] + Shorten(body[line.Index..end], names, order) + body[end..];
     }
 
     private static string WithTitle(string name) =>
         $@"(?<{TitleGroup}>(?<!\p{{L}})(?:{AddressBlockValues.Titles})\s+){Regex.Escape(name)}(?![\p{{L}}\p{{N}}])";
 
     private static bool IsAskedFor(string name, string order) =>
-        Regex.IsMatch(order, $@"(?<!\p{{L}})(?:{Greetings}|anrede|salutation)[\s:«""„“]+(?:(?:{AddressBlockValues.Titles})\s+)+{Regex.Escape(name)}(?![\p{{L}}\p{{N}}])",
+        WholeNameWish().IsMatch(order)
+        || Regex.IsMatch(order, $@"(?<!\p{{L}})(?:{Greetings}|anrede|salutation)[\s:«""„“]+(?:(?:{AddressBlockValues.Titles})\s+)+{Regex.Escape(name)}(?![\p{{L}}\p{{N}}])",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    [GeneratedRegex(@"\A(?:[^\S\n]*\n|\p{L}[\p{L}\-]{0,11}[ \u00a0]?:[ \t][^\n]*\n)*(?<" + LineGroup + @">[^\r\n]*)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(?:[^\S\n]*\n|\*{0,2}\p{L}[\p{L}\-]{0,11}\*{0,2}[ \u00a0]?:\*{0,2}[ \t][^\n]*\n)*(?<" + LineGroup + @">[^\r\n]*)", RegexOptions.CultureInvariant)]
     private static partial Regex FirstLine();
+
+    [GeneratedRegex(@"\G\r?\n(?<" + LineGroup + @">[^\r\n]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex NextLine();
+
+    [GeneratedRegex(
+        @"(?<=^|[.!?\n])(?![^.!?\n]*(?<!\p{L})(?:nicht|pas|non|not)(?!\p{L}))(?=[^.!?\n]*(?:anred|anzured|ansprech|anzusprech|begrüss|begrüß|salu|greet|address|adress|rivolg))"
+        + @"[^.!?\n]*(?:(?:voll|ganz)e[mn] namen|vor- und nachname|nom complet|prénom et (?:le |son )?nom|nome completo|nome e cognome|full name|first and last name)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WholeNameWish();
 
     [GeneratedRegex(
         "^(?:(?:" + Greetings + @")\s+(?:" + AddressBlockValues.Titles + @")\s|(?:" + AddressBlockValues.Titles + @")\s.*[,!]\s*$)",

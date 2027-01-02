@@ -46,6 +46,13 @@ public class SalutationNameTests
 
     [TestCase("Beginne mit «Sehr geehrte Frau Anna Müsterli».", "Sehr geehrte Frau Anna Müsterli,")]
     [TestCase("Anrede: Frau Anna Müsterli", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Bitte mit vollem Namen anreden.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Anrede mit Vor- und Nachnamen", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Salue-la avec son nom complet.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Salutala con nome e cognome.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Address her by her full name.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Bitte nicht mit vollem Namen anreden.", "Sehr geehrte Frau Müsterli,")]
+    [TestCase("Unterschreibe mit vollem Namen. Anrede förmlich.", "Sehr geehrte Frau Müsterli,")]
     [TestCase("Mail an Frau Anna Müsterli.", "Sehr geehrte Frau Müsterli,")]
     public void A_salutation_with_the_whole_name_in_the_order_stays(string order, string expected)
     {
@@ -55,6 +62,8 @@ public class SalutationNameTests
 
     [TestCase("An: anna@example.com\r\nBetreff: Termin\r\n\r\nLiebe Frau Anna Müsterli\r\nText", "An: anna@example.com\r\nBetreff: Termin\r\n\r\nLiebe Frau Müsterli\r\nText")]
     [TestCase("Objet : Visite\n\nMadame Zoé Exemple,\nTexte", "Objet : Visite\n\nMadame Exemple,\nTexte")]
+    [TestCase("**Betreff:** Termin\n\nLiebe Frau Anna Müsterli", "**Betreff:** Termin\n\nLiebe Frau Müsterli")]
+    [TestCase("**Betreff**: Termin\n\nLiebe Frau Anna Müsterli", "**Betreff**: Termin\n\nLiebe Frau Müsterli")]
     public void The_lines_before_the_salutation_of_an_email_are_passed_over(string body, string expected) =>
         SalutationName.ShortenInMail(body, Known, string.Empty).ShouldBe(expected);
 
@@ -64,6 +73,13 @@ public class SalutationNameTests
     [TestCase("")]
     public void A_text_without_a_salutation_in_that_line_stays_as_it_is(string body) =>
         SalutationName.ShortenInMail(body, Known, string.Empty).ShouldBe(body);
+
+    [TestCase("Sehr geehrte Frau Anna Müsterli,\r\nsehr geehrter Herr Jan de Vries,\r\nText", "Sehr geehrte Frau Müsterli,\r\nsehr geehrter Herr de Vries,\r\nText")]
+    [TestCase("Madame Zoé Exemple,\nMonsieur Luca Esempio,\n\nTexte", "Madame Exemple,\nMonsieur Esempio,\n\nTexte")]
+    [TestCase("Sehr geehrte Frau Anna Müsterli,\nHerr Jan de Vries kommt morgen.", "Sehr geehrte Frau Müsterli,\nHerr Jan de Vries kommt morgen.")]
+    [TestCase("Sehr geehrte Frau Anna Müsterli,\nsehr geehrte Frau Eva Müsterli,", "Sehr geehrte Frau Anna Müsterli,\nsehr geehrte Frau Eva Müsterli,")]
+    public void Two_salutation_lines_below_each_other_count_together(string body, string expected) =>
+        SalutationName.ShortenInMail(body, Known, string.Empty).ShouldBe(expected);
 
     [Test]
     public void Nothing_is_shortened_without_a_salutation() =>
