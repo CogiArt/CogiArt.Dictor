@@ -21,6 +21,8 @@ namespace CogiArt.Dictor.Api.Infrastructure.Repositories;
 /// <param name="context">Database context of the current scope</param>
 public sealed class DraftRepository(DictorDbContext context) : IDraftRepository
 {
+    private const int MailStartLength = 1000;
+
     public Task<Draft?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Drafts.AsNoTracking().FirstOrDefaultAsync(draft => draft.Id == id, cancellationToken);
 
@@ -39,13 +41,21 @@ public sealed class DraftRepository(DictorDbContext context) : IDraftRepository
 
     public async Task<IReadOnlyList<string>> ListRecipientsAsync(CancellationToken cancellationToken)
     {
-        var fields = await context.Drafts.AsNoTracking()
-            .Where(draft => draft.TemplateKey == TemplateKeys.Letter || draft.TemplateKey == TemplateKeys.Offer)
+        var drafts = await context.Drafts.AsNoTracking()
+            .Where(draft => draft.TemplateKey == TemplateKeys.Letter || draft.TemplateKey == TemplateKeys.Offer || draft.TemplateKey == TemplateKeys.Markdown)
             .OrderBy(draft => draft.CreatedUtc)
             .ThenBy(draft => draft.Id)
-            .Select(draft => draft.FieldsJson)
+            .Select(draft => new
+            {
+                draft.FieldsJson,
+                MailStart = draft.TemplateKey == TemplateKeys.Markdown ? draft.Body.Substring(0, MailStartLength) : null,
+            })
             .ToListAsync(cancellationToken);
-        return fields.Select(json => DraftFieldsJson.Read(json).Recipient).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        return drafts
+            .SelectMany(draft => draft.MailStart is { } start ? SalutationName.AddressedInMail(start) : [DraftFieldsJson.Read(draft.FieldsJson).Recipient])
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
     }
 
     public Task<DraftFile?> FindFileAsync(Guid draftId, DraftFileKind kind, CancellationToken cancellationToken) =>

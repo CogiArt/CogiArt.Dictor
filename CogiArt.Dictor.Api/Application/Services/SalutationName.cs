@@ -14,6 +14,7 @@ public static partial class SalutationName
 {
     private const string TitleGroup = "title";
     private const string LineGroup = "line";
+    private const string PersonGroup = "person";
     private const string Greetings =
         @"sehr geehrte[rs]?|geehrte[rs]?|geschätzte[rs]?|werte[rs]?|liebe[rs]?|guten (?:tag|morgen|abend)|grüezi|hallo|ch[eè]re?s?|bonjour|bonsoir|gentil[ei]|gentilissim[ao]"
         + @"|egregi[ao]?|car[aoie]|buongiorno|buonasera|dear|hello|hi|good (?:morning|afternoon|evening)";
@@ -47,16 +48,33 @@ public static partial class SalutationName
     /// <param name="order">What the person wrote</param>
     public static string ShortenInMail(string body, IReadOnlyCollection<string> names, string order)
     {
+        var (start, end) = SalutationOf(body);
+        return body[..start] + Shorten(body[start..end], names, order) + body[end..];
+    }
+
+    /// <param name="body">An e-mail, or the beginning of one</param>
+    /// <returns>Everyone its salutation addresses with a form of address ("Frau Müsterli"); nothing for any other text</returns>
+    public static IReadOnlyList<string> AddressedInMail(string body)
+    {
+        var (start, end) = SalutationOf(body);
+        return body[start..end].Split([',', '!', '\n'], StringSplitOptions.TrimEntries)
+            .Select(part => Addressee().Match(part))
+            .Where(match => match.Success)
+            .Select(match => match.Groups[PersonGroup].Value)
+            .ToList();
+    }
+
+    private static (int Start, int End) SalutationOf(string body)
+    {
         var line = FirstLine().Match(body).Groups[LineGroup];
         if (!Salutation().IsMatch(line.Value))
         {
-            return body;
+            return (0, 0);
         }
 
         var end = line.Index + line.Length;
         var next = NextLine().Match(body, end);
-        end += Salutation().IsMatch(next.Groups[LineGroup].Value) ? next.Length : 0;
-        return body[..line.Index] + Shorten(body[line.Index..end], names, order) + body[end..];
+        return (line.Index, end + (Salutation().IsMatch(next.Groups[LineGroup].Value) ? next.Length : 0));
     }
 
     private static string WithTitle(string name) =>
@@ -74,10 +92,14 @@ public static partial class SalutationName
     private static partial Regex NextLine();
 
     [GeneratedRegex(
-        @"(?<=^|[.!?\n])(?![^.!?\n]*(?<!\p{L})(?:nicht|pas|non|not)(?!\p{L}))(?=[^.!?\n]*(?:anred|anzured|ansprech|anzusprech|begrüss|begrüß|salu|greet|address|adress|rivolg))"
-        + @"[^.!?\n]*(?:(?:voll|ganz)e[mn] namen|vor- und nachname|nom complet|prénom et (?:le |son )?nom|nome completo|nome e cognome|full name|first and last name)",
+        @"(?<=^|[.!?\n])(?![^.!?\n]*(?<!\p{L})(?:nicht(?! nur(?!\p{L}))|pas|non|not)(?!\p{L}))"
+        + @"(?=[^.!?\n]*(?:anred|anzured|ansprech|anzusprech|(?<!\p{L})(?:sprich|rede)(?!\p{L})[^.!?\n]*(?<!\p{L})an(?!\p{L})|begrüss|begrüß|salu|greet|address|adress|rivolg))"
+        + @"[^.!?\n]*(?:(?:voll|ganz)e[mn] namen|nicht nur (?:mit )?(?:de[mn] )?nachname|vor- und nachname|nom complet|prénom et (?:le |son )?nom|nome completo|nome e cognome|full name|first and last name)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WholeNameWish();
+
+    [GeneratedRegex("^(?:(?:" + Greetings + @")\s+)?(?<" + PersonGroup + ">(?:" + AddressBlockValues.Titles + @")\s.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Addressee();
 
     [GeneratedRegex(
         "^(?:(?:" + Greetings + @")\s+(?:" + AddressBlockValues.Titles + @")\s|(?:" + AddressBlockValues.Titles + @")\s.*[,!]\s*$)",

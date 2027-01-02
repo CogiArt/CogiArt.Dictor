@@ -416,7 +416,8 @@ describe('BarComponent in the bar dock', () => {
     await settle();
 
     expect(field().value).toBe('Mach mir eine Offerte');
-    expect(query('#bar-error')).not.toBeNull();
+    expect(query('.kc-bar-status-below #bar-error')).not.toBeNull();
+    expect(query('.kc-bar-row #bar-error')).toBeNull();
     expect(TestBed.inject(DockedBarService).busy()).toBe(false);
   });
 

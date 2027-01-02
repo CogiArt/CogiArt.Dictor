@@ -51,6 +51,12 @@ public class SalutationNameTests
     [TestCase("Salue-la avec son nom complet.", "Sehr geehrte Frau Anna Müsterli,")]
     [TestCase("Salutala con nome e cognome.", "Sehr geehrte Frau Anna Müsterli,")]
     [TestCase("Address her by her full name.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Sprich sie mit vollem Namen an.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Rede sie bitte mit dem ganzen Namen an.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Anrede mit Vor- und Nachnamen, nicht nur Nachname.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Bitte nicht nur mit dem Nachnamen anreden.", "Sehr geehrte Frau Anna Müsterli,")]
+    [TestCase("Sprich sie nicht mit vollem Namen an.", "Sehr geehrte Frau Müsterli,")]
+    [TestCase("Sprich das Thema an. Unterschreibe mit vollem Namen.", "Sehr geehrte Frau Müsterli,")]
     [TestCase("Bitte nicht mit vollem Namen anreden.", "Sehr geehrte Frau Müsterli,")]
     [TestCase("Unterschreibe mit vollem Namen. Anrede förmlich.", "Sehr geehrte Frau Müsterli,")]
     [TestCase("Mail an Frau Anna Müsterli.", "Sehr geehrte Frau Müsterli,")]
@@ -66,6 +72,16 @@ public class SalutationNameTests
     [TestCase("**Betreff**: Termin\n\nLiebe Frau Anna Müsterli", "**Betreff**: Termin\n\nLiebe Frau Müsterli")]
     public void The_lines_before_the_salutation_of_an_email_are_passed_over(string body, string expected) =>
         SalutationName.ShortenInMail(body, Known, string.Empty).ShouldBe(expected);
+
+    [TestCase("Betreff: Termin\n\nSehr geehrte Frau Müsterli,\n\nText", new[] { "Frau Müsterli" })]
+    [TestCase("Betreff: Termin\r\n\r\nLiebe Frau Müsterli, lieber Herr Beispül\r\nText", new[] { "Frau Müsterli", "Herr Beispül" })]
+    [TestCase("Sehr geehrte Frau Müsterli\nSehr geehrter Herr Beispül\n\nText", new[] { "Frau Müsterli", "Herr Beispül" })]
+    [TestCase("Madame Exemple,\nTexte", new[] { "Madame Exemple" })]
+    [TestCase("Sehr geehrte Damen und Herren\n\nFrau Müsterli kommt.", new string[0])]
+    [TestCase("# Titel\n\nSehr geehrte Frau Müsterli", new string[0])]
+    [TestCase("", new string[0])]
+    public void Whom_an_email_addresses_is_read_from_its_salutation(string body, string[] expected) =>
+        SalutationName.AddressedInMail(body).ShouldBe(expected);
 
     [TestCase("Betreff: Frau Anna Müsterli\n\nGuten Tag\n\nFrau Anna Müsterli kommt.")]
     [TestCase("# Titel\n\nSehr geehrte Frau Anna Müsterli")]

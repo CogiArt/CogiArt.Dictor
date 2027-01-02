@@ -18,7 +18,7 @@ public interface IDraftRepository
     /// <summary>The latest draft (highest round) of every given order that has one.</summary>
     Task<Dictionary<Guid, Draft>> LatestByOrderAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken);
 
-    /// <summary>The recipients of all drafts that have one, oldest draft first.</summary>
+    /// <summary>The recipients of all drafts that have one, oldest draft first; for an e-mail, which has no field for it, whom its salutation addresses.</summary>
     Task<IReadOnlyList<string>> ListRecipientsAsync(CancellationToken cancellationToken);
 
     Task<DraftFile?> FindFileAsync(Guid draftId, DraftFileKind kind, CancellationToken cancellationToken);

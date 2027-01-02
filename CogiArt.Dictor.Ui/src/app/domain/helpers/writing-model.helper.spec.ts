@@ -56,4 +56,13 @@ describe('writingModelOf', () => {
     expect(writingModelOf([task('ollama-qwen3')], models, [provider('ollama', 'http://127.0.0.1:11434/v1/')]).local).toBe(true);
     expect(writingModelOf([task('ollama-qwen3')], models, [provider('ollama', 'http://192.168.1.20:11434/v1/')]).local).toBe(false);
   });
+
+  it('never counts a model as local that a local model service passes on to the cloud', () => {
+    const providers = [provider('ollama', 'http://127.0.0.1:11434/v1/')];
+    const localOf = (apiModelId: string): boolean =>
+      writingModelOf([task('chosen')], [{ ...model('chosen', 'ollama'), apiModelId }], providers).local;
+
+    expect(['gpt-oss:120b-cloud', 'qwen3-coder:480b-Cloud ', 'kimi:cloud'].map(localOf)).toEqual([false, false, false]);
+    expect(localOf('cloud-writer:7b')).toBe(true);
+  });
 });

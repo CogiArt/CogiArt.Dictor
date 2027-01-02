@@ -122,6 +122,20 @@ public partial class CloudModelMaskingApiTests
         turn.Text("question").ShouldBe("Was soll ich Änni Müsterli schreiben?");
     }
 
+    [Test]
+    public async Task The_family_name_of_whom_an_earlier_email_addressed_is_a_code_in_the_next_order()
+    {
+        await RecordingCloudModel.ChooseAsync(_client);
+        _model.Steps.Enqueue("""{"action":"draft","templateKey":"markdown","language":"de","fields":{"title":"Termin"},"body":"Betreff: Termin\n\nSehr geehrte Frau Müsterli\n\nGerne am Montag."}""");
+        await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, "Bestätige der Nachbarin den Termin per Mail.", verbatim: false));
+        _model.Steps.Enqueue("""{"action":"question","question":"Was soll ich XNAME-0001 schreiben?"}""");
+
+        var turn = await OrderApi.TurnAsync(await OrderApi.PostOrderAsync(_client, "Schreib der Müsterli.", verbatim: false));
+
+        _model.Sent.Last().ShouldContain("Schreib der XNAME-0001.");
+        turn.Text("question").ShouldBe("Was soll ich Müsterli schreiben?");
+    }
+
     [TestCase(InventedCode)]
     [TestCase("""{"action":"question","question":"Wohnt XNAME-0099 noch dort?"}""")]
     public async Task An_invented_code_gets_one_more_attempt_and_is_then_refused_with_nothing_stored(string answer)

@@ -8,7 +8,7 @@ namespace CogiArt.Dictor.Api.Application.Masking;
 
 /// <summary>
 /// Dictor's own values for the library's masking: what the house gives for the letterhead and for addressing the owner, the signature
-/// and the sender of the owner's details, then the recipients of the drafts made so far, oldest first, so a new one comes last. A value
+/// and the sender of the owner's details, then the recipients of the drafts made so far (of an e-mail whom it addresses), oldest first, so a new one comes last. A value
 /// of the house counts until the app restarts, because texts from before a change still hold it; when the house answers without a kind, the
 /// owner took it away or ended the connection, and its values are forgotten. A connected house that was never read since the start
 /// makes the values unknown, and no request leaves.

@@ -578,7 +578,8 @@ export class BarComponent implements OnInit {
       const name = this.errorName();
       const short = text(errorKey);
       const long = name ? `${short} – ${name}` : short;
-      lines.push({ key: 'error', id: 'bar-error', kind: 'error', place: 'row', text: this.docked() ? long : short, title: long });
+      // In the page the whole reason wraps under the row; the small window of the shell has the row only, so the title carries the rest.
+      lines.push({ key: 'error', id: 'bar-error', kind: 'error', ...(this.docked() ? { place: 'below', text: long } : { place: 'row', text: short, title: long }) });
     }
     if (this.keptSignedOut()) {
       lines.push({ key: 'signed-out', id: 'bar-signed-out', kind: 'error', place: 'row', text: text('bar.signed-out-copy'), title: text('auth.linked.kept-notice'), wraps: true });
