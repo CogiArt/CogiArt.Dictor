@@ -15,7 +15,9 @@ namespace CogiArt.Dictor.Api.Infrastructure.Llm;
 /// built for this call only and kept nowhere) and <see cref="PlanningMessage"/>,
 /// the answer checked by <see cref="PlanAnswerParser"/>. An invalid, empty or truncated answer gets one retry that tells the model the
 /// validation error (the document language is checked strictly on the first answer only, so a
-/// language dispute alone never fails a round); still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>. No usable model (none chosen, switched off, no
+/// language dispute alone never fails a round); still invalid gives <see cref="LlmFailureKind.InvalidAnswer"/>, and an answer
+/// with a code for a personal value that nobody gave out <see cref="LlmFailureKind.UnknownCode"/>: such an answer is never parsed, so it reaches no draft and no question.
+/// A request the library did not send because the values to replace are not known gives <see cref="LlmFailureKind.OwnValuesUnknown"/>. No usable model (none chosen, switched off, no
 /// key or a key that no longer opens) throws <see cref="ModelNotConfiguredException"/>, a failed call
 /// <see cref="ModelCallFailedException"/> with the kind of <see cref="LlmFailureKinds"/>. Each call has Dictor's own time limit of
 /// <see cref="LlmPlanDefaults.CallTimeoutSeconds"/> seconds; a cancellation by the caller is thrown, never reported as a failure. A call
@@ -32,9 +34,12 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
 {
     private const string TruncatedError = "The answer was cut at the length limit. Write a shorter body, fewer rows or fewer or shorter slides.";
     private const string EmptyError = "The answer was empty.";
+    private const string UnknownCodeError =
+        "The answer held a code that stands for nothing (shown as […]). Copy a code exactly as it was given to you and never make one up.";
     private const string TruncatedKind = "truncated";
     private const string EmptyKind = "empty";
     private const string InvalidKind = "invalid";
+    private const string UnknownCodeKind = "unknown code";
 
     public async Task<OrderPlan> PlanAsync(PlanningRequest request, CancellationToken cancellationToken)
     {
@@ -42,6 +47,7 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
         var firstMessage = PlanningMessage.Build(request);
         var message = firstMessage;
         var systemPrompt = PlanPrompt.Text + AboutPersonPrompt.Block(request.Person);
+        var failure = LlmFailureKind.InvalidAnswer;
         for (var attempt = 1; attempt <= LlmPlanDefaults.MaxAttempts; attempt++)
         {
             var response = await CallAsync(llm, systemPrompt, message, cancellationToken);
@@ -49,7 +55,9 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
             var answer = response.Content ?? string.Empty;
             var error = response.OutputTruncated ? TruncatedError
                 : string.IsNullOrWhiteSpace(answer) ? EmptyError
+                : response.UnknownPseudonyms > 0 ? UnknownCodeError
                 : null;
+            failure = error == UnknownCodeError ? LlmFailureKind.UnknownCode : LlmFailureKind.InvalidAnswer;
             if (error is null)
             {
                 var parsed = PlanAnswerParser.Parse(answer, request.DefaultLanguage, strictLanguage: attempt < LlmPlanDefaults.MaxAttempts);
@@ -87,11 +95,11 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
             message = PlanningMessage.Retry(firstMessage, answer, error);
         }
 
-        throw new ModelCallFailedException(LlmFailureKind.InvalidAnswer);
+        throw new ModelCallFailedException(failure);
     }
 
     private static string ErrorKind(string error) =>
-        error == TruncatedError ? TruncatedKind : error == EmptyError ? EmptyKind : InvalidKind;
+        error == TruncatedError ? TruncatedKind : error == EmptyError ? EmptyKind : error == UnknownCodeError ? UnknownCodeKind : InvalidKind;
 
     private async Task<LLMProviderResponse> CallAsync(ConfiguredLlm llm, string systemPrompt, string message, CancellationToken cancellationToken)
     {
@@ -110,7 +118,8 @@ public sealed class LlmOrderPlanner(ILlmProviderFactory providers, IOutputTokenC
             }
         }
 
-        return response.Success ? response : throw new ModelCallFailedException(LlmFailureKinds.Of(response.Error));
+        return response.Success ? response
+            : throw new ModelCallFailedException(response.ValuesUnknown ? LlmFailureKind.OwnValuesUnknown : LlmFailureKinds.Of(response.Error));
     }
 
     private static async Task<LLMProviderResponse> CallModelAsync(

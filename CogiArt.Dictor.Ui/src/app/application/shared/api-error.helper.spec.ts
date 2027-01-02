@@ -25,6 +25,8 @@ describe('apiErrorKey', () => {
   it('maps modelFailed by its failure kind, and an unknown kind to the general model message', () => {
     expect(apiErrorKey(refusal(502, 'modelFailed', 'Unauthorized'))).toBe('errors.model-unauthorized');
     expect(apiErrorKey(refusal(502, 'modelFailed', 'InvalidAnswer'))).toBe('errors.model-invalid-answer');
+    expect(apiErrorKey(refusal(502, 'modelFailed', 'UnknownCode'))).toBe('errors.model-unknown-code');
+    expect(apiErrorKey(refusal(502, 'modelFailed', 'OwnValuesUnknown'))).toBe('errors.model-own-values-unknown');
     expect(apiErrorKey(refusal(502, 'modelFailed', 'Martian'))).toBe('errors.model-failed');
     expect(modelFailureKey(null)).toBe('errors.model-failed');
     expect(modelFailureKey('Timeout')).toBe('errors.model-timeout');

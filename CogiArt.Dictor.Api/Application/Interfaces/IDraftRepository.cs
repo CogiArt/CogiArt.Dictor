@@ -18,6 +18,9 @@ public interface IDraftRepository
     /// <summary>The latest draft (highest round) of every given order that has one.</summary>
     Task<Dictionary<Guid, Draft>> LatestByOrderAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken);
 
+    /// <summary>The recipients of all drafts that have one, oldest draft first.</summary>
+    Task<IReadOnlyList<string>> ListRecipientsAsync(CancellationToken cancellationToken);
+
     Task<DraftFile?> FindFileAsync(Guid draftId, DraftFileKind kind, CancellationToken cancellationToken);
 
     /// <summary>Marks the draft discarded, but only while it awaits release.</summary>

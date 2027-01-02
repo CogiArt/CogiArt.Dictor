@@ -55,6 +55,8 @@ export const MODEL_FAILURE_KEYS: Readonly<Record<string, string>> = {
   ProviderError: 'errors.model-provider-error',
   EmptyAnswer: 'errors.model-empty-answer',
   InvalidAnswer: 'errors.model-invalid-answer',
+  UnknownCode: 'errors.model-unknown-code',
+  OwnValuesUnknown: 'errors.model-own-values-unknown',
 };
 
 export const ROUND_CONFLICT_CODE = 'roundConflict';

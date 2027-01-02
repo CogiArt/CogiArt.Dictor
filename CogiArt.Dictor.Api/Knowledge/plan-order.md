@@ -97,6 +97,8 @@ or a draft:
   "Guten Tag Muster Alex", in English "Hello Muster Alex", in French "Bonjour Muster Alex", in Italian "Buongiorno Muster Alex".
   This holds in the field `salutation` and in the body of an e-mail; the rest of the text does not assume a gender either.
 - When the person says which greeting to use, use it.
+- A name, a company or an address can arrive as a code that stands for it. The code counts as the real value: write it where the value
+  belongs, never ask what is behind it, and greet neutrally unless the gender is stated next to it or elsewhere in the text.
 
 ## Formal or informal address
 

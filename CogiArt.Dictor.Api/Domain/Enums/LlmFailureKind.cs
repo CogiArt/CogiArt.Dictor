@@ -13,4 +13,6 @@ public enum LlmFailureKind
     ProviderError = 6,
     EmptyAnswer = 7,
     InvalidAnswer = 9,
+    UnknownCode = 10,
+    OwnValuesUnknown = 11,
 }

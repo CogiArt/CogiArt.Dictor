@@ -2,6 +2,7 @@
 
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Resources;
+using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Enums;
 using CogiArt.Dictor.Api.Domain.Models.Orders;
 using CogiArt.Dictor.Api.Infrastructure.Persistence;
@@ -33,6 +34,16 @@ public sealed class DraftRepository(DictorDbContext context) : IDraftRepository
         return drafts
             .GroupBy(draft => draft.OrderId)
             .ToDictionary(group => group.Key, group => group.MaxBy(draft => draft.Round)!);
+    }
+
+    public async Task<IReadOnlyList<string>> ListRecipientsAsync(CancellationToken cancellationToken)
+    {
+        var fields = await context.Drafts.AsNoTracking()
+            .OrderBy(draft => draft.CreatedUtc)
+            .ThenBy(draft => draft.Id)
+            .Select(draft => draft.FieldsJson)
+            .ToListAsync(cancellationToken);
+        return fields.Select(json => DraftFieldsJson.Read(json).Recipient).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
     }
 
     public Task<DraftFile?> FindFileAsync(Guid draftId, DraftFileKind kind, CancellationToken cancellationToken) =>

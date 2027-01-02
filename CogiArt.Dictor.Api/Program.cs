@@ -9,9 +9,11 @@ using CogiArt.Common.Api.Auth.Maintenance;
 using CogiArt.Common.Api.Confirm;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
+using CogiArt.Common.Api.Llm.Masking;
 using CogiArt.Common.Api.Llm.Settings;
 using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Common.Api.OwnerNotices;
+using CogiArt.Dictor.Api.Application.Masking;
 using CogiArt.Dictor.Api.Application.Interfaces;
 using CogiArt.Dictor.Api.Application.Services;
 using CogiArt.Dictor.Api.Domain.Constants;
@@ -91,6 +93,7 @@ builder.Services.AddCogiArtCommon<DictorDbContext>(options =>
 });
 builder.Services.AddCogiArtCommonSignInLinked<DictorDbContext>();
 builder.Services.AddCogiArtCommonAboutMeReader([.. DictorAboutMe.Requested]);
+builder.Services.AddCogiArtCommonLlmMasking<DictorMaskValues>();
 
 var app = builder.Build();
 

@@ -49,7 +49,9 @@ Times are UTC ISO 8601 (`2026-12-16T22:57:07.123Z`). Ids are GUIDs.
 The refusal body is `{"code": "...", "reason": null}`; `reason` is the shown file name for the per-file attachment codes above, and
 for `modelFailed` one of the failure kinds
 `Unauthorized` (401/402/403, also a missing key), `NotFound` (wrong model name or URL), `RateLimited`, `Unreachable`, `Timeout`,
-`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue). Dictor maps the fixed error texts
+`ProviderError`, `EmptyAnswer`, `InvalidAnswer` (two answers in a row did not match the catalogue),
+`UnknownCode` (the last answer held a code for a personal value that stands for nothing), `OwnValuesUnknown` (nothing was sent: the
+connected house was never read since the start, so Dictor does not know what to replace for a model in the cloud). Dictor maps the fixed error texts
 of the CogiArt.Common model clients to these kinds (`LlmFailureKinds`); a cancelled or over-120-s call is `Timeout`. A stored key that
 can no longer be decrypted (for example after the key ring changed) makes the library skip that model, so the order answers `noModel`
 instead of the former `KeyUnreadable`; enter the key again. The provider's own error text is never passed on.
@@ -282,10 +284,14 @@ the UI names them in the UI language)
 - **Adding a document language** is one entry in `Application/Services/DocumentLanguageCatalog.cs` (code and the printed labels);
   `DocumentLanguageCatalogGuardTests` refuses a missing label and checks every language with every country. Names come from .NET
   (model) and from the browser (UI), so no language file needs a new text.
+- **Names and addresses for a model in the cloud:** the library replaces them with codes before a request leaves and puts them back into
+  the answer, so drafts, questions and files hold the real values. Dictor gives it what the house lists for the letterhead (names, street,
+  postal code, phone) and the call name, the sender and signature of the profile, and the recipients of earlier drafts
+  (`DictorMaskValues`). A model on the own device gets the text as it is.
 - **Details from the house ("About me"):** linked to a house that lists them for Dictor, Dictor reads them when a draft needs them
   and stores none of them. The model gets only the call name, the form of address (for a question back, never for a recipient) and
   the writing form; none stated means no text about the person. Dictor does not pass first name, last name, street, postal code, town, country and phone to a model by itself (in an order or an attachment they go
-  there like any text):
+  there with the text, to a model in the cloud as codes):
   the program puts them into the sender of a letter or offer whose own `sender` is empty (below the `signature`), and the town into
   an empty `place`. First and last name sign while the own `signature` is empty, only when the house holds both. Of the phone numbers only the first is printed, without its label. The own fields always go first, and the call name is never the sender. While the house cannot be reached,
   Dictor says nothing about the person and fills nothing. A draft keeps what was printed in its files.
